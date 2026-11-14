@@ -1,0 +1,107 @@
+package org.projetweb.projetweb.model.ModeratorModel;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import org.projetweb.projetweb.model.Compte;
+
+@Entity // Indique que cette classe correspond à une table en base de données
+@Table(name = "news") // Nom de la table dans la base
+public class News {
+
+    @Id // Clé primaire
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // Génération automatique de l'id (auto-incrément)
+    private Long id;
+
+    private String title; // Titre de l’actualité ou de l’annonce
+
+    @Column(columnDefinition = "TEXT") // Permet de stocker un texte long
+    private String content; // Contenu détaillé
+
+    @Enumerated(EnumType.STRING) // Stocke l'enum sous forme de texte en base (ACTUALITY, ANNOUNCEMENT)
+    private NewsType type; // Type de contenu : actualité ou annonce
+
+    private boolean published = true; // Indique si le contenu est publié (visible) ou non
+
+    private LocalDateTime createdAt; // Date de création
+    private LocalDateTime updatedAt; // Date de dernière modification
+
+    @ManyToOne // Relation plusieurs News vers un seul Compte (auteur)
+    @JoinColumn(name = "author_id") // Clé étrangère dans la table news
+    private Compte author; // Auteur (modérateur ou admin)
+
+    // Enum pour différencier les types de contenu
+    public enum NewsType {
+        ACTUALITY, // Actualité
+        ANNOUNCEMENT // Annonce
+    }
+
+    public News() {
+        // Constructeur vide requis par JPA
+    }
+
+    // Getters and setters
+
+    public Long getId() {
+        return id; // Retourne l'identifiant
+    }
+
+    public void setId(Long id) {
+        this.id = id; // Définit l'identifiant
+    }
+
+    public String getTitle() {
+        return title; // Retourne le titre
+    }
+
+    public void setTitle(String title) {
+        this.title = title; // Définit le titre
+    }
+
+    public String getContent() {
+        return content; // Retourne le contenu
+    }
+
+    public void setContent(String content) {
+        this.content = content; // Définit le contenu
+    }
+
+    public NewsType getType() {
+        return type; // Retourne le type (actualité ou annonce)
+    }
+
+    public void setType(NewsType type) {
+        this.type = type; // Définit le type
+    }
+
+    public boolean isPublished() {
+        return published; // Vérifie si c’est publié
+    }
+
+    public void setPublished(boolean published) {
+        this.published = published; // Définit l’état de publication
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt; // Retourne la date de création
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt; // Définit la date de création
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt; // Retourne la date de modification
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt; // Définit la date de modification
+    }
+
+    public Compte getAuthor() {
+        return author; // Retourne l’auteur
+    }
+
+    public void setAuthor(Compte author) {
+        this.author = author; // Définit l’auteur
+    }
+}

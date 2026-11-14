@@ -1,0 +1,118 @@
+import { Injectable, signal, computed } from '@angular/core';
+import { HttpClient }                    from '@angular/common/http';
+import { Router }                        from '@angular/router';
+import { Observable, tap, catchError, throwError } from 'rxjs';
+import { StorageHelper } from '../helpers/storage.helper';  // ← déjà importé
+import {
+  AuthResponse,
+  ConnexionRequest,
+  InscriptionRequest,
+  RefreshTokenRequest,
+  TOKEN_KEYS,
+} from '../models/auth.model';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+
+  private readonly BASE = 'http://localhost:8080/api/auth';
+ private readonly COMPTE   = 'http://localhost:8080/api/compte';
+  private _user = signal<AuthResponse | null>(this.loadUser());
+  readonly user     = this._user.asReadonly();
+  readonly isLogged = computed(() => !!this._user());
+// auth.service.ts
+readonly isAdmin = computed(() => {
+  const role = this._user()?.role?.toUpperCase() ?? '';
+  return role === 'ADMIN' || role === 'ROLE_ADMIN'; // ✅ les deux cas couverts
+});
+
+  constructor(private http: HttpClient, private router: Router) {}
+
+  inscrire(payload: InscriptionRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.BASE}/inscription`, payload).pipe(
+      tap(res => this.saveSession(res))
+    );
+  }
+
+  connecter(payload: ConnexionRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.BASE}/connexion`, payload).pipe(
+      tap(res => this.saveSession(res))
+    );
+  }
+
+  rafraichirToken(): Observable<AuthResponse> {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) return throwError(() => new Error('No refresh token'));
+
+    const payload: RefreshTokenRequest = { refreshToken };
+    return this.http.post<AuthResponse>(`${this.BASE}/refresh-token`, payload).pipe(
+      tap(res => this.saveSession(res)),
+      catchError(err => {
+        this.deconnecter();
+        return throwError(() => err);
+      })
+    );
+  }
+
+  deconnecter(): void {
+    const token = this.getAccessToken();
+    if (token) {
+      this.http.post(`${this.BASE}/deconnexion`, {}).subscribe({ error: () => {} });
+    }
+    this.clearSession();
+    this.router.navigate(['/auth']);
+  }
+
+  // ── Avant : localStorage.getItem(...)
+  // ── Après : StorageHelper.get(...)
+  getAccessToken():  string | null { return StorageHelper.get(TOKEN_KEYS.ACCESS);  }
+  getRefreshToken(): string | null { return StorageHelper.get(TOKEN_KEYS.REFRESH); }
+
+  private saveSession(res: AuthResponse): void {
+    // ── Avant : localStorage.setItem(...)
+    // ── Après : StorageHelper.set(...)
+    StorageHelper.set(TOKEN_KEYS.ACCESS,  res.accessToken);
+    StorageHelper.set(TOKEN_KEYS.REFRESH, res.refreshToken);
+    StorageHelper.set(TOKEN_KEYS.USER,    JSON.stringify(res));
+    this._user.set(res);
+  }
+
+  private clearSession(): void {
+    // ── Avant : localStorage.removeItem(...)
+    // ── Après : StorageHelper.remove(...)
+    StorageHelper.remove(TOKEN_KEYS.ACCESS);
+    StorageHelper.remove(TOKEN_KEYS.REFRESH);
+    StorageHelper.remove(TOKEN_KEYS.USER);
+    this._user.set(null);
+  }
+
+  private loadUser(): AuthResponse | null {
+    try {
+      // ── Avant : localStorage.getItem(...)
+      // ── Après : StorageHelper.get(...)
+      const raw = StorageHelper.get(TOKEN_KEYS.USER);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  modifierProfil(payload: { nom: string; prenom: string; email: string }): Observable<any> {
+  return this.http.put<any>(`${this.COMPTE}/moi`, payload).pipe(
+    tap(res => {
+      // Le backend retourne maintenant un AuthResponse complet
+      // avec un nouveau token contenant le nouvel email
+      if (res.accessToken) {
+        this.saveSession(res);  // ← sauvegarde le nouveau token
+      }
+    })
+  );
+}
+
+  // PUT /api/compte/moi/mot-de-passe
+  changerMotDePasse(ancienMotDePasse: string, nouveauMotDePasse: string): Observable<any> {
+    return this.http.put<any>(
+      `${this.COMPTE}/moi/mot-de-passe`,
+      { ancienMotDePasse, nouveauMotDePasse }
+    );
+  }
+}

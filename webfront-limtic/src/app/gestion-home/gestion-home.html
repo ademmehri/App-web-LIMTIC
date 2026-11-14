@@ -1,0 +1,143 @@
+<div class="gp-page">
+
+  <!-- HEADER -->
+  <div class="gp-header">
+    <div>
+      <h1 class="gp-title"> Contenu de la page d'accueil</h1>
+      <p class="gp-subtitle">Gérez les sections affichées sur la page d'accueil du site.</p>
+    </div>
+    <button class="gp-btn-add" (click)="openCreate()">
+      <svg viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Nouvelle section
+    </button>
+  </div>
+
+  <!-- FLASH -->
+  <div class="gp-flash success" *ngIf="successMsg">✓ {{ successMsg }}</div>
+  <div class="gp-flash error"   *ngIf="errorMsg">✕ {{ errorMsg }}</div>
+
+  <!-- LOADING -->
+  <div class="gp-loading" *ngIf="isLoading">
+    <div class="gp-spinner"></div><p>Chargement…</p>
+  </div>
+
+  <!-- TABLE -->
+  <div class="gp-table-wrap" *ngIf="!isLoading">
+    <div class="gp-empty" *ngIf="sections.length === 0">
+      <span>📭</span><h3>Aucune section</h3><p>Ajoutez du contenu à la page d'accueil.</p>
+    </div>
+
+    <table class="gp-table" *ngIf="sections.length > 0">
+      <thead>
+        <tr>
+          <th>Ordre</th>
+          <th>Clé section</th>
+          <th>Titre affiché</th>
+          <th>Aperçu contenu</th>
+          <th>Statut</th>
+          <th class="center">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of sections">
+          <td class="center gp-order-badge">{{ s.displayOrder }}</td>
+          <td><code class="gp-key">{{ s.sectionKey }}</code></td>
+          <td class="gp-item-title">{{ s.sectionTitle }}</td>
+          <td class="gp-item-preview gp-muted">
+            {{ s.content | slice:0:100 }}{{ s.content.length > 100 ? '…' : '' }}
+          </td>
+          <td>
+            <span class="gp-status-badge" [class.published]="s.active" [class.draft]="!s.active">
+              {{ s.active ? '✓ Actif' : '✕ Inactif' }}
+            </span>
+          </td>
+          <td class="center">
+            <div class="gp-action-row">
+              <button class="gp-icon-btn edit" (click)="openEdit(s)" title="Modifier">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+              <button class="gp-icon-btn del" (click)="askDelete(s)" title="Supprimer">
+                <svg viewBox="0 0 24 24" fill="none"><polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FORM DRAWER -->
+  <div class="gp-drawer-backdrop" *ngIf="showForm" (click)="closeForm()"></div>
+  <div class="gp-drawer" *ngIf="showForm">
+    <div class="gp-drawer-header">
+      <h2>{{ editingId ? 'Modifier la section' : 'Nouvelle section' }}</h2>
+      <button class="gp-drawer-close" (click)="closeForm()">
+        <svg viewBox="0 0 24 24" fill="none"><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="submit()" class="gp-form" novalidate>
+
+      <div class="gp-row">
+        <div class="gp-field" [class.err]="isInvalid('sectionKey')">
+          <label>Clé de section <span class="req">*</span></label>
+          <select formControlName="sectionKey">
+            <option value="" disabled>— Choisir —</option>
+            <option *ngFor="let k of sectionKeys" [value]="k">{{ k }}</option>
+          </select>
+          <span class="gp-err" *ngIf="isInvalid('sectionKey')">Requis.</span>
+        </div>
+        <div class="gp-field" [class.err]="isInvalid('displayOrder')">
+          <label>Ordre d'affichage <span class="req">*</span></label>
+          <input type="number" formControlName="displayOrder" min="0" placeholder="0"/>
+          <span class="gp-err" *ngIf="isInvalid('displayOrder')">Requis.</span>
+        </div>
+      </div>
+
+      <div class="gp-field" [class.err]="isInvalid('sectionTitle')">
+        <label>Titre de la section <span class="req">*</span></label>
+        <input type="text" formControlName="sectionTitle" placeholder="Ex : À propos du laboratoire" maxlength="150"/>
+        <span class="gp-err" *ngIf="isInvalid('sectionTitle')">Titre obligatoire.</span>
+      </div>
+
+      <div class="gp-field" [class.err]="isInvalid('content')">
+        <label>Contenu <span class="req">*</span></label>
+        <textarea formControlName="content" rows="6"
+          placeholder="Contenu HTML ou texte de la section…"></textarea>
+        <span class="gp-hint">Supporte le texte simple ou HTML basique.</span>
+        <span class="gp-err" *ngIf="isInvalid('content')">Contenu obligatoire.</span>
+      </div>
+
+      <div class="gp-toggle-row">
+        <label class="gp-toggle">
+          <input type="checkbox" formControlName="active"/>
+          <span class="gp-toggle-track"></span>
+          <span class="gp-toggle-label">Section active (visible sur le site)</span>
+        </label>
+      </div>
+
+      <div class="gp-form-actions">
+        <button type="button" class="gp-btn-cancel" (click)="closeForm()">Annuler</button>
+        <button type="submit" class="gp-btn-save" [disabled]="saving">
+          <span *ngIf="!saving">{{ editingId ? 'Mettre à jour' : 'Créer la section' }}</span>
+          <span *ngIf="saving" class="gp-spin-sm"></span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- DELETE MODAL -->
+  <div class="gp-modal-bg" *ngIf="deleteTarget" (click)="cancelDelete()"></div>
+  <div class="gp-modal" *ngIf="deleteTarget">
+    <div class="gp-modal-icon">⚠️</div>
+    <h3>Supprimer cette section ?</h3>
+    <p>« <strong>{{ deleteTarget.sectionTitle }}</strong> » sera définitivement supprimée de la page d'accueil.</p>
+    <div class="gp-modal-btns">
+      <button class="gp-btn-cancel" (click)="cancelDelete()">Annuler</button>
+      <button class="gp-btn-del-confirm" (click)="confirmDelete()" [disabled]="deleting">
+        <span *ngIf="!deleting">Supprimer</span>
+        <span *ngIf="deleting" class="gp-spin-sm"></span>
+      </button>
+    </div>
+  </div>
+
+</div>

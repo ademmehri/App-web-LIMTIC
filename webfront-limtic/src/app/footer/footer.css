@@ -1,0 +1,169 @@
+/* ══════════════════════════════════════════════════════
+   FOOTER — Poppins — Limtic
+   ══════════════════════════════════════════════════════ */
+
+.footer {
+  font-family: 'Poppins', sans-serif;
+  background-color: #111111;
+  color: #ccc;
+  padding: 60px 0 0;
+  width: 100%;
+}
+
+/* ── Container ──────────────────────────────────────── */
+.footer-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 40px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 48px;
+}
+
+/* ── Brand ──────────────────────────────────────────── */
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-logo-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.3px;
+}
+
+.footer-desc {
+  font-size: 0.8rem;
+  color: #888;
+  line-height: 1.7;
+  margin: 0;
+  max-width: 260px;
+}
+
+/* ── Socials ────────────────────────────────────────── */
+.footer-socials {
+  display: flex;
+  gap: 10px;
+}
+
+.social-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #1e1e1e;
+  border: 1px solid #2a2a2a;
+  color: #888;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.social-btn:hover {
+  background: #c6f135;
+  color: #1a1a1a;
+  border-color: #c6f135;
+}
+
+/* ── Columns ────────────────────────────────────────── */
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-col-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0;
+}
+
+.footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-links a {
+  font-size: 0.82rem;
+  color: #888;
+  text-decoration: none;
+  transition: color 0.2s ease, padding-left 0.2s ease;
+  display: inline-block;
+}
+.footer-links a:hover {
+  color: #c6f135;
+  padding-left: 4px;
+}
+
+/* ── Divider ────────────────────────────────────────── */
+.footer-divider {
+  max-width: 1100px;
+  margin: 48px auto 0;
+  padding: 0 40px;
+  border: none;
+  border-top: 1px solid #222;
+}
+
+/* ── Bottom bar ─────────────────────────────────────── */
+.footer-bottom {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: #555;
+}
+
+.footer-bottom-links {
+  display: flex;
+  gap: 20px;
+}
+.footer-bottom-links a {
+  color: #555;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.footer-bottom-links a:hover { color: #c6f135; }
+
+/* ── Responsive ─────────────────────────────────────── */
+@media (max-width: 900px) {
+  .footer-container {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+  .footer-brand { grid-column: 1 / -1; }
+}
+
+@media (max-width: 540px) {
+  .footer-container {
+    grid-template-columns: 1fr;
+  }
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .footer, .footer-container, .footer-divider, .footer-bottom {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}

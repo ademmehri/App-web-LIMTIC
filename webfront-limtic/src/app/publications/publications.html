@@ -1,0 +1,446 @@
+<!-- NAVBAR -->
+<app-navbar></app-navbar>
+
+<section class="pub-page">
+
+  <!-- ── HERO / SEARCH ────────────────────────────────────────────────── -->
+  <div class="pub-hero">
+    <div class="pub-hero__inner">
+      <p class="pub-hero__eyebrow">Bibliothèque scientifique · LIMTIC</p>
+      <h1 class="pub-hero__title">
+        Explorez nos <span>publications</span>
+      </h1>
+      <p class="pub-hero__sub">
+        Retrouvez les travaux publiés par nos chercheurs en NLP,
+        Vision par Ordinateur et Cybersécurité IA.
+      </p>
+
+      <!-- Barre de recherche + filtre année -->
+      <div class="pub-search-row">
+        <div class="pub-search-bar" [class.active]="searchQuery.length > 0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            placeholder="Rechercher par mot-clé, titre, auteur…"
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchInput()"
+            (keyup.enter)="onSearchSubmit()"
+          />
+          <button *ngIf="searchQuery" class="pub-search-bar__clear"
+                  (click)="reinitialiser()">✕</button>
+        </div>
+
+        <div class="pub-year-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8"  y1="2" x2="8"  y2="6"/>
+            <line x1="3"  y1="10" x2="21" y2="10"/>
+          </svg>
+          <select [(ngModel)]="anneeFiltre" (ngModelChange)="onAnneeChange()">
+            <option value="">Toutes les années</option>
+            <option *ngFor="let a of annees" [value]="a">{{ a }}</option>
+          </select>
+        </div>
+
+        <button *ngIf="hasFiltre" class="pub-btn-reset" (click)="reinitialiser()">
+          ↺ Réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ONGLETS (visible uniquement si connecté) ───────────────────── -->
+  <div class="pub-tabs" *ngIf="isLogged">
+    <button
+      class="pub-tab"
+      [class.pub-tab--active]="activeTab === 'toutes'"
+      (click)="basculerOnglet('toutes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+      Toutes les publications
+    </button>
+
+    <button
+      class="pub-tab pub-tab--ia"
+      [class.pub-tab--active]="activeTab === 'recommandations'"
+      (click)="basculerOnglet('recommandations')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14
+                         18.18 21.02 12 17.77 5.82 21.02
+                         7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+      Recommandées pour vous
+      <span class="pub-tab__badge" *ngIf="recommandations.length > 0">
+        {{ recommandations.length }}
+      </span>
+    </button>
+  </div>
+
+  <!-- ── RÉSULTATS — ONGLET TOUTES ─────────────────────────────────── -->
+  <div class="pub-results" *ngIf="activeTab === 'toutes'">
+
+    <div class="pub-results__meta" *ngIf="!isLoading && !errorMsg">
+      <strong>{{ displayed.length }}</strong>
+      publication{{ displayed.length !== 1 ? 's' : '' }}
+      trouvée{{ displayed.length !== 1 ? 's' : '' }}
+      <span *ngIf="searchQuery" class="pub-filter-tag">🔍 « {{ searchQuery }} »</span>
+      <span *ngIf="anneeFiltre" class="pub-filter-tag">📅 {{ anneeFiltre }}</span>
+    </div>
+
+    <div *ngIf="isLoading" class="pub-state pub-state--loading">
+      <div class="pub-spinner"></div>
+      <p>Chargement des publications…</p>
+    </div>
+
+    <div *ngIf="!isLoading && errorMsg" class="pub-state pub-state--error">
+      <p>{{ errorMsg }}</p>
+      <button class="pub-btn-retry" (click)="charger()">Réessayer</button>
+    </div>
+
+    <div *ngIf="!isLoading && !errorMsg && displayed.length === 0"
+         class="pub-state pub-state--empty">
+      <p>Aucune publication trouvée.</p>
+      <button class="pub-btn-retry" (click)="reinitialiser()">
+        Voir toutes les publications
+      </button>
+    </div>
+
+    <div *ngIf="!isLoading && !errorMsg && displayed.length > 0" class="pub-grid">
+      <article *ngFor="let pub of displayed; trackBy: trackById" class="pub-card">
+
+        <div class="pub-card__img-wrap">
+          <img [src]="getPublicationImage(pub)" [alt]="pub.titre"
+               class="pub-card__img" loading="lazy"/>
+          <span class="pub-card__hashtag" *ngIf="pub.motsCles?.length">
+            #{{ pub.motsCles[0] }}
+          </span>
+        </div>
+
+        <div class="pub-card__body">
+          <h2 class="pub-card__title">{{ pub.titre || '(Sans titre)' }}</h2>
+          <p class="pub-card__abstract" *ngIf="pub.resume">{{ pub.resume }}</p>
+          <p class="pub-card__abstract mp-muted" *ngIf="!pub.resume">
+            Aucun résumé disponible.
+          </p>
+            <!-- Mots-clés -->
+  <div class="pub-card__tags" *ngIf="pub.motsCles?.length">
+    <span class="pub-card__tag" *ngFor="let mot of pub.motsCles">
+      #{{ mot }}
+    </span>
+  </div>
+          <div class="pub-card__spacer"></div>
+
+          <div class="pub-card__footer">
+            <div class="pub-card__author-wrap">
+              <div class="pub-card__avatar">{{ initials(pub.auteurNomComplet) }}</div>
+              <div class="pub-card__author-info">
+                <span class="pub-card__author">
+                  {{ pub.auteurNomComplet || 'Auteur inconnu' }}
+                </span>
+                <span class="pub-card__date">{{ pub.anneePublication }}</span>
+              </div>
+            </div>
+
+            <div class="pub-card__actions">
+              <button
+                class="pub-card__action-btn pub-card__action-dl"
+                [class.loading]="downloadingId === pub.id"
+                [disabled]="!pub.aunFichierPdf || downloadingId === pub.id"
+                (click)="telecharger(pub)"
+                [title]="pub.aunFichierPdf ? 'Télécharger PDF' : 'Pas de PDF'">
+                <svg *ngIf="downloadingId !== pub.id" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span *ngIf="downloadingId === pub.id"
+                      class="pub-card__spinner"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- ── RÉSULTATS — ONGLET RECOMMANDATIONS ────────────────────────── -->
+  <div class="pub-results" *ngIf="activeTab === 'recommandations'">
+
+    <!-- Chargement IA -->
+  <div *ngIf="recommandationsLoading && recommandations.length === 0" 
+     class="pub-state pub-state--loading">
+      <div class="pub-spinner"></div>
+      <p>L'IA analyse vos domaines d'intérêt…</p>
+    </div>
+
+    <!-- Erreur / aucun résultat -->
+    <div *ngIf="!recommandationsLoading && recommandationsErreur"
+         class="pub-state pub-state--empty">
+      <p>{{ recommandationsErreur }}</p>
+      <button class="pub-btn-retry" (click)="ouvrirProfil()">
+        Ajouter des domaines dans mon profil
+      </button>
+    </div>
+
+    <!-- En-tête résultats -->
+    <div class="pub-results__meta pub-results__meta--ia"
+         *ngIf="!recommandationsLoading && recommandations.length > 0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14
+                         18.18 21.02 12 17.77 5.82 21.02
+                         7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+      <strong>{{ recommandations.length }}</strong> publication{{
+        recommandations.length !== 1 ? 's' : ''
+      }} recommandée{{ recommandations.length !== 1 ? 's' : '' }} par l'IA
+      <button class="pub-btn-refresh" (click)="rafraichirRecommandations()"
+              title="Actualiser les recommandations">
+        ↺
+      </button>
+    </div>
+
+    <!-- Grille recommandations -->
+    <div *ngIf="!recommandationsLoading && recommandations.length > 0"
+         class="pub-grid">
+      <article *ngFor="let rec of recommandations" class="pub-card pub-card--ia">
+
+        <!-- Badge score -->
+        <div class="pub-card__score-badge" [class]="scoreClass(rec.score)">
+          {{ rec.score | number:'1.0-0' }}%
+        </div>
+
+        <div class="pub-card__img-wrap">
+          <img [src]="getPublicationImage(rec)" [alt]="rec.titre"
+               class="pub-card__img" loading="lazy"/>
+          <span class="pub-card__hashtag" *ngIf="rec.motsCles?.length">
+            #{{ rec.motsCles[0] }}
+          </span>
+        </div>
+
+        <div class="pub-card__body">
+          <h2 class="pub-card__title">{{ rec.titre }}</h2>
+   <!-- Résumé de la publication -->
+<p class="pub-card__abstract" *ngIf="rec.resume">
+  {{ rec.resume }}
+</p>
+<p class="pub-card__abstract mp-muted" *ngIf="!rec.resume">
+  Aucun résumé disponible.
+</p>
+          <!-- Explication IA -->
+          <div class="pub-card__ia-raison" *ngIf="rec.raison">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            {{ rec.raison }}
+          </div>
+
+          <!-- Mots-clés -->
+          <div class="pub-card__tags" *ngIf="rec.motsCles?.length">
+            <span class="pub-card__tag"
+                  *ngFor="let mc of rec.motsCles">{{ mc }}</span>
+          </div>
+
+          <div class="pub-card__spacer"></div>
+
+          <div class="pub-card__footer">
+            <span class="pub-card__date">{{ rec.annee }}</span>
+            <button
+              class="pub-card__action-btn pub-card__action-dl"
+              title="Télécharger PDF">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round"
+                   stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- ── MODAL PROFIL ───────────────────────────────────────────────── -->
+  <div class="profil-overlay" *ngIf="profilOuvert" (click)="fermerProfil()">
+    <div class="profil-modal" (click)="$event.stopPropagation()">
+
+      <div class="profil-modal__header">
+        <div class="profil-modal__avatar">{{ userInitials }}</div>
+        <div>
+          <h2 class="profil-modal__name">{{ userName }}</h2>
+        </div>
+        <button class="profil-modal__close" (click)="fermerProfil()">✕</button>
+      </div>
+
+      <form class="profil-modal__form" (ngSubmit)="sauvegarderProfil()" novalidate>
+
+        <!-- Nom + Prénom -->
+        <div class="profil-field-row">
+          <div class="profil-field">
+            <label>Prénom</label>
+            <input type="text" [(ngModel)]="profilForm.prenom"
+                   name="prenom" placeholder="Prénom"/>
+          </div>
+          <div class="profil-field">
+            <label>Nom</label>
+            <input type="text" [(ngModel)]="profilForm.nom"
+                   name="nom" placeholder="Nom"/>
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="profil-field">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="profilForm.email"
+                 name="email" placeholder="email@exemple.com"
+                 [class.profil-input-error]="profilErreurEmail"/>
+          <span class="profil-field-error" *ngIf="profilErreurEmail">
+            {{ profilErreurEmail }}
+          </span>
+        </div>
+
+        <!-- ── DOMAINES D'INTÉRÊT ──────────────────────────────────── -->
+        <div class="profil-field">
+          <label class="profil-label--domaines">
+            Domaines d'intérêt
+            <span>Utilisés pour personnaliser vos recommandations IA</span>
+          </label>
+
+          <div class="profil-domaines-grid">
+            <label
+              *ngFor="let d of tousLesDomaines; trackBy: trackByDomaine"
+              class="profil-domaine-chip"
+              [class.profil-domaine-chip--selected]="estSelectionne(d.id)">
+              <input
+                type="checkbox"
+                [checked]="estSelectionne(d.id)"
+                (change)="toggleDomaine(d.id)"
+                style="display:none"/>
+              <svg *ngIf="estSelectionne(d.id)" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2.5"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              {{ d.nom }}
+            </label>
+          </div>
+
+          <p class="profil-domaines-hint" *ngIf="domainesSelectionnes.length > 0">
+            {{ domainesSelectionnes.length }} domaine{{
+              domainesSelectionnes.length > 1 ? 's' : ''
+            }} sélectionné{{ domainesSelectionnes.length > 1 ? 's' : '' }}
+          </p>
+        </div>
+
+        <!-- Ancien mot de passe -->
+        <div class="profil-field">
+          <label>Ancien mot de passe
+            <span>(requis si vous changez le mot de passe)</span>
+          </label>
+          <div class="profil-pwd-wrap">
+            <input [type]="showProfilPwd ? 'text' : 'password'"
+                   [(ngModel)]="profilForm.ancienMotDePasse"
+                   name="ancienMotDePasse" placeholder="••••••••"
+                   [class.profil-input-error]="profilErreurMdp"/>
+            <button type="button" class="profil-pwd-toggle"
+                    (click)="showProfilPwd = !showProfilPwd">
+              <svg *ngIf="!showProfilPwd" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg *ngIf="showProfilPwd" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8
+                         a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0
+                         0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16
+                         3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nouveau mot de passe -->
+        <div class="profil-field">
+          <label>Nouveau mot de passe
+            <span>(laisser vide pour ne pas changer)</span>
+          </label>
+          <div class="profil-pwd-wrap">
+            <input [type]="showProfilPwd ? 'text' : 'password'"
+                   [(ngModel)]="profilForm.nouveauMotDePasse"
+                   name="nouveauMotDePasse" placeholder="8 caractères minimum"
+                   [class.profil-input-error]="profilErreurMdp"/>
+            <button type="button" class="profil-pwd-toggle"
+                    (click)="showProfilPwd = !showProfilPwd">
+              <svg *ngIf="!showProfilPwd" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg *ngIf="showProfilPwd" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8
+                         a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0
+                         0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16
+                         3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+          <span class="profil-field-error" *ngIf="profilErreurMdp">
+            {{ profilErreurMdp }}
+          </span>
+        </div>
+
+        <!-- Succès -->
+        <div class="profil-success" *ngIf="profilSucces">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Profil mis à jour avec succès !
+        </div>
+
+        <!-- Erreur globale -->
+        <div class="profil-error" *ngIf="profilErreur">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ profilErreur }}
+        </div>
+
+        <div class="profil-modal__footer">
+          <button type="button" class="profil-btn-annuler"
+                  (click)="fermerProfil()">Annuler</button>
+          <button type="submit" class="profil-btn-sauvegarder"
+                  [disabled]="profilLoading">
+            <span *ngIf="!profilLoading">Sauvegarder</span>
+            <span *ngIf="profilLoading" class="profil-spinner"></span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+</section>

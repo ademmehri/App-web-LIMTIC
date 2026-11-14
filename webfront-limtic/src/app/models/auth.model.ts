@@ -1,0 +1,39 @@
+// ── REQUESTS ────────────────────────────────────────────────────────────────
+
+export interface InscriptionRequest {
+  nom:        string;
+  prenom:     string;
+  email:      string;
+  motDePasse: string;
+  domaineIds: number[];   // obligatoire dans l'appel, optionnel côté back
+}
+
+export interface ConnexionRequest {
+  email: string;
+  motDePasse: string;
+}
+
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
+// ── RESPONSES ────────────────────────────────────────────────────────────────
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;          // "Bearer"
+  expiresIn: number;          // seconds
+  email: string;
+  nom: string;
+  prenom: string;
+  role: 'ROLE_MODERATEUR' | 'ADMIN' | 'ROLE_UTILISATEUR';
+}
+
+// ── TOKEN STORAGE KEYS ───────────────────────────────────────────────────────
+
+export const TOKEN_KEYS = {
+  ACCESS:  'limtic_access_token',
+  REFRESH: 'limtic_refresh_token',
+  USER:    'limtic_user',
+} as const;

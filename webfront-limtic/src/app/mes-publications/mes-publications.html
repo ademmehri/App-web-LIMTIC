@@ -1,0 +1,215 @@
+<div class="mp-page">
+
+  <!-- HEADER -->
+  <div class="mp-header">
+    <div class="mp-header-left">
+      <h1 class="mp-title">Mes Publications</h1>
+      <p class="mp-subtitle">Gérez et suivez l'état de vos publications scientifiques</p>
+    </div>
+    <div class="mp-header-right">
+      <button class="mp-btn-refresh" (click)="charger()" [disabled]="isLoading">
+        <svg viewBox="0 0 24 24" fill="none" [class.spinning]="isLoading">
+          <polyline points="23 4 23 10 17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Actualiser
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI CHIPS -->
+  <div class="mp-kpi-row">
+    <div
+      *ngFor="let f of filtres"
+      class="mp-kpi-chip"
+      [class]="'mp-kpi-chip ' + f.color + (filtreActif === f.value ? ' active' : '')"
+      (click)="setFiltre(f.value)"
+    >
+      <span class="mp-kpi-count">{{ countByStatut(f.value) }}</span>
+      <span class="mp-kpi-label">{{ f.label }}</span>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="mp-toolbar">
+    <div class="mp-search-wrap">
+      <svg class="mp-search-ico" viewBox="0 0 24 24" fill="none">
+        <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <input type="text" class="mp-search" [(ngModel)]="recherche"
+             (ngModelChange)="onRecherche()"
+             placeholder="Rechercher par titre, résumé, DOI, mot-clé…"/>
+      <button class="mp-search-clear" *ngIf="recherche" (click)="recherche=''; onRecherche()">×</button>
+    </div>
+
+    <select class="mp-select" [(ngModel)]="anneeFiltre" (ngModelChange)="onAnnee()">
+      <option value="">Toutes les années</option>
+      <option *ngFor="let a of annees" [value]="a">{{ a }}</option>
+    </select>
+
+    <div class="mp-status-pills">
+      <button
+        *ngFor="let f of filtres"
+        [class]="'mp-spill ' + f.color + (filtreActif === f.value ? ' active' : '')"
+        (click)="setFiltre(f.value)"
+      >
+        {{ f.label }}
+        <span class="mp-spill-count">{{ countByStatut(f.value) }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="mp-error-banner" *ngIf="errorMsg">
+    <svg viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="12" y1="16" x2="12.01" y2="16" stroke="currentColor" stroke-width="2"/>
+    </svg>
+    {{ errorMsg }}
+    <button (click)="charger()">Réessayer</button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="mp-loading" *ngIf="isLoading">
+    <div class="mp-spinner-lg"></div>
+    <p>Chargement de vos publications…</p>
+  </div>
+
+  <!-- TABLE -->
+  <div class="mp-table-wrap" *ngIf="!isLoading && !errorMsg">
+
+    <!-- Empty -->
+    <div class="mp-empty" *ngIf="displayed.length === 0">
+      <div class="mp-empty-icon">📭</div>
+      <h3>Aucune publication trouvée</h3>
+      <p *ngIf="filtreActif !== 'TOUS' || recherche || anneeFiltre">Essayez de modifier vos filtres.</p>
+      <p *ngIf="filtreActif === 'TOUS' && !recherche && !anneeFiltre">Vous n'avez pas encore soumis de publication.</p>
+    </div>
+
+    <!-- Table -->
+    <table class="mp-table" *ngIf="displayed.length > 0">
+      <thead>
+        <tr>
+          <th class="mp-th-sort" (click)="trier('id')">ID <span class="mp-sort-icon">{{ triIcon('id') }}</span></th>
+          <th class="mp-th-sort" (click)="trier('titre')">Titre <span class="mp-sort-icon">{{ triIcon('titre') }}</span></th>
+          <th class="mp-th-sort" (click)="trier('anneePublication')">Année <span class="mp-sort-icon">{{ triIcon('anneePublication') }}</span></th>
+          <th>Mots-clés</th>
+          <th class="mp-th-sort" (click)="trier('statut')">Statut <span class="mp-sort-icon">{{ triIcon('statut') }}</span></th>
+          <th class="mp-th-sort" (click)="trier('dateCreation')">Soumis le <span class="mp-sort-icon">{{ triIcon('dateCreation') }}</span></th>
+          <th>DOI</th>
+          <th class="mp-th-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- ══ CHAQUE LIGNE protégée contre null ══ -->
+        <tr *ngFor="let pub of displayed" class="mp-row">
+
+          <!-- ID -->
+          <td class="mp-td-id">#{{ pub.id ?? '—' }}</td>
+
+          <!-- Titre + résumé — null safe -->
+          <td class="mp-td-titre">
+            <div class="mp-titre">{{ pub.titre || '(Sans titre)' }}</div>
+            <div class="mp-resume" *ngIf="pub.resume">
+              {{ pub.resume.length > 90 ? pub.resume.slice(0,90) + '…' : pub.resume }}
+            </div>
+          </td>
+
+          <!-- Année — null safe -->
+          <td class="mp-td-center">{{ pub.anneePublication || '—' }}</td>
+
+          <!-- Mots-clés — null safe -->
+          <td class="mp-td-tags">
+            <ng-container *ngIf="pub.motsCles && pub.motsCles.length > 0; else noTags">
+              <span class="mp-tag" *ngFor="let mc of pub.motsCles.slice(0,3)">{{ mc }}</span>
+              <span class="mp-tag-more" *ngIf="pub.motsCles.length > 3">+{{ pub.motsCles.length - 3 }}</span>
+            </ng-container>
+            <ng-template #noTags><span class="mp-muted">—</span></ng-template>
+          </td>
+
+          <!-- Statut — null safe -->
+          <td>
+            <span class="mp-status" [ngClass]="statutClass(pub.statut)">
+              <span class="mp-status-dot"></span>
+              {{ statutLabel(pub.statut) }}
+            </span>
+          </td>
+
+          <!-- Date — null safe -->
+          <td class="mp-td-date">
+            <ng-container *ngIf="pub.dateCreation">
+            {{ pub.dateCreation | date:'dd MMM yyyy' }}
+            </ng-container>
+            <span *ngIf="!pub.dateCreation" class="mp-muted">—</span>
+          </td>
+
+          <!-- DOI — null safe -->
+          <td class="mp-td-doi">
+            <a *ngIf="pub.doi" [href]="'https://doi.org/' + pub.doi"
+               target="_blank" class="mp-doi-link">{{ pub.doi }}</a>
+            <span *ngIf="!pub.doi" class="mp-muted">—</span>
+          </td>
+
+          <!-- Actions -->
+          <td class="mp-td-actions">
+            <a *ngIf="pub.nomFichierPdf"
+               [href]="getPdfUrl(pub.id)"
+               target="_blank"
+               class="mp-action-btn mp-btn-pdf"
+               title="Télécharger le PDF">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <polyline points="7 10 12 15 17 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="12" y1="15" x2="12" y2="3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </a>
+            <button class="mp-action-btn mp-btn-del"
+                    (click)="demanderSuppression(pub)"
+                    title="Supprimer">
+              <svg viewBox="0 0 24 24" fill="none">
+                <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Footer -->
+    <div class="mp-table-footer" *ngIf="displayed.length > 0">
+      <span>{{ displayed.length }} publication{{ displayed.length > 1 ? 's' : '' }} affichée{{ displayed.length > 1 ? 's' : '' }}</span>
+      <span *ngIf="displayed.length < allPubs.length" class="mp-muted">({{ allPubs.length }} au total)</span>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL -->
+  <div class="mp-modal-backdrop" *ngIf="pubASupprimer" (click)="annulerSuppression()"></div>
+  <div class="mp-modal" *ngIf="pubASupprimer">
+    <div class="mp-modal-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.8"/>
+        <line x1="12" y1="8" x2="12" y2="12" stroke="#e74c3c" stroke-width="2" stroke-linecap="round"/>
+        <line x1="12" y1="16" x2="12.01" y2="16" stroke="#e74c3c" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <h3 class="mp-modal-title">Confirmer la suppression</h3>
+    <p class="mp-modal-body">
+      Voulez-vous vraiment supprimer la publication<br>
+      <strong>« {{ pubASupprimer.titre || '(Sans titre)' }} »</strong> ?<br>
+      <span class="mp-modal-warn">Cette action est irréversible.</span>
+    </p>
+    <div class="mp-modal-actions">
+      <button class="mp-modal-cancel" (click)="annulerSuppression()">Annuler</button>
+      <button class="mp-modal-confirm" (click)="confirmerSuppression()" [disabled]="supprimEnCours">
+        <span *ngIf="!supprimEnCours">Supprimer</span>
+        <span *ngIf="supprimEnCours" class="mp-spinner-sm"></span>
+      </button>
+    </div>
+  </div>
+
+</div>

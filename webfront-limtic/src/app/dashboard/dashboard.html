@@ -1,0 +1,344 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css">
+
+<div class="layout">
+
+  <!-- ══════════════════════ SIDEBAR ══════════════════════ -->
+  <aside class="sidebar">
+
+    <!-- Logo -->
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="16" height="16" viewBox="0 0 26 26" fill="none">
+          <line x1="13" y1="2"  x2="13" y2="24" stroke="#3d5c00" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="2"  y1="13" x2="24" y2="13" stroke="#3d5c00" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="5"  y1="5"  x2="21" y2="21" stroke="#3d5c00" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="21" y1="5"  x2="5"  y2="21" stroke="#3d5c00" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        Limtic
+        <span>Portail Scientifique</span>
+      </div>
+      <div class="logo-chevron">‹</div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="nav">
+      <ng-container *ngFor="let group of navItems">
+        <div class="nav-section-label">{{ group.section }}</div>
+        <a
+          *ngFor="let item of group.items"
+          class="nav-item"
+          [class.active]="isActive(item.id)"
+          (click)="navigate(item.id)"
+        >
+          <span class="nav-icon"> <i [class]="item.icon"></i></span>
+          <span class="nav-label">{{ item.label }}</span>
+          <span *ngIf="getBadge(item) as badge" class="nav-badge">{{ badge }}</span>
+        </a>
+      </ng-container>
+
+      <!-- Dark mode toggle (cosmétique comme Flup) -->
+      <div class="nav-section-label" style="margin-top:auto">SYSTÈME</div>
+      <div class="nav-item" style="cursor:default">
+        <span class="nav-icon">🌙</span>
+        <span class="nav-label">Mode sombre</span>
+        <div style="width:32px;height:17px;background:#e5e7eb;border-radius:20px;position:relative;cursor:pointer">
+          <div style="width:13px;height:13px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- User -->
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar">{{ userInitials }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ userFullName }}</div>
+          <div class="user-role">{{ userRole }}</div>
+        </div>
+      </div>
+      <button class="logout-btn" (click)="logout()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+        Se déconnecter
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ══════════════════════ MAIN ══════════════════════ -->
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="page-title">{{ pageTitle }}</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="time-period-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Période · Jan–{{ todayDate }}
+        </button>
+        <button class="icon-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button class="icon-btn" style="position:relative">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot"></span>
+        </button>
+        <button class="icon-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        </button>
+        <div class="topbar-avatar">{{ userInitials }}</div>
+      </div>
+    </header>
+
+    <!-- ════ PAGE VIEWS ════ -->
+    <div class="page-view" *ngIf="activePage === 'mes-publications' && !showSoumettre">
+      <app-mes-publications  [refreshTrigger]="refreshPubs" (fermer)="navigate('dashboard')"></app-mes-publications>
+    </div>
+    <div class="page-view" *ngIf="activePage === 'projets' && !showSoumettre">
+      <app-gestion-projets (fermer)="navigate('dashboard')"></app-gestion-projets>
+    </div>
+    <div class="page-view" *ngIf="activePage === 'news' && !showSoumettre">
+      <app-gestion-news (fermer)="navigate('dashboard')"></app-gestion-news>
+    </div>
+    <div class="page-view" *ngIf="activePage === 'home-content' && !showSoumettre">
+      <app-gestion-home (fermer)="navigate('dashboard')"></app-gestion-home>
+    </div>
+
+    <!-- ════ DASHBOARD ════ -->
+    <ng-container *ngIf="activePage === 'dashboard' && !showSoumettre">
+
+      <div *ngIf="isLoading" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Chargement…</p>
+      </div>
+
+      <div class="content" *ngIf="!isLoading && stats">
+
+        <!-- ── KPI ROW ── comme Flup : 4 cards + 1 add -->
+        <div class="kpi-row">
+
+          <!-- Publications -->
+          <div class="kpi-card" (click)="navigate('mes-publications')" style="cursor:pointer">
+            <div class="kpi-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Total publications
+            </div>
+            <div class="kpi-value">{{ stats.totalPublications }}</div>
+            <div class="kpi-trend up">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+              12.5 % <span>vs mois préc.</span>
+            </div>
+            <div class="kpi-sub">{{ stats.publiees }} publiées · {{ stats.enAttente }} en attente</div>
+          </div>
+
+          <!-- Citations -->
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Total citations
+            </div>
+            <div class="kpi-value">{{ stats.totalCitations }}</div>
+            <div class="kpi-trend up">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+              8.4 % <span>vs mois préc.</span>
+            </div>
+            <div class="kpi-sub">Index H : {{ stats.indexH }}</div>
+          </div>
+
+          <!-- Téléchargements -->
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Téléchargements PDF
+            </div>
+            <div class="kpi-value">{{ stats.totalTelechargements }}</div>
+            <div class="kpi-trend up">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+              18.7 % <span>vs mois préc.</span>
+            </div>
+            <div class="kpi-sub">Ce mois : {{ stats.telechargementsMoisCourant }}</div>
+          </div>
+
+          <!-- Taux de citation -->
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+              Taux de citation
+            </div>
+            <div class="kpi-value">{{ stats.tauxCitation }}%</div>
+            <div class="kpi-trend down">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+              0.2 % <span>objectif 80%</span>
+            </div>
+            <div class="kpi-sub">{{ stats.publiees }} publiées sur {{ stats.totalPublications }}</div>
+          </div>
+
+          <!-- Add data — exactement Flup -->
+          <div class="kpi-add" (click)="navigate('soumettre')">
+            <div class="kpi-add-icon"><i class="fa-solid fa-circle-plus"></i></div>
+            Soumettre
+          </div>
+
+        </div>
+
+        <!-- ── GRAND CHART — comme "Product sales" ── -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Activité des publications</div>
+            <div class="chart-legend">
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#c6f135"></div> Publications
+              </div>
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#3b82f6"></div> Citations
+              </div>
+            </div>
+          </div>
+
+          <!-- Bar chart SVG dynamique -->
+          <div class="pub-chart-wrap">
+            <svg viewBox="0 0 700 160" preserveAspectRatio="none">
+              <!-- Axes -->
+              <line x1="0" y1="0" x2="0" y2="140" stroke="#e8eaed" stroke-width="1"/>
+              <line x1="0" y1="140" x2="700" y2="140" stroke="#e8eaed" stroke-width="1"/>
+
+              <!-- Y labels -->
+              <text x="0" y="12" font-size="9" fill="#8a93a2" font-family="Poppins">{{ stats.totalPublications }}</text>
+              <text x="0" y="50" font-size="9" fill="#8a93a2" font-family="Poppins">{{ (stats.totalPublications * 0.7) | number:'1.0-0' }}</text>
+              <text x="0" y="90" font-size="9" fill="#8a93a2" font-family="Poppins">{{ (stats.totalPublications * 0.4) | number:'1.0-0' }}</text>
+              <text x="0" y="125" font-size="9" fill="#8a93a2" font-family="Poppins">0</text>
+
+              <!-- Bars par jour -->
+              <ng-container *ngFor="let day of stats.activiteHebdo; let i = index">
+                <!-- Bar publications (verte) -->
+                <rect
+                  [attr.x]="20 + i * 95"
+                  [attr.y]="140 - getBarHeight(day.count)"
+                  width="30"
+                  [attr.height]="getBarHeight(day.count)"
+                  fill="#c6f135" rx="4"
+                  [class.bar-active]="isMaxActivity(day.count)"
+                  [attr.opacity]="isMaxActivity(day.count) ? '1' : '0.6'"
+                />
+                <!-- Bar citations (bleue) -->
+                <rect
+                  [attr.x]="54 + i * 95"
+                  [attr.y]="140 - getBarHeight(day.count) * 0.65"
+                  width="30"
+                  [attr.height]="getBarHeight(day.count) * 0.65"
+                  fill="#3b82f6" rx="4"
+                  opacity="0.6"
+                />
+                <!-- Label X -->
+                <text
+                  [attr.x]="37 + i * 95"
+                  y="155"
+                  font-size="9" fill="#8a93a2"
+                  text-anchor="middle"
+                  font-family="Poppins"
+                >{{ day.jour }}</text>
+              </ng-container>
+            </svg>
+          </div>
+        </div>
+
+        <!-- ── BOTTOM ROW : table + donut ── -->
+        <div class="bottom-row">
+
+          <!-- Publications récentes -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Publications récentes</span>
+              <span class="card-action" (click)="navigate('mes-publications')">Voir tout →</span>
+            </div>
+            <table class="pub-table">
+              <thead>
+                <tr>
+                  <th>ID</th><th>TITRE</th><th>ANNÉE</th><th>MOTS-CLÉS</th><th>STATUT</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let pub of recentPublications">
+                  <td class="id-col">#{{ pub.id }}</td>
+                  <td class="title-col" [title]="pub.titre">{{ pub.titre }}</td>
+                  <td>{{ pub.anneePublication }}</td>
+                  <td class="tags-col">
+                    <span *ngFor="let mc of pub.motsCles?.slice(0,2)" class="tag">{{ mc }}</span>
+                  </td>
+                  <td>
+                    <span class="status-pill" [ngClass]="getStatutClass(pub.statut)">
+                      ● {{ getStatutLabel(pub.statut) }}
+                    </span>
+                  </td>
+                </tr>
+                <tr *ngIf="recentPublications.length === 0">
+                  <td colspan="5" class="empty-state">Aucune publication.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Domaines — donut comme "Sales by product category" -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Publications par domaine</span>
+              <span class="card-more">···</span>
+            </div>
+            <div class="donut-wrap">
+              <!-- Donut SVG -->
+              <svg class="donut-svg" width="140" height="140" viewBox="0 0 140 140">
+                <ng-container *ngFor="let d of donutSegments; let i = index">
+                  <circle
+                    cx="70" cy="70" r="50"
+                    fill="none"
+                    [attr.stroke]="donutColors[i % donutColors.length]"
+                    stroke-width="28"
+                    stroke-dasharray="314"
+                    [attr.stroke-dashoffset]="d.offset"
+                    [attr.transform]="'rotate(' + d.rotate + ' 70 70)'"
+                    style="transition: stroke-dashoffset .6s ease"
+                  />
+                </ng-container>
+                <!-- Centre blanc -->
+                <circle cx="70" cy="70" r="36" fill="white"/>
+              </svg>
+
+              <!-- Légende domaines -->
+              <div class="donut-legend">
+                <div class="donut-row" *ngFor="let d of stats.publicationsParDomaine; let i = index">
+                  <div class="donut-dot" [style.background]="donutColors[i % donutColors.length]"></div>
+                  <span class="donut-name">{{ d.domaine }}</span>
+                  <span class="donut-pct">{{ getDomaineBarWidth(d.count) }}%</span>
+                </div>
+                <div *ngIf="stats.publicationsParDomaine.length === 0" class="empty-state">Aucun domaine.</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div><!-- /content -->
+
+      <div *ngIf="!isLoading && !stats" class="empty-dashboard">
+        <p>Impossible de charger les données.</p>
+        <button (click)="reload()">Réessayer</button>
+      </div>
+
+    </ng-container>
+
+    <!-- SOUMETTRE -->
+    <app-soumettre-publication
+      *ngIf="showSoumettre"
+      (fermer)="fermerSoumettre()"
+      (soumis)="onPublicationSoumise($event)"
+    ></app-soumettre-publication>
+
+  </main>
+</div>

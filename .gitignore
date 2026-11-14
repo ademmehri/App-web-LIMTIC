@@ -1,0 +1,17 @@
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Backend (Java/Maven)
+backend/target/
+backend/.idea/
+*.class
+
+# Backend (Python)
+backend/venv/
+backend/__pycache__/
+
+# Secrets
+.env
+**/application-local.properties

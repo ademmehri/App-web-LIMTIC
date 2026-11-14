@@ -1,0 +1,253 @@
+<nav class="navbar" [class.navbar--transparent]="transparent">
+
+  <!-- Logo (toujours visible) -->
+  <a routerLink="/home" class="navbar__brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+      <line x1="13" y1="2"  x2="13" y2="24" stroke="white" stroke-width="2"   stroke-linecap="round"/>
+      <line x1="2"  y1="13" x2="24" y2="13" stroke="white" stroke-width="2"   stroke-linecap="round"/>
+      <line x1="5"  y1="5"  x2="21" y2="21" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="21" y1="5"  x2="5"  y2="21" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="13" cy="2"  r="1.6" fill="white"/>
+      <circle cx="13" cy="24" r="1.6" fill="white"/>
+      <circle cx="2"  cy="13" r="1.6" fill="white"/>
+      <circle cx="24" cy="13" r="1.6" fill="white"/>
+    </svg>
+    <span class="navbar__brand-name">Limtic</span>
+  </a>
+
+  <!-- Liens de navigation (non connecté seulement) -->
+  <ul class="navbar__nav"  [class.is-open]="menuOpen">
+    <li *ngFor="let item of navItems">
+      <a [routerLink]="item.link" (click)="closeMenu()">{{ item.label }}</a>
+    </li>
+  </ul>
+
+  <!-- Partie droite : NON CONNECTÉ -->
+  <div class="navbar__right" *ngIf="!isLoggedIn">
+    <a routerLink="/auth" class="navbar__login">Connexion</a>
+    <a routerLink="/auth" class="navbar__cta">
+      Essai Gratuit
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <path d="M2.5 6.5H10.5M7 3L10.5 6.5L7 10" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+  </div>
+
+  <!-- Partie droite : CONNECTÉ -->
+  <!-- Partie droite : CONNECTÉ -->
+<div class="navbar__user" *ngIf="isLoggedIn">
+  <div class="navbar__avatar">{{ currentUser?.initials }}</div>
+  <span class="navbar__username">{{ currentUser?.name }}</span>
+
+  <!-- Bouton "Modifier profil" — ROLE_UTILISATEUR uniquement -->
+  <button
+    *ngIf="isUtilisateur"
+    class="navbar__btn"
+    (click)="ouvrirProfil()"
+  >
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    Modifier profil
+  </button>
+
+  <!-- Dashboard admin ou autre rôle -->
+  <a
+    *ngIf="!isUtilisateur"
+    routerLink="/dashboardRechercheur"
+    class="navbar__btn"
+  >
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    Mon espace
+  </a>
+
+  <button class="navbar__btn" (click)="logout()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+      <polyline points="16 17 21 12 16 7"/>
+      <line x1="21" y1="12" x2="9" y2="12"/>
+    </svg>
+    Déconnexion
+  </button>
+</div>
+
+  <!-- Hamburger (mobile) -->
+  <button class="navbar__hamburger" *ngIf="!isLoggedIn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen">
+    <span></span><span></span><span></span>
+  </button>
+
+</nav>
+
+<!-- ══════════════════════════════════════════ MODAL PROFIL -->
+<div class="profil-overlay" *ngIf="profilOuvert" (click)="fermerProfil()">
+  <div class="profil-modal" (click)="$event.stopPropagation()">
+
+    <div class="profil-modal__header">
+      <div class="profil-modal__avatar">{{ currentUser?.initials }}</div>
+      <div>
+        <h2 class="profil-modal__name">{{ currentUser?.name }}</h2>
+      </div>
+      <button class="profil-modal__close" (click)="fermerProfil()">✕</button>
+    </div>
+
+    <form class="profil-modal__form" (ngSubmit)="sauvegarderProfil()" novalidate>
+
+      <div class="profil-field-row">
+        <div class="profil-field">
+          <label>Prénom</label>
+          <input type="text" [(ngModel)]="profilForm.prenom"
+                 name="prenom" placeholder="Prénom"/>
+        </div>
+        <div class="profil-field">
+          <label>Nom</label>
+          <input type="text" [(ngModel)]="profilForm.nom"
+                 name="nom" placeholder="Nom"/>
+        </div>
+      </div>
+
+      <div class="profil-field">
+        <label>Email</label>
+        <input type="email" [(ngModel)]="profilForm.email"
+               name="email" placeholder="email@exemple.com"
+               [class.profil-input-error]="profilErreurEmail"/>
+        <span class="profil-field-error" *ngIf="profilErreurEmail">
+          {{ profilErreurEmail }}
+        </span>
+      </div>
+
+      <!-- Domaines -->
+      <!-- Domaines d'intérêt -->
+<div class="profil-field">
+  <label class="profil-label--domaines">
+    Domaines d'intérêt
+    <span>Utilisés pour personnaliser vos recommandations IA</span>
+  </label>
+
+  <div class="profil-domaines-grid">
+    <label
+      *ngFor="let d of tousLesDomaines; trackBy: trackByDomaine"
+      class="profil-domaine-chip"
+      [class.profil-domaine-chip--selected]="estSelectionne(d.id)">
+      <input
+        type="checkbox"
+        [checked]="estSelectionne(d.id)"
+        (change)="toggleDomaine(d.id)"
+        style="display:none"/>
+      <svg *ngIf="estSelectionne(d.id)" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      {{ d.nom }}
+    </label>
+  </div>
+
+  <p class="profil-domaines-hint" *ngIf="domainesSelectionnes.length > 0">
+    {{ domainesSelectionnes.length }} domaine{{
+      domainesSelectionnes.length > 1 ? 's' : ''
+    }} sélectionné{{ domainesSelectionnes.length > 1 ? 's' : '' }}
+  </p>
+</div>
+
+      <!-- Ancien mot de passe -->
+      <div class="profil-field">
+        <label>Ancien mot de passe
+          <span>(requis si vous changez le mot de passe)</span>
+        </label>
+        <div class="profil-pwd-wrap">
+          <input [type]="showProfilPwd ? 'text' : 'password'"
+                 [(ngModel)]="profilForm.ancienMotDePasse"
+                 name="ancienMotDePasse" placeholder="••••••••"
+                 [class.profil-input-error]="profilErreurMdp"/>
+          <button type="button" class="profil-pwd-toggle"
+                  (click)="showProfilPwd = !showProfilPwd">
+            <svg *ngIf="!showProfilPwd" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg *ngIf="showProfilPwd" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8
+                       a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0
+                       0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16
+                       3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+              <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Nouveau mot de passe -->
+      <div class="profil-field">
+        <label>Nouveau mot de passe
+          <span>(laisser vide pour ne pas changer)</span>
+        </label>
+        <div class="profil-pwd-wrap">
+          <input [type]="showProfilPwd ? 'text' : 'password'"
+                 [(ngModel)]="profilForm.nouveauMotDePasse"
+                 name="nouveauMotDePasse" placeholder="8 caractères minimum"
+                 [class.profil-input-error]="profilErreurMdp"/>
+          <button type="button" class="profil-pwd-toggle"
+                  (click)="showProfilPwd = !showProfilPwd">
+            <svg *ngIf="!showProfilPwd" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg *ngIf="showProfilPwd" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8
+                       a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0
+                       0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16
+                       3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+              <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+          </button>
+        </div>
+        <span class="profil-field-error" *ngIf="profilErreurMdp">
+          {{ profilErreurMdp }}
+        </span>
+      </div>
+
+      <div class="profil-success" *ngIf="profilSucces">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Profil mis à jour avec succès !
+      </div>
+
+      <div class="profil-error" *ngIf="profilErreur">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        {{ profilErreur }}
+      </div>
+
+      <div class="profil-modal__footer">
+        <button type="button" class="profil-btn-annuler"
+                (click)="fermerProfil()">Annuler</button>
+        <button type="submit" class="profil-btn-sauvegarder"
+                [disabled]="profilLoading">
+          <span *ngIf="!profilLoading">Sauvegarder</span>
+          <span *ngIf="profilLoading" class="profil-spinner"></span>
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
