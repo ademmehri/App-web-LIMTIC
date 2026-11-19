@@ -1,30 +1,33 @@
 import {
   Component, OnInit, OnDestroy, OnChanges,
   ViewEncapsulation, ChangeDetectionStrategy, ChangeDetectorRef,
-  Output, EventEmitter, Input, SimpleChanges,
+  Output, EventEmitter, Input, SimpleChanges, inject,
 } from '@angular/core';
 import { CommonModule }       from '@angular/common';
-import { RouterModule }       from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule }        from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
 import { PublicationResponse, StatutPublication } from '../models/publication.model';
 import { PublicationService } from '../services/publication-service';
+import { Icon } from '../shared/icon/icon';
 
 type Filtre = 'TOUS' | StatutPublication;
 
 @Component({
   selector: 'app-mes-publications',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, Icon],
   templateUrl: './mes-publications.html',
-  styleUrl:    './mes-publications.css',
+  styleUrls: ['./mes-publications.css', './mes-publications-2.css', './mes-publications-3.css', './mes-publications-4.css'],
   encapsulation:   ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MesPublications implements OnInit, OnDestroy, OnChanges {
 
   @Output() fermer = new EventEmitter<void>();
+  @Output() soumettre = new EventEmitter<void>();
+  private readonly route = inject(ActivatedRoute, { optional: true });
   @Input()  refreshTrigger = 0;
 
   private destroy$ = new Subject<void>();
@@ -55,7 +58,10 @@ export class MesPublications implements OnInit, OnDestroy, OnChanges {
     private cdr: ChangeDetectorRef,
   ) {}
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void {
+    this.recherche = this.route?.snapshot.queryParamMap.get('q') ?? '';
+    this.charger();
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();

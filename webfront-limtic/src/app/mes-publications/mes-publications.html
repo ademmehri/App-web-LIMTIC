@@ -3,10 +3,12 @@
   <!-- HEADER -->
   <div class="mp-header">
     <div class="mp-header-left">
-      <h1 class="mp-title">Mes Publications</h1>
       <p class="mp-subtitle">Gérez et suivez l'état de vos publications scientifiques</p>
     </div>
     <div class="mp-header-right">
+      <button type="button" class="bo-btn bo-btn--primary" (click)="soumettre.emit()">
+        <app-icon name="plus" [size]="18" /> Soumettre une publication
+      </button>
       <button class="mp-btn-refresh" (click)="charger()" [disabled]="isLoading">
         <svg viewBox="0 0 24 24" fill="none" [class.spinning]="isLoading">
           <polyline points="23 4 23 10 17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -82,7 +84,7 @@
 
     <!-- Empty -->
     <div class="mp-empty" *ngIf="displayed.length === 0">
-      <div class="mp-empty-icon">📭</div>
+      <div class="mp-empty-icon"><app-icon name="inbox" [size]="26" /></div>
       <h3>Aucune publication trouvée</h3>
       <p *ngIf="filtreActif !== 'TOUS' || recherche || anneeFiltre">Essayez de modifier vos filtres.</p>
       <p *ngIf="filtreActif === 'TOUS' && !recherche && !anneeFiltre">Vous n'avez pas encore soumis de publication.</p>
@@ -107,7 +109,7 @@
         <tr *ngFor="let pub of displayed" class="mp-row">
 
           <!-- ID -->
-          <td class="mp-td-id">#{{ pub.id ?? '—' }}</td>
+          <td class="mp-td-id">#{{ pub.id }}</td>
 
           <!-- Titre + résumé — null safe -->
           <td class="mp-td-titre">

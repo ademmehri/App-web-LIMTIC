@@ -7,6 +7,7 @@ import { Navbar } from '../../../navbar/navbar';
 import { Icon } from '../../../shared/icon/icon';
 import { ContactService } from '../../../services/contact.service';
 import { ContactSettings } from '../../../models/event.model';
+import { ADMIN_SHELL } from '../../../admin/core/admin-shell';
 
 type Network = keyof ContactSettings['reseaux'];
 const NETWORKS: { key: Network; label: string }[] = [
@@ -23,6 +24,7 @@ const NETWORKS: { key: Network; label: string }[] = [
   styleUrl: '../../../director/director-admin/director-admin.css',
 })
 export class SettingsAdmin {
+  protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
   private readonly service = inject(ContactService);
   private readonly destroyRef = inject(DestroyRef);
 

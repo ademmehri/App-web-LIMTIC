@@ -1,0 +1,20 @@
+:host { display: grid; gap: 24px; }
+
+.intro { margin: -4px 0 0; color: var(--limtic-text-muted); font-size: 14px; }
+.intro::first-letter { text-transform: uppercase; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+
+.row { display: grid; gap: 24px; align-items: start; }
+.row--charts { grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); }
+.row--lists { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.row > * { height: 100%; }
+
+@media (max-width: 1279px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row--charts, .row--lists { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+}

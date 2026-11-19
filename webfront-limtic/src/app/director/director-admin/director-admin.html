@@ -1,12 +1,12 @@
-<app-navbar />
+@if (!inShell) { <app-navbar /> }
 
-<main class="admin" id="contenu">
+<div class="admin" [class.in-shell]="inShell" id="contenu" [attr.role]="inShell ? null : 'main'">
   <header class="admin__head">
     <div>
       @if (isAdmin()) {
-        <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
+        @if (!inShell) { <a class="back" routerLink="/admin"><app-icon name="back" [size]="16" /> Tableau de bord</a> }
       }
-      <h1 class="admin__title">Direction du laboratoire</h1>
+      @if (!inShell) { <h1 class="admin__title">Direction du laboratoire</h1> }
       <p class="admin__intro">Contenu de la page publique « Mot du directeur ». Les champs vides ne sont pas affichés.</p>
     </div>
     <a class="btn" href="/laboratoire/directeur" target="_blank" rel="noopener">
@@ -189,4 +189,4 @@
       </div>
     </form>
   }
-</main>
+</div>

@@ -1,0 +1,118 @@
+/* Icône ronde */
+.ia-step-icon {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: #e8eaed;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: background .2s;
+}
+.ia-step-done .ia-step-icon  { background: transparent; }
+.ia-step-active .ia-step-icon { background: #c6f135; }
+
+.ia-check { width: 26px; height: 26px; }
+.ia-num   { font-size: 11px; font-weight: 700; color: #6b7280; }
+
+/* Spinner */
+.ia-spin {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(0,0,0,.12);
+  border-top-color: #3d5c00;
+  border-radius: 50%;
+  animation: ia-rotate .7s linear infinite;
+}
+@keyframes ia-rotate { to { transform: rotate(360deg); } }
+
+/* Body texte */
+.ia-step-body {
+  display: flex; align-items: center; gap: 7px;
+  flex: 1;
+}
+.ia-step-icon-emoji { font-size: 15px; }
+.ia-step-label {
+  font-family: var(--font-sans);
+  font-size: 13px; font-weight: 500; color: #111827;
+  display: flex; align-items: center; gap: 4px;
+}
+.ia-step-pending .ia-step-label { color: #9ca3af; }
+
+/* Typing dots */
+.ia-dots {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 2px;
+}
+.ia-dots span {
+  width: 4px; height: 4px;
+  background: #9abe1a;
+  border-radius: 50%;
+  animation: ia-bounce 1.2s infinite ease-in-out;
+}
+.ia-dots span:nth-child(2) { animation-delay: .2s; }
+.ia-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes ia-bounce {
+  0%, 80%, 100% { transform: scale(.6); opacity: .5; }
+  40%           { transform: scale(1);  opacity: 1;  }
+}
+
+/* ── Skeleton résumé ────────────────────────────────────── */
+.ia-skeleton-wrap {
+  width: 100%;
+  flex-basis: 100%;
+  margin-top: 8px;
+  margin-left: 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ia-skeleton {
+  background: linear-gradient(90deg, #e8f5d0 25%, #d4edaa 50%, #e8f5d0 75%);
+  background-size: 200% 100%;
+  animation: ia-shimmer 1.3s infinite;
+  border-radius: 5px;
+  height: 10px;
+}
+.ia-sk-long   { width: 92%; }
+.ia-sk-medium { width: 75%; }
+.ia-sk-short  { width: 55%; }
+
+/* Skeleton tags */
+.ia-tags-wrap {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  gap: 8px !important;
+}
+.ia-sk-tag {
+  width: 72px; height: 26px;
+  border-radius: 20px;
+}
+
+@keyframes ia-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Message succès final ───────────────────────────────── */
+.ia-success-msg {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px; padding: 10px 14px;
+  background: #dcfce7; border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 12px; font-weight: 500; color: #16a34a;
+}
+
+/* ── Badge inline (dans sp-file-info) ──────────────────── */
+.sp-ai-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500;
+  color: #9abe1a; margin-top: 3px;
+}
+.sp-ai-badge.sp-ai-done { color: #16a34a; }
+
+.sp-spinner-sm {
+  width: 10px; height: 10px;
+  border: 1.5px solid #e0f5c0;
+  border-top-color: #9abe1a;
+  border-radius: 50%;
+  animation: ia-rotate .7s linear infinite;
+  display: inline-block;
+}

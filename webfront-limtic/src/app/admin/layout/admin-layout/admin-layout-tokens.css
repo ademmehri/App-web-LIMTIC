@@ -1,0 +1,34 @@
+/* Jetons du back-office : hérités par tous les écrans affichés dans le layout. */
+:host {
+  --bo-bg: var(--limtic-bg);
+  --bo-bg-glass: rgb(243 244 246 / 0.88);
+  --bo-card: var(--limtic-white);
+  --bo-line: #E4E8E7;
+  --bo-hover: #EEF1F0;
+  --bo-field: var(--limtic-bg);
+  --bo-faint: #6B7878;
+  --bo-radius: 16px;
+  --bo-radius-sm: 12px;
+  --bo-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.04), 0 1px 3px rgb(var(--limtic-dark-rgb) / 0.03);
+  --bo-sidebar-w: 260px;
+  --bo-sidebar-w-collapsed: 76px;
+  --bo-topbar-h: 72px;
+  --bo-gutter: 32px;
+  --bo-danger-soft: #FDECEA;
+  --bo-amber: var(--limtic-amber-ink);
+  --bo-amber-soft: var(--limtic-amber-soft);
+  /* Palette catégorielle validée (luminance, chroma, daltonisme, contraste) — ordre fixe. */
+  --bo-chart-1: #3E9B2F;
+  --bo-chart-2: #1D64A0;
+  --bo-chart-3: #22A48C;
+  --bo-chart-4: #B7791F;
+  --bo-chart-other: #A3ADAD;
+}
+
+@media (max-width: 1023px) {
+  :host { --bo-gutter: 20px; }
+}
+
+@media (max-width: 767px) {
+  :host { --bo-gutter: 16px; --bo-topbar-h: 64px; }
+}

@@ -1,0 +1,34 @@
+/* Écrans « Projets », « Actualités », « Page d'accueil » (classes gp-*, partagées). */
+.gp-page { display: grid; gap: 16px; }
+
+.gp-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.gp-subtitle { margin: 0; color: var(--limtic-text-muted); font-size: 14px; }
+
+.gp-btn-add, .gp-btn-save, .gp-btn-cancel, .gp-btn-del-confirm {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px; border: 1px solid var(--bo-line); border-radius: 12px;
+  background: var(--limtic-white); color: var(--limtic-text);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.gp-btn-add svg { width: 18px; height: 18px; }
+.gp-btn-add, .gp-btn-save { border-color: var(--limtic-green-ink); background: var(--limtic-green-ink); color: var(--limtic-white); }
+.gp-btn-add:hover, .gp-btn-save:hover { background: #24661A; }
+.gp-btn-cancel:hover { background: var(--bo-hover); }
+.gp-btn-del-confirm { border-color: var(--limtic-danger); background: var(--limtic-danger); color: var(--limtic-white); }
+.gp-btn-save:disabled, .gp-btn-del-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.gp-toolbar { display: flex; flex-wrap: wrap; gap: 12px; }
+.gp-pills { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--bo-hover); }
+.gp-pill {
+  height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none;
+  color: var(--limtic-text-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.gp-pill.active { background: var(--limtic-white); color: var(--limtic-text); box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.08); }
+
+.gp-loading { display: grid; justify-items: center; gap: 12px; padding: 48px; color: var(--limtic-text-muted); }
+.gp-spinner, .gp-spin-sm {
+  width: 28px; height: 28px; border: 3px solid var(--bo-line); border-top-color: var(--limtic-green-ink);
+  border-radius: 50%; animation: gp-spin 700ms linear infinite;
+}
+.gp-spin-sm { width: 16px; height: 16px; border-width: 2px; border-color: currentColor; border-right-color: transparent; }
+@keyframes gp-spin { to { transform: rotate(360deg); } }

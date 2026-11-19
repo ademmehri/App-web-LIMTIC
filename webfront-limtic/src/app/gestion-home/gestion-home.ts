@@ -8,14 +8,19 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { Subject, takeUntil } from 'rxjs';
 import { HomeContent, HomeContentDto } from '../models/moderator.model';
 import { ModeratorService } from '../services/moderator';
+import { ToastService, httpErrorMessage } from '../shared/toast/toast.service';
+import { Icon } from '../shared/icon/icon';
 
 
 @Component({
   selector: 'app-gestion-home',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, Icon],
   templateUrl: './gestion-home.html',
-  styleUrls: ['./gestion-home.css'],
+  styleUrls: [
+    '../admin/ui/gestion-page.css', '../admin/ui/gestion-table.css',
+    '../admin/ui/gestion-forms.css', '../admin/ui/gestion-dialogs.css',
+  ],
   encapsulation:   ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,8 +31,6 @@ export class GestionHome implements OnInit, OnDestroy {
 
   sections: HomeContent[] = [];
   isLoading  = true;
-  errorMsg: string | null = null;
-  successMsg: string | null = null;
 
   // Form
   showForm   = false;
@@ -45,6 +48,7 @@ export class GestionHome implements OnInit, OnDestroy {
 
   constructor(
     private svc: ModeratorService,
+    private toast: ToastService,
     private fb:  FormBuilder,
     private cdr: ChangeDetectorRef,
   ) {
@@ -68,7 +72,7 @@ export class GestionHome implements OnInit, OnDestroy {
         this.isLoading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.isLoading = false; this.errorMsg = 'Erreur de chargement.'; this.cdr.markForCheck(); },
+      error: (err) => { this.isLoading = false; this.toast.error(httpErrorMessage(err, 'Le chargement a échoué.')); this.cdr.markForCheck(); },
     });
   }
 
@@ -109,7 +113,7 @@ export class GestionHome implements OnInit, OnDestroy {
         this.editingId = null;
         this.cdr.markForCheck();
       },
-      error: () => { this.saving = false; this.flash('error', 'Erreur lors de la sauvegarde.'); this.cdr.markForCheck(); },
+      error: (err) => { this.saving = false; this.toast.error(httpErrorMessage(err, 'L’enregistrement a échoué.')); this.cdr.markForCheck(); },
     });
   }
 
@@ -127,14 +131,13 @@ export class GestionHome implements OnInit, OnDestroy {
         this.flash('success', 'Section supprimée.');
         this.cdr.markForCheck();
       },
-      error: () => { this.deleting = false; this.cancelDelete(); this.cdr.markForCheck(); },
+      error: (err) => { this.deleting = false; this.cancelDelete(); this.toast.error(httpErrorMessage(err, 'La suppression a échoué.')); this.cdr.markForCheck(); },
     });
   }
 
   isInvalid(f: string): boolean { const c = this.form.get(f)!; return c.invalid && (c.dirty || c.touched); }
 
   private flash(type: 'success' | 'error', msg: string): void {
-    if (type === 'success') { this.successMsg = msg; setTimeout(() => { this.successMsg = null; this.cdr.markForCheck(); }, 3000); }
-    else { this.errorMsg = msg; setTimeout(() => { this.errorMsg = null; this.cdr.markForCheck(); }, 4000); }
+    if (type === 'success') this.toast.success(msg); else this.toast.error(msg);
   }
 }

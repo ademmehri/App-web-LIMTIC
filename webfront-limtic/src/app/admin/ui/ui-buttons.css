@@ -1,0 +1,81 @@
+.bo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+.bo-btn:hover { background: var(--bo-hover); border-color: #CDD4D3; }
+.bo-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.bo-btn--primary {
+  border-color: var(--limtic-green-ink);
+  background: var(--limtic-green-ink);
+  color: var(--limtic-white);
+}
+.bo-btn--primary:hover { background: #24661A; border-color: #24661A; }
+
+.bo-btn--danger {
+  border-color: var(--limtic-danger);
+  background: var(--limtic-danger);
+  color: var(--limtic-white);
+}
+.bo-btn--danger:hover { background: #8F1C13; border-color: #8F1C13; }
+
+.bo-btn--ghost { border-color: transparent; background: none; }
+.bo-btn--ghost:hover { background: var(--bo-hover); border-color: transparent; }
+
+.bo-btn--sm { height: 32px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+
+.bo-btn--icon { width: 36px; height: 36px; padding: 0; border-radius: 10px; }
+.bo-btn--icon.bo-btn--danger-text:hover { background: var(--bo-danger-soft); color: var(--limtic-danger); border-color: transparent; }
+
+.bo-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bo-hover);
+}
+.bo-segmented button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bo-segmented button[aria-pressed='true'] {
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.08);
+}
+
+.bo-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bo-spin 700ms linear infinite;
+}
+@keyframes bo-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .bo-spinner { animation-duration: 2s; }
+}

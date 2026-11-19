@@ -1,0 +1,46 @@
+<header class="bo-card__head">
+  <div class="head-text">
+    <h2 class="bo-card__title"><app-icon name="layers" [size]="18" />{{ heading() }}</h2>
+    @if (subtitle()) { <p class="bo-card__sub">{{ subtitle() }}</p> }
+  </div>
+  <ng-content select="[actions]" />
+</header>
+
+<div class="bo-card__body body">
+  @if (loading()) {
+    <span class="ring-skeleton" aria-hidden="true"></span>
+    <p class="visually-hidden" role="status">Chargement de la répartition</p>
+  } @else if (total() === 0) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="layers" [size]="22" /></span>
+      <p>{{ emptyText() }}</p>
+    </div>
+  } @else {
+    <div class="ring">
+      <svg viewBox="0 0 160 160" width="168" height="168" aria-hidden="true">
+        <circle class="track" cx="80" cy="80" [attr.r]="r" />
+        @for (a of arcs(); track a.key) {
+          <circle [class]="'arc tone-' + a.tone" [class.is-dim]="hovered() !== null && hovered() !== a.key"
+                  cx="80" cy="80" [attr.r]="r" [attr.stroke-dasharray]="a.dash" [attr.stroke-dashoffset]="a.offset"
+                  transform="rotate(-90 80 80)"
+                  (mouseenter)="hovered.set(a.key)" (mouseleave)="hovered.set(null)" />
+        }
+      </svg>
+      <div class="center">
+        <strong>{{ total() }}</strong>
+        <span>{{ caption() }}</span>
+      </div>
+    </div>
+
+    <ul class="legend">
+      @for (a of arcs(); track a.key) {
+        <li [class.is-active]="hovered() === a.key" (mouseenter)="hovered.set(a.key)" (mouseleave)="hovered.set(null)">
+          <span class="swatch" [class]="'bg-' + a.tone" aria-hidden="true"></span>
+          <span class="name">{{ a.label }}</span>
+          <span class="value">{{ a.value }}</span>
+          <span class="pct">{{ a.pct }} %</span>
+        </li>
+      }
+    </ul>
+  }
+</div>

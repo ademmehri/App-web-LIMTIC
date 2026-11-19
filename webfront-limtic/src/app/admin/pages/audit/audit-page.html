@@ -1,0 +1,45 @@
+<div class="bo-page-head">
+  <div class="bo-page-head__text">
+    <p>Toutes les actions d’administration : créations, modifications, validations et suppressions.</p>
+  </div>
+</div>
+
+<section class="bo-card" aria-label="Journal d’audit">
+  @if (data() === undefined) {
+    <div class="sk" aria-hidden="true">@for (i of [1, 2, 3, 4, 5, 6]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
+    <p class="visually-hidden" role="status">Chargement du journal</p>
+  } @else if (data() === null) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="shield" [size]="22" /></span>
+      <strong>Journal d’audit indisponible</strong>
+      <p>Le serveur n’expose pas encore le journal d’audit. Il apparaîtra ici dès que l’endpoint sera en place.</p>
+    </div>
+  } @else if (rows().length === 0) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="shield" [size]="22" /></span>
+      <p>Aucune action enregistrée pour le moment.</p>
+    </div>
+  } @else {
+    <div class="bo-table-wrap wrap">
+      <table class="bo-table">
+        <caption class="visually-hidden">Journal d’audit, page {{ page() + 1 }} sur {{ pages() }}</caption>
+        <thead><tr><th scope="col">Action</th><th scope="col">Élément</th><th scope="col">Auteur</th><th scope="col">Date</th></tr></thead>
+        <tbody>
+          @for (r of rows(); track r.key) {
+            <tr>
+              <td><span class="bo-pill bo-pill--plain" [class]="'bo-pill--' + r.tone">{{ r.kind }}</span></td>
+              <td><span class="item"><app-icon [name]="r.icon" [size]="16" />{{ r.label }}</span></td>
+              <td class="bo-muted">{{ r.author }}</td>
+              <td class="bo-muted nowrap"><time [attr.datetime]="data()!.items[$index].date">{{ r.when }}</time></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="pager" aria-label="Pagination du journal">
+      <span class="bo-muted">Page {{ page() + 1 }} sur {{ pages() }}</span>
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="page() === 0" (click)="load(page() - 1)">Précédente</button>
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="page() + 1 >= pages()" (click)="load(page() + 1)">Suivante</button>
+    </nav>
+  }
+</section>

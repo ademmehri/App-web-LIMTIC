@@ -60,8 +60,10 @@ export class AdminService {
     return this.http.delete<any>(`${this.apiUrl}/publications/${id}`);
   }
 
-  changeStatutPublication(id: number, statut: 'PUBLIEE' | 'REJETEE' | 'EN_ATTENTE'): Observable<any> {
-    return this.http.patch<any>(`${this.apiUrl}/publications/${id}/statut`, { statut });
+  /** `motif` est obligatoire dans l'interface pour un rejet ; le back l'ignore tant que ChangerStatutRequest ne le déclare pas. */
+  changeStatutPublication(id: number, statut: 'PUBLIEE' | 'REJETEE' | 'EN_ATTENTE', motif?: string): Observable<any> {
+    const body = motif ? { statut, motif } : { statut };
+    return this.http.patch<any>(`${this.apiUrl}/publications/${id}/statut`, body);
   }
 
   // ════════════════════════════════════════════════════ DOMAINES
@@ -105,9 +107,14 @@ export class AdminService {
     return this.http.post<any>(`${this.apiUrl}/comptes`, request);
   }
 
-  updateCompte(id: number, request: any): Observable<any> {
-    console.log('Updating compte with ID:', id, 'and request:', request);
-    return this.http.put<any>(`${this.apiUrl}/comptes/${id}`, request);
+  /** PATCH /api/admin/comptes/{id}/role */
+  changerRoleCompte(id: number, role: string): Observable<unknown> {
+    return this.http.patch(`${this.apiUrl}/comptes/${id}/role`, { role });
+  }
+
+  /** PATCH /api/admin/comptes/{id}/activer */
+  activerCompte(id: number, actif: boolean): Observable<unknown> {
+    return this.http.patch(`${this.apiUrl}/comptes/${id}/activer`, { actif });
   }
 
   deleteCompte(id: number): Observable<any> {

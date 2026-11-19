@@ -1,0 +1,95 @@
+<header class="bo-card__head">
+  <div class="head-text">
+    <h2 class="bo-card__title"><app-icon name="chart" [size]="18" />{{ heading() }}</h2>
+    @if (subtitle()) { <p class="bo-card__sub">{{ subtitle() }}</p> }
+  </div>
+  <ng-content select="[actions]" />
+  <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [attr.aria-pressed]="asTable()" (click)="asTable.set(!asTable())">
+    <app-icon [name]="asTable() ? 'chart' : 'list'" [size]="16" />
+    {{ asTable() ? 'Graphique' : 'Tableau' }}
+  </button>
+</header>
+
+<div class="bo-card__body">
+  @if (loading()) {
+    <div class="skeleton" aria-hidden="true">
+      @for (h of [40, 65, 52, 80, 58, 72, 46, 60]; track $index) {
+        <span class="bo-skeleton skeleton__bar" [class]="'h' + h"></span>
+      }
+    </div>
+    <p class="visually-hidden" role="status">Chargement du graphique</p>
+  } @else if (isEmpty()) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="chart" [size]="22" /></span>
+      <p>{{ emptyText() }}</p>
+    </div>
+  } @else if (asTable()) {
+    <div class="bo-table-wrap">
+      <table class="bo-table">
+        <caption class="visually-hidden">{{ heading() }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Période</th>
+            @for (s of visibleSeries(); track s.key) { <th scope="col" class="is-end">{{ s.label }}</th> }
+            <th scope="col" class="is-end">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of buckets(); track b.longLabel) {
+            <tr>
+              <th scope="row">{{ b.longLabel }}</th>
+              @for (s of visibleSeries(); track s.key) { <td class="is-end is-num">{{ value(b, s.key) }}</td> }
+              <td class="is-end is-num"><strong>{{ sum(b) }}</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <ul class="legend" aria-label="Légende">
+      @for (s of visibleSeries(); track s.key) {
+        <li><span class="swatch" [class]="'tone-' + s.tone" aria-hidden="true"></span>{{ s.label }}</li>
+      }
+    </ul>
+
+    <div class="plot" #plot>
+      <svg [attr.viewBox]="'0 0 ' + width() + ' ' + height" [attr.width]="width()" [attr.height]="height"
+           role="group" [attr.aria-label]="heading() + '. Utilisez Tab pour parcourir les barres.'">
+        @for (t of scale().ticks; track t) {
+          <line class="grid" [class.grid--base]="t === 0" [attr.x1]="pad.left" [attr.x2]="width() - pad.right"
+                [attr.y1]="yOf(t)" [attr.y2]="yOf(t)" />
+          <text class="tick" [attr.x]="pad.left - 8" [attr.y]="yOf(t) + 4" text-anchor="end">{{ t }}</text>
+        }
+
+        @for (col of columns(); track col.bucket.longLabel) {
+          <g class="col" [class.is-dim]="hovered() !== null && hovered() !== col.index"
+             tabindex="0" role="img" [attr.aria-label]="col.aria"
+             (mouseenter)="hovered.set(col.index)" (mouseleave)="hovered.set(null)"
+             (focus)="hovered.set(col.index)" (blur)="hovered.set(null)">
+            <rect class="hit" [attr.x]="col.x" [attr.y]="pad.top" [attr.width]="col.band" [attr.height]="plotH" />
+            @for (seg of col.segments; track seg.key) {
+              <path [attr.d]="seg.d" [class]="'bar tone-' + seg.tone" />
+            }
+            @if (col.showLabel) {
+              <text class="tick tick--x" [attr.x]="col.x + col.band / 2" [attr.y]="height - 8" text-anchor="middle">{{ col.bucket.label }}</text>
+            }
+          </g>
+        }
+
+        @if (tip(); as t) {
+          <g class="tip" [attr.transform]="'translate(' + t.x + ',' + t.y + ')'" aria-hidden="true">
+            <rect class="tip__bg" [attr.width]="t.w" [attr.height]="t.h" rx="10" />
+            <text class="tip__title" x="12" y="20">{{ t.title }}</text>
+            @for (r of t.rows; track r.key) {
+              <rect [class]="'tip__swatch tone-' + r.tone" x="12" [attr.y]="31 + $index * 20" width="8" height="8" rx="2" />
+              <text class="tip__label" x="26" [attr.y]="39 + $index * 20">{{ r.label }}</text>
+              <text class="tip__value" [attr.x]="t.w - 12" [attr.y]="39 + $index * 20" text-anchor="end">{{ r.value }}</text>
+            }
+            <text class="tip__label" x="12" [attr.y]="t.h - 10">Total</text>
+            <text class="tip__value tip__value--total" [attr.x]="t.w - 12" [attr.y]="t.h - 10" text-anchor="end">{{ t.total }}</text>
+          </g>
+        }
+      </svg>
+    </div>
+  }
+</div>

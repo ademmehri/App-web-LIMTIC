@@ -84,7 +84,7 @@
             @if (isUtilisateur()) {
               <button type="button" class="user-menu__item" (click)="ouvrirProfil()">{{ t.editProfile }}</button>
             } @else {
-              <a [routerLink]="isAdmin() ? '/admin-dashboard' : '/dashboardRechercheur'"
+              <a routerLink="/admin"
                  class="user-menu__item">{{ t.mySpace }}</a>
             }
             <button type="button" class="user-menu__item user-menu__item--danger" (click)="logout()">{{ t.logout }}</button>
@@ -146,7 +146,7 @@
         @if (isUtilisateur()) {
           <button type="button" class="nav-btn nav-btn--outline" (click)="closeMenu(); ouvrirProfil()">{{ t.editProfile }}</button>
         } @else {
-          <a [routerLink]="isAdmin() ? '/admin-dashboard' : '/dashboardRechercheur'" class="nav-btn nav-btn--outline">{{ t.mySpace }}</a>
+          <a routerLink="/admin" class="nav-btn nav-btn--outline">{{ t.mySpace }}</a>
         }
         <button type="button" class="nav-btn nav-btn--solid" (click)="logout()">{{ t.logout }}</button>
       }

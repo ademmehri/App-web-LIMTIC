@@ -11,6 +11,16 @@ import { GeoPoint } from '../../models/event.model';
  * Leaflet n'est chargé que dans le navigateur, quand la carte devient visible.
  * Sans coordonnées, seule l'adresse est affichée (aucune position n'est devinée).
  */
+/** Feuille de styles Leaflet, publiée à part (angular.json, `inject: false`) et chargée avec la première carte. */
+function loadLeafletStyles(doc: Document): void {
+  if (doc.getElementById('leaflet-css')) return;
+  const link = doc.createElement('link');
+  link.id = 'leaflet-css';
+  link.rel = 'stylesheet';
+  link.href = 'leaflet.css';
+  doc.head.appendChild(link);
+}
+
 @Component({
   selector: 'app-location-map',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +45,7 @@ import { GeoPoint } from '../../models/event.model';
       }
     </div>
   `,
-  styleUrls: ['../../../../node_modules/leaflet/dist/leaflet.css', './location-map.css'],
+  styleUrls: ['./location-map.css'],
 })
 export class LocationMap {
   readonly point = input<GeoPoint | null>(null);
@@ -65,6 +75,7 @@ export class LocationMap {
       const io = new IntersectionObserver(async ([entry]) => {
         if (!entry.isIntersecting) return;
         io.disconnect();
+        loadLeafletStyles(el.ownerDocument);
         const L = await import('leaflet');
         const m = L.map(el, { scrollWheelZoom: false, attributionControl: true }).setView([p.lat, p.lng], 16);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {

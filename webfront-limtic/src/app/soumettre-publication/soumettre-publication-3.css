@@ -1,0 +1,151 @@
+/* ── ACTIONS ─────────────────────────────────────────────────────────────── */
+.sp-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 24px 0;
+  flex-shrink: 0;
+}
+
+.sp-btn-cancel {
+  background: none;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px; padding: 11px 20px;
+  font-family: var(--font-sans);
+  font-size: 13px; font-weight: 500; color: #6b7c93;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.sp-btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+.sp-btn-submit {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: #1d6fa4; color: #fff;
+  border: none; border-radius: 9px;
+  padding: 11px 22px;
+  font-family: var(--font-sans);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer; min-width: 180px; min-height: 42px;
+  transition: background .15s, transform .12s;
+}
+.sp-btn-submit:hover:not(:disabled) { background: #185d8a; transform: translateY(-1px); }
+.sp-btn-submit:disabled { opacity: .65; cursor: not-allowed; }
+
+/* ── SPINNER ─────────────────────────────────────────────────────────────── */
+.sp-spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2.5px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── SUCCESS STATE ───────────────────────────────────────────────────────── */
+.sp-success {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px; padding: 40px 32px;
+  text-align: center;
+}
+
+.sp-success-icon svg { width: 64px; height: 64px; }
+
+.sp-success h3 {
+  font-size: 20px; font-weight: 700; color: #1a2332; margin: 0;
+}
+
+.sp-success p {
+  font-size: 13.5px; color: #6b7c93; line-height: 1.6; margin: 0;
+  max-width: 320px;
+}
+
+/* ── SCROLLBAR ───────────────────────────────────────────────────────────── */
+.sp-form::-webkit-scrollbar       { width: 4px; }
+.sp-form::-webkit-scrollbar-track { background: transparent; }
+.sp-form::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+/* ── Badge analyse IA ─────────────────────────────────────── */
+.sp-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+
+.sp-ai-badge.sp-ai-done {
+  color: #27ae60;
+  border-color: #27ae6040;
+  background: #27ae6010;
+}
+
+/* Spinner inline (petit) */
+.sp-spinner-sm {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: sp-spin 0.7s linear infinite;
+}
+/* ══════════════════════════════════════════════════════════
+   IA STEPPER — à ajouter dans soumettre-publication.css
+══════════════════════════════════════════════════════════ */
+
+/* ── Barre de progression globale ──────────────────────── */
+.ia-progress-track {
+  height: 4px;
+  background: #e8eaed;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.ia-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #c6f135, #9abe1a);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.ia-progress-bar.ia-done {
+  background: #22c55e;
+}
+
+/* ── Stepper wrapper ────────────────────────────────────── */
+.ia-stepper {
+  margin-top: 14px;
+  padding: 16px 18px;
+  background: #fafdfb;
+  border: 1px solid #e0f5c0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ── Steps ──────────────────────────────────────────────── */
+.ia-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ia-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  transition: background .2s ease;
+  flex-wrap: wrap;
+}
+
+.ia-step-active  { background: #f0fad0; }
+.ia-step-done    { opacity: .8; }
+.ia-step-pending { opacity: .4; }

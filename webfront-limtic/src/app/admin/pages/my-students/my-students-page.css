@@ -1,0 +1,23 @@
+:host { display: block; }
+
+.wrap { padding: 8px 12px; }
+.who { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--limtic-teal-soft);
+  color: var(--limtic-teal-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  flex: none;
+}
+.who__text { display: grid; line-height: 1.35; }
+.who__text span { font-size: 12.5px; }
+.sujet { max-width: 46ch; }
+.nowrap { white-space: nowrap; }
+
+.sk { display: grid; gap: 12px; padding: 20px; }
+.sk__row { height: 44px; border-radius: 10px; }

@@ -32,6 +32,7 @@ import {
   toQueryParams,
 } from '../student-filter-state';
 import { collator } from '../../researchers/researcher-labels';
+import { ADMIN_SHELL } from '../../admin/core/admin-shell';
 
 type Store = Record<StudentType, Student[]>;
 type Dialog =
@@ -71,6 +72,7 @@ const MAX_PROMOTION_CHIPS = 4;
   host: { '[class.is-admin]': 'mode === "admin"' },
 })
 export class StudentsPage {
+  protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
   private readonly service = inject(StudentService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -216,6 +218,10 @@ export class StudentsPage {
   });
 
   constructor() {
+    const defaultType = this.route.snapshot.data['type'];
+    if (defaultType === 'masteriens' && !this.route.snapshot.queryParamMap.has('type')) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { type: defaultType }, replaceUrl: true });
+    }
     inject(Title).setTitle(this.mode === 'admin' ? 'Doctorants et mastériens — Administration LIMTIC' : 'Doctorants et mastériens — LIMTIC');
     inject(Meta).updateTag({
       name: 'description',

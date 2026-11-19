@@ -8,6 +8,7 @@ import { Icon } from '../../../shared/icon/icon';
 import { ContactService } from '../../../services/contact.service';
 import { ContactMessage, ContactSubject } from '../../../models/event.model';
 import { SUBJECTS } from '../../contact-form/contact-form';
+import { ADMIN_SHELL } from '../../../admin/core/admin-shell';
 
 const DATE = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Tunis', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -20,6 +21,7 @@ const DATE = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Tunis', day: '
   styleUrls: ['../../../director/director-admin/director-admin.css', './messages-admin.css'],
 })
 export class MessagesAdmin {
+  protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
   private readonly service = inject(ContactService);
   private readonly destroyRef = inject(DestroyRef);
 

@@ -15,6 +15,7 @@ import { EventSpeaker, EventType, LabEvent, ScheduleDay } from '../../../models/
 import { ResearchAxis, ResearcherSummary } from '../../../models/researcher.model';
 import { STATUS_LABEL, TYPE_LABEL, statusOf } from '../../event-dates';
 import { EVENT_TYPES } from '../../event-filter-state';
+import { ADMIN_SHELL } from '../../../admin/core/admin-shell';
 
 interface PhotoDraft { key: number; id: number | null; url: string; file: File | null; titre: string; legende: string; alt: string }
 
@@ -54,6 +55,7 @@ function blank(): LabEvent {
   ],
 })
 export class EventsAdmin {
+  protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
   private readonly service = inject(EventService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));

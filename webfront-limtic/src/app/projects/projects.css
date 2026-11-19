@@ -1,11 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
-
 /* ════════════════════════════════════════════
    HOST
 ════════════════════════════════════════════ */
 :host {
   display: block;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
 }
 :root {
   --primary:       #c6f135;
@@ -24,7 +22,7 @@
 
 /* ── PAGE ──────────────────────────────────────────────────────────────── */
 .pub-page {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg-page);
   min-height: 100vh;
 }
@@ -100,7 +98,7 @@
 .pub-search-bar input {
   border: none;
   outline: none;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.92rem;
   color: var(--text-dark);
   background: transparent;
@@ -148,7 +146,7 @@
 .pub-year-wrap select {
   border: none;
   outline: none;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.9rem;
   color: var(--text-dark);
   background: transparent;
@@ -162,7 +160,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 500;
   color: #fff;
@@ -194,337 +192,4 @@
   font-size: 0.88rem;
   color: var(--text-muted);
   margin-bottom: 24px;
-}
-
-.pub-results__meta strong { color: var(--text-dark); font-size: 1rem; }
-
-.pub-filter-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: var(--primary-light);
-  color: #4a6800;
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 3px 10px;
-  border-radius: 20px;
-}
-
-/* ── STATES ────────────────────────────────────────────────────────────── */
-.pub-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 80px 20px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.95rem;
-}
-
-.pub-spinner {
-  width: 42px;
-  height: 42px;
-  border: 3.5px solid var(--border);
-  border-top-color: var(--primary-dark);
-  border-radius: 50%;
-  animation: spin .75s linear infinite;
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.pub-btn-retry {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--primary-dark);
-  background: var(--primary-light);
-  border: none;
-  border-radius: 8px;
-  padding: 9px 20px;
-  cursor: pointer;
-  transition: background .18s;
-}
-.pub-btn-retry:hover { background: #d8f56a; }
-
-/* ── GRID ──────────────────────────────────────────────────────────────── */
-.pub-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
-  gap: 22px;
-}
-
-/* ── CARD ──────────────────────────────────────────────────────────────── */
-.pub-card {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  background: #ffffff;
-  border-radius: 18px;
-  overflow: hidden;
-  box-shadow:
-    0 2px 8px rgba(59,130,246,.08),
-    0 8px 32px rgba(0,0,0,.08);
-  border: 1.5px solid #e8f0fe;
-  transition: transform .22s ease, box-shadow .22s ease;
-  min-height: 190px;
-  min-width: 0;
-  width: 100%;
-}
-
-.pub-card:hover {
-  transform: translateY(-5px);
-  box-shadow:
-    0 4px 16px rgba(59,130,246,.15),
-    0 16px 48px rgba(0,0,0,.12);
-}
-
-/* ── Badge En vedette ──────────────────────────────────────────────────── */
-.proj-featured-badge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 3;
-  background: linear-gradient(135deg, #f59e0b, #fbbf24);
-  color: #78350f;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 4px 12px;
-  border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(245,158,11,.35);
-  letter-spacing: .04em;
-}
-
-/* ── Image gauche ──────────────────────────────────────────────────────── */
-.pub-card__img-wrap {
-  position: relative;
-  flex: 0 0 210px;
-  overflow: hidden;
-  border-radius: 20px;
-  margin: 10px;
-}
-
-.pub-card__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform .5s ease;
-}
-
-.pub-card:hover .pub-card__img { transform: scale(1.05); }
-
-.pub-card__hashtag {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #fff;
-  background: rgba(0,0,0,.52);
-  backdrop-filter: blur(6px);
-  border-radius: 20px;
-  padding: 3px 11px;
-  letter-spacing: .05em;
-}
-
-/* ── Corps droite ──────────────────────────────────────────────────────── */
-.pub-card__body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 18px 14px;
-  min-width: 0;
-}
-
-/* ── Meta row (statut + techs) ─────────────────────────────────────────── */
-.proj-meta-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-/* Badge statut */
-.proj-status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 999px;
-  letter-spacing: .03em;
-}
-
-.proj-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.proj-status--encours {
-  background: #dcfce7;
-  color: #166534;
-}
-.proj-status--encours .proj-status-dot {
-  background: #22c55e;
-  box-shadow: 0 0 0 2px rgba(34,197,94,.3);
-  animation: pulse-green 1.8s ease-in-out infinite;
-}
-
-@keyframes pulse-green {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(34,197,94,.3); }
-  50%       { box-shadow: 0 0 0 5px rgba(34,197,94,.1); }
-}
-
-.proj-status--termine {
-  background: #f1f5f9;
-  color: #475569;
-}
-.proj-status--termine .proj-status-dot { background: #94a3b8; }
-
-/* Chips technologie */
-.proj-tech-chip {
-  background: #ede9fe;
-  color: #5b21b6;
-  border-radius: 999px;
-  padding: 2px 9px;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: .02em;
-}
-
-.proj-tech-more {
-  background: #f1f5f9;
-  color: #64748b;
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 0.68rem;
-  font-weight: 600;
-}
-
-/* Titre */
-.pub-card__title {
-  font-family: 'Poppins', sans-serif;
-  font-size: 1.02rem;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1.38;
-  margin: 0 0 8px;
-}
-
-/* Description */
-.pub-card__abstract {
-  font-size: 0.83rem;
-  color: #6b7280;
-  line-height: 1.65;
-  margin: 0;
-  /* max 3 lignes */
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.pub-card__spacer { flex: 1; min-height: 10px; }
-
-/* ── Footer ────────────────────────────────────────────────────────────── */
-.pub-card__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #f0f0f0;
-}
-
-.pub-card__author-wrap {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-/* Dates */
-.proj-dates {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.74rem;
-  color: #6b7280;
-  font-weight: 500;
-}
-
-.proj-dates__sep { color: #9ca3af; }
-
-/* Actions */
-.pub-card__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.pub-card__action-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform .18s, box-shadow .18s, background .15s;
-  flex-shrink: 0;
-  text-decoration: none;
-}
-.pub-card__action-btn svg { width: 15px; height: 15px; }
-
-/* Bouton lien — bleu foncé */
-.proj-btn-link {
-  background: #1e3a5f;
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(30,58,95,.3);
-}
-.proj-btn-link:hover {
-  background: var(--primary);
-  color: #3d5c00;
-  transform: scale(1.12);
-  box-shadow: 0 5px 16px rgba(198,241,53,.45);
-}
-
-/* Bouton désactivé */
-.pub-card__action-dl {
-  background: #1e3a5f;
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(30,58,95,.3);
-}
-.pub-card__action-dl:disabled {
-  background: #e5e7eb;
-  color: #9ca3af;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* ── Responsive ────────────────────────────────────────────────────────── */
-@media (max-width: 640px) {
-  .pub-hero { padding: 48px 16px 44px; }
-  .pub-search-row { flex-direction: column; align-items: stretch; }
-  .pub-search-bar { max-width: 100%; }
-  .pub-grid { grid-template-columns: 1fr; }
-
-  .pub-card {
-    flex-direction: column;
-    border-radius: 14px;
-  }
-  .pub-card__img-wrap {
-    flex: 0 0 180px;
-    height: 180px;
-    width: 100%;
-  }
 }

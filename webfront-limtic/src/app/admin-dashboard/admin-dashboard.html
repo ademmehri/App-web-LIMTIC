@@ -1,715 +1,351 @@
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css">
+@let titles = { chercheurs: 'Chercheurs', publications: 'Publications', axes: 'Axes de recherche', comptes: 'Comptes' };
+@let intros = {
+  chercheurs: 'Fiches des chercheurs permanents et de leurs axes de recherche.',
+  publications: 'Validez les dépôts, analysez-les avec l’IA et gérez l’ensemble des publications.',
+  axes: 'Axes de recherche du laboratoire, utilisés pour rattacher chercheurs et publications.',
+  comptes: 'Comptes d’accès à l’espace d’administration et au site.'
+};
+@let addLabels = { chercheurs: 'Ajouter un chercheur', publications: 'Ajouter une publication', axes: 'Ajouter un axe', comptes: 'Créer un compte' };
 
-<div class="admin-layout">
-
-  <!-- ══════════════════════ SIDEBAR ══════════════════════ -->
-  <aside class="admin-sidebar">
-
-    <div class="logo">
-      <div class="logo-icon">
-        <svg width="16" height="16" viewBox="0 0 26 26" fill="none">
-          <line x1="13" y1="2"  x2="13" y2="24" stroke="#3d5c00" stroke-width="2.5" stroke-linecap="round"/>
-          <line x1="2"  y1="13" x2="24" y2="13" stroke="#3d5c00" stroke-width="2.5" stroke-linecap="round"/>
-          <line x1="5"  y1="5"  x2="21" y2="21" stroke="#3d5c00" stroke-width="1.8" stroke-linecap="round"/>
-          <line x1="21" y1="5"  x2="5"  y2="21" stroke="#3d5c00" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <div class="logo-text">
-        Limtic
-        <span>Admin Panel</span>
-      </div>
-    </div>
-
-    <nav class="admin-nav">
-      <div class="nav-section-label">Principal</div>
-      <a *ngFor="let item of navItems"
-         class="nav-item"
-         [class.active]="activeSection === item.id"
-         (click)="setActiveSection(item.id)">
-        <span class="nav-icon"><i [class]="item.icon"></i></span>
-        <span class="nav-label">{{ item.label }}</span>
-      </a>
-      <div class="nav-section-label">Contenu du site</div>
-      <a class="nav-item" routerLink="/admin/direction">
-        <span class="nav-icon"><i class="fa-solid fa-user-tie"></i></span>
-        <span class="nav-label">Direction du laboratoire</span>
-      </a>
-      <a class="nav-item" routerLink="/admin/doctorants">
-        <span class="nav-icon"><i class="fa-solid fa-user-graduate"></i></span>
-        <span class="nav-label">Doctorants et mastériens</span>
-      </a>
-      <a class="nav-item" routerLink="/admin/axes">
-        <span class="nav-icon"><i class="fa-solid fa-diagram-project"></i></span>
-        <span class="nav-label">Axes de recherche</span>
-      </a>
-      <a class="nav-item" routerLink="/admin/evenements">
-        <span class="nav-icon"><i class="fa-solid fa-calendar-days"></i></span>
-        <span class="nav-label">Événements</span>
-      </a>
-      <a class="nav-item" routerLink="/admin/messages">
-        <span class="nav-icon"><i class="fa-solid fa-envelope"></i></span>
-        <span class="nav-label">Messages de contact</span>
-      </a>
-      <a class="nav-item" routerLink="/admin/parametres">
-        <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
-        <span class="nav-label">Paramètres généraux</span>
-      </a>
-    </nav>
-
-    <div class="sidebar-footer">
-      <button class="logout-btn" (click)="logout()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-        Se déconnecter
-      </button>
-    </div>
-
-  </aside>
-
-  <!-- ══════════════════════ MAIN ══════════════════════ -->
-  <main class="admin-main">
-
-    <!-- TOPBAR -->
-    <header class="admin-topbar">
-      <h1 class="page-title">{{ getPageTitle() }}</h1>
-      <div class="topbar-right">
-        <button class="icon-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </button>
-        <button class="icon-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        </button>
-        <div class="topbar-avatar">AD</div>
-      </div>
-    </header>
-
-    <!-- LOADING -->
-    <div *ngIf="isLoading()" class="loading-overlay">
-      <div class="spinner"></div>
-      <p>Chargement des données…</p>
-    </div>
-
-    <!-- ════════ DASHBOARD ════════ -->
-    <section *ngIf="activeSection === 'dashboard' && !isLoading()" class="admin-section">
-
-      <!-- KPI ROW — style Flup -->
-      <div class="kpi-row">
-
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-icon-wrap users">👥</span>
-            Utilisateurs
-          </div>
-          <div class="kpi-value">{{ comptes.length }}</div>
-          <div class="kpi-trend up">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            8.2% <span>vs mois préc.</span>
-          </div>
-          <div class="kpi-sub">{{ comptes.filter(c => c.verified).length }} vérifiés · {{ comptes.filter(c => !c.verified).length }} non vérifiés</div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-icon-wrap rech">🔬</span>
-            Chercheurs
-          </div>
-          <div class="kpi-value">{{ chercheurs.length }}</div>
-          <div class="kpi-trend up">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            12.5% <span>vs mois préc.</span>
-          </div>
-          <div class="kpi-sub">{{ domaines.length }} domaines actifs</div>
-        </div>
-
-        <div class="kpi-card" (click)="setActiveSection('publications')" style="cursor:pointer">
-          <div class="kpi-top">
-            <span class="kpi-icon-wrap pub">📄</span>
-            Publications
-          </div>
-          <div class="kpi-value">{{ publications.length }}</div>
-          <div class="kpi-trend up">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            15.3% <span>vs mois préc.</span>
-          </div>
-          <div class="kpi-sub">{{ publications.filter(p => p.statut === 'PUBLIEE').length }} publiées · {{ publications.filter(p => p.statut === 'EN_ATTENTE').length }} en attente</div>
-        </div>
-
-        <div class="kpi-card" (click)="setActiveSection('domaines')" style="cursor:pointer">
-          <div class="kpi-top">
-            <span class="kpi-icon-wrap dom">🏷️</span>
-            Domaines
-          </div>
-          <div class="kpi-value">{{ domaines.length }}</div>
-          <div class="kpi-trend up">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            5.1% <span>vs mois préc.</span>
-          </div>
-          <div class="kpi-sub">{{ publications.length }} publications au total</div>
-        </div>
-
-        <!-- Add data -->
-        <div class="kpi-add" (click)="setActiveSection('chercheurs')">
-          <div class="kpi-add-icon">➕</div>
-          Ajouter
-        </div>
-
-      </div>
-
-      <!-- VISUALIZATIONS ROW : cercles + histogramme -->
-      <div class="visualizations-row">
-
-        <!-- Performance circulaire -->
-        <div class="card">
-  <div class="card-header">
-    <span class="card-title">Performance</span>
-    <span class="card-more">···</span>
-  </div>
-  <div class="circular-charts">
-
-    <!-- Cercle 1 : Publiées -->
-    <div class="circular-chart">
-      <svg class="circle-svg" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="40" fill="none" stroke="#e8eaed" stroke-width="9"/>
-        <circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="9"
-          stroke-linecap="round"
-          [attr.stroke-dasharray]="getCircleDashArray(
-            publications.filter(p => p.statut === 'PUBLIEE').length,
-            publications.length)"
-          transform="rotate(-90 50 50)"/>
-        <text x="50" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="Poppins">
-          {{ getVerifiesStats() }}%
-        </text>
-        <text x="50" y="60" text-anchor="middle" font-size="8" fill="#6b7280" font-family="Poppins">Publiées</text>
-      </svg>
-    </div>
-
-    <!-- Cercle 2 : En attente -->
-    <div class="circular-chart">
-      <svg class="circle-svg" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="40" fill="none" stroke="#e8eaed" stroke-width="9"/>
-        <circle cx="50" cy="50" r="40" fill="none" stroke="#f97316" stroke-width="9"
-          stroke-linecap="round"
-          [attr.stroke-dasharray]="getCircleDashArray(
-            publications.filter(p => p.statut === 'EN_ATTENTE').length,
-            publications.length)"
-          transform="rotate(-90 50 50)"/>
-        <text x="50" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="Poppins">
-          {{ getEnAttenteStats() }}%
-        </text>
-        <text x="50" y="60" text-anchor="middle" font-size="8" fill="#6b7280" font-family="Poppins">En attente</text>
-      </svg>
-    </div>
-
-    <!-- Cercle 3 : Chercheurs actifs -->
-    <div class="circular-chart">
-      <svg class="circle-svg" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="40" fill="none" stroke="#e8eaed" stroke-width="9"/>
-        <circle cx="50" cy="50" r="40" fill="none" stroke="#3b82f6" stroke-width="9"
-          stroke-linecap="round"
-          [attr.stroke-dasharray]="getCircleDashArray(
-            getChercheurActifsCount(),
-            chercheurs.length)"
-          transform="rotate(-90 50 50)"/>
-        <text x="50" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" font-family="Poppins">
-          {{ getPercentage(getChercheurActifsCount(), chercheurs.length) }}%
-        </text>
-        <text x="50" y="60" text-anchor="middle" font-size="8" fill="#6b7280" font-family="Poppins">Actifs</text>
-      </svg>
-    </div>
-
-  </div>
+<div class="bo-page-head">
+  <div class="bo-page-head__text"><p>{{ intros[section] }}</p></div>
+  @if (section === 'axes') {
+    <a class="bo-btn" routerLink="/admin/axes/contenu"><app-icon name="edit" [size]="17" /> Contenu des pages d’axes</a>
+  }
+  <button type="button" class="bo-btn bo-btn--primary" (click)="openModal()">
+    <app-icon name="plus" [size]="18" /> {{ addLabels[section] }}
+  </button>
 </div>
 
-        <!-- Publications par année -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Publications par année</span>
-            <span class="card-more">···</span>
-          </div>
-          <div class="histogram-chart">
-            <div class="histogram-bars">
-              <div class="histogram-bar"
-                *ngFor="let year of getPublicationYears()"
-                [style.height.%]="getPublicationHeightByYear(year)">
-                <div class="bar-value">{{ getPublicationCountByYear(year) }}</div>
-              </div>
-            </div>
-            <div class="histogram-labels">
-              <span class="label" *ngFor="let year of getPublicationYears()">{{ year }}</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- ACTIVITE RECENTE -->
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Activité Récente</span>
-          <span class="card-action" (click)="setActiveSection('publications')">Voir tout →</span>
-        </div>
-        <table class="activity-table">
-          <thead>
-            <tr>
-              <th>TYPE</th><th>DESCRIPTION</th><th>UTILISATEUR</th><th>DATE</th><th>STATUT</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let pub of publications.slice(0, 4)">
-              <td>
-                <div class="type-col">
-                  <span class="type-icon publication">📄</span> Publication
-                </div>
-              </td>
-              <td class="desc-col" [title]="pub.titre">{{ pub.titre.substring(0,45) }}…</td>
-              <td>{{ pub.compteNom }} {{ pub.comptePrenom }}</td>
-              <td style="font-size:11px;color:var(--muted)">{{ pub.dateCreation | date:'dd/MM/yy' }}</td>
-              <td>
-                <span class="status-pill" [ngClass]="pub.statut.toLowerCase()">● {{ pub.statut }}</span>
-              </td>
-            </tr>
-            <tr *ngFor="let c of chercheurs.slice(0, 2)">
-              <td>
-                <div class="type-col">
-                  <span class="type-icon researcher">🔬</span> Chercheur
-                </div>
-              </td>
-              <td class="desc-col">{{ c.compte.nom }} {{ c.compte.prenom }} — {{ c.institution }}</td>
-              <td>{{ c.compte.nom }}</td>
-              <td style="font-size:11px;color:var(--muted)">{{ c.dateCreation | date:'dd/MM/yy' }}</td>
-              <td><span class="status-pill active">● Actif</span></td>
-            </tr>
-            <tr *ngIf="publications.length === 0 && chercheurs.length === 0">
-              <td colspan="5" class="empty-state">Aucune activité récente.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- DOMAINES -->
-      <div class="domain-distribution-row">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Domaines de Recherche</span>
-            <div class="domain-summary">
-              <span class="summary-stat">{{ domaines.length }} domaines</span>
-              <span class="summary-detail">{{ publications.length }} publications totales</span>
-            </div>
-          </div>
-          <div class="domain-grid">
-            <div class="domain-item" *ngFor="let domaine of domaines; let i = index">
-              <div class="domain-circle">
-                <svg class="mini-circle" viewBox="0 0 60 60">
-                  <circle cx="30" cy="30" r="25" fill="none" stroke="#e8eaed" stroke-width="6"/>
-                  <circle cx="30" cy="30" r="25" fill="none"
-                    [attr.stroke]="getDomainColor(i)" stroke-width="6" stroke-linecap="round"
-                    [attr.stroke-dasharray]="getCircleDashArray(getDomainPublicationCount(domaine.id), publications.length)"
-                    transform="rotate(-90 30 30)"/>
-                  <text x="30" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#111827" font-family="Poppins">
-                    {{ getPercentage(getDomainPublicationCount(domaine.id), publications.length) }}%
-                  </text>
-                </svg>
-              </div>
-              <div class="domain-info">
-                <div class="domain-name">{{ domaine.nom }}</div>
-                <div class="domain-count">{{ getDomainPublicationCount(domaine.id) }} publications</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- ════════ CHERCHEURS ════════ -->
-    <section *ngIf="activeSection === 'chercheurs' && !isLoading()" class="admin-section">
-      <div class="section-header">
-        <h2>Gestion des Chercheurs</h2>
-        <button class="btn btn-primary" (click)="openChercheurModal()">➕ Ajouter</button>
-      </div>
-      <div class="filters">
-        <input type="text" placeholder="Rechercher (nom, email, institution…)" [(ngModel)]="searchChercheur" class="search-input"/>
-        <select class="filter-select" [(ngModel)]="filterDomaineNom">
-          <option value="">Tous les domaines</option>
-          <option *ngFor="let d of domaines" [value]="d.nom">{{ d.nom }}</option>
-        </select>
-      </div>
-      <div class="table-container">
-        <table class="data-table">
-          <thead><tr><th>Nom complet</th><th>Email</th><th>Téléphone</th><th>Institution</th><th>Domaines</th><th>Actions</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let c of getFilteredChercheurs()">
-              <td>{{ getChercheurFullName(c) }}</td>
-              <td>{{ c.compte.email }}</td>
-              <td>{{ c.telephone }}</td>
-              <td>{{ c.institution }}</td>
-              <td><div class="domain-badges"><span *ngFor="let d of c.domaines" class="badge">{{ d.nom }}</span></div></td>
-              <td><button class="btn-action edit" (click)="openChercheurModal(c)">Modifier</button> <button class="btn-action delete" (click)="deleteChercheur(c)">Supprimer</button></td>
-            </tr>
-            <tr *ngIf="getFilteredChercheurs().length === 0"><td colspan="6" class="empty-state">Aucun chercheur trouvé.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ════════ PUBLICATIONS ════════ -->
-    <!-- ══════════════════════════════════════════════════════════
-     REMPLACER la section publications dans admin-dashboard.html
-══════════════════════════════════════════════════════════ -->
-
-<section *ngIf="activeSection === 'publications' && !isLoading()" class="admin-section">
-
-  <div class="section-header">
-    <h2>Gestion des Publications</h2>
-    <button class="btn btn-primary" (click)="openPublicationModal()">➕ Ajouter</button>
+<section class="bo-card" [attr.aria-label]="titles[section]">
+  <div class="toolbar">
+    <label class="bo-search">
+      <app-icon name="search" [size]="17" />
+      <span class="visually-hidden">Rechercher</span>
+      <input class="bo-input" type="search" placeholder="Rechercher…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </label>
+    @switch (section) {
+      @case ('chercheurs') {
+        <label class="filter"><span class="visually-hidden">Filtrer par axe</span>
+          <select class="bo-input" [ngModel]="filterAxe()" (ngModelChange)="filterAxe.set($event)">
+            <option value="">Tous les axes</option>
+            @for (a of axes(); track a.id) { <option [value]="a.nom">{{ a.nom }}</option> }
+          </select>
+        </label>
+      }
+      @case ('publications') {
+        <label class="filter"><span class="visually-hidden">Filtrer par statut</span>
+          <select class="bo-input" [ngModel]="filterStatut()" (ngModelChange)="filterStatut.set($event)">
+            <option value="">Tous les statuts</option>
+            <option value="EN_ATTENTE">En attente</option>
+            <option value="PUBLIEE">Validées</option>
+            <option value="REJETEE">Rejetées</option>
+          </select>
+        </label>
+      }
+      @case ('comptes') {
+        <label class="filter"><span class="visually-hidden">Filtrer par rôle</span>
+          <select class="bo-input" [ngModel]="filterRole()" (ngModelChange)="filterRole.set($event)">
+            <option value="">Tous les rôles</option>
+            <option value="ROLE_ADMIN">Administrateur</option>
+            <option value="ROLE_MODERATEUR">Chercheur</option>
+            <option value="ROLE_UTILISATEUR">Utilisateur</option>
+          </select>
+        </label>
+      }
+    }
   </div>
 
-  <div class="filters">
-    <input type="text" placeholder="Rechercher (titre, auteur, DOI…)"
-           [(ngModel)]="searchPublication" class="search-input"/>
-    <select class="filter-select" [(ngModel)]="filterStatut">
-      <option value="">Tous les statuts</option>
-      <option value="EN_ATTENTE">En attente</option>
-      <option value="PUBLIEE">Publiée</option>
-      <option value="REJETEE">Rejetée</option>
-    </select>
-  </div>
-
-  <div class="table-container">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Titre</th><th>Année</th><th>Auteur</th>
-          <th>Statut</th><th>DOI</th><th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <ng-container *ngFor="let pub of getFilteredPublications()">
-
-          <!-- ── Ligne principale ── -->
-          <tr [class.row-expanded]="expandedPubId === pub.id">
-            <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
-                [title]="pub.titre">{{ pub.titre }}</td>
-            <td>{{ pub.anneePublication }}</td>
-            <td style="font-size:11px;color:var(--muted)">
-              {{ pub.compteNom }} {{ pub.comptePrenom }}
-            </td>
-            <td>
-              <span class="status-badge" [ngClass]="pub.statut.toLowerCase()">
-                {{ pub.statut === 'EN_ATTENTE' ? 'En attente'
-                 : pub.statut === 'PUBLIEE'    ? 'Publiée'
-                 :                               'Rejetée' }}
-              </span>
-            </td>
-            <td style="color:var(--muted);font-size:11px">{{ pub.doi || '—' }}</td>
-            <td>
-              <div class="action-group">
-
-                <!-- ── Boutons IA — seulement EN_ATTENTE ── -->
-                <ng-container *ngIf="pub.statut === 'EN_ATTENTE'">
-                  <button class="btn-ia"
-                          [class.btn-ia-active]="iaLoading[pub.id] === 'analyser'"
-                          (click)="iaAnalyser(pub)"
-                          [disabled]="!!iaLoading[pub.id]"
-                          title="Analyse complète (mots-clés + classification + résumé)">
-                    <span *ngIf="iaLoading[pub.id] === 'analyser'" class="ia-spin-sm"></span>
-                 <i 
-  *ngIf="iaLoading[pub.id] !== 'analyser'" 
-  class="fa-solid fa-magnifying-glass">
-</i>
-                    Analyser
-                  </button>
-
-                  <button class="btn-ia btn-ia-blue"
-                          [class.btn-ia-active]="iaLoading[pub.id] === 'classifier'"
-                          (click)="iaClassifier(pub)"
-                          [disabled]="!!iaLoading[pub.id]"
-                          title="Classifier le domaine scientifique">
-                    <span *ngIf="iaLoading[pub.id] === 'classifier'" class="ia-spin-sm"></span>
-                   <i 
-  *ngIf="iaLoading[pub.id] !== 'classifier'" 
-  class="fa-solid fa-folder-open">
-</i>
-                    Classifier
-                  </button>
-
-             
-
-                  <div class="action-sep"></div>
-                  <button class="btn-action accept" (click)="accepterPublication(pub)">  <i class="fa-solid fa-check"></i> Publier</button>
-                  <button class="btn-action reject"  (click)="rejeterPublication(pub)">  <i class="fa-solid fa-xmark"></i> Rejeter</button>
-                </ng-container>
-
-                <!-- Actions standard -->
-                <button class="btn-action edit"   (click)="openPublicationModal(pub)">  <i class="fa-solid fa-pen"></i> Modifier</button>
-                <button class="btn-action delete" (click)="deletePublication(pub)"> <i class="fa-solid fa-trash"></i> Supprimer</button>
-              </div>
-            </td>
-          </tr>
-
-          <!-- ── Panel IA (s'affiche sous la ligne) ── -->
-          <tr *ngIf="iaResults[pub.id]" class="ia-result-row">
-            <td colspan="6" class="ia-result-cell">
-              <div class="ia-panel">
-
-                <!-- En-tête panel -->
-                <div class="ia-panel-header">
-                  <div class="ia-panel-title">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2">
-                      <circle cx="12" cy="12" r="10"/>
-                      <path d="M12 8v4l3 3"/>
-                    </svg>
-                    Analyse IA — aide à la décision
-                  </div>
-                  <button class="ia-panel-close" (click)="fermerIA(pub.id)">×</button>
-                </div>
-
-                <!-- Recommandation principale -->
-                <div class="ia-recomm" [ngClass]="getRecommClass(pub.id)">
-                 <div class="ia-recomm-icon">
-  <i [class]="getRecommIcon(pub.id)"></i>
-</div>
-                  <div class="ia-recomm-body">
-                    <div class="ia-recomm-title">{{ getRecommLabel(pub.id) }}</div>
-                    <div class="ia-recomm-sub">{{ getRecommSub(pub.id) }}</div>
-                  </div>
-                  <!-- Boutons de décision rapide -->
-                  <div class="ia-recomm-actions">
-                    <button class="btn-action accept" (click)="accepterPublication(pub)">
-                  <i class="fa-solid fa-check"></i> Publier
-                    </button>
-                    <button class="btn-action reject" (click)="rejeterPublication(pub)">
-                     <i class="fa-solid fa-xmark"></i> Rejeter
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Grille résultats -->
-                <div class="ia-grid">
-
-                  <!-- Classification -->
-                  <div class="ia-card" *ngIf="iaResults[pub.id].classification">
-                    <div class="ia-card-label">
-                      <span>📂</span> Domaine classifié
-                    </div>
-                    <div class="ia-card-value ia-badge-domain">
-                      {{ iaResults[pub.id].classification }}
-                    </div>
-                    <div class="ia-card-sub" *ngIf="iaResults[pub.id].explication">
-                      {{ iaResults[pub.id].explication }}
-                    </div>
-                  </div>
-
-                  <!-- Mots-clés -->
-                  <div class="ia-card" *ngIf="iaResults[pub.id].motsCles?.length">
-                    <div class="ia-card-label"><span>🏷️</span> Mots-clés détectés</div>
-                    <div class="ia-tags-list">
-                      <span class="ia-tag" *ngFor="let mc of iaResults[pub.id].motsCles">
-                        {{ mc }}
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Résumé -->
-                  <div class="ia-card ia-card-full" *ngIf="iaResults[pub.id].resume">
-                    <div class="ia-card-label"><span>📄</span> Résumé automatique</div>
-                    <p class="ia-resume-text">{{ iaResults[pub.id].resume }}</p>
-                  </div>
-
-                  <!-- Recommandations -->
-                  <div class="ia-card ia-card-full"
-                       *ngIf="iaResults[pub.id].recommandations?.length">
-                    <div class="ia-card-label"><span>💡</span> Recommandations</div>
-                    <ul class="ia-recomm-list">
-                      <li *ngFor="let r of iaResults[pub.id].recommandations">{{ r }}</li>
-                    </ul>
-                  </div>
-
-                </div><!-- /ia-grid -->
-
-              </div><!-- /ia-panel -->
-            </td>
-          </tr>
-
-        </ng-container>
-
-        <tr *ngIf="getFilteredPublications().length === 0">
-          <td colspan="6" class="empty-state">Aucune publication trouvée.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
+  @if (loading()) {
+    <div class="sk" aria-hidden="true">@for (i of [1, 2, 3, 4, 5]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
+    <p class="visually-hidden" role="status">Chargement</p>
+  } @else if (loadError()) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+      <strong>Chargement impossible</strong>
+      <p>Les données n’ont pas pu être récupérées. Vérifiez la connexion au serveur.</p>
+      <button type="button" class="bo-btn" (click)="reload()">Réessayer</button>
+    </div>
+  } @else {
+    <div class="bo-table-wrap">
+      @switch (section) {
+        @case ('chercheurs') {
+          <table class="bo-table">
+            <caption class="visually-hidden">Chercheurs</caption>
+            <thead><tr><th scope="col">Nom</th><th scope="col">E-mail</th><th scope="col">Téléphone</th><th scope="col">Institution</th><th scope="col">Axes</th><th scope="col" class="is-end">Actions</th></tr></thead>
+            <tbody>
+              @for (c of filteredChercheurs(); track c.id) {
+                <tr>
+                  <td><strong>{{ fullName(c) }}</strong></td>
+                  <td class="bo-muted">{{ c.compte.email }}</td>
+                  <td class="bo-muted">{{ c.telephone }}</td>
+                  <td>{{ c.institution }}</td>
+                  <td><span class="tags">@for (d of c.domaines; track d.id) { <span class="bo-pill bo-pill--plain bo-pill--teal">{{ d.nom }}</span> }</span></td>
+                  <td class="is-end"><span class="row-actions">
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" (click)="openModal(c)" [attr.aria-label]="'Modifier ' + fullName(c)"><app-icon name="edit" [size]="17" /></button>
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="askDelete(c)" [attr.aria-label]="'Supprimer ' + fullName(c)"><app-icon name="trash" [size]="17" /></button>
+                  </span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6"><p class="empty-row">Aucun chercheur ne correspond.</p></td></tr>
+              }
+            </tbody>
+          </table>
+        }
+        @case ('publications') {
+          <table class="bo-table">
+            <caption class="visually-hidden">Publications</caption>
+            <thead><tr><th scope="col">Titre</th><th scope="col">Année</th><th scope="col">Auteur</th><th scope="col">Statut</th><th scope="col" class="is-end">Actions</th></tr></thead>
+            <tbody>
+              @for (p of filteredPublications(); track p.id) {
+                @let busy = iaLoading()[p.id];
+                <tr>
+                  <td class="title-cell"><span [attr.title]="p.titre">{{ p.titre }}</span>@if (p.doi) {<span class="bo-muted doi">{{ p.doi }}</span>}</td>
+                  <td class="is-num">{{ p.anneePublication }}</td>
+                  <td class="bo-muted">{{ p.comptePrenom }} {{ p.compteNom }}</td>
+                  <td><span class="bo-pill" [class]="'bo-pill--' + statusTone[p.statut]">{{ statusLabel[p.statut] }}</span></td>
+                  <td class="is-end"><span class="row-actions">
+                    @if (p.statut === 'EN_ATTENTE') {
+                      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy" (click)="iaAnalyser(p)">
+                        @if (busy === 'analyser') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="search" [size]="15" /> }
+                        Analyser
+                      </button>
+                      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy" (click)="iaClassifier(p)">
+                        @if (busy === 'classifier') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="layers" [size]="15" /> }
+                        Classifier
+                      </button>
+                      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy" (click)="iaResumer(p)">
+                        @if (busy === 'resumer') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="file" [size]="15" /> }
+                        Résumer
+                      </button>
+                      <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="accept(p)"><app-icon name="check" [size]="15" /> Valider</button>
+                      <button type="button" class="bo-btn bo-btn--sm" (click)="askReject(p)"><app-icon name="close" [size]="15" /> Rejeter</button>
+                    }
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" (click)="openModal(p)" [attr.aria-label]="'Modifier ' + p.titre"><app-icon name="edit" [size]="17" /></button>
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="askDelete(p)" [attr.aria-label]="'Supprimer ' + p.titre"><app-icon name="trash" [size]="17" /></button>
+                  </span></td>
+                </tr>
+                @if (iaResults()[p.id]; as r) {
+                  @let rec = recommendation(p.id);
+                  <tr class="ia-row"><td colspan="5">
+                    <section class="ia" [attr.aria-label]="'Analyse IA de ' + p.titre">
+                      <header class="ia__head">
+                        <h3>Analyse IA — aide à la décision</h3>
+                        <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" (click)="closeIa(p.id)" aria-label="Fermer l’analyse"><app-icon name="close" [size]="16" /></button>
+                      </header>
+                      @if (r.score !== undefined) {
+                        <div class="ia__rec" [class]="'ia__rec--' + rec.tone">
+                          <app-icon [name]="rec.tone === 'publish' ? 'check' : rec.tone === 'review' ? 'alert' : 'close'" [size]="18" />
+                          <div class="ia__rec-text"><strong>{{ rec.label }}</strong><span>{{ rec.sub }}</span></div>
+                          <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="accept(p)">Valider</button>
+                          <button type="button" class="bo-btn bo-btn--sm" (click)="askReject(p)">Rejeter</button>
+                        </div>
+                      }
+                      <div class="ia__grid">
+                        @if (r.classification) {
+                          <div class="ia__card"><p class="ia__label">Axe suggéré</p><p class="ia__value">{{ r.classification }}</p>
+                            @if (r.explication) { <p class="bo-muted">{{ r.explication }}</p> }</div>
+                        }
+                        @if (r.motsCles?.length) {
+                          <div class="ia__card"><p class="ia__label">Mots-clés détectés</p>
+                            <span class="tags">@for (mc of r.motsCles; track mc) { <span class="bo-pill bo-pill--plain">{{ mc }}</span> }</span></div>
+                        }
+                        @if (r.resume) {
+                          <div class="ia__card ia__card--full"><p class="ia__label">Résumé automatique</p><p>{{ r.resume }}</p></div>
+                        }
+                        @if (r.recommandations?.length) {
+                          <div class="ia__card ia__card--full"><p class="ia__label">Recommandations</p>
+                            <ul>@for (x of r.recommandations; track $index) { <li>{{ x }}</li> }</ul></div>
+                        }
+                      </div>
+                    </section>
+                  </td></tr>
+                }
+              } @empty {
+                <tr><td colspan="5"><p class="empty-row">Aucune publication ne correspond.</p></td></tr>
+              }
+            </tbody>
+          </table>
+        }
+        @case ('axes') {
+          <table class="bo-table">
+            <caption class="visually-hidden">Axes de recherche</caption>
+            <thead><tr><th scope="col">Nom</th><th scope="col">Description</th><th scope="col" class="is-end">Actions</th></tr></thead>
+            <tbody>
+              @for (d of filteredAxes(); track d.id) {
+                <tr>
+                  <td><strong>{{ d.nom }}</strong></td>
+                  <td class="bo-muted">{{ d.description || '—' }}</td>
+                  <td class="is-end"><span class="row-actions">
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" (click)="openModal(d)" [attr.aria-label]="'Modifier ' + d.nom"><app-icon name="edit" [size]="17" /></button>
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="askDelete(d)" [attr.aria-label]="'Supprimer ' + d.nom"><app-icon name="trash" [size]="17" /></button>
+                  </span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3"><p class="empty-row">Aucun axe de recherche ne correspond.</p></td></tr>
+              }
+            </tbody>
+          </table>
+        }
+        @case ('comptes') {
+          <table class="bo-table">
+            <caption class="visually-hidden">Comptes</caption>
+            <thead><tr><th scope="col">Nom</th><th scope="col">E-mail</th><th scope="col">Rôle</th><th scope="col">État</th><th scope="col" class="is-end">Actions</th></tr></thead>
+            <tbody>
+              @for (c of filteredComptes(); track c.id) {
+                <tr>
+                  <td><strong>{{ c.prenom }} {{ c.nom }}</strong></td>
+                  <td class="bo-muted">{{ c.email }}</td>
+                  <td><span class="bo-pill bo-pill--plain" [class.bo-pill--info]="c.role === 'ROLE_ADMIN'" [class.bo-pill--teal]="c.role === 'ROLE_MODERATEUR'">{{ roleLabel[c.role] }}</span></td>
+                  <td><span class="bo-pill" [class]="c.actif !== false ? 'bo-pill--success' : 'bo-pill--danger'">{{ c.actif !== false ? 'Actif' : 'Désactivé' }}</span></td>
+                  <td class="is-end"><span class="row-actions">
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" (click)="openModal(c)" [attr.aria-label]="'Modifier ' + c.email"><app-icon name="edit" [size]="17" /></button>
+                    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="askDelete(c)" [attr.aria-label]="'Supprimer ' + c.email"><app-icon name="trash" [size]="17" /></button>
+                  </span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5"><p class="empty-row">Aucun compte ne correspond.</p></td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </div>
+  }
 </section>
 
-    <!-- ════════ DOMAINES ════════ -->
-    <section *ngIf="activeSection === 'domaines' && !isLoading()" class="admin-section">
-      <div class="section-header">
-        <h2>Gestion des Domaines</h2>
-        <button class="btn btn-primary" (click)="openDomaineModal()"><i class="fa-solid fa-file-lines"></i> Ajouter</button>
-      </div>
-      <div class="filters">
-        <input type="text" placeholder="Rechercher (nom, description…)" [(ngModel)]="searchDomaine" class="search-input"/>
-      </div>
-      <div class="table-container">
-        <table class="data-table">
-          <thead><tr><th>Nom</th><th>Description</th><th>Publications</th><th>Actions</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let d of getFilteredDomaines()">
-              <td><strong>{{ d.nom }}</strong></td>
-              <td style="color:var(--muted)">{{ d.description || '—' }}</td>
-              <td><span class="badge">{{ getDomainPublicationCount(d.id) }}</span></td>
-              <td><button class="btn-action edit" (click)="openDomaineModal(d)">Modifier</button> <button class="btn-action delete" (click)="deleteDomaine(d)">Supprimer</button></td>
-            </tr>
-            <tr *ngIf="getFilteredDomaines().length === 0"><td colspan="4" class="empty-state">Aucun domaine trouvé.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ════════ COMPTES ════════ -->
-    <section *ngIf="activeSection === 'comptes' && !isLoading()" class="admin-section">
-      <div class="section-header">
-        <h2>Gestion des Comptes</h2>
-        <button class="btn btn-primary" (click)="openCompteModal()">➕ Ajouter</button>
-      </div>
-      <div class="filters">
-        <input type="text" placeholder="Rechercher (email, nom, prénom…)" [(ngModel)]="searchCompte" class="search-input"/>
-        <select class="filter-select" [(ngModel)]="filterRole">
-          <option value="">Tous les rôles</option>
-          <option value="ROLE_ADMIN">Admin</option>
-          <option value="ROLE_MODERATEUR">Modérateur</option>
-          <option value="ROLE_UTILISATEUR">Utilisateur</option>
-        </select>
-      </div>
-      <div class="table-container">
-        <table class="data-table">
-          <thead><tr><th>Email</th><th>Nom</th><th>Prénom</th><th>Rôle</th><th>Actions</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let c of getFilteredComptes()">
-              <td>{{ c.email }}</td>
-              <td>{{ c.nom }}</td>
-              <td>{{ c.prenom }}</td>
-              <td><span class="role-badge" [class]="c.role.toLowerCase()">{{ c.role }}</span></td>
-              <td><button class="btn-action edit" (click)="openCompteModal(c)">Modifier</button> <button class="btn-action delete" (click)="deleteCompte(c)">Supprimer</button></td>
-            </tr>
-            <tr *ngIf="getFilteredComptes().length === 0"><td colspan="5" class="empty-state">Aucun compte trouvé.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ════════ MODAL ════════ -->
-  <div *ngIf="showModal" class="modal-overlay" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
-
-      <!-- CHERCHEUR -->
-      <div *ngIf="activeSection === 'chercheurs'">
-        <h3>{{ modalMode === 'add' ? 'Ajouter un Chercheur' : 'Modifier le Chercheur' }}</h3>
-        <form (ngSubmit)="saveChercheur()">
-          <ng-container *ngIf="modalMode === 'add'">
-            <div class="form-group"><label>Nom</label><input type="text" [(ngModel)]="chercheurForm.nom" name="nom" required/></div>
-            <div class="form-group"><label>Prénom</label><input type="text" [(ngModel)]="chercheurForm.prenom" name="prenom" required/></div>
-            <div class="form-group"><label>Email</label><input type="email" [(ngModel)]="chercheurForm.email" name="email" required/></div>
-            <div class="form-group"><label>Mot de passe</label><input type="password" [(ngModel)]="chercheurForm.motDePasse" name="motDePasse" required/></div>
-          </ng-container>
-          <div class="form-group"><label>Téléphone</label><input type="tel" [(ngModel)]="chercheurForm.telephone" name="telephone" required/></div>
-          <div class="form-group"><label>Institution</label><input type="text" [(ngModel)]="chercheurForm.institution" name="institution" required/></div>
-          <div class="form-group">
-            <label>Domaines</label>
-            <div class="checkbox-group">
-              <label *ngFor="let d of domaines">
-                <input type="checkbox" [checked]="chercheurForm.domaines.includes(d.id)"
-                  (change)="$event.target.checked ? chercheurForm.domaines.push(d.id) : chercheurForm.domaines.splice(chercheurForm.domaines.indexOf(d.id),1)"/>
-                {{ d.nom }}
-              </label>
-            </div>
+@if (modalOpen()) {
+  @let editing = editingId() !== null;
+  <div class="bo-panel-scrim" (click)="closeModal()"></div>
+  <section class="bo-panel" role="dialog" aria-modal="true" aria-labelledby="legacy-form-title">
+    <header class="bo-panel__head">
+      <h2 id="legacy-form-title">{{ editing ? 'Modifier' : addLabels[section] }}</h2>
+      <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" (click)="closeModal()" aria-label="Fermer"><app-icon name="close" [size]="18" /></button>
+    </header>
+    <form class="bo-panel__body bo-form" id="legacy-form" (ngSubmit)="save()">
+      @switch (section) {
+        @case ('chercheurs') {
+          <div class="bo-form-grid">
+            <div class="bo-field"><label for="f-nom">Nom<span class="bo-req">*</span></label><input id="f-nom" name="nom" [(ngModel)]="chercheurForm.nom" required /></div>
+            <div class="bo-field"><label for="f-prenom">Prénom<span class="bo-req">*</span></label><input id="f-prenom" name="prenom" [(ngModel)]="chercheurForm.prenom" required /></div>
+            @if (!editing) {
+              <div class="bo-field"><label for="f-email">E-mail<span class="bo-req">*</span></label><input id="f-email" type="email" name="email" [(ngModel)]="chercheurForm.email" required /></div>
+              <div class="bo-field"><label for="f-mdp">Mot de passe<span class="bo-req">*</span></label><input id="f-mdp" type="password" name="motDePasse" [(ngModel)]="chercheurForm.motDePasse" required minlength="8" autocomplete="new-password" /><p class="bo-field__hint">8 caractères minimum.</p></div>
+            }
+            <div class="bo-field"><label for="f-tel">Téléphone<span class="bo-req">*</span></label><input id="f-tel" type="tel" name="telephone" [(ngModel)]="chercheurForm.telephone" required /></div>
+            <div class="bo-field"><label for="f-inst">Institution<span class="bo-req">*</span></label><input id="f-inst" name="institution" [(ngModel)]="chercheurForm.institution" required /></div>
           </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" (click)="closeModal()">Annuler</button>
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          <fieldset class="checks">
+            <legend class="bo-label">Axes de recherche<span class="bo-req">*</span></legend>
+            @for (a of axes(); track a.id) {
+              <label class="check"><input type="checkbox" [checked]="chercheurForm.domaines.includes(a.id)" (change)="toggleAxe(a.id, $any($event.target).checked)" /> {{ a.nom }}</label>
+            }
+          </fieldset>
+        }
+        @case ('publications') {
+          <div class="bo-field"><label for="p-titre">Titre<span class="bo-req">*</span></label><input id="p-titre" name="titre" [(ngModel)]="publicationForm.titre" required /></div>
+          <div class="bo-field"><label for="p-resume">Résumé</label><textarea id="p-resume" name="resume" [(ngModel)]="publicationForm.resume"></textarea></div>
+          <div class="bo-form-grid">
+            <div class="bo-field"><label for="p-doi">DOI</label><input id="p-doi" name="doi" [(ngModel)]="publicationForm.doi" /></div>
+            <div class="bo-field"><label for="p-annee">Année<span class="bo-req">*</span></label><input id="p-annee" type="number" name="annee" [(ngModel)]="publicationForm.anneePublication" required /></div>
           </div>
-        </form>
-      </div>
-
-      <!-- PUBLICATION -->
-      <div *ngIf="activeSection === 'publications'">
-        <h3>{{ modalMode === 'add' ? 'Ajouter une Publication' : 'Modifier la Publication' }}</h3>
-        <form (ngSubmit)="savePublication()">
-          <div class="form-group"><label>Titre</label><input type="text" [(ngModel)]="publicationForm.titre" name="titre" required/></div>
-          <div class="form-group"><label>Résumé</label><textarea [(ngModel)]="publicationForm.resume" name="resume"></textarea></div>
-          <div class="form-group"><label>DOI</label><input type="text" [(ngModel)]="publicationForm.doi" name="doi"/></div>
-          <div class="form-group"><label>Année</label><input type="number" [(ngModel)]="publicationForm.anneePublication" name="anneePublication" required/></div>
-          <div class="form-group">
-            <label>Auteur</label>
-            <select [(ngModel)]="publicationForm.chercheurId" name="chercheurId" required>
-              <option [ngValue]="0" disabled>— Sélectionnez un chercheur —</option>
-              <option *ngFor="let c of chercheurs" [ngValue]="c.compte.id">{{ getChercheurFullName(c) }}</option>
+          <div class="bo-field"><label for="p-auteur">Auteur<span class="bo-req">*</span></label>
+            <select id="p-auteur" name="auteur" [(ngModel)]="publicationForm.chercheurId" required>
+              <option [ngValue]="0" disabled>Choisir un chercheur</option>
+              @for (c of chercheurs(); track c.id) { <option [ngValue]="c.compte.id">{{ fullName(c) }}</option> }
             </select>
           </div>
-          <div class="form-group">
-            <label>Mots-clés</label>
-            <input type="text" [(ngModel)]="motCleInput" name="motCleInput" (keydown)="onMotCleKeydown($event)" placeholder="Entrée ou virgule pour ajouter…"/>
-            <div class="domain-badges" style="margin-top:8px">
-              <span *ngFor="let mc of publicationForm.motsCles" class="badge">{{ mc }} <span style="cursor:pointer;margin-left:4px" (click)="supprimerMotCle(mc)">×</span></span>
-            </div>
+          <div class="bo-field"><label for="p-mc">Mots-clés</label>
+            <input id="p-mc" name="motCle" [(ngModel)]="motCleInput" (keydown)="onKeywordKey($event)" placeholder="Entrée ou virgule pour ajouter" />
+            @if (publicationForm.motsCles.length) {
+              <span class="tags">
+                @for (mc of publicationForm.motsCles; track mc) {
+                  <span class="bo-pill bo-pill--plain chip">{{ mc }}<button type="button" (click)="removeKeyword(mc)" [attr.aria-label]="'Retirer ' + mc"><app-icon name="close" [size]="12" /></button></span>
+                }
+              </span>
+            }
           </div>
-          <div class="form-group">
-            <label>Fichier PDF</label>
-            <input type="file" (change)="onFichierChange($event)" accept=".pdf"/>
-            <p *ngIf="fichierPdf" style="font-size:11px;color:var(--muted);margin-top:6px">{{ nomFichier }}</p>
-            <p *ngIf="errorMsgPdf" style="font-size:11px;color:var(--red);margin-top:6px">{{ errorMsgPdf }}</p>
+          <div class="bo-field"><label for="p-pdf">Fichier PDF</label>
+            <input id="p-pdf" type="file" accept="application/pdf" (change)="onFile($event)" />
+            @if (fichierPdf) { <p class="bo-field__hint">{{ fichierPdf.name }}</p> }
+            @if (errorMsgPdf) { <p class="bo-field__error" role="alert">{{ errorMsgPdf }}</p> }
           </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" (click)="closeModal()">Annuler</button>
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
+        }
+        @case ('axes') {
+          <div class="bo-field"><label for="a-nom">Nom<span class="bo-req">*</span></label><input id="a-nom" name="nom" [(ngModel)]="axeForm.nom" required /></div>
+          <div class="bo-field"><label for="a-desc">Description</label><textarea id="a-desc" name="description" [(ngModel)]="axeForm.description"></textarea></div>
+        }
+        @case ('comptes') {
+          <div class="bo-form-grid">
+            <div class="bo-field"><label for="c-nom">Nom<span class="bo-req">*</span></label>
+              <input id="c-nom" name="nom" [(ngModel)]="compteForm.nom" required [readonly]="editing" [attr.title]="editing ? 'Bientôt disponible' : null" /></div>
+            <div class="bo-field"><label for="c-prenom">Prénom<span class="bo-req">*</span></label>
+              <input id="c-prenom" name="prenom" [(ngModel)]="compteForm.prenom" required [readonly]="editing" [attr.title]="editing ? 'Bientôt disponible' : null" /></div>
+            <div class="bo-field is-full"><label for="c-email">E-mail<span class="bo-req">*</span></label>
+              <input id="c-email" type="email" name="email" [(ngModel)]="compteForm.email" required [readonly]="editing" [attr.title]="editing ? 'Bientôt disponible' : null" /></div>
+            @if (!editing) {
+              <div class="bo-field is-full"><label for="c-mdp">Mot de passe<span class="bo-req">*</span></label>
+                <input id="c-mdp" type="password" name="motDePasse" [(ngModel)]="compteForm.motDePasse" required minlength="8" autocomplete="new-password" />
+                <p class="bo-field__hint">8 caractères minimum.</p></div>
+            }
           </div>
-        </form>
-      </div>
-
-      <!-- DOMAINE -->
-      <div *ngIf="activeSection === 'domaines'">
-        <h3>{{ modalMode === 'add' ? 'Ajouter un Domaine' : 'Modifier le Domaine' }}</h3>
-        <form (ngSubmit)="saveDomaine()">
-          <div class="form-group"><label>Nom</label><input type="text" [(ngModel)]="domaineForm.nom" name="nom" required/></div>
-          <div class="form-group"><label>Description</label><textarea [(ngModel)]="domaineForm.description" name="description"></textarea></div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" (click)="closeModal()">Annuler</button>
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- COMPTE -->
-      <div *ngIf="activeSection === 'comptes'">
-        <h3>{{ modalMode === 'add' ? 'Ajouter un Compte' : 'Modifier le Compte' }}</h3>
-        <form (ngSubmit)="saveCompte()">
-          <div class="form-group"><label>Email</label><input type="email" [(ngModel)]="compteForm.email" name="email" required/></div>
-          <div class="form-group" *ngIf="modalMode === 'add'"><label>Mot de passe</label><input type="password" [(ngModel)]="compteForm.password" name="password" required/></div>
-          <div class="form-group"><label>Nom</label><input type="text" [(ngModel)]="compteForm.nom" name="nom" required/></div>
-          <div class="form-group"><label>Prénom</label><input type="text" [(ngModel)]="compteForm.prenom" name="prenom" required/></div>
-          <div class="form-group">
-            <label>Rôle</label>
-            <select [(ngModel)]="compteForm.role" name="role">
+          @if (editing) {
+            <p class="soon"><app-icon name="info" [size]="16" /> Bientôt disponible : la modification du nom et de l’e-mail. Le rôle et l’activation sont modifiables dès maintenant.</p>
+          }
+          <div class="bo-field"><label for="c-role">Rôle</label>
+            <select id="c-role" name="role" [(ngModel)]="compteForm.role">
               <option value="ROLE_UTILISATEUR">Utilisateur</option>
-              <option value="ROLE_MODERATEUR">Modérateur</option>
+              <option value="ROLE_MODERATEUR">Chercheur</option>
               <option value="ROLE_ADMIN">Administrateur</option>
             </select>
           </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" (click)="closeModal()">Annuler</button>
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
-          </div>
-        </form>
-      </div>
+          @if (editing) {
+            <label class="bo-switch"><input type="checkbox" name="actif" [(ngModel)]="compteForm.actif" /> Compte actif</label>
+          }
+        }
+      }
+    </form>
+    <footer class="bo-panel__foot">
+      <button type="button" class="bo-btn" (click)="closeModal()">Annuler</button>
+      <button type="submit" form="legacy-form" class="bo-btn bo-btn--primary" [disabled]="saving()">
+        @if (saving()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+      </button>
+    </footer>
+  </section>
+}
 
+@if (confirmation(); as c) {
+  <div class="bo-dialog-scrim" (click)="confirmation.set(null)"></div>
+  <div class="bo-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <span class="bo-dialog__icon"><app-icon name="trash" [size]="20" /></span>
+    <h2 id="confirm-title">{{ c.title }}</h2>
+    <p id="confirm-text">{{ c.message }} Cette action est définitive.</p>
+    <div class="bo-dialog__actions">
+      <button type="button" class="bo-btn" (click)="confirmation.set(null)">Annuler</button>
+      <button type="button" class="bo-btn bo-btn--danger" [disabled]="saving()" (click)="confirm()">Supprimer</button>
     </div>
   </div>
+}
 
-</div>
+@if (rejectTarget(); as p) {
+  @let motifInvalid = rejectTouched() && rejectMotif.trim().length < 10;
+  <div class="bo-dialog-scrim" (click)="rejectTarget.set(null)"></div>
+  <div class="bo-dialog" role="dialog" aria-modal="true" aria-labelledby="reject-title">
+    <h2 id="reject-title">Rejeter la publication</h2>
+    <p>« {{ p.titre }} » sera renvoyée à son auteur avec votre motif.</p>
+    <div class="bo-field reject-field" [class.is-invalid]="motifInvalid">
+      <label for="reject-motif">Motif du rejet<span class="bo-req">*</span></label>
+      <textarea id="reject-motif" name="motif" [(ngModel)]="rejectMotif" rows="4" [attr.aria-invalid]="motifInvalid"
+                aria-describedby="reject-help" placeholder="Expliquez ce qui doit être corrigé"></textarea>
+      @if (motifInvalid) {
+        <p class="bo-field__error" id="reject-help" role="alert">Indiquez un motif d’au moins 10 caractères.</p>
+      } @else {
+        <p class="bo-field__hint" id="reject-help">Ce motif sera visible par l’auteur.</p>
+      }
+    </div>
+    <div class="bo-dialog__actions">
+      <button type="button" class="bo-btn" (click)="rejectTarget.set(null)">Annuler</button>
+      <button type="button" class="bo-btn bo-btn--primary" [disabled]="saving()" (click)="confirmReject()">Rejeter la publication</button>
+    </div>
+  </div>
+}

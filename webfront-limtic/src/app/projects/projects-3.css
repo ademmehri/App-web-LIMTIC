@@ -1,0 +1,142 @@
+.proj-status--termine .proj-status-dot { background: #94a3b8; }
+
+/* Chips technologie */
+.proj-tech-chip {
+  background: #ede9fe;
+  color: #5b21b6;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.proj-tech-more {
+  background: #f1f5f9;
+  color: #64748b;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+/* Titre */
+.pub-card__title {
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.38;
+  margin: 0 0 8px;
+}
+
+/* Description */
+.pub-card__abstract {
+  font-size: 0.83rem;
+  color: #6b7280;
+  line-height: 1.65;
+  margin: 0;
+  /* max 3 lignes */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pub-card__spacer { flex: 1; min-height: 10px; }
+
+/* ── Footer ────────────────────────────────────────────────────────────── */
+.pub-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.pub-card__author-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* Dates */
+.proj-dates {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.proj-dates__sep { color: #9ca3af; }
+
+/* Actions */
+.pub-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pub-card__action-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .18s, box-shadow .18s, background .15s;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.pub-card__action-btn svg { width: 15px; height: 15px; }
+
+/* Bouton lien — bleu foncé */
+.proj-btn-link {
+  background: #1e3a5f;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(30,58,95,.3);
+}
+.proj-btn-link:hover {
+  background: var(--primary);
+  color: #3d5c00;
+  transform: scale(1.12);
+  box-shadow: 0 5px 16px rgba(198,241,53,.45);
+}
+
+/* Bouton désactivé */
+.pub-card__action-dl {
+  background: #1e3a5f;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(30,58,95,.3);
+}
+.pub-card__action-dl:disabled {
+  background: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .pub-hero { padding: 48px 16px 44px; }
+  .pub-search-row { flex-direction: column; align-items: stretch; }
+  .pub-search-bar { max-width: 100%; }
+  .pub-grid { grid-template-columns: 1fr; }
+
+  .pub-card {
+    flex-direction: column;
+    border-radius: 14px;
+  }
+  .pub-card__img-wrap {
+    flex: 0 0 180px;
+    height: 180px;
+    width: 100%;
+  }
+}

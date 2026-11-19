@@ -1,0 +1,40 @@
+.mp-modal-title {
+  font-size: 17px; font-weight: 700; color: #1a2332; margin: 0;
+}
+.mp-modal-body {
+  font-size: 13.5px; color: #6b7c93; line-height: 1.6; margin: 0;
+}
+.mp-modal-body strong { color: #1a2332; }
+.mp-modal-warn { font-size: 12px; color: #e74c3c; font-weight: 500; }
+
+.mp-modal-actions {
+  display: flex; gap: 10px; margin-top: 4px; width: 100%;
+}
+
+.mp-modal-cancel {
+  flex: 1; background: none; border: 1.5px solid #e2e8f0;
+  border-radius: 9px; padding: 11px;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+  color: #6b7c93; cursor: pointer; transition: all .15s;
+}
+.mp-modal-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+.mp-modal-confirm {
+  flex: 1; background: #e74c3c; color: #fff;
+  border: none; border-radius: 9px; padding: 11px;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: background .15s;
+  display: flex; align-items: center; justify-content: center; min-height: 42px;
+}
+.mp-modal-confirm:hover:not(:disabled) { background: #c0392b; }
+.mp-modal-confirm:disabled { opacity: .65; cursor: not-allowed; }
+
+.mp-spinner-sm {
+  display: inline-block; width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,.3); border-top-color: #fff;
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+.mp-title-icon i {
+  margin-right: 8px;
+  color: #c6f135; /* bleu moderne */
+}

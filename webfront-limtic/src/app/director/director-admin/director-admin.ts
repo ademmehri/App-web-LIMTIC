@@ -14,6 +14,7 @@ import { DirectorService } from '../../services/director.service';
 import { ResearcherService } from '../../services/researcher.service';
 import { AuthService } from '../../services/auth-service';
 import { sanitizeRichText } from '../rich-text';
+import { ADMIN_SHELL } from '../../admin/core/admin-shell';
 
 type CareerDraft = Omit<CareerEntry, 'id'> & { key: number; current: boolean };
 type Command = 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList' | 'createLink' | 'removeFormat';
@@ -22,7 +23,7 @@ const CITATION_MAX = 300;
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
 /**
- * Administration « Direction du laboratoire » (/admin/direction),
+ * Administration « Direction du laboratoire » (/admin/parametres/direction),
  * réservée au super-administrateur et au directeur (contrôle final côté back).
  */
 @Component({
@@ -33,6 +34,7 @@ const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
   styleUrls: ['./director-admin.css', './director-admin-career.css'],
 })
 export class DirectorAdmin {
+  protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
   private readonly service = inject(DirectorService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly editor = viewChild<ElementRef<HTMLDivElement>>('editor');

@@ -1,0 +1,16 @@
+<div class="region" role="status" aria-live="polite" aria-relevant="additions">
+  @for (t of service.toasts(); track t.id) {
+    <div class="toast" [class]="'toast--' + t.tone"
+         (mouseenter)="service.hold(t.id)" (mouseleave)="service.release(t.id)"
+         (focusin)="service.hold(t.id)" (focusout)="service.release(t.id)">
+      <span class="badge"><app-icon [name]="icon[t.tone]" [size]="16" /></span>
+      <p class="msg">{{ t.message }}</p>
+      @if (t.action) {
+        <button type="button" class="action" (click)="run(t)">{{ t.action.label }}</button>
+      }
+      <button type="button" class="close" (click)="service.dismiss(t.id)" aria-label="Fermer la notification">
+        <app-icon name="close" [size]="16" />
+      </button>
+    </div>
+  }
+</div>

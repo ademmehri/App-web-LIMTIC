@@ -1,0 +1,39 @@
+<button type="button" class="bell" (click)="toggle()" [attr.aria-expanded]="open()" aria-controls="notif-panel">
+  <app-icon name="bell" [size]="18" />
+  @if (count() > 0) {
+    <span class="bell__dot" aria-hidden="true">{{ count() > 9 ? '9+' : count() }}</span>
+  }
+  <span class="visually-hidden">Notifications{{ count() > 0 ? ' : ' + count() + ' en attente' : '' }}</span>
+</button>
+
+@if (open()) {
+  <section class="panel" id="notif-panel" aria-labelledby="notif-title">
+    <header class="panel__head">
+      <h2 id="notif-title">Notifications</h2>
+      @if (count() > 0) { <span class="panel__count">{{ count() }}</span> }
+    </header>
+    @if (visible().length === 0) {
+      <p class="panel__empty">
+        <app-icon name="check" [size]="18" />
+        Rien en attente pour le moment.
+      </p>
+    } @else {
+      <ul class="panel__list">
+        @for (n of visible(); track n.key) {
+          <li>
+            <a class="notice" [routerLink]="n.link" [queryParams]="n.query" (click)="close()">
+              <span class="notice__icon"><app-icon [name]="n.icon" [size]="16" /></span>
+              <span class="notice__body">
+                <span class="notice__text">{{ n.text }}</span>
+                <span class="notice__detail">{{ n.detail }}</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+      @if (count() > visible().length) {
+        <p class="panel__more">et {{ count() - visible().length }} autre{{ count() - visible().length > 1 ? 's' : '' }}</p>
+      }
+    }
+  </section>
+}

@@ -18,7 +18,7 @@ import { PublicationService }  from '../services/publication-service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule],
   templateUrl: './soumettre-publication.html',
-  styleUrl:    './soumettre-publication.css',
+  styleUrls: ['./soumettre-publication.css', './soumettre-publication-2.css', './soumettre-publication-3.css', './soumettre-publication-4.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SoumettrePublication implements OnDestroy {
@@ -46,11 +46,10 @@ export class SoumettrePublication implements OnDestroy {
   readonly anneeMin = 1900;
   readonly anneeMax = new Date().getFullYear();
 
-  // Messages affichés pendant l'analyse (comme les grands sites)
   readonly IA_STEPS = [
-    { icon: '📖', label: 'Lecture du document PDF…'         },
-    { icon: '✍️', label: 'Génération du résumé…'            },
-    { icon: '🏷️', label: 'Extraction des mots-clés…'        },
+    { label: 'Lecture du document PDF…' },
+    { label: 'Génération du résumé…' },
+    { label: 'Extraction des mots-clés…' },
   ];
 
   constructor(

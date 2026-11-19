@@ -4,9 +4,12 @@ import { isPlatformServer } from '@angular/common';
 import { Observable, delay, finalize, from, map } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { CalendarMonth, EventPage, EventQuery, LabEvent, LabEventSummary } from '../models/event.model';
+import { CalendarMonth, EventPage, EventProposal, EventQuery, LabEvent, LabEventSummary } from '../models/event.model';
 
 type MockModule = typeof import('../mocks/events.mock');
+type AdminMockModule = typeof import('../mocks/admin.mock');
+
+export type ProposalDecision = 'VALIDEE' | 'REJETEE' | 'EN_ATTENTE';
 
 /** Agenda du laboratoire. En développement, `environment.useMocks` utilise `src/app/mocks/`. */
 @Injectable({ providedIn: 'root' })
@@ -71,6 +74,23 @@ export class EventService {
     for (const f of files.gallery) form.append('galerie', f);
     const url = `${environment.apiUrl}/admin/evenements`;
     return event.id ? this.http.put<LabEvent>(`${url}/${event.id}`, form) : this.http.post<LabEvent>(url, form);
+  }
+
+  /** GET /api/admin/evenements/propositions — propositions des chercheurs en attente. */
+  proposals(): Observable<EventProposal[]> {
+    return this.fromAdminMock(m => m.mockProposals())
+      ?? this.http.get<EventProposal[]>(`${environment.apiUrl}/admin/evenements/propositions`);
+  }
+
+  /** PATCH /api/admin/evenements/propositions/{id} { statut } — EN_ATTENTE annule une décision. */
+  decideProposal(p: EventProposal, statut: ProposalDecision): Observable<void> {
+    return this.fromAdminMock(m => (statut === 'EN_ATTENTE' ? m.mockRestoreProposal(p) : m.mockDecideProposal(p.id, statut === 'VALIDEE')))
+      ?? this.http.patch<void>(`${environment.apiUrl}/admin/evenements/propositions/${p.id}`, { statut });
+  }
+
+  private fromAdminMock<T>(pick: (m: AdminMockModule) => T): Observable<T> | null {
+    if (!environment.useMocks) return null;
+    return from(import('../mocks/admin.mock')).pipe(map(pick), delay(250));
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {

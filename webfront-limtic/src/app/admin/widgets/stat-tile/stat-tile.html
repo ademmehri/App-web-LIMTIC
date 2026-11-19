@@ -1,0 +1,13 @@
+<span class="icon"><app-icon [name]="icon()" [size]="20" /></span>
+<div class="body">
+  <p class="label">{{ label() }}</p>
+  @if (value() === undefined) {
+    <span class="bo-skeleton value-skeleton" aria-hidden="true"></span>
+    <span class="visually-hidden">Chargement</span>
+  } @else if (value() === null) {
+    <p class="value value--na" title="Donnée indisponible pour le moment">—<span class="visually-hidden"> donnée indisponible</span></p>
+  } @else {
+    <p class="value">{{ formatted() }}</p>
+  }
+  @if (hint()) { <p class="hint">{{ hint() }}</p> }
+</div>

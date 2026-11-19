@@ -1,0 +1,59 @@
+<button type="button" class="icon-btn menu-btn" (click)="menu.emit()" aria-label="Ouvrir le menu">
+  <app-icon name="menu" [size]="20" />
+</button>
+
+<div class="heading">
+  <nav class="crumbs" aria-label="Fil d’Ariane">
+    <ol>
+      <li><a routerLink="/admin">Administration</a></li>
+      @if (page().section) {
+        <li><span>{{ page().section }}</span></li>
+      }
+      <li><span aria-current="page">{{ page().title }}</span></li>
+    </ol>
+  </nav>
+  <h1 class="title">{{ page().title }}</h1>
+</div>
+
+<div class="tools">
+  <button type="button" class="search" (click)="searchOpen.set(true)" aria-haspopup="dialog" aria-keyshortcuts="Control+K">
+    <app-icon name="search" [size]="17" />
+    <span class="search__label">Rechercher…</span>
+    <kbd class="search__kbd">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+  </button>
+
+  <app-notification-menu />
+
+  <a class="icon-btn site-link" href="/home" target="_blank" rel="noopener">
+    <app-icon name="globe" [size]="18" />
+    <span class="site-link__label">Voir le site</span>
+    <span class="visually-hidden">(nouvel onglet)</span>
+  </a>
+
+  <div class="profile">
+    <button type="button" class="profile__btn" (click)="profileOpen.set(!profileOpen())"
+            [attr.aria-expanded]="profileOpen()" aria-controls="profile-menu">
+      <span class="profile__avatar" aria-hidden="true">{{ initials() }}</span>
+      <span class="profile__name">{{ firstName() }}</span>
+      <app-icon name="chevron" [size]="16" />
+      <span class="visually-hidden">Menu du compte</span>
+    </button>
+    @if (profileOpen()) {
+      <div class="menu" id="profile-menu">
+        <a class="menu__item" routerLink="/admin/profil" (click)="profileOpen.set(false)">
+          <app-icon name="user" [size]="17" /> Mon profil
+        </a>
+        <a class="menu__item" routerLink="/home" (click)="profileOpen.set(false)">
+          <app-icon name="globe" [size]="17" /> Retour au site
+        </a>
+        <button type="button" class="menu__item menu__item--danger" (click)="logout()">
+          <app-icon name="logout" [size]="17" /> Se déconnecter
+        </button>
+      </div>
+    }
+  </div>
+</div>
+
+@if (searchOpen()) {
+  <app-command-palette (closed)="searchOpen.set(false)" />
+}

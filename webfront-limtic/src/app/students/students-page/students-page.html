@@ -1,14 +1,14 @@
 @let f = filters();
 @let admin = mode === 'admin';
-<app-navbar />
+@if (!inShell) { <app-navbar /> }
 
-<main class="page" id="contenu">
+<div class="page" [class.in-shell]="inShell" id="contenu" [attr.role]="inShell ? null : 'main'">
   <header class="head">
     <div class="head__text">
       @if (admin) {
-        <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
+        @if (!inShell) { <a class="back" routerLink="/admin"><app-icon name="back" [size]="16" /> Tableau de bord</a> }
       }
-      <h1 class="head__title">Doctorants et mastériens</h1>
+      @if (!inShell) { <h1 class="head__title">Doctorants et mastériens</h1> }
       <p class="head__summary">
         @if (summary(); as text) { {{ text }} }
         @else if (status() === 'loading') { <span class="limtic-skeleton head__skeleton" aria-hidden="true"></span> }
@@ -168,7 +168,7 @@
       }
     }
   </section>
-</main>
+</div>
 
 @if (!admin) { <app-footer /> }
 

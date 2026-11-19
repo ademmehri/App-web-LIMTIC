@@ -11,6 +11,7 @@ import {
 import { AuthService }                        from '../services/auth-service';
 import { ConnexionRequest, InscriptionRequest } from '../models/auth.model';
 import { AdminService } from '../services/admin-service';
+import { ToastService } from '../shared/toast/toast.service';
 
 type Mode = 'login' | 'register';
 
@@ -19,7 +20,7 @@ type Mode = 'login' | 'register';
   standalone:  true,
   imports:     [CommonModule, RouterModule, ReactiveFormsModule],
   templateUrl: './login.html',
-  styleUrl:    './login.css',
+  styleUrls: ['./login.css', './login-2.css', './login-3.css'],
 })
 export class Login implements OnInit {
   mode    = signal<Mode>('login');
@@ -41,6 +42,7 @@ export class Login implements OnInit {
     private auth:   AuthService,
       private adm:   AdminService,
     private router: Router,
+    private toast:  ToastService,
   ) {
     this.todayIndex = new Date().getDay();
 
@@ -60,7 +62,7 @@ export class Login implements OnInit {
   ngOnInit(): void {
     this.adm.getDomaines().subscribe({
       next:  (data) => (this.domaines = data),
-      error: ()     => console.error('Impossible de charger les domaines'),
+      error: ()     => this.toast.info('Les axes de recherche n’ont pas pu être chargés ; vous pourrez les choisir plus tard dans votre profil.'),
     });
   }
 
@@ -101,11 +103,8 @@ export class Login implements OnInit {
         case 'ROLE_UTILISATEUR':
           this.router.navigate(['/publications']);
           break;
-        case 'ROLE_MODERATEUR':
-          this.router.navigate(['/dashboardRechercheur']);
-          break;
         default:
-          this.router.navigate(['/admin-dashboard']);
+          this.router.navigate(['/admin']);
       }
     },
     error:    (err) => { this.loading.set(false); this.error.set(this.parseError(err)); },

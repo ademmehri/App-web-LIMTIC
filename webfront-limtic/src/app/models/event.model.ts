@@ -144,3 +144,16 @@ export interface ContactMessage {
   lu: boolean;
   traite: boolean;
 }
+
+// ── Propositions des chercheurs : GET /api/admin/evenements/propositions ──
+
+export interface EventProposal {
+  id: number;
+  titre: string;
+  type: EventType;
+  debut: string;
+  fin: string;
+  lieu: string | null;
+  proposePar: string;
+  soumisLe: string;
+}

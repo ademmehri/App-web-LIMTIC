@@ -1,10 +1,10 @@
-<app-navbar />
+@if (!inShell) { <app-navbar /> }
 
-<main class="admin admin--wide" id="contenu">
+<div class="admin admin--wide" [class.in-shell]="inShell" id="contenu" [attr.role]="inShell ? null : 'main'">
   <header class="admin__head">
     <div>
-      <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
-      <h1 class="admin__title">Messages de contact</h1>
+      @if (!inShell) { <a class="back" routerLink="/admin"><app-icon name="back" [size]="16" /> Tableau de bord</a> }
+      @if (!inShell) { <h1 class="admin__title">Messages de contact</h1> }
       <p class="admin__intro">{{ unread() }} non lu{{ unread() > 1 ? 's' : '' }} · réponses depuis votre messagerie.</p>
     </div>
   </header>
@@ -69,4 +69,4 @@
       </section>
     </div>
   }
-</main>
+</div>

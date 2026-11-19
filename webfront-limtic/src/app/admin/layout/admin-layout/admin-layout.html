@@ -1,0 +1,12 @@
+<app-admin-shell-styles />
+<a class="skip" href="#bo-main">Aller au contenu</a>
+
+<app-admin-sidebar class="sidebar" [collapsed]="sidebarCollapsed()" (toggle)="toggleCollapse()" (navigate)="closeDrawer()" />
+<div class="scrim" (click)="closeDrawer()"></div>
+
+<div class="main">
+  <app-admin-topbar (menu)="openDrawer()" />
+  <main id="bo-main" class="content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

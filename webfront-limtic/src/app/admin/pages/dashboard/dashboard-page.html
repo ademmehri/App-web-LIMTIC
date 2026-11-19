@@ -1,0 +1,36 @@
+<p class="intro">{{ intro() }}</p>
+
+<section class="tiles" aria-label="Indicateurs clés">
+  @for (t of tiles(); track t.label) {
+    <app-stat-tile [label]="t.label" [icon]="t.icon" [value]="t.value" [hint]="t.hint" />
+  }
+</section>
+
+<div class="row row--charts">
+  <app-chart-card [heading]="staff ? 'Publications du laboratoire' : 'Mes publications'"
+                  [subtitle]="chartSubtitle()" [series]="series" [buckets]="buckets()"
+                  [loading]="tiles()[0].value === undefined"
+                  [emptyText]="chartEmpty()">
+    <div class="bo-segmented" actions role="group" aria-label="Période">
+      <button type="button" [attr.aria-pressed]="mode() === 'year'" (click)="mode.set('year')">Par année</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'month'" (click)="mode.set('month')">Par mois</button>
+    </div>
+  </app-chart-card>
+
+  <app-donut-card heading="Répartition par axe" [subtitle]="donut().subtitle" [slices]="donut().slices"
+                  [caption]="donut().caption" [loading]="donutLoading()"
+                  [emptyText]="staff ? 'Aucun chercheur n’est encore rattaché à un axe.' : 'Les axes ne sont pas encore renseignés sur vos publications.'" />
+</div>
+
+<div class="row row--lists">
+  <app-activity-feed [heading]="staff ? 'Activité récente' : 'Mon activité récente'"
+                     [items]="activity().items" [note]="activity().note"
+                     [moreLink]="staff ? '/admin/audit' : null" />
+
+  <app-pending-card [heading]="staff ? 'À valider' : 'Mes publications en attente'"
+                    [rows]="pending()" [canValidate]="staff" [busy]="busy()"
+                    [moreLink]="staff ? '/admin/publications' : '/admin/mes-publications'"
+                    [moreQuery]="staff ? { statut: 'EN_ATTENTE' } : null"
+                    [emptyText]="staff ? 'Tout est à jour : rien n’attend de validation.' : 'Aucune publication en attente de validation.'"
+                    (validate)="validate($event)" />
+</div>

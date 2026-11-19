@@ -36,7 +36,8 @@
             ],
             "styles": [
               "node_modules/@fontsource-variable/plus-jakarta-sans/index.css",
-              "src/styles.css"
+              "src/styles.css",
+              { "input": "node_modules/leaflet/dist/leaflet.css", "bundleName": "leaflet", "inject": false }
             ],
             "server": "src/main.server.ts",
             "outputMode": "server",

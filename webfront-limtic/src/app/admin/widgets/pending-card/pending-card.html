@@ -1,0 +1,68 @@
+<header class="bo-card__head">
+  <div class="head-text">
+    <h2 class="bo-card__title">
+      <app-icon name="shield" [size]="18" />{{ heading() }}
+      @if (rows()?.length) { <span class="count">{{ rows()!.length }}</span> }
+    </h2>
+  </div>
+  @if (moreLink() && (rows()?.length ?? 0) > limit()) {
+    <a class="bo-btn bo-btn--sm" [routerLink]="moreLink()" [queryParams]="moreQuery()">Voir tout</a>
+  }
+</header>
+
+<div class="bo-card__body">
+  @if (rows() === null) {
+    <div class="sk" aria-hidden="true">
+      @for (i of [1, 2, 3, 4]; track i) { <span class="bo-skeleton sk__row"></span> }
+    </div>
+  } @else if (rows()!.length === 0) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="check" [size]="22" /></span>
+      <p>{{ emptyText() }}</p>
+    </div>
+  } @else {
+    <div class="bo-table-wrap">
+      <table class="bo-table">
+        <caption class="visually-hidden">{{ heading() }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Élément</th>
+            <th scope="col" class="col-by">Proposé par</th>
+            <th scope="col" class="col-date">Déposé</th>
+            <th scope="col" class="is-end"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows()!.slice(0, limit()); track r.key) {
+            <tr>
+              <td>
+                <span class="item">
+                  <span class="item__icon"><app-icon [name]="r.icon" [size]="16" /></span>
+                  <span class="item__text">
+                    <span class="item__title" [attr.title]="r.title">{{ r.title }}</span>
+                    <span class="item__kind">{{ r.kind }}</span>
+                  </span>
+                </span>
+              </td>
+              <td class="col-by bo-muted">{{ r.by || '—' }}</td>
+              <td class="col-date bo-muted"><time [attr.datetime]="r.date">{{ relative(r.date) }}</time></td>
+              <td class="is-end">
+                <span class="actions">
+                  <a class="bo-btn bo-btn--sm" [routerLink]="r.link" [queryParams]="r.query">
+                    Voir<span class="visually-hidden"> « {{ r.title }} »</span>
+                  </a>
+                  @if (canValidate()) {
+                    <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" [disabled]="busy().has(r.key)" (click)="validate.emit(r)">
+                      @if (busy().has(r.key)) { <span class="bo-spinner" aria-hidden="true"></span> }
+                      Valider<span class="visually-hidden"> « {{ r.title }} »</span>
+                    </button>
+                  }
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

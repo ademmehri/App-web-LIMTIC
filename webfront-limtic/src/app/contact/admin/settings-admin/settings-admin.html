@@ -1,12 +1,13 @@
-<app-navbar />
+@if (!inShell) { <app-navbar /> }
 
-<main class="admin" id="contenu">
+<div class="admin" [class.in-shell]="inShell" id="contenu" [attr.role]="inShell ? null : 'main'">
   <header class="admin__head">
     <div>
-      <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
-      <h1 class="admin__title">Paramètres généraux</h1>
-      <p class="admin__intro">Coordonnées affichées sur la page Contact. Les champs vides ne sont pas affichés.</p>
+      @if (!inShell) { <a class="back" routerLink="/admin"><app-icon name="back" [size]="16" /> Tableau de bord</a> }
+      @if (!inShell) { <h1 class="admin__title">Paramètres généraux</h1> }
+      <p class="admin__intro">Paramètres généraux du site. Coordonnées affichées sur la page Contact. Les champs vides ne sont pas affichés.</p>
     </div>
+    <a class="btn" routerLink="/admin/parametres/direction">Direction du laboratoire</a>
     <a class="btn" href="/contact" target="_blank" rel="noopener">Aperçu <span class="visually-hidden">(nouvel onglet)</span></a>
   </header>
 
@@ -50,4 +51,4 @@
       </div>
     </form>
   }
-</main>
+</div>

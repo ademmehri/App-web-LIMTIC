@@ -16,6 +16,7 @@ import { AxisDetail, AxisSummary, AxisUpdate } from '../../models/axis.model';
 import { ResearcherSummary } from '../../models/researcher.model';
 import { collator } from '../../researchers/researcher-labels';
 import { statementParts } from '../axis-ambition/axis-ambition';
+import { ADMIN_SHELL } from '../../admin/core/admin-shell';
 
 interface ThemeDraft { key: number; slug: string; intitule: string; description: string; motsCles: string }
 interface GalleryDraft {
@@ -54,6 +55,7 @@ const list = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);
   ],
 })
 export class AxisAdmin {
+  protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
   private readonly service = inject(AxisService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));

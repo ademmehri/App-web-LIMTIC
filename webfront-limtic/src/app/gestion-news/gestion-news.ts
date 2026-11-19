@@ -1,21 +1,28 @@
 import {
   Component, OnInit, OnDestroy,
   ViewEncapsulation, ChangeDetectionStrategy, ChangeDetectorRef,
-  Output, EventEmitter,
+  Output, EventEmitter, inject,
 } from '@angular/core';
 import { CommonModule }       from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { News, NewsDto, NewsType } from '../models/moderator.model';
 import { ModeratorService } from '../services/moderator';
+import { ToastService, httpErrorMessage } from '../shared/toast/toast.service';
+import { Icon } from '../shared/icon/icon';
+import { AdminAccess } from '../admin/core/admin-access.service';
+import { AuthService } from '../services/auth-service';
 
 
 @Component({
   selector: 'app-gestion-news',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, Icon],
   templateUrl: './gestion-news.html',
-  styleUrls: ['./gestion-news.css'],
+  styleUrls: [
+    '../admin/ui/gestion-page.css', '../admin/ui/gestion-table.css',
+    '../admin/ui/gestion-forms.css', '../admin/ui/gestion-dialogs.css',
+  ],
   encapsulation:   ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,12 +30,13 @@ export class GestionNews implements OnInit, OnDestroy {
   @Output() fermer = new EventEmitter<void>();
 
   private destroy$ = new Subject<void>();
+  private readonly auth = inject(AuthService);
+  /** Un chercheur ne voit que ses propres actualités (filtre front ; contrôle de propriété à ajouter côté back). */
+  readonly mineOnly = !inject(AdminAccess).isStaff();
 
   newsList: News[] = [];
   filtered: News[] = [];
   isLoading  = true;
-  errorMsg: string | null = null;
-  successMsg: string | null = null;
 
   // Filters
   filterType: 'ALL' | NewsType = 'ALL';
@@ -51,6 +59,7 @@ export class GestionNews implements OnInit, OnDestroy {
 
   constructor(
     private svc: ModeratorService,
+    private toast: ToastService,
     private fb:  FormBuilder,
     private cdr: ChangeDetectorRef,
   ) {
@@ -69,12 +78,12 @@ export class GestionNews implements OnInit, OnDestroy {
     this.isLoading = true;
     this.svc.getAllNews().pipe(takeUntil(this.destroy$)).subscribe({
       next: (data) => {
-        this.newsList = data;
+        this.newsList = this.mineOnly ? data.filter(n => this.isMine(n)) : data;
         this.applyFilters();
         this.isLoading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.isLoading = false; this.errorMsg = 'Erreur de chargement.'; this.cdr.markForCheck(); },
+      error: (err) => { this.isLoading = false; this.toast.error(httpErrorMessage(err, 'Le chargement a échoué.')); this.cdr.markForCheck(); },
     });
   }
 
@@ -125,7 +134,7 @@ export class GestionNews implements OnInit, OnDestroy {
         this.editingId = null;
         this.cdr.markForCheck();
       },
-      error: () => { this.saving = false; this.flash('error', 'Erreur lors de la sauvegarde.'); this.cdr.markForCheck(); },
+      error: (err) => { this.saving = false; this.toast.error(httpErrorMessage(err, 'L’enregistrement a échoué.')); this.cdr.markForCheck(); },
     });
   }
 
@@ -144,15 +153,20 @@ export class GestionNews implements OnInit, OnDestroy {
         this.flash('success', 'Actualité supprimée.');
         this.cdr.markForCheck();
       },
-      error: () => { this.deleting = false; this.cancelDelete(); this.cdr.markForCheck(); },
+      error: (err) => { this.deleting = false; this.cancelDelete(); this.toast.error(httpErrorMessage(err, 'La suppression a échoué.')); this.cdr.markForCheck(); },
     });
+  }
+
+  private isMine(n: News): boolean {
+    const u = this.auth.user();
+    const norm = (x: string | null | undefined) => (x ?? '').trim().toLowerCase();
+    return !!u && norm(n.authorNom) === norm(u.nom) && norm(n.authorPrenom) === norm(u.prenom);
   }
 
   typeLabel(t: NewsType): string { return t === 'ACTUALITY' ? 'Actualité' : 'Annonce'; }
   isInvalid(f: string): boolean { const c = this.form.get(f)!; return c.invalid && (c.dirty || c.touched); }
 
   private flash(type: 'success' | 'error', msg: string): void {
-    if (type === 'success') { this.successMsg = msg; setTimeout(() => { this.successMsg = null; this.cdr.markForCheck(); }, 3000); }
-    else { this.errorMsg = msg; setTimeout(() => { this.errorMsg = null; this.cdr.markForCheck(); }, 4000); }
+    if (type === 'success') this.toast.success(msg); else this.toast.error(msg);
   }
 }

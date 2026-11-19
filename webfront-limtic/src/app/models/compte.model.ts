@@ -4,7 +4,23 @@ export interface Compte {
   nom: string;
   prenom: string;
   role: Role;
-  verified: boolean;
+  /** Compte actif (le back expose `actif`, pas `verified`). */
+  actif: boolean;
 }
 
 export type Role = 'ROLE_UTILISATEUR' | 'ROLE_MODERATEUR' | 'ROLE_ADMIN';
+
+export const ROLE_LABEL: Record<Role, string> = {
+  ROLE_ADMIN: 'Administrateur',
+  ROLE_MODERATEUR: 'Chercheur',
+  ROLE_UTILISATEUR: 'Utilisateur',
+};
+
+/** POST /api/admin/comptes (CreationCompteAdminRequest). */
+export interface CompteCreation {
+  nom: string;
+  prenom: string;
+  email: string;
+  motDePasse: string;
+  role: Role;
+}

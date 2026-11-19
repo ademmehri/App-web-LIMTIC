@@ -1,0 +1,59 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--bo-line);
+  border-radius: var(--bo-radius);
+  background: var(--bo-card);
+  box-shadow: var(--bo-shadow);
+  min-width: 0;
+}
+
+.head-text { flex: 1; min-width: 0; }
+.body { display: grid; justify-items: center; gap: 20px; }
+
+.ring { position: relative; display: grid; place-items: center; }
+.ring svg { display: block; }
+.track { fill: none; stroke: var(--bo-hover); stroke-width: 18; }
+.arc { fill: none; stroke-width: 18; transition: opacity 120ms; }
+.arc.is-dim { opacity: 0.35; }
+.tone-1 { stroke: var(--bo-chart-1); }
+.tone-2 { stroke: var(--bo-chart-2); }
+.tone-3 { stroke: var(--bo-chart-3); }
+.tone-4 { stroke: var(--bo-chart-4); }
+.tone-other { stroke: var(--bo-chart-other); }
+
+.center { position: absolute; display: grid; justify-items: center; line-height: 1.15; pointer-events: none; }
+.center strong { font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.center span { color: var(--limtic-text-muted); font-size: 12px; }
+
+.ring-skeleton {
+  width: 168px;
+  height: 168px;
+  border: 18px solid var(--bo-hover);
+  border-radius: 50%;
+}
+
+.legend { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+.legend li.is-active { background: var(--bo-hover); }
+.swatch { width: 10px; height: 10px; border-radius: 3px; }
+.bg-1 { background: var(--bo-chart-1); }
+.bg-2 { background: var(--bo-chart-2); }
+.bg-3 { background: var(--bo-chart-3); }
+.bg-4 { background: var(--bo-chart-4); }
+.bg-other { background: var(--bo-chart-other); }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.value { color: var(--limtic-text-muted); font-variant-numeric: tabular-nums; }
+.pct { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arc { transition: none; }
+}

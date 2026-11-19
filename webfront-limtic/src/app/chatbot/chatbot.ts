@@ -137,8 +137,7 @@ export class Chatbot {
       botMsg.streaming = false;
       this.isTyping    = false;
       this.cdr.markForCheck();
-    } catch (err) {
-      console.warn('Streaming failed, using fallback:', err);
+    } catch {
       this.fallbackChat(userMessage, botMsg);
     }
   }

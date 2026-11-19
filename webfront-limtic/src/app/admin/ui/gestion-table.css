@@ -1,0 +1,42 @@
+.gp-table-wrap, .gp-card {
+  border: 1px solid var(--bo-line); border-radius: var(--bo-radius);
+  background: var(--limtic-white); box-shadow: var(--bo-shadow);
+}
+.gp-table-wrap { overflow-x: auto; padding: 8px 12px; }
+.gp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.gp-table th {
+  height: 44px; padding: 0 16px; background: var(--bo-bg); color: var(--limtic-text-muted);
+  font-size: 12.5px; font-weight: 600; text-align: left; white-space: nowrap;
+}
+.gp-table td { height: 52px; padding: 8px 16px; border-bottom: 1px solid var(--bo-line); }
+.gp-table tr:last-child td { border-bottom: 0; }
+.gp-table .center { text-align: center; }
+
+.gp-item-title { font-weight: 600; }
+.gp-item-preview, .gp-muted { color: var(--limtic-text-muted); font-size: 13px; }
+.gp-nowrap { white-space: nowrap; }
+.gp-key { padding: 2px 6px; border-radius: 6px; background: var(--bo-bg); font-size: 12.5px; }
+.gp-order-badge { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.gp-type-badge, .gp-status-badge, .gp-featured-badge {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px;
+  background: var(--bo-hover); color: var(--limtic-text-muted); font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.gp-type-badge.actuality { background: var(--limtic-teal-soft); color: var(--limtic-teal-ink); }
+.gp-type-badge.announcement { background: var(--limtic-petrol-soft); color: var(--limtic-petrol); }
+.gp-status-badge.published, .gp-featured-badge { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.gp-status-badge.draft { background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); }
+
+.gp-action-row, .gp-card-actions { display: inline-flex; gap: 4px; }
+.gp-icon-btn {
+  display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px;
+  background: none; color: var(--limtic-text-muted); cursor: pointer;
+}
+.gp-icon-btn svg { width: 17px; height: 17px; }
+.gp-icon-btn.edit:hover { background: var(--bo-hover); color: var(--limtic-text); }
+.gp-icon-btn.del:hover { background: var(--bo-danger-soft); color: var(--limtic-danger); }
+
+.gp-empty { display: grid; justify-items: center; gap: 6px; padding: 40px 16px; color: var(--limtic-text-muted); text-align: center; }
+.gp-empty h3 { margin: 4px 0 0; color: var(--limtic-text); font-size: 15px; }
+.gp-empty p { margin: 0; font-size: 13.5px; }
+.gp-empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--bo-bg); }

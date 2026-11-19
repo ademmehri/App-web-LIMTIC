@@ -28,7 +28,7 @@ export interface ProjectDto {
   standalone: true,
   imports: [CommonModule, FormsModule, Navbar],
   templateUrl: './projects.html',
-  styleUrl: './projects.css',
+  styleUrls: ['./projects.css', './projects-2.css', './projects-3.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Projects implements OnInit, OnDestroy {

@@ -1,0 +1,40 @@
+<header class="bo-card__head">
+  <div class="head-text">
+    <h2 class="bo-card__title"><app-icon name="clock" [size]="18" />{{ heading() }}</h2>
+    @if (note()) { <p class="bo-card__sub">{{ note() }}</p> }
+  </div>
+  @if (moreLink()) {
+    <a class="bo-btn bo-btn--sm" [routerLink]="moreLink()">Voir tout</a>
+  }
+</header>
+
+<div class="bo-card__body">
+  @if (items() === null) {
+    <ul class="list" aria-hidden="true">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <li class="item">
+          <span class="icon bo-skeleton"></span>
+          <span class="text"><span class="bo-skeleton sk-1"></span><span class="bo-skeleton sk-2"></span></span>
+        </li>
+      }
+    </ul>
+  } @else if (items()!.length === 0) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="clock" [size]="22" /></span>
+      <p>{{ emptyText() }}</p>
+    </div>
+  } @else {
+    <ul class="list">
+      @for (a of items(); track a.key) {
+        <li class="item">
+          <span class="icon" [class]="'icon--' + a.tone"><app-icon [name]="a.icon" [size]="17" /></span>
+          <span class="text">
+            <span class="label">{{ a.label }}</span>
+            <span class="meta">{{ a.author }} · <time [attr.datetime]="a.date">{{ relative(a.date) }}</time></span>
+          </span>
+          <span class="bo-pill bo-pill--plain" [class]="'bo-pill--' + a.tone">{{ a.kind }}</span>
+        </li>
+      }
+    </ul>
+  }
+</div>

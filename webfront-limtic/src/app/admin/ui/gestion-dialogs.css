@@ -1,0 +1,26 @@
+.gp-drawer-backdrop, .gp-modal-bg { position: fixed; inset: 0; z-index: 800; background: rgb(var(--limtic-dark-rgb) / 0.3); }
+.gp-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 801; display: flex; flex-direction: column;
+  width: min(560px, 100vw); background: var(--limtic-white); box-shadow: var(--shadow-card);
+}
+.gp-drawer-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--bo-line); }
+.gp-drawer-header h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.gp-drawer-close {
+  display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px;
+  background: none; color: var(--limtic-text-muted); cursor: pointer;
+}
+.gp-drawer-close svg { width: 18px; height: 18px; }
+.gp-drawer-close:hover { background: var(--bo-hover); }
+
+.gp-modal {
+  position: fixed; top: 50%; left: 50%; z-index: 801; width: min(440px, calc(100vw - 32px)); padding: 24px;
+  border-radius: 20px; background: var(--limtic-white); box-shadow: var(--shadow-card); transform: translate(-50%, -50%);
+}
+.gp-modal-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 16px;
+  border-radius: 12px; background: var(--bo-danger-soft); color: var(--limtic-danger);
+}
+.gp-modal h3 { margin: 0 0 8px; font-size: 18px; }
+.gp-modal p { margin: 0; color: var(--limtic-text-muted); font-size: 14px; line-height: 1.5; }
+.gp-modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
