@@ -1,0 +1,78 @@
+@let admin = mode() === 'admin';
+<ng-template #sortable let-key="key" let-label="label">
+  <button type="button" class="sort" (click)="sortBy(key)">
+    {{ label }}
+    <app-icon class="sort__icon" [class.is-active]="sort().key === key" [class.is-desc]="sort().key === key && sort().desc"
+              name="chevron" [size]="14" />
+  </button>
+</ng-template>
+
+<div class="scroller" role="region" aria-label="Liste (défilement horizontal)" tabindex="0">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col" [attr.aria-sort]="ariaSort('nom')">
+          <ng-container *ngTemplateOutlet="sortable; context: { key: 'nom', label: 'Nom' }" />
+        </th>
+        <th scope="col">Sujet</th>
+        <th scope="col" [attr.aria-sort]="ariaSort('directeur')">
+          <ng-container *ngTemplateOutlet="sortable; context: { key: 'directeur', label: supervisorRole() }" />
+        </th>
+        <th scope="col" [attr.aria-sort]="ariaSort('axe')">
+          <ng-container *ngTemplateOutlet="sortable; context: { key: 'axe', label: 'Axe' }" />
+        </th>
+        <th scope="col" [attr.aria-sort]="ariaSort('inscription')">
+          <ng-container *ngTemplateOutlet="sortable; context: { key: 'inscription', label: 'Inscription' }" />
+        </th>
+        <th scope="col">Statut</th>
+        @if (admin) {
+          <th scope="col">CIN</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.student.id; let i = $index, n = $count) {
+        <tr (click)="onRowClick(r, $event)">
+          <th scope="row">
+            <div class="cell-name">
+            <app-researcher-avatar tone="soft" [prenom]="r.student.prenom" [nom]="r.student.nom"
+                                   [photoUrl]="r.student.photoUrl" [size]="32" />
+            <span class="cell-name__text">
+              @if (admin) {
+                <button type="button" class="row-link" (click)="action.emit({ row: r, action: 'edit' })">{{ r.name }}</button>
+              } @else {
+                <a class="row-link" [routerLink]="r.link">{{ r.name }}</a>
+              }
+              <span class="cell-name__sub">{{ r.subtitle }}</span>
+            </span>
+            </div>
+          </th>
+          <td class="cell-subject"><span class="clamp">{{ r.student.sujet }}</span></td>
+          <td>
+            @for (p of r.supervisors; track p.slug ?? p.nom; let last = $last) {
+              @if (p.slug) {
+                <a class="cell-link" [routerLink]="['/chercheurs', p.slug]">{{ personName(p) }}</a>
+              } @else {
+                {{ personName(p) }}
+              }
+              @if (!last) { , }
+            }
+            @if (r.coEncadrants.length) {
+              <span class="muted co">+ {{ r.coEncadrants.length > 1 ? r.coEncadrants.length + ' co-encadrants' : 'co-encadrant' }}</span>
+            }
+          </td>
+          <td>{{ r.student.axe?.nom ?? '—' }}</td>
+          <td class="num">{{ r.inscriptionYear }}</td>
+          <td><span class="limtic-status" [class.limtic-status--done]="r.done">{{ r.status }}</span></td>
+          @if (admin) {
+            <td><app-cin-mask [cin]="r.admin?.cin ?? null" /></td>
+            <td class="cell-actions">
+              <app-student-actions [name]="r.name" [placement]="n > 3 && n - i <= 2 ? 'up' : 'down'" [defendLabel]="r.defendLabel" (action)="action.emit({ row: r, action: $event })" />
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

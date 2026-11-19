@@ -1,0 +1,69 @@
+/* Apparition des cartes après un changement de filtre */
+.card-enter { animation: card-enter 200ms ease-out both; }
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* ── Cartes squelettes : même gabarit que les vraies cartes ──── */
+.skeleton-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(168px, 30%, 232px);
+  grid-template-rows: auto auto auto 1fr auto auto;
+  gap: 12px 32px;
+  padding: 32px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 24px;
+}
+.sk { grid-column: 1; }
+.sk--pill { width: 150px; height: 30px; border-radius: var(--radius-pill); margin-bottom: 4px; }
+.sk--name { width: 80%; height: 30px; }
+.sk--short { width: 50%; }
+.sk--line { width: 70%; height: 16px; margin-top: 24px; align-self: end; }
+.sk--axis { width: 85%; height: 48px; margin-top: 12px; }
+.sk--photo {
+  grid-column: 2;
+  grid-row: 1 / 6;
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+}
+.sk--connect {
+  grid-column: 1 / -1;
+  height: 64px;
+  margin-top: 12px;
+  border-radius: 16px;
+  background: var(--limtic-bg);
+}
+
+@media (max-width: 640px) {
+  .skeleton-card { grid-template-columns: minmax(0, 1fr) 84px; gap: 12px 16px; padding: 20px; }
+  .sk--photo { grid-row: 1 / 4; }
+  .sk--line, .sk--axis { grid-column: 1 / -1; }
+}
+
+/* ── Erreur et absence de résultat ───────────────────────────── */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 480px;
+  margin: 24px auto 0;
+  padding: 56px 24px;
+  border: 1px dashed var(--limtic-border);
+  border-radius: 24px;
+  text-align: center;
+}
+.state__title { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.state__text { margin: 8px 0 24px; color: var(--limtic-text-muted); font-size: 0.9375rem; }
+.state__btn {
+  height: 44px;
+  padding: 0 24px;
+  border: 1.5px solid var(--limtic-dark);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.state__btn:hover { background: var(--limtic-text-muted); border-color: var(--limtic-text-muted); }

@@ -1,0 +1,51 @@
+@if (visible()) {
+  <section id="evenements" class="section" aria-labelledby="home-events-title">
+    <div class="inner reveal--lg" appReveal>
+      <header class="head">
+        <div>
+          <span class="limtic-eyebrow">Agenda</span>
+          <h2 class="head__title" id="home-events-title">Derniers événements</h2>
+        </div>
+        <a class="head__link" routerLink="/evenements">Voir tout l’agenda <app-icon name="arrow" [size]="16" /></a>
+      </header>
+
+      @if (state().status === 'loading') {
+        <div class="layout" aria-hidden="true">
+          <span class="limtic-skeleton sk-main"></span>
+          <div class="list">
+            @for (i of [0, 1, 2]; track i) { <span class="limtic-skeleton sk-row"></span> }
+          </div>
+        </div>
+      } @else if (main(); as m) {
+        <div class="layout">
+          <article class="feature">
+            <app-axis-image class="feature__image" [src]="m.imageUrl" [alt]="m.imageAlt" tone="dark" sizes="(max-width: 899px) 100vw, 60vw" />
+            @if (mainDate(); as d) {
+              <span class="feature__date" aria-hidden="true"><strong>{{ d.day }}</strong>{{ d.month }}</span>
+            }
+            <div class="feature__body">
+              <p class="feature__meta">
+                <span>{{ typeLabel[m.type] }}</span>
+                @if (mainStatus() === 'PASSE') { <span class="feature__past">{{ statusLabel['PASSE'] }}</span> }
+                @if (mainStatus() === 'EN_COURS') { <span class="feature__live">{{ statusLabel['EN_COURS'] }}</span> }
+              </p>
+              <h3 class="feature__title"><a [routerLink]="['/evenements', m.slug]">{{ m.titre }}</a></h3>
+              @if (m.lieu) { <p class="feature__place"><app-icon name="pin" [size]="16" /> {{ m.lieu }}</p> }
+              @if (mainStatus() === 'PASSE') {
+                <a class="feature__btn" [routerLink]="['/evenements', m.slug]" fragment="galerie">Voir la galerie <app-icon name="arrow" [size]="16" /></a>
+              } @else {
+                <a class="feature__btn" [routerLink]="['/evenements', m.slug]">Voir le programme <app-icon name="arrow" [size]="16" /></a>
+              }
+            </div>
+          </article>
+
+          @if (others().length) {
+            <ul class="list">
+              @for (e of others(); track e.id) { <li><app-event-compact [event]="e" [now]="now" /></li> }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+  </section>
+}

@@ -1,0 +1,44 @@
+<app-navbar />
+
+<main id="contenu">
+  <div class="wrap wrap--intro">
+    <app-axes-intro [data]="data()" />
+  </div>
+
+  <section class="wrap grid-section" aria-labelledby="axes-grid-title">
+    <div class="grid-section__head">
+      <h2 class="grid-section__title" id="axes-grid-title">Les axes</h2>
+      @if (axes().length) {
+        <a class="down-link" [routerLink]="[]" fragment="axes-detail">
+          Voir tous les axes en détail <app-icon name="chevron" [size]="16" />
+        </a>
+      }
+    </div>
+
+    @switch (state().status) {
+      @case ('loading') { <app-axis-grid [loading]="true" /> }
+      @case ('error') {
+        <div class="state">
+          <p class="state__title">Les axes n’ont pas pu être chargés.</p>
+          <p class="state__text">Vérifiez votre connexion puis rechargez la page.</p>
+        </div>
+      }
+      @default { <app-axis-grid [axes]="axes()" /> }
+    }
+  </section>
+
+  @if (axes().length) {
+    <section id="axes-detail" class="detail" aria-labelledby="axes-detail-title">
+      <h2 class="visually-hidden" id="axes-detail-title">Les axes en détail</h2>
+      @for (a of axes(); track a.slug; let i = $index) {
+        <app-axis-zigzag-section [axis]="a" [reversed]="i % 2 === 1" [dark]="isDark(i)" />
+      }
+    </section>
+  }
+
+  <div class="wrap wrap--banner">
+    <app-join-banner />
+  </div>
+</main>
+
+<app-footer />

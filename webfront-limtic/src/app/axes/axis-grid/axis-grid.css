@@ -1,0 +1,12 @@
+:host { display: block; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.grid > .is-wide { grid-column: span 2; }
+.skeleton { aspect-ratio: 4 / 5; border-radius: 12px; }
+
+@media (max-width: 1023px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .grid > .is-wide { grid-column: auto; }
+  .skeleton { aspect-ratio: 16 / 10; }
+}

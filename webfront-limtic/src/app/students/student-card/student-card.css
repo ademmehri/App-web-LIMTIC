@@ -1,0 +1,125 @@
+:host { display: block; height: 100%; container-type: inline-size; }
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px 20px 0;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.05);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: rgb(var(--limtic-dark-rgb) / 0.14);
+  box-shadow: var(--shadow-soft);
+}
+.card:has(.card__link:focus-visible) {
+  outline: 3px solid var(--limtic-teal);
+  outline-offset: 3px;
+}
+
+/* Liseré bas : vert si le parcours est terminé, ambre s'il est en cours */
+.card::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  left: -1px;
+  height: 3px;
+  border-radius: 0 0 12px 12px;
+  background: var(--limtic-amber);
+}
+.card--done::after { background: var(--limtic-green); }
+
+/* ── En-tête ─────────────────────────────────────────────────── */
+.card__head { display: flex; align-items: flex-start; gap: 12px; }
+.card__who { flex: 1; min-width: 0; padding-top: 2px; }
+.card__name { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
+.card__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.card__link:focus-visible { outline: none; }
+.card:hover .card__link { color: var(--limtic-green-ink); }
+.card__name { text-wrap: balance; }
+.card__sub { margin: 2px 0 0; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+
+.card__aside { display: flex; align-items: center; gap: 2px; margin-right: -6px; }
+
+/* ── Lignes d'informations ───────────────────────────────────── */
+.facts { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; padding: 0; list-style: none; }
+.fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--limtic-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.fact > app-icon { margin-top: 2px; color: var(--limtic-text-muted); }
+.fact__text { min-width: 0; }
+.fact__clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fact__link { color: var(--limtic-text); text-decoration: underline; text-decoration-color: var(--limtic-border); text-underline-offset: 3px; }
+.fact__link:hover { color: var(--limtic-green-ink); text-decoration-color: currentColor; }
+.fact__co { margin-left: 4px; color: var(--limtic-text-muted); white-space: nowrap; cursor: help; }
+.fact--admin { align-items: center; }
+.fact--admin > app-icon { margin-top: 0; }
+
+.validation {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-petrol-soft);
+  color: var(--limtic-petrol);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.validation--draft { background: var(--limtic-bg); color: var(--limtic-text-muted); }
+
+/* ── Pied ────────────────────────────────────────────────────── */
+.card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 0 18px;
+  border-top: 1px solid var(--limtic-border);
+  font-size: 0.8125rem;
+}
+.card__foot { flex-wrap: wrap; row-gap: 6px; }
+.card__milestone { min-width: 0; color: var(--limtic-text-muted); }
+.card__more { margin-left: auto; }
+.card__more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--limtic-text);
+  font-weight: 600;
+}
+.card:hover .card__more { color: var(--limtic-green-ink); }
+.card:hover .card__more app-icon { transform: translateX(2px); }
+.card__more app-icon { transition: transform 0.2s ease; }
+
+/* Carte étroite (grille à 4 colonnes) : la pastille passe sur sa propre ligne, au-dessus de l'avatar */
+@container (max-width: 320px) {
+  .card__head { flex-wrap: wrap; }
+  .card__aside { order: -1; justify-content: space-between; width: 100%; min-height: 32px; margin: -4px -6px 4px 0; }
+}

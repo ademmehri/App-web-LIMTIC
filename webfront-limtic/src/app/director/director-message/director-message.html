@@ -1,0 +1,52 @@
+@let d = director();
+<section class="card" aria-labelledby="message-title">
+  <div class="letter">
+    <p class="eyebrow">Mot du directeur</p>
+    <h2 id="message-title" class="title">{{ d.titreMot || 'Mot du directeur' }}</h2>
+    <div class="body" [innerHTML]="html()"></div>
+
+    <div class="sign">
+      @if (d.signatureUrl) {
+        <img class="sign__img" [src]="d.signatureUrl" [alt]="'Signature de ' + name()" width="220" height="80" loading="lazy" />
+      }
+      <p class="sign__name">{{ name() }}</p>
+      <p class="sign__role">{{ d.fonction }}</p>
+    </div>
+
+    <div class="cta">
+      @if (r().liens.email; as email) {
+        <a class="btn" [href]="'mailto:' + email">Contacter <app-icon name="arrow" [size]="16" /></a>
+      } @else {
+        <a class="btn" [routerLink]="contact.path" [fragment]="contact.fragment">Contacter <app-icon name="arrow" [size]="16" /></a>
+      }
+      @if (links().length) {
+        <div class="profiles">
+          <span class="profiles__label">Profils académiques</span>
+          <ul class="profiles__list">
+            @for (l of links(); track l.key) {
+              <li>
+                <a class="profiles__link limtic-tip" [href]="l.href" target="_blank" rel="noopener"
+                   [attr.data-tip]="l.label" [attr.aria-label]="l.label + ' (nouvel onglet)'">
+                  @if (l.icon) { <app-icon [name]="l.icon" [size]="17" /> } @else { <span class="mono">{{ l.monogram }}</span> }
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="portrait" [class]="'portrait--' + portrait().kind">
+    @switch (portrait().kind) {
+      @case ('initials') {
+        <div class="portrait__initials">
+          <app-researcher-avatar shape="portrait" [prenom]="r().prenom" [nom]="r().nom" [size]="320" />
+        </div>
+      }
+      @default {
+        <img class="portrait__img" [src]="portrait().src" [alt]="'Portrait de ' + name()" width="480" height="600" loading="lazy" />
+      }
+    }
+  </div>
+</section>

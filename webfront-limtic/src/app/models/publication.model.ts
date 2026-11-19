@@ -17,7 +17,23 @@ export interface PublicationResponse {
   compteId: number;
   compteNom: string;
   comptePrenom: string;
+
+  // ── Champs facultatifs attendus de GET /api/search (pas encore fournis) ──
+  type?: SearchPublicationType | null;
+  venue?: string | null;
+  editeur?: string | null;
+  langue?: 'fr' | 'en' | null;
+  axes?: { id: number; nom: string }[];
+  classement?: { systeme: 'SJR' | 'CORE'; niveau: string } | null;
+  nbPages?: number | null;
 }
+
+export type SearchPublicationType =
+  | 'REVUE'
+  | 'CONFERENCE_INTERNATIONALE'
+  | 'CONFERENCE_NATIONALE'
+  | 'CHAPITRE'
+  | 'THESE';
 
 export interface PublicationRequest {
   titre: string;

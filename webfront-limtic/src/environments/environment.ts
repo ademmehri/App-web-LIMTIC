@@ -1,0 +1,27 @@
+/**
+ * Configuration d'environnement.
+ * `apiUrl` est la racine de l'API Spring Boot (sans slash final).
+ * Pour la production, remplacer cette valeur (ou ajouter un fichier
+ * environment.prod.ts + fileReplacements dans angular.json).
+ * `useMocks` reste toujours à `false` ici : les données fictives ne sont
+ * activables que dans environment.development.ts.
+ */
+export const environment = {
+  production: false,
+  apiUrl: 'http://localhost:8080/api',
+  /** true dès que le back expose GET /api/search et /api/search/suggest. */
+  searchApi: false,
+  /** true dès que le back expose GET /api/publications/export?format=bibtex|csv. */
+  exportApi: false,
+  useMocks: false,
+  /**
+   * Captcha du formulaire de contact (vérifié côté serveur).
+   * `altcha` : sans cookie ni service tiers, défi servi par `challengeUrl`.
+   * `recaptcha` / `hcaptcha` : renseigner `siteKey`. `dev` : case à cocher, développement uniquement.
+   */
+  captcha: {
+    provider: 'altcha' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
+    challengeUrl: 'http://localhost:8080/api/captcha/challenge',
+    siteKey: '',
+  },
+};

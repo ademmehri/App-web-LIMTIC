@@ -1,0 +1,31 @@
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.person--link:hover { border-color: rgb(var(--limtic-green-rgb) / 0.45); background: rgb(var(--limtic-green-rgb) / 0.03); }
+.person--link:has(.person__name:focus-visible) { outline: 3px solid var(--limtic-teal); outline-offset: 2px; }
+
+/* Photo carrée aux coins arrondis */
+.person__photo { border-radius: 12px; }
+
+.person__text { display: flex; flex-direction: column; min-width: 0; }
+.person__name { color: var(--limtic-text); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; text-decoration: none; }
+a.person__name::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+a.person__name:focus-visible { outline: none; }
+.person--link:hover .person__name { color: var(--limtic-green-ink); }
+.person__grade { margin-top: 2px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.person__role { margin-top: 6px; color: var(--limtic-green-ink); font-size: 0.75rem; font-weight: 600; }

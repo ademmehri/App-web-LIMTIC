@@ -1,0 +1,36 @@
+<button #trigger type="button" class="trigger" [class.is-set]="value() !== defaultValue()" aria-haspopup="listbox"
+        [attr.aria-expanded]="open()" [attr.aria-controls]="id + '-list'"
+        (click)="toggle()" (keydown)="onTriggerKeydown($event)">
+  <span class="trigger__label">{{ label() }} :</span>
+  <span class="trigger__value">{{ current() }}</span>
+  <app-icon class="trigger__chevron" name="chevron" [size]="16" />
+</button>
+
+@if (open()) {
+  <div class="panel" (keydown)="onPanelKeydown($event)">
+    @if (searchable()) {
+      <div class="panel__search">
+        <app-icon name="search" [size]="16" />
+        <input #search type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true"
+               placeholder="Rechercher…" [attr.aria-label]="'Rechercher dans ' + label()"
+               [attr.aria-controls]="id + '-list'" [attr.aria-activedescendant]="activeId()"
+               [value]="query()" (input)="onQuery(search.value)" />
+      </div>
+    }
+    <ul #list class="options" role="listbox" [id]="id + '-list'" [attr.aria-label]="label()"
+        [attr.tabindex]="searchable() ? -1 : 0" [attr.aria-activedescendant]="searchable() ? null : activeId()">
+      @for (o of visible(); track o.value; let i = $index) {
+        <li class="option" role="option" [id]="id + '-opt-' + i" [class.is-active]="i === active()"
+            [attr.aria-selected]="o.value === value()" (click)="choose(o)" (mousemove)="active.set(i)">
+          <span class="option__check">
+            @if (o.value === value()) { <app-icon name="check" [size]="16" /> }
+          </span>
+          <span class="option__label">{{ o.label }}</span>
+          @if (o.count !== undefined) { <span class="option__count">{{ o.count }}</span> }
+        </li>
+      } @empty {
+        <li class="options__empty" role="presentation">Aucune correspondance</li>
+      }
+    </ul>
+  </div>
+}

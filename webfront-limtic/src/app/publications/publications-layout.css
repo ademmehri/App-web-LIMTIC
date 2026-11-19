@@ -1,0 +1,61 @@
+/* ════════════════════════════════════════════════════════════════
+   Résultats : barre collée en haut + 3 colonnes (filtres, résultats,
+   colonne latérale) → 2 colonnes → 1 colonne.
+   ════════════════════════════════════════════════════════════════ */
+.pubs--results .search-zone {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 40;
+  display: grid;
+  grid-template-columns: var(--col-filters) minmax(0, 1fr) var(--col-aside);
+  column-gap: var(--col-gap);
+  max-width: none;
+  padding: 12px max(var(--page-x), calc((100% - 1440px) / 2 + var(--page-x)));
+  border-bottom: 1px solid var(--limtic-border);
+  background: rgb(var(--limtic-white-rgb) / 0.96);
+  backdrop-filter: blur(8px);
+  text-align: left;
+}
+.pubs--results .search-zone__bar { grid-column: 2; }
+
+.layout {
+  display: grid;
+  grid-template-columns: var(--col-filters) minmax(0, 1fr) var(--col-aside);
+  grid-template-areas: "filters results aside";
+  gap: var(--col-gap);
+  align-items: start;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px var(--page-x) 0;
+}
+.layout__filters,
+.layout__aside {
+  position: sticky;
+  top: calc(var(--nav-h) + 96px);
+  max-height: calc(100vh - var(--nav-h) - 112px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.layout__filters { grid-area: filters; }
+.layout__results { grid-area: results; }
+.layout__aside { grid-area: aside; }
+
+@media (max-width: 1199px) {
+  .pubs--results .search-zone { grid-template-columns: var(--col-filters) minmax(0, 1fr); }
+  .layout {
+    grid-template-columns: var(--col-filters) minmax(0, 1fr);
+    grid-template-areas: "filters results" "filters aside";
+  }
+  .layout__aside { position: static; max-height: none; overflow: visible; }
+}
+
+@media (max-width: 767px) {
+  .pubs--results .search-zone { display: block; padding-block: 10px; }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "results" "aside";
+    gap: 32px;
+    padding-top: 20px;
+  }
+  .layout__filters { position: static; max-height: none; overflow: visible; }
+}

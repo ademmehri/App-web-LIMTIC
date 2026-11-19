@@ -1,0 +1,21 @@
+.who { display: flex; align-items: center; gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--limtic-border); }
+.who__text { min-width: 0; }
+.who__name { margin: 0; font-size: 1rem; font-weight: 600; }
+.who__sub { margin: 2px 0 0; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+
+.facts { display: flex; flex-direction: column; gap: 12px; margin: 20px 0 0; }
+.fact { display: flex; align-items: flex-start; gap: 12px; font-size: 0.875rem; line-height: 1.45; }
+.fact dt {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+}
+.fact dd { margin: 4px 0 0; min-width: 0; }
+
+.bio__title { margin: 24px 0 0; font-size: 0.875rem; font-weight: 600; }
+.bio { margin: 8px 0 0; color: var(--limtic-text-muted); font-size: 0.875rem; line-height: 1.65; }

@@ -1,0 +1,54 @@
+@let r = row();
+<dialog class="dialog" aria-labelledby="defense-title" aria-describedby="defense-lead"
+        (close)="closed.emit()" (cancel)="onCancel($event)" (click)="onDialogClick($event)">
+  <form class="dialog__body" novalidate (submit)="submit($event)">
+    <div class="dialog__head">
+      <h2 id="defense-title" class="dialog__title">{{ isThesis() ? 'Soutenance de thèse' : 'Soutenance du mémoire' }}</h2>
+      <button type="button" class="icon-btn" aria-label="Fermer" [disabled]="busy()" (click)="close()">
+        <app-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <p id="defense-lead" class="dialog__lead"><strong>{{ r.name }}</strong> — {{ r.student.sujet }}</p>
+
+    <div class="grid">
+      <div class="field">
+        <label for="defense-date">Date de soutenance</label>
+        <input id="defense-date" type="date" required [min]="minDate()" [max]="today" [value]="date()"
+               [attr.aria-invalid]="submitted() && !!dateError()" (input)="date.set($any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="defense-mention">Mention</label>
+        <select id="defense-mention" required [attr.aria-invalid]="submitted() && !mention()"
+                (change)="mention.set($any($event.target).value)">
+          <option value="" [selected]="!mention()">Choisir…</option>
+          @for (m of mentions(); track m) {
+            <option [value]="m" [selected]="mention() === m">{{ m }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <p class="notice">
+      <app-icon name="file" [size]="16" />
+      <span>
+        {{ isThesis() ? 'La thèse sera ajoutée' : 'Le mémoire sera ajouté' }} au rapport d’activité
+        {{ date().slice(0, 4) }} du laboratoire. Vérifiez la date et la mention avant de confirmer.
+      </span>
+    </p>
+
+    @if (submitted() && errors().length) {
+      <ul class="errors" role="alert">
+        @for (e of errors(); track e) { <li>{{ e }}</li> }
+      </ul>
+    } @else if (serverError()) {
+      <ul class="errors" role="alert"><li>{{ serverError() }}</li></ul>
+    }
+
+    <div class="dialog__foot">
+      <button type="button" class="btn" [disabled]="busy()" (click)="close()">Annuler</button>
+      <button type="submit" class="btn btn--primary" [disabled]="busy()">
+        {{ busy() ? 'Enregistrement…' : 'Confirmer la soutenance' }}
+      </button>
+    </div>
+  </form>
+</dialog>

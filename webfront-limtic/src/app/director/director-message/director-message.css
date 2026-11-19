@@ -1,0 +1,109 @@
+:host { display: block; }
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 48px;
+  overflow: hidden;
+  padding: clamp(32px, 5vw, 64px) clamp(24px, 5vw, 64px) 0;
+  border: 1px solid var(--limtic-border);
+  border-radius: var(--radius-lg);
+  background: var(--limtic-white);
+}
+
+.letter { align-self: start; padding-bottom: clamp(32px, 5vw, 56px); }
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--limtic-green-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.title {
+  max-width: 28ch;
+  margin: 0 0 28px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Corps de la lettre : ≈ 62 caractères par ligne */
+.body { max-width: 62ch; color: var(--limtic-text); font-size: 1.125rem; line-height: 1.7; }
+/* Contenu injecté (HTML nettoyé) : non concerné par l'encapsulation */
+.body ::ng-deep :is(p, ul, ol) { margin: 0 0 1em; }
+.body ::ng-deep :is(ul, ol) { padding-left: 1.25em; }
+.body ::ng-deep li + li { margin-top: 0.25em; }
+.body ::ng-deep a { color: var(--limtic-green-ink); text-underline-offset: 3px; }
+
+.sign { margin-top: 32px; }
+.sign__img { display: block; width: auto; max-width: 220px; height: 72px; margin-bottom: 8px; object-fit: contain; object-position: left; }
+.sign__name { margin: 0; font-size: 1rem; font-weight: 700; }
+.sign__role { margin: 2px 0 0; color: var(--limtic-text-muted); font-size: 0.875rem; }
+
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin-top: 32px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.btn:hover { background: var(--limtic-green-ink); }
+.profiles { display: flex; flex-direction: column; gap: 6px; }
+.profiles__label { color: var(--limtic-text-muted); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.profiles__list { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.profiles__link {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--limtic-text);
+  text-decoration: none;
+}
+.profiles__link:hover { background: var(--limtic-bg); color: var(--limtic-green-ink); }
+.mono { font-size: 0.8125rem; font-weight: 700; }
+
+/* ── Portrait ────────────────────────────────────────────────── */
+.portrait { position: relative; align-self: end; }
+.portrait__img { display: block; width: 100%; height: auto; }
+/* Détouré : se fond dans le blanc en bas, comme la maquette */
+.portrait--cutout .portrait__img {
+  mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+}
+/* Photo classique : cadre arrondi et léger fondu */
+.portrait--photo, .portrait--initials { margin-bottom: clamp(32px, 5vw, 56px); }
+.portrait--photo .portrait__img { aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-lg); }
+.portrait--photo::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: linear-gradient(0deg, rgb(var(--limtic-white-rgb) / 0.55), rgb(var(--limtic-white-rgb) / 0));
+}
+.portrait__initials { aspect-ratio: 4 / 5; }
+.portrait__initials app-researcher-avatar {
+  border-radius: var(--radius-lg);
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+}
+
+@media (max-width: 899px) {
+  .card { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 0; }
+  .portrait { order: -1; align-self: start; width: min(240px, 60%); }
+  .portrait--photo, .portrait--initials { margin-bottom: 0; }
+  .body { font-size: 1.0625rem; }
+}

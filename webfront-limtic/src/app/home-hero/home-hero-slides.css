@@ -1,0 +1,113 @@
+/* ════════════════════════════════════════════════════════════════════
+   Diaporama de fond du hero : fondu enchaîné, zoom lent, indicateurs.
+   La nouvelle image apparaît en fondu au-dessus de la précédente, qui
+   reste opaque dessous : pas de « trou » sombre pendant la transition.
+   ════════════════════════════════════════════════════════════════════ */
+
+:host {
+  --slide-duration: 7000ms; /* = SLIDE_DURATION_MS dans home-hero.ts */
+  --crossfade: 1200ms;
+}
+
+.hero__slide {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+}
+.hero__slide--previous { z-index: 1; opacity: 1; }
+.hero__slide--active {
+  z-index: 2;
+  opacity: 1;
+  transition: opacity var(--crossfade) ease;
+}
+
+/* Zoom lent (Ken Burns) : transform uniquement */
+.hero__slide--active .hero__img,
+.hero__slide--previous .hero__img {
+  animation: hero-zoom calc(var(--slide-duration) + var(--crossfade)) linear forwards;
+}
+.hero--paused .hero__img { animation-play-state: paused; }
+
+@keyframes hero-zoom {
+  from { transform: scale(1); }
+  to   { transform: scale(1.06); }
+}
+
+/* ── Indicateurs : fines barres + pause ────────────────────────── */
+.slides-nav {
+  position: absolute;
+  right: clamp(28px, 5vw, 72px);
+  bottom: 20px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.slides-nav__bar {
+  position: relative;
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.slides-nav__bar::before,
+.slides-nav__fill {
+  position: absolute;
+  inset: auto 0 50%;
+  height: 2px;
+  border-radius: var(--radius-pill);
+}
+.slides-nav__bar::before {
+  content: '';
+  background: rgb(var(--limtic-white-rgb) / 0.35);
+  transition: background-color 0.2s ease;
+}
+.slides-nav__bar:hover::before { background: rgb(var(--limtic-white-rgb) / 0.6); }
+.slides-nav__fill {
+  background: var(--limtic-white);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.slides-nav__bar--active .slides-nav__fill {
+  animation: slide-progress var(--slide-duration) linear forwards;
+}
+.hero--paused .slides-nav__fill { animation-play-state: paused; }
+
+@keyframes slide-progress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.slides-nav__toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 8px;
+  padding: 0;
+  border: 1px solid rgb(var(--limtic-white-rgb) / 0.4);
+  border-radius: 50%;
+  background: none;
+  color: var(--limtic-white);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+.slides-nav__toggle:hover { border-color: var(--limtic-white); }
+
+/* Tablette / mobile : la carte « à la une » passe sous le texte,
+   on réserve la place des indicateurs en bas du hero */
+@media (max-width: 1100px) {
+  .hero__inner { padding-bottom: calc(clamp(28px, 5vw, 72px) + 40px); }
+}
+
+/* Mouvement réduit : image fixe, pas de zoom ni de progression */
+@media (prefers-reduced-motion: reduce) {
+  .hero__slide--active { transition: none; }
+  .hero__slide--active .hero__img,
+  .hero__slide--previous .hero__img { animation: none; }
+  .slides-nav__bar--active .slides-nav__fill { animation: none; transform: scaleX(1); }
+}

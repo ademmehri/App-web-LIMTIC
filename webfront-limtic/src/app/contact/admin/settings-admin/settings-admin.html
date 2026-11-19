@@ -1,0 +1,53 @@
+<app-navbar />
+
+<main class="admin" id="contenu">
+  <header class="admin__head">
+    <div>
+      <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
+      <h1 class="admin__title">Paramètres généraux</h1>
+      <p class="admin__intro">Coordonnées affichées sur la page Contact. Les champs vides ne sont pas affichés.</p>
+    </div>
+    <a class="btn" href="/contact" target="_blank" rel="noopener">Aperçu <span class="visually-hidden">(nouvel onglet)</span></a>
+  </header>
+
+  @if (loading()) {
+    <p class="note" role="status">Chargement…</p>
+  } @else {
+    <form class="form" novalidate (submit)="$event.preventDefault(); save()">
+      <fieldset class="card">
+        <legend class="card__title">Coordonnées</legend>
+        <div class="row">
+          <div class="field"><label for="p-email">E-mail du laboratoire</label>
+            <input id="p-email" type="email" [value]="email()" (input)="email.set(value($event))" /></div>
+          <div class="field"><label for="p-tel">Téléphone</label>
+            <input id="p-tel" type="tel" placeholder="+216 …" [value]="telephone()" (input)="telephone.set(value($event))" /></div>
+        </div>
+        <div class="field"><label for="p-adr">Adresse postale</label>
+          <textarea id="p-adr" rows="2" [value]="adresse()" (input)="adresse.set(value($event))"></textarea></div>
+        <div class="row">
+          <div class="field"><label for="p-lat">Latitude</label>
+            <input id="p-lat" type="text" inputmode="decimal" placeholder="36.8…" aria-describedby="p-gps" [value]="lat()" (input)="lat.set(value($event))" /></div>
+          <div class="field"><label for="p-lng">Longitude</label>
+            <input id="p-lng" type="text" inputmode="decimal" placeholder="10.1…" aria-describedby="p-gps" [value]="lng()" (input)="lng.set(value($event))" /></div>
+        </div>
+        <p class="hint" id="p-gps">Position du marqueur sur la carte (degrés décimaux). Sans coordonnées, seule l’adresse est affichée.</p>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend class="card__title">Réseaux sociaux</legend>
+        <div class="row">
+          @for (n of networks; track n.key) {
+            <div class="field"><label [for]="'p-' + n.key">{{ n.label }}</label>
+              <input [id]="'p-' + n.key" type="url" placeholder="https://…" [value]="reseaux()[n.key]" (input)="setNetwork(n.key, value($event))" /></div>
+          }
+        </div>
+      </fieldset>
+
+      @if (errors().length) { <ul class="errors" aria-label="Erreurs du formulaire">@for (e of errors(); track e) { <li>{{ e }}</li> }</ul> }
+      <div class="footer">
+        <p class="status" role="status" [class.status--error]="message()?.kind === 'error'">{{ message()?.text }}</p>
+        <button type="submit" class="btn btn--primary" [disabled]="saving() || errors().length > 0">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  }
+</main>

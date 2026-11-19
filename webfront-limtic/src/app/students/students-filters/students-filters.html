@@ -1,0 +1,77 @@
+@let f = filters();
+<div class="bar">
+  <div class="bar__row">
+    <!-- Recherche : toujours visible, y compris sur mobile -->
+    <form class="search" role="search" (submit)="submitSearch($event)">
+      <label class="visually-hidden" for="student-search">Rechercher par nom ou sujet</label>
+      <app-icon class="search__icon" name="search" [size]="18" />
+      <input #searchInput id="student-search" type="search" autocomplete="off"
+             placeholder="Nom ou sujet" aria-describedby="student-search-hint"
+             [value]="query()" (input)="onSearchInput(searchInput.value)" />
+      @if (query()) {
+        <button type="button" class="search__clear" aria-label="Effacer la recherche" (click)="clearSearch()">
+          <app-icon name="close" [size]="16" />
+        </button>
+      } @else {
+        <kbd class="search__kbd" aria-hidden="true">/</kbd>
+      }
+      <span id="student-search-hint" class="visually-hidden">
+        Les résultats se mettent à jour pendant la frappe. Raccourci : touche barre oblique.
+      </span>
+    </form>
+
+    <button #sheetTrigger type="button" class="sheet-trigger" aria-controls="student-filter-panel"
+            [attr.aria-expanded]="sheetOpen()" (click)="openSheet()">
+      <app-icon name="filters" [size]="18" />
+      Filtres
+      @if (panelCount()) { <span class="count-badge">{{ panelCount() }}</span> }
+    </button>
+  </div>
+
+  @if (sheetOpen()) {
+    <div class="sheet-backdrop" aria-hidden="true" (click)="closeSheet()"></div>
+  }
+
+  <!-- Desktop : en ligne. Mobile : panneau glissant depuis le bas. -->
+  <div id="student-filter-panel" class="panel" [class.is-open]="sheetOpen()"
+       [attr.role]="isMobile() ? 'dialog' : null" [attr.aria-modal]="isMobile() && sheetOpen() ? 'true' : null"
+       [attr.aria-labelledby]="isMobile() ? 'student-filter-title' : null">
+    <div class="panel__head">
+      <h2 id="student-filter-title" class="panel__title">Filtres</h2>
+      <button #sheetClose type="button" class="icon-btn" aria-label="Fermer les filtres" (click)="closeSheet()">
+        <app-icon name="close" [size]="18" />
+      </button>
+    </div>
+
+    <div class="panel__body">
+      <ul class="chips" [attr.aria-label]="f.type === 'doctorants' ? 'Année de thèse' : 'Promotion'">
+        @for (c of chips(); track c.id) {
+          <li>
+            <button type="button" class="chip" [attr.aria-pressed]="c.pressed" (click)="changed.emit(c.change)">
+              {{ c.label }}
+            </button>
+          </li>
+        }
+      </ul>
+
+      <div class="menus">
+        <app-filter-menu [label]="wording().supervisor" [value]="f.encadrant" [options]="supervisors()"
+                         (selected)="changed.emit({ encadrant: $event })" />
+        <app-filter-menu label="Axe" [value]="f.axe" [options]="axes()" (selected)="changed.emit({ axe: $event })" />
+        <app-filter-menu label="Statut" [value]="f.statut" [options]="statusMenu()" [allLabel]="null" defaultValue="en-cours"
+                         (selected)="setStatus($event)" />
+        @if (mode() === 'admin') {
+          <app-filter-menu label="Validation" [value]="f.validation" [options]="validationMenu"
+                           (selected)="setValidation($event)" />
+        }
+        <app-filter-menu class="menus__sort" label="Tri" align="end" [value]="sortValue()" [options]="sortMenu()"
+                         [allLabel]="null" defaultValue="nom" (selected)="setSort($event)" />
+      </div>
+    </div>
+
+    <div class="panel__foot">
+      <button type="button" class="link-btn" (click)="reset.emit()">Réinitialiser</button>
+      <button type="button" class="primary-btn" (click)="closeSheet()">{{ showLabel() }}</button>
+    </div>
+  </div>
+</div>

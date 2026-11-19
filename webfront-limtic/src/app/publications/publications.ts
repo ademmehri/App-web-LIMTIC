@@ -1,472 +1,187 @@
 import {
-  Component, OnInit, OnDestroy,
-  ChangeDetectionStrategy, ChangeDetectorRef,
+  ChangeDetectionStrategy, Component, DOCUMENT, Injector, PLATFORM_ID, afterNextRender, computed, inject, signal,
 } from '@angular/core';
-import { CommonModule }  from '@angular/common';
-import { FormsModule }   from '@angular/forms';
-import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
+import { isPlatformBrowser } from '@angular/common';
+import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
-import { PublicationResponse }  from '../models/publication.model';
-import { AuthService }          from '../services/auth-service';
-import { PublicationService }   from '../services/publication-service';
-import { Navbar }               from '../navbar/navbar';
+import { Navbar } from '../navbar/navbar';
+import { FooterComponent } from '../footer/footer';
+import { PublicationResponse } from '../models/publication.model';
+import { ResearcherService } from '../services/researcher.service';
+import { RecommandationService } from '../services/recommandationservice';
+import { PublicationSearchService, SearchResult } from '../services/publication-search.service';
+import { LOADING, Loadable, toLoadable } from '../researchers/loadable';
+import { AuthorIndex } from './author-match';
+import { CiteDialog } from './cite-dialog/cite-dialog';
+import { PublicationsSearchHome } from './publications-search-home/publications-search-home';
+import { RecommendationsStore } from './recommendations-store';
+import { SearchAside } from './search-aside/search-aside';
+import { SearchBar } from './search-bar/search-bar';
+import { SearchFilters } from './search-filters/search-filters';
+import { SearchResults } from './search-results/search-results';
 import {
-  RecommandationService,
-  DomaineSimple,
-  PublicationRecommandee,
-} from '../services/recommandationservice';
+  DEFAULT_SEARCH, LANG_OPTIONS, MODE_OPTIONS, SearchLang, SearchMode, SearchState, activeFilters, hasSearch,
+  parseSearch, toSearchParams,
+} from './search-state';
+import { closestQuery } from './spelling';
 
+/**
+ * Page Publications, sur le modèle de Google Scholar :
+ * - sans requête : accueil de recherche (barre centrale, raccourcis,
+ *   dernières publications, recommandations) ;
+ * - avec requête ou filtre : résultats sur 3 colonnes.
+ * Tout l'état de la recherche est dans l'URL.
+ */
 @Component({
   selector: 'app-publications',
-  standalone: true,
-  imports: [CommonModule, FormsModule, Navbar],
-  templateUrl: './publications.html',
-  styleUrl: './publications.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    Navbar, FooterComponent, SearchBar, PublicationsSearchHome, SearchFilters, SearchResults, SearchAside, CiteDialog,
+  ],
+  providers: [RecommendationsStore],
+  templateUrl: './publications.html',
+  styleUrls: ['./publications.css', './publications-layout.css'],
 })
-export class Publications implements OnInit, OnDestroy {
+export class Publications {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly title = inject(Title);
+  private readonly search = inject(PublicationSearchService);
+  private readonly researchers = inject(ResearcherService);
+  private readonly recommendations = inject(RecommandationService);
+  protected readonly store = inject(RecommendationsStore);
+  private readonly doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  // ── Images par mot-clé ─────────────────────────────────────────────────
-  private readonly KEYWORD_IMAGES: Record<string, string> = {
-    'nlp'              : 'https://picsum.photos/seed/nlp-sci/400/300',
-    'intelligence'     : 'https://picsum.photos/seed/ai-brain/400/300',
-    'vision'           : 'https://picsum.photos/seed/vision-eye/400/300',
-    'cybersécurité'    : 'https://picsum.photos/seed/cyber-net/400/300',
-    'cybersecurite'    : 'https://picsum.photos/seed/cyber-net/400/300',
-    'réseau'           : 'https://picsum.photos/seed/network-node/400/300',
-    'deep learning'    : 'https://picsum.photos/seed/deep-learning/400/300',
-    'machine learning' : 'https://picsum.photos/seed/ml-data/400/300',
-    'data'             : 'https://picsum.photos/seed/data-science/400/300',
-    'bioinformatique'  : 'https://picsum.photos/seed/bio-science/400/300',
-    'robotique'        : 'https://picsum.photos/seed/robot-tech/400/300',
-    'médecine'         : 'https://picsum.photos/seed/med-research/400/300',
-    'physique'         : 'https://picsum.photos/seed/physics-lab/400/300',
-    'chimie'           : 'https://picsum.photos/seed/chemistry-lab/400/300',
-    'astronomie'       : 'https://picsum.photos/seed/astronomy-space/400/300',
-    'default'          : 'https://picsum.photos/seed/science-default/400/300',
-  };
+  protected readonly langOptions = LANG_OPTIONS;
+  protected readonly modeOptions = MODE_OPTIONS;
 
-  private destroy$     = new Subject<void>();
-  private searchInput$ = new Subject<string>();
-
-  // ── Onglet actif ───────────────────────────────────────────────────────
-  activeTab: 'toutes' | 'recommandations' = 'toutes';
-
-  // ── Publications ───────────────────────────────────────────────────────
-  isLoading = true;
-  errorMsg: string | null = null;
-  displayed: PublicationResponse[] = [];
-
-  // ── Filtres ────────────────────────────────────────────────────────────
-  searchQuery = '';
-  anneeFiltre = '';
-
-  readonly currentYear = new Date().getFullYear();
-  readonly annees: number[] = Array.from(
-    { length: this.currentYear - 1990 + 1 },
-    (_, i) => this.currentYear - i,
+  // ── État (URL) ─────────────────────────────────────────────────────
+  protected readonly state = toSignal(
+    this.route.queryParamMap.pipe(map(parseSearch), tap(s => this.setTitle(s))),
+    { initialValue: DEFAULT_SEARCH },
   );
+  protected readonly isResults = computed(() => hasSearch(this.state()));
+  protected readonly filterCount = computed(() => activeFilters(this.state()));
+  protected readonly selectedAxes = computed(() => (this.state().axe ? this.state().axe.split(',') : []));
 
-  // ── Téléchargement ─────────────────────────────────────────────────────
-  downloadingId: number | null = null;
+  /** Options choisies sur l'accueil, appliquées à la prochaine recherche. */
+  protected readonly homeLang = signal<SearchLang>('');
+  protected readonly homeMode = signal<SearchMode>('mots');
 
-  // ── Recommandations ────────────────────────────────────────────────────
-  recommandations:         PublicationRecommandee[] = [];
-  recommandationsLoading   = false;
-  recommandationsErreur:   string | null = null;
-  recommandationsChargees  = false;
+  protected readonly filtersOpen = signal(false);
+  protected readonly citing = signal<PublicationResponse | null>(null);
 
-  // ── Domaines ───────────────────────────────────────────────────────────
-  tousLesDomaines:      DomaineSimple[] = [];
-  domainesSelectionnes: number[]        = [];
+  // ── Données ────────────────────────────────────────────────────────
+  protected readonly authors = toSignal(
+    this.researchers.list().pipe(map(list => new AuthorIndex(list)), catchError(() => of(null))),
+    { initialValue: null },
+  );
+  protected readonly axes = toSignal(
+    this.recommendations.listerDomaines().pipe(catchError(() => of([]))),
+    { initialValue: [] },
+  );
+  protected readonly latest = toSignal(this.search.latest(4).pipe(toLoadable()), {
+    initialValue: LOADING as Loadable<PublicationResponse[]>,
+  });
+  private readonly allPublications = toSignal(this.search.all().pipe(catchError(() => of([] as PublicationResponse[]))), {
+    initialValue: [] as PublicationResponse[],
+  });
+  protected readonly recent = computed(() => this.latestFrom(this.allPublications(), 5));
+  protected readonly hasTypes = computed(() => this.allPublications().some(p => !!p.type));
 
-  // ── Modal profil ───────────────────────────────────────────────────────
-  profilOuvert  = false;
-  profilLoading = false;
-  profilSucces  = false;
-  profilErreur: string | null = null;
-  showProfilPwd = false;
+  private readonly reload = signal(0);
+  /** La recherche ne dépend pas de la page : changer de page ne relance pas d'appel. */
+  private readonly searchKey = computed(() => {
+    const s = this.state();
+    return { key: JSON.stringify({ ...s, page: 0 }), state: s, reload: this.reload(), active: this.isResults() };
+  });
+  protected readonly result = toSignal(
+    toObservable(this.searchKey).pipe(
+      distinctUntilChanged((a, b) => a.key === b.key && a.reload === b.reload && a.active === b.active),
+      switchMap(k => (k.active ? this.search.search(k.state).pipe(toLoadable()) : of(LOADING as Loadable<SearchResult>))),
+    ),
+    { initialValue: LOADING as Loadable<SearchResult> },
+  );
+  protected readonly hits = computed(() => {
+    const r = this.result();
+    return r.status === 'ok' ? r.data.hits : [];
+  });
+  protected readonly facets = computed(() => {
+    const r = this.result();
+    return r.status === 'ok' ? r.data.facets : null;
+  });
+  protected readonly total = computed(() => (this.result().status === 'ok' ? this.hits().length : null));
+  protected readonly spelling = computed(() => {
+    const q = this.state().q.trim();
+    if (!q || this.result().status !== 'ok' || this.hits().length) return null;
+    return closestQuery(q, this.allPublications());
+  });
 
-  profilForm = {
-    prenom:            '',
-    nom:               '',
-    email:             '',
-    ancienMotDePasse:  '',
-    nouveauMotDePasse: '',
-  };
-
-  profilErreurMdp   = '';
-  profilErreurEmail = '';
-
-  constructor(
-    private svc:    PublicationService,
-    private cdr:    ChangeDetectorRef,
-    private auth:   AuthService,
-    private recSvc: RecommandationService,
-  ) {}
-
-  // =========================================================================
-  //  CYCLE DE VIE
-  // =========================================================================
-
-  ngOnInit(): void {
-    this.charger();
-
-    this.searchInput$
-      .pipe(debounceTime(400), distinctUntilChanged(), takeUntil(this.destroy$))
-      .subscribe(motCle => {
-        if (motCle.trim().length >= 2) {
-          this.rechercherMotCle(motCle.trim());
-        } else if (motCle.trim() === '') {
-          this.charger();
-        }
-      });
-
-    // Précharger les domaines disponibles si connecté
-    if (this.isLogged) {
-      this.chargerTousLesDomaines();
-          // ✅ Précharger en arrière-plan dès le démarrage
-    this.chargerRecommandations();
-    }
+  // ── Actions ────────────────────────────────────────────────────────
+  protected onSearch(q: string): void {
+    if (!q && !this.isResults()) return;
+    const base = this.isResults()
+      ? { ...this.state(), q, page: 1 }
+      : { ...DEFAULT_SEARCH, q, mode: this.homeMode(), langue: this.homeLang() };
+    this.navigate({ ...base, tout: !q });
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+  protected update(change: Partial<SearchState>): void {
+    this.navigate({ ...this.state(), ...change });
   }
 
-  // =========================================================================
-  //  ONGLETS
-  // =========================================================================
-
-  basculerOnglet(tab: 'toutes' | 'recommandations'): void {
-  this.activeTab = tab;
-  // ✅ Ne relancer que si explicitement demandé (bouton ↺)
-  // Le premier chargement se fait dans ngOnInit
-  this.cdr.markForCheck();
+  protected resetFilters(): void {
+    const s = this.state();
+    this.navigate({ ...DEFAULT_SEARCH, q: s.q, mode: s.mode, tri: s.tri, tout: true });
   }
 
-  rafraichirRecommandations(): void {
-    this.recommandationsChargees = false;
-    this.chargerRecommandations();
+  protected showAll(): void {
+    this.navigate({ ...DEFAULT_SEARCH, tri: 'recent', tout: true });
   }
 
-  scoreClass(score: number): string {
-    if (score >= 75) return 'score-haut';
-    if (score >= 50) return 'score-moyen';
-    return 'score-bas';
+  protected applyShortcut(change: Partial<SearchState>): void {
+    this.navigate({ ...DEFAULT_SEARCH, ...change });
   }
 
-  // =========================================================================
-  //  DOMAINES & RECOMMANDATIONS (via RecommandationService)
-  // =========================================================================
-
-  private chargerTousLesDomaines(): void {
-    this.recSvc.listerDomaines()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: d => { this.tousLesDomaines = d; this.cdr.markForCheck(); },
-        error: () => {},
-      });
+  protected searchSimilar(pub: PublicationResponse): void {
+    this.navigate({ ...DEFAULT_SEARCH, q: pub.titre, mode: 'sens' });
   }
 
-  private chargerDomainesUtilisateur(): void {
-    this.recSvc.obtenirDomainesUtilisateur()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: d => { this.domainesSelectionnes = d.map(x => x.id); this.cdr.markForCheck(); },
-        error: () => {},
-      });
+  protected addAxis(id: string): void {
+    const axes = [...this.selectedAxes(), id];
+    this.update({ axe: axes.join(','), page: 1 });
   }
 
-  private sauvegarderDomaines(): void {
-    this.recSvc.mettreAJourDomaines(this.domainesSelectionnes)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => { this.recommandationsChargees = false; },
-        error: () => {},
-      });
+  protected retry(): void {
+    this.reload.update(n => n + 1);
   }
 
-  chargerRecommandations(): void {
-    this.recommandationsLoading = true;
-    this.recommandationsErreur  = null;
-    this.cdr.markForCheck();
-console.log("fait apell")
-    this.recSvc.recommanderPublications()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: res => {
-          this.recommandations         = res.recommandations ?? [];
-          console.log("recomndation")
-          console.log(res)
-          this.recommandationsLoading  = false;
-          this.recommandationsChargees = true;
-          if (this.recommandations.length === 0) {
-            this.recommandationsErreur =
-              'Aucune recommandation — ajoutez des domaines d\'intérêt dans votre profil.';
-          }
-           this.cdr.detectChanges();
-        },
-        error: () => {
-          this.recommandationsLoading = false;
-          this.recommandationsErreur  = 'Erreur lors du chargement des recommandations.';
-          this.cdr.detectChanges();
-        },
-      });
-  }
-
-  // ── Helpers domaines ──────────────────────────────────────────────────
-
-  estSelectionne(id: number): boolean {
-    return this.domainesSelectionnes.includes(id);
-  }
-
-  toggleDomaine(id: number): void {
-    this.domainesSelectionnes = this.estSelectionne(id)
-      ? this.domainesSelectionnes.filter(d => d !== id)
-      : [...this.domainesSelectionnes, id];
-  }
-
-  // =========================================================================
-  //  AUTH
-  // =========================================================================
-
-  get isLogged(): boolean { return this.auth.isLogged(); }
-
-  get userName(): string {
-    const u = this.auth.user();
-    return u ? `${u.prenom} ${u.nom}` : '';
-  }
-
-  get userInitials(): string {
-    const u = this.auth.user();
-    if (!u) return '?';
-    return `${u.prenom[0]}${u.nom[0]}`.toUpperCase();
-  }
-
-  get userRole(): string {
-    const u = this.auth.user();
-    if (!u) return '';
-    const roles: Record<string, string> = {
-      'ROLE_UTILISATEUR': 'Utilisateur',
-      'ROLE_MODERATEUR':  'Modérateur',
-      'ROLE_ADMIN':       'Administrateur',
-    };
-    return roles[u.role] ?? u.role;
-  }
-
-  deconnecter(): void { this.auth.deconnecter(); }
-
-  // =========================================================================
-  //  MODAL PROFIL
-  // =========================================================================
-
-  ouvrirProfil(): void {
-    const u = this.auth.user();
-    if (!u) return;
-    this.profilForm = {
-      prenom:            u.prenom,
-      nom:               u.nom,
-      email:             u.email,
-      ancienMotDePasse:  '',
-      nouveauMotDePasse: '',
-    };
-    this.profilSucces      = false;
-    this.profilErreur      = null;
-    this.profilErreurMdp   = '';
-    this.profilErreurEmail = '';
-    this.profilOuvert      = true;
-
-    // Charger les domaines sélectionnés par l'utilisateur
-    this.chargerDomainesUtilisateur();
-    this.cdr.markForCheck();
-  }
-
-  fermerProfil(): void {
-    this.profilOuvert  = false;
-    this.profilSucces  = false;
-    this.profilErreur  = null;
-    this.showProfilPwd = false;
-    this.cdr.markForCheck();
-  }
-
-  sauvegarderProfil(): void {
-    this.profilErreurMdp   = '';
-    this.profilErreurEmail = '';
-    this.profilSucces      = false;
-    this.profilErreur      = null;
-
-    if (!this.profilForm.nom.trim() || !this.profilForm.prenom.trim()) {
-      this.profilErreur = 'Le nom et le prénom sont obligatoires.';
-      this.cdr.markForCheck();
+  private navigate(next: SearchState): void {
+    const go = () => this.router.navigate([], { relativeTo: this.route, queryParams: toSearchParams(next) });
+    const switching = hasSearch(next) !== this.isResults();
+    const reduced = this.isBrowser && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!switching || !this.isBrowser || reduced || !this.doc.startViewTransition) {
+      go();
       return;
     }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(this.profilForm.email)) {
-      this.profilErreurEmail = 'Adresse e-mail invalide.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    if (this.profilForm.nouveauMotDePasse) {
-      if (!this.profilForm.ancienMotDePasse) {
-        this.profilErreurMdp = 'Veuillez saisir votre ancien mot de passe.';
-        this.cdr.markForCheck();
-        return;
-      }
-      if (this.profilForm.nouveauMotDePasse.length < 8) {
-        this.profilErreurMdp = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
-        this.cdr.markForCheck();
-        return;
-      }
-    }
-
-    this.profilLoading = true;
-    this.cdr.markForCheck();
-
-    // Sauvegarder les domaines en parallèle
-    this.sauvegarderDomaines();
-
-    this.auth.modifierProfil({
-      nom:    this.profilForm.nom,
-      prenom: this.profilForm.prenom,
-      email:  this.profilForm.email,
-    }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
-        if (this.profilForm.nouveauMotDePasse && this.profilForm.ancienMotDePasse) {
-          this.auth.changerMotDePasse(
-            this.profilForm.ancienMotDePasse,
-            this.profilForm.nouveauMotDePasse,
-          ).pipe(takeUntil(this.destroy$)).subscribe({
-            next: () => {
-              this.profilLoading = false;
-              this.profilSucces  = true;
-              this.cdr.markForCheck();
-              setTimeout(() => { this.fermerProfil(); this.auth.deconnecter(); }, 1800);
-            },
-            error: (err) => {
-              this.profilLoading = false;
-              this.profilErreurMdp = (err?.status === 400 || err?.status === 401)
-                ? 'Ancien mot de passe incorrect.'
-                : 'Erreur lors du changement de mot de passe.';
-              this.cdr.markForCheck();
-            },
-          });
-        } else {
-          this.profilLoading = false;
-          this.profilSucces  = true;
-          this.cdr.markForCheck();
-          setTimeout(() => this.fermerProfil(), 1800);
-        }
-      },
-      error: (err) => {
-        this.profilLoading = false;
-        if (err?.status === 409) {
-          this.profilErreurEmail = 'Cet email est déjà utilisé.';
-        } else {
-          this.profilErreur = err?.error?.message ?? 'Erreur lors de la mise à jour.';
-        }
-        this.cdr.markForCheck();
-      },
-    });
+    // Passage accueil ↔ résultats : la barre de recherche glisse vers sa nouvelle place
+    this.doc.startViewTransition(() => go().then(() => new Promise<void>(resolve =>
+      afterNextRender(() => resolve(), { injector: this.injector }))));
   }
 
-  // =========================================================================
-  //  PUBLICATIONS
-  // =========================================================================
-
-  charger(): void {
-    this.isLoading = true;
-    this.errorMsg  = null;
-    this.svc.listerPubliees()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: pubs => { this.displayed = pubs; this.isLoading = false; this.cdr.markForCheck(); },
-        error: () => { this.errorMsg = 'Impossible de charger les publications.'; this.isLoading = false; this.cdr.markForCheck(); },
-      });
+  private latestFrom(list: PublicationResponse[], count: number): PublicationResponse[] {
+    return [...list]
+      .sort((a, b) => (b.anneePublication - a.anneePublication) || (b.dateCreation ?? '').localeCompare(a.dateCreation ?? ''))
+      .slice(0, count);
   }
 
-  onSearchInput(): void { this.anneeFiltre = ''; this.searchInput$.next(this.searchQuery); }
-
-  onSearchSubmit(): void {
-    if (this.searchQuery.trim().length >= 2) this.rechercherMotCle(this.searchQuery.trim());
-  }
-
-  private rechercherMotCle(motCle: string): void {
-    this.isLoading = true;
-    this.errorMsg  = null;
-    this.svc.rechercherParMotCle(motCle)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: pubs => { this.displayed = pubs; this.isLoading = false; this.cdr.markForCheck(); },
-        error: () => { this.errorMsg = 'Erreur lors de la recherche.'; this.isLoading = false; this.cdr.markForCheck(); },
-      });
-  }
-
-  onAnneeChange(): void {
-    this.searchQuery = '';
-    if (!this.anneeFiltre) { this.charger(); return; }
-    this.isLoading = true;
-    this.errorMsg  = null;
-    this.svc.rechercherParAnnee(Number(this.anneeFiltre))
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: pubs => { this.displayed = pubs; this.isLoading = false; this.cdr.markForCheck(); },
-        error: () => { this.errorMsg = 'Erreur lors du filtre par année.'; this.isLoading = false; this.cdr.markForCheck(); },
-      });
-  }
-
-  reinitialiser(): void { this.searchQuery = ''; this.anneeFiltre = ''; this.charger(); }
-
-  telecharger(pub: PublicationResponse): void {
-    if (!pub.aunFichierPdf) return;
-    this.downloadingId = pub.id;
-    this.cdr.markForCheck();
-    const a = document.createElement('a');
-    a.href = this.svc.getPdfUrl(pub.id);
-    a.target = '_blank';
-    a.download = pub.nomFichierPdf ?? `publication-${pub.id}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => { this.downloadingId = null; this.cdr.markForCheck(); }, 1500);
-  }
-
-  // =========================================================================
-  //  HELPERS
-  // =========================================================================
-
-  get hasFiltre(): boolean { return this.searchQuery.trim() !== '' || this.anneeFiltre !== ''; }
-
-  trackById(_: number, pub: PublicationResponse): number { return pub.id; }
-
-  trackByDomaine(_: number, d: DomaineSimple): number { return d.id; }
-
-  getPublicationImage(pub: any): string {
-    const mots = (pub.motsCles ?? []) as string[];
-    for (const mc of mots) {
-      const key = Object.keys(this.KEYWORD_IMAGES).find(k => mc.toLowerCase().includes(k));
-      if (key) return this.KEYWORD_IMAGES[key];
-    }
-    const titre = (pub.titre ?? '').toLowerCase();
-    const keyFromTitle = Object.keys(this.KEYWORD_IMAGES).find(k => titre.includes(k));
-    if (keyFromTitle) return this.KEYWORD_IMAGES[keyFromTitle];
-    return `https://picsum.photos/seed/pub-${pub.id ?? 0}/400/300`;
-  }
-
-  initials(nom: string): string {
-    if (!nom) return '?';
-    return nom.trim().split(' ').map(w => w[0] ?? '').slice(0, 2).join('').toUpperCase();
-  }
-
-  unsplashSeed(pub: any): string {
-    const seeds = [
-      '1446776877081-d282a0f896e2', '1451187580459-43490279c0fa',
-      '1507413245164-6160d8298b31', '1465101162946-4377e57745c3',
-      '1532094349884-32d304702810', '1564325724739-bae0bd08762c',
-    ];
-    return seeds[pub.id % seeds.length];
+  private setTitle(s: SearchState): void {
+    const q = s.q.trim();
+    this.title.setTitle(q ? `« ${q} » — Publications du LIMTIC` : 'Publications du LIMTIC');
   }
 }

@@ -1,0 +1,192 @@
+<app-navbar />
+
+<main class="admin" id="contenu">
+  <header class="admin__head">
+    <div>
+      @if (isAdmin()) {
+        <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
+      }
+      <h1 class="admin__title">Direction du laboratoire</h1>
+      <p class="admin__intro">Contenu de la page publique « Mot du directeur ». Les champs vides ne sont pas affichés.</p>
+    </div>
+    <a class="btn" href="/laboratoire/directeur" target="_blank" rel="noopener">
+      <app-icon name="external" [size]="16" /> Aperçu <span class="visually-hidden">(nouvel onglet)</span>
+    </a>
+  </header>
+
+  @if (loading()) {
+    <p class="note" role="status">Chargement…</p>
+  } @else if (loadError()) {
+    <p class="note note--error" role="alert">Le contenu actuel n’a pas pu être chargé. Rechargez la page.</p>
+  } @else {
+    <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
+      <!-- ── Directeur ────────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Directeur</legend>
+        <div class="row">
+          <div class="field">
+            <label for="d-chercheur">Chercheur</label>
+            <select id="d-chercheur" required [value]="slug()" (change)="slug.set($any($event.target).value)">
+              <option value="" [selected]="!slug()">Choisir…</option>
+              @for (r of researchers(); track r.slug) {
+                <option [value]="r.slug" [selected]="slug() === r.slug">{{ r.nom }} {{ r.prenom }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="d-fonction">Intitulé de la fonction</label>
+            <select id="d-fonction" [value]="fonction()" (change)="fonction.set($any($event.target).value)">
+              <option [selected]="fonction() === 'Directeur du laboratoire'">Directeur du laboratoire</option>
+              <option [selected]="fonction() === 'Directrice du laboratoire'">Directrice du laboratoire</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="d-tel">Téléphone professionnel <span class="opt">facultatif</span></label>
+            <input id="d-tel" type="tel" autocomplete="off" [value]="telephone()" (input)="telephone.set($any($event.target).value)" />
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- ── Mot du directeur ─────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Mot du directeur</legend>
+        <div class="field">
+          <label for="d-titre">Titre</label>
+          <input id="d-titre" type="text" maxlength="140" [value]="titreMot()" (input)="titreMot.set($any($event.target).value)" />
+        </div>
+        <div class="field">
+          <span class="label" id="d-mot-label">Texte</span>
+          <div class="editor">
+            <div class="editor__bar" role="toolbar" aria-label="Mise en forme" aria-controls="d-mot">
+              @for (b of toolbar; track b.cmd) {
+                <button type="button" class="editor__btn" [class.editor__btn--b]="b.cmd === 'bold'" [class.editor__btn--i]="b.cmd === 'italic'"
+                        [attr.aria-label]="b.label" [title]="b.label" (mousedown)="$event.preventDefault()" (click)="exec(b.cmd)">{{ b.text }}</button>
+              }
+            </div>
+            <div #editor id="d-mot" class="editor__area" contenteditable="true" role="textbox" aria-multiline="true"
+                 aria-labelledby="d-mot-label" (input)="syncEditor()" (blur)="syncEditor()" (paste)="onPaste($event)"></div>
+          </div>
+          <p class="hint">Gras, italique, listes et liens uniquement. Le contenu est nettoyé avant publication.</p>
+        </div>
+      </fieldset>
+
+      <!-- ── Citation ─────────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Citation mise en avant <span class="opt">facultative</span></legend>
+        <div class="row">
+          <div class="field">
+            <label for="d-titre-cit">Titre de la section</label>
+            <input id="d-titre-cit" type="text" maxlength="60" [value]="titreCitation()" (input)="titreCitation.set($any($event.target).value)" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="d-citation">Citation</label>
+          <textarea id="d-citation" rows="3" [attr.maxlength]="citationMax" aria-describedby="d-citation-count"
+                    [value]="citation()" (input)="citation.set($any($event.target).value)"></textarea>
+          <p id="d-citation-count" class="hint" [class.hint--warn]="citationLeft() < 30" aria-live="polite">
+            {{ citation().length }} / {{ citationMax }} caractères
+          </p>
+          <p class="hint">Laisser vide pour masquer la section. Uniquement un texte fourni et validé par le directeur.</p>
+        </div>
+      </fieldset>
+
+      <!-- ── Images ───────────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Signature et portrait</legend>
+        <div class="images">
+          <div class="upload">
+            <span class="label">Signature <span class="opt">PNG ou SVG, fond transparent</span></span>
+            <div class="upload__preview upload__preview--sign">
+              @if (signatureUrl(); as url) { <img [src]="url" alt="Aperçu de la signature" /> }
+              @else { <span>Aucune signature : le nom et la fonction s’affichent en texte.</span> }
+            </div>
+            <div class="upload__actions">
+              <label class="btn btn--small">
+                Choisir un fichier
+                <input class="visually-hidden" type="file" accept="image/png,image/svg+xml" #signInput (change)="pick('signature', signInput)" />
+              </label>
+              @if (signatureUrl()) { <button type="button" class="link" (click)="clearImage('signature')">Retirer</button> }
+            </div>
+          </div>
+          <div class="upload">
+            <span class="label">Portrait détouré <span class="opt">PNG ou WebP, fond transparent</span></span>
+            <div class="upload__preview">
+              @if (portraitUrl(); as url) { <img [src]="url" alt="Aperçu du portrait détouré" /> }
+              @else { <span>Aucun portrait détouré : la photo du profil chercheur est utilisée.</span> }
+            </div>
+            <div class="upload__actions">
+              <label class="btn btn--small">
+                Choisir un fichier
+                <input class="visually-hidden" type="file" accept="image/png,image/webp" #portraitInput (change)="pick('portrait', portraitInput)" />
+              </label>
+              @if (portraitUrl()) { <button type="button" class="link" (click)="clearImage('portrait')">Retirer</button> }
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- ── Parcours ─────────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Parcours et responsabilités</legend>
+        <p class="hint">Les entrées s’affichent dans cet ordre sur la page publique.</p>
+        <ol class="entries">
+          @for (c of career(); track c.key; let i = $index, first = $first, last = $last) {
+            <li class="entry">
+              <div class="entry__head">
+                <span class="entry__num">Entrée {{ i + 1 }}</span>
+                <div class="entry__tools">
+                  <button type="button" class="icon-btn" [disabled]="first" (click)="move(i, -1)" [attr.aria-label]="'Monter l’entrée ' + (i + 1)">↑</button>
+                  <button type="button" class="icon-btn" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="'Descendre l’entrée ' + (i + 1)">↓</button>
+                  <button type="button" class="link link--danger" (click)="removeEntry(i)">Supprimer</button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label [for]="'c-int-' + c.key">Intitulé</label>
+                  <input [id]="'c-int-' + c.key" type="text" [value]="c.intitule" (input)="updateEntry(i, { intitule: $any($event.target).value })" />
+                </div>
+                <div class="field">
+                  <label [for]="'c-eta-' + c.key">Établissement</label>
+                  <input [id]="'c-eta-' + c.key" type="text" [value]="c.etablissement" (input)="updateEntry(i, { etablissement: $any($event.target).value })" />
+                </div>
+              </div>
+              <div class="row row--dates">
+                <div class="field">
+                  <label [for]="'c-deb-' + c.key">Début</label>
+                  <input [id]="'c-deb-' + c.key" type="month" [value]="c.dateDebut.slice(0, 7)" (input)="updateEntry(i, { dateDebut: $any($event.target).value })" />
+                </div>
+                <div class="field">
+                  <label [for]="'c-fin-' + c.key">Fin</label>
+                  <input [id]="'c-fin-' + c.key" type="month" [disabled]="c.current" [value]="(c.dateFin ?? '').slice(0, 7)"
+                         (input)="updateEntry(i, { dateFin: $any($event.target).value || null })" />
+                </div>
+                <label class="check">
+                  <input type="checkbox" [checked]="c.current" (change)="updateEntry(i, { current: $any($event.target).checked })" />
+                  Aujourd’hui
+                </label>
+              </div>
+              <div class="field">
+                <label [for]="'c-desc-' + c.key">Description <span class="opt">facultative</span></label>
+                <textarea [id]="'c-desc-' + c.key" rows="2" maxlength="400" [value]="c.description ?? ''"
+                          (input)="updateEntry(i, { description: $any($event.target).value })"></textarea>
+              </div>
+            </li>
+          }
+        </ol>
+        <button type="button" class="btn btn--small" (click)="addEntry()">+ Ajouter une entrée</button>
+      </fieldset>
+
+      @if (errors().length) {
+        <ul class="errors" aria-label="Erreurs du formulaire">
+          @for (e of errors(); track e) { <li>{{ e }}</li> }
+        </ul>
+      }
+
+      <div class="footer">
+        <p class="status" role="status" [class.status--error]="message()?.kind === 'error'">{{ message()?.text }}</p>
+        <a class="btn" href="/laboratoire/directeur" target="_blank" rel="noopener">Aperçu</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  }
+</main>

@@ -1,0 +1,52 @@
+<div class="inner">
+  <header class="head">
+    <h2 class="head__title" id="themes-title">Thématiques de recherche</h2>
+    <p class="head__sub">Les sous-thèmes de l’axe, leurs mots-clés et leurs publications récentes.</p>
+  </header>
+
+  <div class="layout">
+    @if (current(); as t) {
+      <div class="panel" role="tabpanel" [id]="'theme-panel'" [attr.aria-labelledby]="'theme-tab-' + t.slug" tabindex="0">
+        @for (k of [t.slug]; track k) {
+          <div class="panel__content">
+            <span class="panel__number" aria-hidden="true">{{ number(active()) }}</span>
+            <h3 class="panel__title">{{ t.intitule }}</h3>
+            <p class="panel__desc">{{ t.description }}</p>
+            @if (t.motsCles.length) {
+              <ul class="chips" aria-label="Mots-clés">
+                @for (m of t.motsCles; track m) {
+                  <li><a class="chip" routerLink="/publications" [queryParams]="{ q: m }">{{ m }}</a></li>
+                }
+              </ul>
+            }
+            <p class="panel__count">{{ pubCount() }}</p>
+            @if (recent().length) {
+              <ul class="pubs">
+                @for (p of recent(); track p.id) {
+                  <li class="pub">
+                    <a class="pub__title" routerLink="/publications" [queryParams]="{ q: p.titre }">{{ p.titre }}</a>
+                    <span class="pub__meta">{{ p.venue }} · {{ yearOf(p.date) }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <div class="list" role="tablist" aria-orientation="vertical" aria-label="Sous-thèmes">
+      @for (t of sorted(); track t.slug; let i = $index) {
+        <button #tab type="button" role="tab" class="item" [id]="'theme-tab-' + t.slug"
+                [attr.aria-selected]="active() === i" aria-controls="theme-panel" [attr.tabindex]="active() === i ? 0 : -1"
+                (click)="active.set(i)" (keydown)="onKeydown($event, i)">
+          <span class="item__number">{{ number(i) }}</span>
+          <span class="item__text">
+            <span class="item__title">{{ t.intitule }}</span>
+            <span class="item__desc">{{ t.description }}</span>
+          </span>
+        </button>
+      }
+    </div>
+  </div>
+</div>

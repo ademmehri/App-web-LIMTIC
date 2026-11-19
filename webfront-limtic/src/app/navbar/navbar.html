@@ -1,103 +1,169 @@
-<nav class="navbar" [class.navbar--transparent]="transparent">
+@let t = i18n.t().nav;
 
-  <!-- Logo (toujours visible) -->
-  <a routerLink="/home" class="navbar__brand">
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-      <line x1="13" y1="2"  x2="13" y2="24" stroke="white" stroke-width="2"   stroke-linecap="round"/>
-      <line x1="2"  y1="13" x2="24" y2="13" stroke="white" stroke-width="2"   stroke-linecap="round"/>
-      <line x1="5"  y1="5"  x2="21" y2="21" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
-      <line x1="21" y1="5"  x2="5"  y2="21" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
-      <circle cx="13" cy="2"  r="1.6" fill="white"/>
-      <circle cx="13" cy="24" r="1.6" fill="white"/>
-      <circle cx="2"  cy="13" r="1.6" fill="white"/>
-      <circle cx="24" cy="13" r="1.6" fill="white"/>
-    </svg>
-    <span class="navbar__brand-name">Limtic</span>
-  </a>
+<header class="site-header">
+  <nav class="navbar" [attr.aria-label]="t.mainLabel">
 
-  <!-- Liens de navigation (non connecté seulement) -->
-  <ul class="navbar__nav"  [class.is-open]="menuOpen">
-    <li *ngFor="let item of navItems">
-      <a [routerLink]="item.link" (click)="closeMenu()">{{ item.label }}</a>
-    </li>
-  </ul>
-
-  <!-- Partie droite : NON CONNECTÉ -->
-  <div class="navbar__right" *ngIf="!isLoggedIn">
-    <a routerLink="/auth" class="navbar__login">Connexion</a>
-    <a routerLink="/auth" class="navbar__cta">
-      Essai Gratuit
-      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-        <path d="M2.5 6.5H10.5M7 3L10.5 6.5L7 10" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+    <!-- ── Gauche : logo ──────────────────────────────────────────── -->
+    <a routerLink="/home" class="navbar__brand" [attr.aria-label]="t.home">
+      <img [ngSrc]="logoSrc" width="200" height="200" priority
+           alt="LIMTIC — Laboratoire de recherche en Informatique, Modélisation et Traitement de l'Information et de la Connaissance"
+           class="navbar__logo" />
     </a>
+
+    <!-- ── Centre : liens ─────────────────────────────────────────── -->
+    <ul class="navbar__links" role="list">
+      @for (link of links; track link.key) {
+        @if (link.children) {
+          <li class="navbar__item" [class.is-open]="openSub === link.key">
+            <button type="button" class="navbar__link navbar__link--menu" [class.is-active]="isSection('/laboratoire')"
+                    [attr.aria-expanded]="openSub === link.key" [attr.aria-controls]="'sub-' + link.key"
+                    (click)="toggleSub(link.key)">
+              {{ t.links[link.key] }}
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <ul class="navbar__sub" [id]="'sub-' + link.key" role="list">
+              @for (child of link.children; track child.key) {
+                <li><a [routerLink]="child.path" [fragment]="child.fragment" class="navbar__sub-link"
+                       (click)="openSub = null">{{ t.sub[child.key] }}</a></li>
+              }
+            </ul>
+          </li>
+        } @else {
+          <li>
+            <a [routerLink]="linkPath(link)" [fragment]="linkFragment(link)"
+               [routerLinkActive]="linkFragment(link) ? [] : 'is-active'"
+               class="navbar__link" (click)="onLinkClick($event, link)">{{ t.links[link.key] }}</a>
+          </li>
+        }
+      }
+    </ul>
+
+    <!-- ── Droite : actions ───────────────────────────────────────── -->
+    <div class="navbar__actions">
+      <form class="nav-search" role="search" (ngSubmit)="onSearch()">
+        <label for="nav-search-input" class="visually-hidden">{{ t.searchLabel }}</label>
+        <input id="nav-search-input" type="search" name="q" [(ngModel)]="searchQuery"
+               [placeholder]="t.searchPlaceholder" autocomplete="off" />
+        <button type="submit" class="nav-search__btn" [attr.aria-label]="t.searchSubmit">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+        </button>
+      </form>
+
+      <div class="lang-switch" role="group" [attr.aria-label]="t.langLabel">
+        @for (l of i18n.languages; track l) {
+          <button type="button" class="lang-switch__btn"
+                  [class.is-active]="i18n.lang() === l"
+                  [attr.aria-pressed]="i18n.lang() === l"
+                  [attr.lang]="l"
+                  (click)="setLang(l)">{{ l.toUpperCase() }}</button>
+        }
+      </div>
+
+      @if (!isLoggedIn()) {
+        <a [routerLink]="contactLink.path" [fragment]="contactLink.fragment"
+           class="nav-btn nav-btn--outline">{{ t.contact }}</a>
+        <a routerLink="/auth" class="nav-btn nav-btn--solid">{{ t.login }}</a>
+      } @else {
+        <!-- Menu profil (fonctions existantes conservées) -->
+        <div class="user-menu">
+          <button type="button" class="user-menu__trigger"
+                  [attr.aria-expanded]="userMenuOpen" aria-haspopup="true"
+                  aria-controls="user-menu-panel"
+                  [attr.aria-label]="t.userMenu + ' — ' + currentUser()?.name"
+                  (click)="toggleUserMenu()">
+            <span class="user-menu__avatar" aria-hidden="true">{{ currentUser()?.initials }}</span>
+            <span class="user-menu__name">{{ currentUser()?.name }}</span>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="user-menu-panel" class="user-menu__panel" [hidden]="!userMenuOpen">
+            @if (isUtilisateur()) {
+              <button type="button" class="user-menu__item" (click)="ouvrirProfil()">{{ t.editProfile }}</button>
+            } @else {
+              <a [routerLink]="isAdmin() ? '/admin-dashboard' : '/dashboardRechercheur'"
+                 class="user-menu__item">{{ t.mySpace }}</a>
+            }
+            <button type="button" class="user-menu__item user-menu__item--danger" (click)="logout()">{{ t.logout }}</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ── Burger (tablette / mobile) ─────────────────────────────── -->
+    <button type="button" class="navbar__burger" [class.is-open]="menuOpen" (click)="toggleMenu()"
+            [attr.aria-expanded]="menuOpen" aria-controls="mobile-menu"
+            [attr.aria-label]="menuOpen ? t.closeMenu : t.openMenu">
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </button>
+  </nav>
+
+  <!-- ── Menu mobile ──────────────────────────────────────────────── -->
+  <div id="mobile-menu" class="mobile-menu" [class.is-open]="menuOpen" [attr.inert]="menuOpen ? null : ''">
+    <form class="nav-search nav-search--mobile" role="search" (ngSubmit)="onSearch()">
+      <label for="nav-search-mobile" class="visually-hidden">{{ t.searchLabel }}</label>
+      <input id="nav-search-mobile" type="search" name="qm" [(ngModel)]="searchQuery"
+             [placeholder]="t.searchPlaceholder" autocomplete="off" />
+      <button type="submit" class="nav-search__btn" [attr.aria-label]="t.searchSubmit">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+      </button>
+    </form>
+    <ul class="mobile-menu__links" role="list">
+      @for (link of links; track link.key) {
+        <li>
+          <a [routerLink]="linkPath(link)" [fragment]="linkFragment(link)" (click)="onLinkClick($event, link)">{{ t.links[link.key] }}</a>
+          @if (link.children) {
+            <ul class="mobile-menu__sub" role="list">
+              @for (child of link.children; track child.key) {
+                @if (child.key !== 'presentation') {
+                  <li><a [routerLink]="child.path" [fragment]="child.fragment" (click)="closeMenu()">{{ t.sub[child.key] }}</a></li>
+                }
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ul>
+    <div class="mobile-menu__footer">
+      <div class="lang-switch" role="group" [attr.aria-label]="t.langLabel">
+        @for (l of i18n.languages; track l) {
+          <button type="button" class="lang-switch__btn" [class.is-active]="i18n.lang() === l"
+                  [attr.aria-pressed]="i18n.lang() === l" [attr.lang]="l"
+                  (click)="setLang(l)">{{ l.toUpperCase() }}</button>
+        }
+      </div>
+      @if (!isLoggedIn()) {
+        <a [routerLink]="contactLink.path" [fragment]="contactLink.fragment" (click)="closeMenu()"
+           class="nav-btn nav-btn--outline">{{ t.contact }}</a>
+        <a routerLink="/auth" class="nav-btn nav-btn--solid">{{ t.login }}</a>
+      } @else {
+        @if (isUtilisateur()) {
+          <button type="button" class="nav-btn nav-btn--outline" (click)="closeMenu(); ouvrirProfil()">{{ t.editProfile }}</button>
+        } @else {
+          <a [routerLink]="isAdmin() ? '/admin-dashboard' : '/dashboardRechercheur'" class="nav-btn nav-btn--outline">{{ t.mySpace }}</a>
+        }
+        <button type="button" class="nav-btn nav-btn--solid" (click)="logout()">{{ t.logout }}</button>
+      }
+    </div>
   </div>
-
-  <!-- Partie droite : CONNECTÉ -->
-  <!-- Partie droite : CONNECTÉ -->
-<div class="navbar__user" *ngIf="isLoggedIn">
-  <div class="navbar__avatar">{{ currentUser?.initials }}</div>
-  <span class="navbar__username">{{ currentUser?.name }}</span>
-
-  <!-- Bouton "Modifier profil" — ROLE_UTILISATEUR uniquement -->
-  <button
-    *ngIf="isUtilisateur"
-    class="navbar__btn"
-    (click)="ouvrirProfil()"
-  >
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" stroke-width="1.8"
-         stroke-linecap="round" stroke-linejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-      <circle cx="12" cy="7" r="4"/>
-    </svg>
-    Modifier profil
-  </button>
-
-  <!-- Dashboard admin ou autre rôle -->
-  <a
-    *ngIf="!isUtilisateur"
-    routerLink="/dashboardRechercheur"
-    class="navbar__btn"
-  >
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" stroke-width="1.8"
-         stroke-linecap="round" stroke-linejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-      <circle cx="12" cy="7" r="4"/>
-    </svg>
-    Mon espace
-  </a>
-
-  <button class="navbar__btn" (click)="logout()">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" stroke-width="1.8"
-         stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-      <polyline points="16 17 21 12 16 7"/>
-      <line x1="21" y1="12" x2="9" y2="12"/>
-    </svg>
-    Déconnexion
-  </button>
-</div>
-
-  <!-- Hamburger (mobile) -->
-  <button class="navbar__hamburger" *ngIf="!isLoggedIn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen">
-    <span></span><span></span><span></span>
-  </button>
-
-</nav>
+</header>
 
 <!-- ══════════════════════════════════════════ MODAL PROFIL -->
 <div class="profil-overlay" *ngIf="profilOuvert" (click)="fermerProfil()">
-  <div class="profil-modal" (click)="$event.stopPropagation()">
+  <div class="profil-modal" role="dialog" aria-modal="true" aria-labelledby="profil-title" (click)="$event.stopPropagation()">
 
     <div class="profil-modal__header">
-      <div class="profil-modal__avatar">{{ currentUser?.initials }}</div>
+      <div class="profil-modal__avatar">{{ currentUser()?.initials }}</div>
       <div>
-        <h2 class="profil-modal__name">{{ currentUser?.name }}</h2>
+        <h2 id="profil-title" class="profil-modal__name">{{ currentUser()?.name }}</h2>
       </div>
-      <button class="profil-modal__close" (click)="fermerProfil()">✕</button>
+      <button type="button" class="profil-modal__close" aria-label="Fermer" (click)="fermerProfil()">✕</button>
     </div>
 
     <form class="profil-modal__form" (ngSubmit)="sauvegarderProfil()" novalidate>
@@ -169,7 +235,7 @@
                  [(ngModel)]="profilForm.ancienMotDePasse"
                  name="ancienMotDePasse" placeholder="••••••••"
                  [class.profil-input-error]="profilErreurMdp"/>
-          <button type="button" class="profil-pwd-toggle"
+          <button type="button" class="profil-pwd-toggle" [attr.aria-label]="showProfilPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
                   (click)="showProfilPwd = !showProfilPwd">
             <svg *ngIf="!showProfilPwd" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
@@ -198,7 +264,7 @@
                  [(ngModel)]="profilForm.nouveauMotDePasse"
                  name="nouveauMotDePasse" placeholder="8 caractères minimum"
                  [class.profil-input-error]="profilErreurMdp"/>
-          <button type="button" class="profil-pwd-toggle"
+          <button type="button" class="profil-pwd-toggle" [attr.aria-label]="showProfilPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
                   (click)="showProfilPwd = !showProfilPwd">
             <svg *ngIf="!showProfilPwd" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round">

@@ -1,7 +1,240 @@
-/* You can add global styles to this file, and also import other style files */
-/* src/styles.scss */
+/* ════════════════════════════════════════════════════════════════════
+   LIMTIC — Styles globaux & charte graphique
+   Toutes les couleurs du site doivent passer par ces variables.
+   ════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Charte LIMTIC ─────────────────────────────────────────────── */
+  --limtic-lime:   #7CC242;  /* vert vif (accents, logo)              */
+  --limtic-green:  #3E9B2F;  /* vert LIMTIC (couleur principale)      */
+  --limtic-teal:   #1F8A7A;  /* bleu-vert                             */
+  --limtic-petrol: #1F5F8B;  /* bleu pétrole                          */
+  --limtic-navy:   #000099;  /* bleu marine (titres de sections)      */
+  --limtic-dark:   #0F2A2A;  /* fond sombre / bouton principal        */
+  --limtic-bg:     #F3F4F6;  /* fonds clairs                          */
+  --limtic-gradient: linear-gradient(135deg, #7CC242 0%, #3E9B2F 35%, #1F8A7A 70%, #1F5F8B 100%);
+
+  /* ── Neutres & états (dérivés) ─────────────────────────────────── */
+  --limtic-white:      #FFFFFF;
+  --limtic-text:       #0F2A2A;  /* = dark : 15,6:1 sur blanc          */
+  --limtic-text-muted: #4A5858;  /* 7,4:1 sur blanc                    */
+  --limtic-border:     #E1E5E7;
+  --limtic-danger:     #B42318;
+  --limtic-green-ink:  #2E7A22;  /* vert LIMTIC pour texte/boutons : 5,3:1 */
+  --limtic-green-soft: #EEF6EA;  /* fond de pastille vert très clair     */
+  --limtic-teal-soft:  #E4F3F0;
+  --limtic-teal-ink:   #17695D;  /* 6,0:1 sur teal-soft                  */
+  --limtic-petrol-soft: #E3EEF6; /* petrol : 5,9:1 sur petrol-soft      */
+  --limtic-amber:      #B7791F;  /* liserés, barres (non textuel)        */
+  --limtic-amber-soft: #FDF3DF;
+  --limtic-amber-ink:  #7A4E00;  /* 7,3:1 sur amber-soft                 */
+  --limtic-gold-soft:  #F6E7B0;  /* CORE A* : or sobre                   */
+  --limtic-gold-ink:   #5E4500;  /* 7,6:1 sur gold-soft                  */
+
+  /* Composantes RGB pour les transparences : rgb(var(--x-rgb) / .5) */
+  --limtic-dark-rgb:  15 42 42;
+  --limtic-white-rgb: 255 255 255;
+  --limtic-green-rgb: 62 155 47;
+  --limtic-teal-rgb:  31 138 122;
+  --limtic-lime-rgb:  124 194 66;
+
+  /* ── Formes, ombres, typo ──────────────────────────────────────── */
+  --radius-lg:   24px;
+  --radius-md:   16px;
+  --radius-sm:   10px;
+  --radius-pill: 999px;
+
+  --shadow-card:  0 24px 48px -24px rgb(var(--limtic-dark-rgb) / 0.35);
+  --shadow-soft:  0 8px 24px -12px rgb(var(--limtic-dark-rgb) / 0.18);
+
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui,
+               -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Serif réservée aux textes éditoriaux (mot du directeur, citations) */
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+
+  --page-gutter: clamp(12px, 2vw, 24px);
+  --content-max: 1280px;
+}
+
+/* ── Base ───────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
 html, body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100%;
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+
+body {
+  font-family: var(--font-sans);
+  color: var(--limtic-text);
+  background: var(--limtic-white);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img { max-width: 100%; }
+
+/* Focus visible cohérent sur tout le site (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid var(--limtic-teal);
+  outline-offset: 3px;
+}
+
+/* ── Utilitaires partagés ───────────────────────────────────────── */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Titre de section : bleu marine + soulignement dégradé LIMTIC */
+.limtic-section-title {
+  margin: 0;
+  color: var(--limtic-navy);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.limtic-section-title::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-gradient);
+}
+.limtic-section-title--center { text-align: center; }
+.limtic-section-title--center::after { margin-inline: auto; }
+
+.limtic-eyebrow {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--limtic-petrol);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Infobulle : <span class="limtic-tip" data-tip="Texte">…</span>
+   Affichée au survol et au focus clavier ; le texte doit aussi figurer
+   dans un aria-label ou un texte masqué pour les lecteurs d'écran. */
+.limtic-tip { position: relative; }
+.limtic-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 20;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.limtic-tip--wide::after { width: max-content; max-width: 260px; white-space: normal; text-align: left; }
+.limtic-tip:hover::after,
+.limtic-tip:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.limtic-tip--end::after { left: auto; right: 0; transform: translateY(4px); }
+.limtic-tip--end:hover::after,
+.limtic-tip--end:focus-visible::after { transform: none; }
+
+/* Pastille de statut d'un parcours : en cours (ambre) ou terminé (vert) */
+.limtic-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-amber-soft);
+  color: var(--limtic-amber-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.limtic-status--done { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+
+/* Carte de fiche (grille « bento ») : <section class="limtic-card"> */
+.limtic-card {
+  display: block;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--limtic-border);
+  border-radius: var(--radius-lg);
+  background: var(--limtic-white);
+  box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.04);
+}
+.limtic-card__title { margin: 0; color: var(--limtic-text); font-size: 1rem; font-weight: 600; line-height: 1.35; }
+.limtic-card__sub { margin: 4px 0 0; color: var(--limtic-text-muted); font-size: 0.8125rem; line-height: 1.45; }
+
+/* Contenu riche saisi dans l'administration (injecté par [innerHTML]) */
+.limtic-rich p, .limtic-rich ul, .limtic-rich ol { margin: 0 0 1em; }
+.limtic-rich > :last-child { margin-bottom: 0; }
+.limtic-rich a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Captcha de développement (créé hors d'Angular, voir contact/captcha) */
+.captcha-dev {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.captcha-dev input { width: 18px; height: 18px; accent-color: var(--limtic-green-ink); }
+
+/* Squelette de chargement (opacité uniquement) */
+.limtic-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--limtic-border);
+  animation: limtic-pulse 1.4s ease-in-out infinite;
+}
+@keyframes limtic-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+/* Apparition au défilement (directive appReveal) */
+.reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.4s ease, transform 0.4s ease; }
+.reveal.reveal--lg { transform: translateY(16px); transition-duration: 0.3s; }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* Transition accueil → résultats des publications : la barre remonte */
+::view-transition-group(pub-search-bar) {
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 200ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

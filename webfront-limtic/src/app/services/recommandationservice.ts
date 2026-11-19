@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 // src/app/services/recommandation.service.ts
 
 import { Injectable }  from '@angular/core';
@@ -35,9 +36,9 @@ export interface DomainesInteretsRequest {
 @Injectable({ providedIn: 'root' })
 export class RecommandationService {
 
-  private readonly BASE_DOMAINES      = 'http://localhost:8080/api/domaines';
-  private readonly BASE_COMPTE        = 'http://localhost:8080/api/compte/domaines';
-  private readonly BASE_RECOMMANDER   = 'http://localhost:8080/api/ia/recommander';
+  private readonly BASE_DOMAINES      = `${environment.apiUrl}/domaines`;
+  private readonly BASE_COMPTE        = `${environment.apiUrl}/compte/domaines`;
+  private readonly BASE_RECOMMANDER   = `${environment.apiUrl}/ia/recommander`;
 
   constructor(private http: HttpClient) {}
 

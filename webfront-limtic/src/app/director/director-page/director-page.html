@@ -1,0 +1,40 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  <nav class="crumbs" aria-label="Fil d’Ariane">
+    <a routerLink="/home" fragment="laboratoire">Le laboratoire</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Mot du directeur</span>
+  </nav>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="loading" role="status">
+        <span class="visually-hidden">Chargement de la page du directeur…</span>
+        <span class="limtic-skeleton sk sk--banner" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk sk--block" aria-hidden="true"></span>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        <h1 class="missing__title">La page du directeur n’a pas pu être chargée</h1>
+        <p>Vérifiez votre connexion puis réessayez.</p>
+        <button type="button" class="missing__btn" (click)="retry()">Réessayer</button>
+      </div>
+    }
+    @default {
+      @let d = director()!;
+      <app-director-header [director]="d" />
+      <app-director-message appReveal [director]="d" />
+      @if (d.citation?.trim()) {
+        <app-director-quote appReveal [director]="d" />
+      }
+      <section appReveal aria-labelledby="career-heading">
+        <h2 id="career-heading" class="section-title">Parcours et responsabilités</h2>
+        <app-director-career [director]="d" [publications]="publications()" [supervisions]="supervisions()" [figures]="figures()" />
+      </section>
+    }
+  }
+</main>
+
+<app-footer />

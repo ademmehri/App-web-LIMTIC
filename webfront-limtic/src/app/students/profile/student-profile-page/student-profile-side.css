@@ -1,0 +1,71 @@
+/* ── Colonne latérale ────────────────────────────────────────── */
+.side { grid-area: side; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Direction : carte mise en valeur sur le vert foncé LIMTIC */
+.director {
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+}
+.director__title { margin: 0; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--limtic-white-rgb) / 0.75); }
+.director__who { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.director__photo { border-radius: 12px; box-shadow: 0 0 0 2px rgb(var(--limtic-white-rgb) / 0.15); }
+.director__name { margin: 0; font-size: 1rem; font-weight: 600; }
+.director__grade { margin: 2px 0 0; color: rgb(var(--limtic-white-rgb) / 0.75); font-size: 0.8125rem; }
+.director__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  color: var(--limtic-white);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--limtic-white-rgb) / 0.4);
+  text-underline-offset: 4px;
+}
+.director__link:hover { text-decoration-color: var(--limtic-lime); }
+.director__link:focus-visible { outline-color: var(--limtic-lime); }
+.director__link app-icon { transition: transform 0.2s ease; }
+.director__link:hover app-icon { transform: translateX(2px); }
+
+/* Mots-clés et axe */
+.topics__label { margin-top: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-bg);
+  color: var(--limtic-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.chip:hover { background: var(--limtic-border); color: var(--limtic-text); }
+.chip--axis { margin-top: 8px; background: var(--limtic-green-soft); color: var(--limtic-green-ink); font-weight: 600; }
+.chip--axis:hover { background: rgb(var(--limtic-green-rgb) / 0.18); color: var(--limtic-green-ink); }
+
+/* Autres étudiants de l'axe : cartes compactes */
+.peers { display: flex; flex-direction: column; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.peer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  transition: border-color 0.2s ease;
+}
+.peer:hover { border-color: rgb(var(--limtic-green-rgb) / 0.45); }
+.peer:has(.peer__name:focus-visible) { outline: 3px solid var(--limtic-teal); outline-offset: 2px; }
+.peer__text { display: flex; flex-direction: column; min-width: 0; }
+.peer__name { color: var(--limtic-text); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.peer__name::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.peer__name:focus-visible { outline: none; }
+.peer:hover .peer__name { color: var(--limtic-green-ink); }
+.peer__meta { color: var(--limtic-text-muted); font-size: 0.75rem; }

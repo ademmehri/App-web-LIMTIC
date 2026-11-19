@@ -1,0 +1,131 @@
+:host { position: relative; display: block; }
+
+.scroller {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  scrollbar-width: thin;
+}
+.canvas { position: relative; }
+
+/* ── Axe des années ──────────────────────────────────────────── */
+.year {
+  position: absolute;
+  top: 0;
+  height: 40px;
+  padding-left: 10px;
+  border-bottom: 1px solid var(--limtic-border);
+  color: var(--limtic-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 40px;
+  font-variant-numeric: tabular-nums;
+  width: 168px;
+}
+.grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed rgb(var(--limtic-dark-rgb) / 0.08);
+}
+.today {
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  border-left: 2px solid var(--limtic-green);
+  z-index: 1;
+}
+.today__label {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-green-ink);
+  color: var(--limtic-white);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Barres ──────────────────────────────────────────────────── */
+.bar {
+  --bar-accent: var(--limtic-green);
+  --bar-tint: var(--limtic-green-soft);
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--limtic-border);
+  border-left: 3px solid var(--bar-accent);
+  border-radius: 8px;
+  background: var(--bar-tint);
+  color: var(--limtic-text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.bar--mastere { --bar-accent: var(--limtic-petrol); --bar-tint: #E8F0F7; }
+.bar--link { cursor: pointer; }
+.bar:hover, .bar:focus-visible { z-index: 3; transform: translateY(-1px); box-shadow: var(--shadow-soft); }
+
+/* En cours : la barre s'estompe vers aujourd'hui */
+.bar--ongoing {
+  border-right-color: transparent;
+  background: linear-gradient(90deg, var(--bar-tint) 0, var(--bar-tint) calc(100% - 56px), rgb(var(--limtic-white-rgb) / 0) 100%);
+}
+/* Soutenu : plus pâle */
+.bar--done { --bar-tint: var(--limtic-white); color: var(--limtic-text-muted); }
+.bar--done .bar__name { color: var(--limtic-text-muted); }
+
+.bar__label { position: sticky; left: 12px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar__text { display: flex; flex-direction: column; min-width: 0; }
+.bar__name { overflow: hidden; font-size: 0.8125rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.bar__meta { color: var(--limtic-text-muted); font-size: 0.6875rem; white-space: nowrap; }
+
+.bar-enter { animation: bar-enter 200ms ease-out both; }
+@keyframes bar-enter { from { opacity: 0; transform: translateX(-6px); } }
+
+/* ── Infobulle ───────────────────────────────────────────────── */
+.tip {
+  position: absolute;
+  z-index: 20;
+  width: 300px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  box-shadow: var(--shadow-card);
+  pointer-events: none;
+  animation: tip-in 150ms ease-out;
+}
+@keyframes tip-in { from { opacity: 0; transform: translateY(-4px); } }
+.tip__subject { margin: 0 0 10px; font-size: 0.8125rem; font-weight: 600; line-height: 1.45; }
+.tip__facts { display: grid; gap: 4px; margin: 0; font-size: 0.75rem; }
+.tip__facts div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
+.tip__facts dt { color: rgb(var(--limtic-white-rgb) / 0.65); }
+.tip__facts dd { margin: 0; }
+
+/* ── Légende ─────────────────────────────────────────────────── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  color: var(--limtic-text-muted);
+  font-size: 0.75rem;
+  list-style: none;
+}
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 18px; height: 10px; border-radius: 3px; border: 1px solid var(--limtic-border); }
+.swatch--these { border-left: 3px solid var(--limtic-green); background: var(--limtic-green-soft); }
+.swatch--mastere { border-left: 3px solid var(--limtic-petrol); background: #E8F0F7; }
+.swatch--ongoing { background: linear-gradient(90deg, var(--limtic-bg), rgb(var(--limtic-white-rgb) / 0)); border-right-color: transparent; }
+.swatch--done { background: var(--limtic-white); }

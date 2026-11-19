@@ -1,44 +1,63 @@
-import { Component, Input, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { CommonModule }  from '@angular/common';
-import { RouterModule }  from '@angular/router';
-import { FormsModule }   from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
-
-import { AuthService }   from '../services/auth-service';
-import { AuthResponse }  from '../models/auth.model';
-import { Router }        from '@angular/router';
 import {
-  RecommandationService,
-  DomaineSimple,
-} from '../services/recommandationservice';
+  ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, computed, effect, inject, untracked,
+} from '@angular/core';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Subject, filter, takeUntil } from 'rxjs';
+
+import { AuthService } from '../services/auth-service';
+import { RecommandationService, DomaineSimple } from '../services/recommandationservice';
+import { I18nService } from '../i18n/i18n.service';
+import { ProfileModalService } from '../services/profile-modal.service';
+import { CONTACT_LINK, LOGO_SRC, MAIN_LINKS, SiteLink } from '../data/site-links';
 
 @Component({
-  selector:    'app-navbar',
-  standalone:  true,
-  imports:     [CommonModule, RouterModule, FormsModule],
+  selector: 'app-navbar',
+  standalone: true,
+  imports: [CommonModule, RouterModule, FormsModule, NgOptimizedImage],
   templateUrl: './navbar.html',
-  styleUrl:    './navbar.css',
+  styleUrls: ['./navbar.css', './profil-modal.css'],
 })
-export class Navbar implements OnInit, OnDestroy {
-  @Input() transparent = false;
+export class Navbar implements OnDestroy {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly recSvc = inject(RecommandationService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  protected readonly i18n = inject(I18nService);
+  private readonly profileModal = inject(ProfileModalService);
 
   private destroy$ = new Subject<void>();
 
-  // ── nav state ─────────────────────────────────────────────────────────
-  menuOpen      = false;
-  isLoggedIn    = false;
-  isAdmin       = false;
-  isUtilisateur = false;
-  currentUser: { name: string; initials: string } | null = null;
+  // ── Liens & identité ──────────────────────────────────────────────────
+  readonly links = MAIN_LINKS;
+  readonly contactLink = CONTACT_LINK;
+  readonly logoSrc = LOGO_SRC;
 
-  navItems = [
-    { label: 'Accueil',      link: '/home' },
-    { label: 'Publications', link: '/publications' },
-    { label: 'Projets',      link: '/projects' },
-    { label: 'Actualité',    link: '/projects' },
-  ];
+  // ── État utilisateur (dérivé du signal AuthService) ──────────────────
+  readonly isLoggedIn = computed(() => !!this.authService.user());
+  readonly isAdmin = computed(() => this.authService.isAdmin());
+  readonly isUtilisateur = computed(() => this.authService.user()?.role === 'ROLE_UTILISATEUR');
+  readonly currentUser = computed(() => {
+    const user = this.authService.user();
+    if (!user) return null;
+    const full = `${user.prenom ?? ''} ${user.nom ?? ''}`.trim();
+    const parts = full.split(' ').filter(Boolean);
+    return {
+      name: full,
+      initials: parts.map(p => p[0].toUpperCase()).slice(0, 2).join(''),
+    };
+  });
 
-  // ── modal profil state ────────────────────────────────────────────────
+  // ── UI ────────────────────────────────────────────────────────────────
+  menuOpen = false;
+  userMenuOpen = false;
+  searchQuery = '';
+  /** Sous-menu ouvert (desktop). */
+  openSub: string | null = null;
+
+  // ── Modal profil ──────────────────────────────────────────────────────
   profilOuvert  = false;
   profilLoading = false;
   profilSucces  = false;
@@ -55,23 +74,25 @@ export class Navbar implements OnInit, OnDestroy {
     nouveauMotDePasse: '',
   };
 
-  // ── domaines ──────────────────────────────────────────────────────────
+  // ── Domaines ──────────────────────────────────────────────────────────
   tousLesDomaines:      DomaineSimple[] = [];
   domainesSelectionnes: number[]        = [];
 
-  constructor(
-    private authService: AuthService,
-    private router:      Router,
-    private recSvc:      RecommandationService,
-    private cdr:         ChangeDetectorRef,
-  ) {}
+  constructor() {
+    // Fermer les menus à chaque navigation
+    this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd), takeUntil(this.destroy$))
+      .subscribe(() => { this.menuOpen = false; this.userMenuOpen = false; this.openSub = null; });
 
-  // =========================================================================
-  //  CYCLE DE VIE
-  // =========================================================================
-
-  ngOnInit():  void { this.syncUser(); }
-  ngDoCheck(): void { this.syncUser(); }
+    // Ouverture de « Mon profil » demandée par une page (ex. recommandations)
+    let handled = this.profileModal.requests();
+    effect(() => {
+      const n = this.profileModal.requests();
+      if (n === handled) return;
+      handled = n;
+      untracked(() => { this.ouvrirProfil(); this.cdr.markForCheck(); });
+    });
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -79,25 +100,78 @@ export class Navbar implements OnInit, OnDestroy {
   }
 
   // =========================================================================
-  //  SYNC UTILISATEUR
+  //  RECHERCHE & LANGUE
   // =========================================================================
 
-  private syncUser(): void {
-    const user: AuthResponse | null = this.authService.user();
-    this.isLoggedIn    = !!user;
-    this.isAdmin       = this.authService.isAdmin();
-    this.isUtilisateur = user?.role === 'ROLE_UTILISATEUR';
+  onSearch(): void {
+    const q = this.searchQuery.trim();
+    this.router.navigate(['/publications'], { queryParams: q ? { q } : {} });
+    this.menuOpen = false;
+  }
 
-    if (user) {
-      const full  = `${user.prenom ?? ''} ${user.nom ?? ''}`.trim();
-      const parts = full.split(' ').filter(Boolean);
-      this.currentUser = {
-        name:     full,
-        initials: parts.map(p => p[0].toUpperCase()).slice(0, 2).join(''),
-      };
-    } else {
-      this.currentUser = null;
-    }
+  setLang(lang: 'fr' | 'en'): void { this.i18n.setLang(lang); }
+
+  // =========================================================================
+  //  MENUS
+  // =========================================================================
+
+  toggleMenu(): void { this.menuOpen = !this.menuOpen; }
+  closeMenu():  void { this.menuOpen = false; }
+  toggleUserMenu(): void { this.userMenuOpen = !this.userMenuOpen; }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.profilOuvert) { this.fermerProfil(); return; }
+    this.menuOpen = false;
+    this.userMenuOpen = false;
+    this.openSub = null;
+  }
+
+  toggleSub(key: string): void {
+    this.openSub = this.openSub === key ? null : key;
+  }
+
+  /** Sur l'accueil, un lien doté de `homeFragment` vise la section de la page. */
+  linkFragment(link: SiteLink): string | undefined {
+    return link.homeFragment && this.isHome() ? link.homeFragment : link.fragment;
+  }
+
+  linkPath(link: SiteLink): string {
+    return link.homeFragment && this.isHome() ? '/home' : link.path;
+  }
+
+  /** Déjà sur l'accueil : défilement doux vers la section (aussi au deuxième clic). */
+  onLinkClick(event: MouseEvent, link: SiteLink): void {
+    this.closeMenu();
+    if (!link.homeFragment || !this.isHome()) return;
+    const target = document.getElementById(link.homeFragment);
+    if (!target) return;
+    event.preventDefault();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  private isHome(): boolean {
+    const path = this.router.url.split(/[?#]/)[0];
+    return path === '/' || path === '/home';
+  }
+
+  /** Lien de menu actif pour toute une rubrique (ex. /laboratoire/...). */
+  isSection(prefix: string): boolean {
+    return this.router.url.startsWith(prefix);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.openSub && !(event.target as HTMLElement).closest?.('.navbar__item')) this.openSub = null;
+    if (!this.userMenuOpen) return;
+    const menu = this.host.nativeElement.querySelector('.user-menu');
+    if (menu && !menu.contains(event.target as Node)) this.userMenuOpen = false;
+  }
+
+  logout(): void {
+    this.userMenuOpen = false;
+    this.authService.deconnecter();
   }
 
   // =========================================================================
@@ -108,9 +182,7 @@ export class Navbar implements OnInit, OnDestroy {
     this.recSvc.listerDomaines()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:  d  => { this.tousLesDomaines = d;
-               this.cdr.markForCheck(); // ← ajout
-         },
+        next:  d => { this.tousLesDomaines = d; this.cdr.markForCheck(); },
         error: () => {},
       });
   }
@@ -119,9 +191,7 @@ export class Navbar implements OnInit, OnDestroy {
     this.recSvc.obtenirDomainesUtilisateur()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:  d  => { this.domainesSelectionnes = d.map(x => x.id);
-                 this.cdr.markForCheck(); // ← ajout
-         },
+        next:  d => { this.domainesSelectionnes = d.map(x => x.id); this.cdr.markForCheck(); },
         error: () => {},
       });
   }
@@ -129,8 +199,10 @@ export class Navbar implements OnInit, OnDestroy {
   private sauvegarderDomaines(): void {
     this.recSvc.mettreAJourDomaines(this.domainesSelectionnes)
       .pipe(takeUntil(this.destroy$))
-      .subscribe({ error: () => {} });
+      .subscribe({ next: () => this.profileModal.notifySaved(), error: () => {} });
   }
+
+  trackByDomaine(_: number, d: DomaineSimple): number { return d.id; }
 
   estSelectionne(id: number): boolean {
     return this.domainesSelectionnes.includes(id);
@@ -142,15 +214,14 @@ export class Navbar implements OnInit, OnDestroy {
       : [...this.domainesSelectionnes, id];
   }
 
-  trackByDomaine(_: number, d: DomaineSimple): number { return d.id; }
-
   // =========================================================================
-  //  MODAL PROFIL
+  //  MODAL PROFIL (inchangé fonctionnellement)
   // =========================================================================
 
   ouvrirProfil(): void {
     const u = this.authService.user();
     if (!u) return;
+    this.userMenuOpen = false;
 
     this.profilForm = {
       prenom:            u.prenom ?? '',
@@ -184,7 +255,6 @@ export class Navbar implements OnInit, OnDestroy {
     this.profilSucces      = false;
     this.profilErreur      = null;
 
-    // ── Validations ──────────────────────────────────────────────────────
     if (!this.profilForm.nom.trim() || !this.profilForm.prenom.trim()) {
       this.profilErreur = 'Le nom et le prénom sont obligatoires.';
       return;
@@ -208,18 +278,14 @@ export class Navbar implements OnInit, OnDestroy {
     }
 
     this.profilLoading = true;
-
-    // ── Sauvegarder domaines en parallèle ────────────────────────────────
     this.sauvegarderDomaines();
 
-    // ── Modifier profil ──────────────────────────────────────────────────
     this.authService.modifierProfil({
       nom:    this.profilForm.nom,
       prenom: this.profilForm.prenom,
       email:  this.profilForm.email,
     }).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
-        // Changement de mot de passe si renseigné
         if (this.profilForm.nouveauMotDePasse && this.profilForm.ancienMotDePasse) {
           this.authService.changerMotDePasse(
             this.profilForm.ancienMotDePasse,
@@ -228,7 +294,6 @@ export class Navbar implements OnInit, OnDestroy {
             next: () => {
               this.profilLoading = false;
               this.profilSucces  = true;
-              // Déconnexion après changement de mot de passe
               setTimeout(() => {
                 this.fermerProfil();
                 this.authService.deconnecter();
@@ -257,12 +322,4 @@ export class Navbar implements OnInit, OnDestroy {
       },
     });
   }
-
-  // =========================================================================
-  //  NAV HELPERS
-  // =========================================================================
-
-  toggleMenu(): void { this.menuOpen = !this.menuOpen; }
-  closeMenu():  void { this.menuOpen = false; }
-  logout():     void { this.authService.deconnecter(); }
 }

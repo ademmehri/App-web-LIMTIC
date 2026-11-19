@@ -1,0 +1,41 @@
+:host { display: block; }
+
+.cards { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.card:hover { transform: translateY(-1px); border-color: rgb(var(--limtic-green-rgb) / 0.45); }
+.card__icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.card__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.card__label { color: var(--limtic-text-muted); font-size: 0.75rem; }
+.card__value { font-size: 0.9375rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.card__go { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--limtic-bg); transition: background-color 0.2s ease; }
+.card__go app-icon { transform: rotate(-45deg); }
+.card:hover .card__go { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+
+.follow { display: flex; align-items: center; gap: 16px; margin-top: 24px; }
+.follow__label { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.follow__list { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.follow__btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 10px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.follow__btn:hover { border-color: var(--limtic-green-ink); color: var(--limtic-green-ink); }

@@ -1,0 +1,30 @@
+@if (bars().length) {
+  <div class="chart" aria-hidden="true">
+    <span class="chart__max">{{ max() }}</span>
+    <div class="chart__plot">
+      @for (b of bars(); track b.year; let i = $index) {
+        <div class="chart__col">
+          <span class="chart__tip">{{ b.year }} : {{ label(b.count) }}</span>
+          <span class="chart__bar" [class.chart__bar--empty]="!b.count" [style.height.%]="b.height"></span>
+        </div>
+      }
+    </div>
+    <div class="chart__axis">
+      @for (b of bars(); track b.year; let i = $index) {
+        <span>{{ showYear(i) ? b.year : '' }}</span>
+      }
+    </div>
+  </div>
+
+  <table class="visually-hidden">
+    <caption>{{ caption() }}</caption>
+    <thead><tr><th scope="col">Année</th><th scope="col">Nombre</th></tr></thead>
+    <tbody>
+      @for (b of bars(); track b.year) {
+        <tr><th scope="row">{{ b.year }}</th><td>{{ b.count }}</td></tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p class="chart__empty">{{ emptyText() }}</p>
+}

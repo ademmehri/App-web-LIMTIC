@@ -1,167 +1,101 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Domaine } from '../models/domain.model';
-import { AccueilService } from '../services/accueil-service';
+import {
+  ChangeDetectorRef, Component, OnDestroy, OnInit, PLATFORM_ID, computed, inject,
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
+
 import { News } from '../models/moderator.model';
-import { PublicationRequest, PublicationResponse } from '../models/publication.model';
-import { FooterComponent } from '../footer/footer';
-import { PublicationService } from '../services/publication-service';
+import { PublicationResponse } from '../models/publication.model';
+import { AccueilService } from '../services/accueil-service';
+import { HomeDataService } from '../services/home-data.service';
+import { I18nService } from '../i18n/i18n.service';
+
 import { Navbar } from '../navbar/navbar';
-import { HttpClient } from '@angular/common/http';
+import { FooterComponent } from '../footer/footer';
+import { HomeHero } from '../home-hero/home-hero';
+import { PartnersStrip } from '../partners-strip/partners-strip';
+import { Chatbot } from '../chatbot/chatbot';
+import { RevealDirective } from '../shared/reveal.directive';
+import { AxisService } from '../services/axis.service';
+import { AxesOverview } from '../models/axis.model';
+import { LOADING, Loadable, dataOr, toLoadable } from '../researchers/loadable';
+import { AxesIntro } from '../axes/axes-intro/axes-intro';
+import { AxisGrid } from '../axes/axis-grid/axis-grid';
+import { HomeEventsSection } from '../events/home-events-section/home-events-section';
 
-interface NavItem {
-  label: string;
-  link: string;
-  active?: boolean;
-  hasDropdown?: boolean;
-}
-export interface Publication {
-  id: number;
-  titre: string;
-  resume: string;
-  auteurNom?: string;
-  auteurPrenom?: string;
-  domaine?: string;          // nom du domaine
-  datePublication?: string;  // ISO string
-  motsCles?: string;         // "NLP, IA, Deep Learning"
-  tempsLecture?: number;     // en minutes
-  imageUrl?: string;         // optionnel si backend fournit une image
-}
+/** Nombre d'axes présentés sur l'accueil ; les suivants sont sur /axes. */
+const HOME_AXES = 6;
 
-interface ChatMessage {
-  role : 'user' | 'bot';
-  text : string;
-  time : string;
-  streaming?: boolean; // true pendant que le bot écrit
-}
-
-const TYPE_IMAGES: Record<string, string> = {
-
-  // NLP / Langage naturel — cerveau & données texte
-  'ACTUALITY':
-    'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=800&q=80&auto=format&fit=crop',
-
-  // Cybersécurité / Annonce — réseau & sécurité
-  'ANNOUNCEMENT':
-    'https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=800&q=80&auto=format&fit=crop',
-
-  // Default — laboratoire scientifique
-  'default':
-    'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=800&q=80&auto=format&fit=crop',
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  'ACTUALITY'   : 'Actualité',
-  'ANNOUNCEMENT': 'Annonce',
-};
-const DOMAIN_PUB_IMAGES: string[] = [
-  'https://picsum.photos/seed/nlp-pub/800/500',
-  'https://picsum.photos/seed/vision-pub/800/500',
-  'https://picsum.photos/seed/cyber-pub/800/500',
-  'https://picsum.photos/seed/ml-pub/800/500',
-  'https://picsum.photos/seed/data-pub/800/500',
-  'https://picsum.photos/seed/robot-pub/800/500',
-  'https://picsum.photos/seed/bio-pub/800/500',
-];
 @Component({
   selector: 'app-homepage',
   standalone: true,
-  imports: [CommonModule, FormsModule,FooterComponent,Navbar],
+  imports: [RouterLink, Navbar, FooterComponent, HomeHero, PartnersStrip, Chatbot, RevealDirective, AxesIntro, AxisGrid, HomeEventsSection],
   templateUrl: './homepage.html',
   styleUrl: './homepage.css',
 })
 export class Homepage implements OnInit, OnDestroy {
+  private readonly accueilService = inject(AccueilService);
+  private readonly homeData = inject(HomeDataService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  protected readonly i18n = inject(I18nService);
 
-  
-// ── Propriétés à ajouter dans la classe ──────────────────────
+  /** Publications publiées : un seul appel partagé entre le hero et la section « récentes » */
+  readonly publications$: Observable<PublicationResponse[]> = this.homeData.publications();
 
-chatOpen   = false;
-messages   : ChatMessage[] = [];
-inputText  = '';
-isTyping   = false;
-sessionId  = this.generateSessionId(); // ID unique par onglet
- 
-suggestions = [
-  'Trouver des publications en NLP',
-  'Rechercher des chercheurs IA',
-  'Expliquer les métriques F1 et BLEU',
-  'Comment rédiger un état de l\'art ?',
-];
-  // ── News ─────────────────────────────────────────
-  newsList      : News[]  = [];
-  newsLoading   : boolean = false;
-  newsError     : boolean = false;
-  currentIndex  : number  = 0;
-  autoPlayDuration: number = 4000;
-  private autoPlayTimer: any;
+  // ── Axes de recherche (6 premiers, dans l'ordre défini par l'administration) ──
+  protected readonly axesState = toSignal(inject(AxisService).list().pipe(toLoadable()), {
+    initialValue: LOADING as Loadable<AxesOverview>,
+  });
+  protected readonly axesOverview = computed(() => dataOr(this.axesState(), null as AxesOverview | null));
+  protected readonly homeAxes = computed(() => this.axesOverview()?.axes.slice(0, HOME_AXES) ?? []);
+  protected readonly moreAxes = computed(() => (this.axesOverview()?.axes.length ?? 0) > HOME_AXES);
 
-  // ── UI ───────────────────────────────────────────
-  menuOpen = false;
+  // ── Actualités ───────────────────────────────────
+  newsList: News[] = [];
+  newsLoading = false;
+  newsError   = false;
+  currentIndex = 0;
+  readonly autoPlayDuration = 6000;
+  private autoPlayTimer: ReturnType<typeof setInterval> | undefined;
+  private autoPlayPaused = false;
 
-  // ── Domaines ─────────────────────────────────────
-  domaines: Domaine[] = [];
-  loading : boolean   = false;
-  error   : boolean   = false;
-publications: PublicationResponse[] = [];
-pubLoading  : boolean = false;
-pubError    : boolean = false;
-  navItems: NavItem[] = [
-    { label: 'Fonctionnalités', link: '#features'                   },
-    { label: 'Témoignages',     link: '#testimonials'               },
-    { label: 'Tarifs',          link: '#pricing'                    },
-    { label: 'Produits',        link: '#products',  hasDropdown: true },
-    { label: 'Ressources',      link: '#resources', hasDropdown: true },
-  ];
-
-  partners: string[] = ['ENIT', 'INSAT', 'Univ. Tunis', 'ISET', 'CNUDST'];
-  searchQuery: string = '';
-
-  constructor(private accueilService: AccueilService,private pub:PublicationService,private cdr: ChangeDetectorRef, private http: HttpClient) {}
+  // ── Publications récentes ────────────────────────
+  publications: PublicationResponse[] = [];
+  pubLoading = false;
+  pubError   = false;
 
   ngOnInit(): void {
-    this.loadDomaines();
     this.loadNews();
-    console.log(this.newsList)
-   // this.startAutoPlay();
-  this.loadPublications();
+    this.loadPublications();
   }
 
   ngOnDestroy(): void {
     clearInterval(this.autoPlayTimer);
   }
 
-  // ── Domaines ─────────────────────────────────────
-  loadDomaines(): void {
-    this.loading = true;
-    this.error   = false;
-    this.accueilService.getDomaines().subscribe({
-      next : (data) => { this.domaines = data; this.loading = false; },
-      error: (err)  => { console.error('Erreur domaines:', err); this.error = true; this.loading = false; }
-    });
-  }
-
-  onDomaineClick(domaine: Domaine): void {
-    console.log('Domaine sélectionné :', domaine);
-  }
-
-  // ── News ─────────────────────────────────────────
+  // ── Actualités ───────────────────────────────────
   loadNews(): void {
     this.newsLoading = true;
     this.newsError   = false;
-
     this.accueilService.getNews().subscribe({
-    next : (data) => { 
-      console.log("news")
-      console.log(data)
-      this.newsList = data.filter(n => n.published);  this.currentIndex = 0;  this.newsLoading = false;   this.cdr.detectChanges();   this.startAutoPlay();   
-         },
-    error: (err)  => { this.newsError = true; this.newsLoading = false;   this.cdr.detectChanges();    }
-  });
-
+      next: data => {
+        this.newsList = data.filter(n => n.published);
+        this.currentIndex = 0;
+        this.newsLoading = false;
+        this.cdr.markForCheck();
+        this.startAutoPlay();
+      },
+      error: () => {
+        this.newsError = true;
+        this.newsLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
-  // ── Carousel ─────────────────────────────────────
   get currentNews(): News | null {
     return this.newsList[this.currentIndex] ?? null;
   }
@@ -172,299 +106,79 @@ pubError    : boolean = false;
   }
 
   nextNews(): void {
-    if (this.currentIndex < this.newsList.length - 1) {
-      this.currentIndex++;
-      this.resetAutoPlay();
-    }
+    if (this.currentIndex < this.newsList.length - 1) { this.currentIndex++; this.resetAutoPlay(); }
   }
 
   prevNews(): void {
-    if (this.currentIndex > 0) {
-      this.currentIndex--;
-      this.resetAutoPlay();
-    }
+    if (this.currentIndex > 0) { this.currentIndex--; this.resetAutoPlay(); }
   }
 
-private startAutoPlay(): void {
-  clearInterval(this.autoPlayTimer); // évite les doublons
-  if (this.newsList.length === 0) return; // ✅ garde-fou
+  /** Pause du défilement auto au survol / focus (WCAG 2.2.2) */
+  pauseAutoPlay(paused: boolean): void {
+    this.autoPlayPaused = paused;
+  }
 
-  this.autoPlayTimer = setInterval(() => {
-    this.currentIndex = (this.currentIndex + 1) % this.newsList.length;
-    this.cdr.detectChanges(); // ✅ forcer le re-rendu à chaque tick
-  }, this.autoPlayDuration);
-}
+  private startAutoPlay(): void {
+    clearInterval(this.autoPlayTimer);
+    if (!this.isBrowser || this.newsList.length < 2) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    this.autoPlayTimer = setInterval(() => {
+      if (this.autoPlayPaused) return;
+      this.currentIndex = (this.currentIndex + 1) % this.newsList.length;
+      this.cdr.detectChanges();
+    }, this.autoPlayDuration);
+  }
 
   private resetAutoPlay(): void {
-    clearInterval(this.autoPlayTimer);
     this.startAutoPlay();
   }
 
-  // ── Helpers ──────────────────────────────────────
-  getDomainImage(type: string): string {
-    return TYPE_IMAGES[type] ?? TYPE_IMAGES['default'];
+  // ── Publications ─────────────────────────────────
+  loadPublications(): void {
+    this.pubLoading = true;
+    this.pubError   = false;
+    this.publications$.subscribe({
+      next: data => {
+        this.publications = [...data]
+          .sort((a, b) => (b.dateCreation ?? '').localeCompare(a.dateCreation ?? ''))
+          .slice(0, 4);
+        this.pubLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.pubError   = true;
+        this.pubLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
+  // ── Helpers ──────────────────────────────────────
   getTypeLabel(type: string): string {
-    return TYPE_LABELS[type] ?? type;
+    return this.i18n.t().home.news.types[type] ?? type;
   }
 
   getExcerpt(content: string, max = 120): string {
     if (!content) return '';
-    return content.length > max ? content.slice(0, max) + '…' : content;
+    return content.length > max ? content.slice(0, max).trimEnd() + '…' : content;
   }
 
   getInitials(prenom?: string, nom?: string): string {
-    const p = prenom?.[0] ?? '';
-    const n = nom?.[0] ?? '';
-    return (p + n).toUpperCase() || '?';
-  }
-  getInitialV2(fullName?: string): string {
-
-  if (!fullName?.trim()) {
-    return '?';
+    return ((prenom?.[0] ?? '') + (nom?.[0] ?? '')).toUpperCase() || '?';
   }
 
-  const parts = fullName.trim().split(' ');
-
-  // 1 seul mot
-  if (parts.length === 1) {
-    return parts[0][0].toUpperCase();
+  getInitialsFromFullName(fullName?: string): string {
+    const parts = fullName?.trim().split(/\s+/).filter(Boolean) ?? [];
+    if (parts.length === 0) return '?';
+    return parts.slice(0, 2).map(p => p[0].toUpperCase()).join('');
   }
 
-  // prénom + nom
-  return (
-    parts[0][0] + parts[1][0]
-  ).toUpperCase();
-}
-
-  // ── Nav ──────────────────────────────────────────
-  toggleMenu(): void { this.menuOpen = !this.menuOpen; }
-  closeMenu() : void { this.menuOpen = false; }
-
-  onSearch(): void {
-    if (this.searchQuery.trim()) {
-      console.log('Recherche :', this.searchQuery);
-    }
+  formatDate(iso?: string): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat(this.i18n.locale(), {
+      day: 'numeric', month: 'short', year: 'numeric',
+    }).format(d);
   }
- loadPublications(): void {
-  this.pubLoading = true;
-  this.pubError   = false;
- 
-  this.pub.listerPubliees().subscribe({
-    next: (data) => { 
-      this.publications = data;
-      console.log(this.publications)
-      this.pubLoading = false;   // ✅ ici, DANS le subscribe
-      this.cdr.detectChanges();  // ✅ force le re-rendu
-    },
-    error: (err) => { 
-         console.error('❌ erreur publication:', err);
-      this.pubError   = true; 
-      this.pubLoading = false;   // ✅ déjà correct
-      this.cdr.detectChanges();
-    }
-  });
-  // ❌ supprimer this.pubLoading = false; d'ici
-}
- 
-getPublicationImage(index: number): string {
-  return DOMAIN_PUB_IMAGES[index % DOMAIN_PUB_IMAGES.length];
-}
- 
-getTimeAgo(dateStr?: string): string {
-  if (!dateStr) return '';
-  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (diff < 60)    return `il y a ${diff}s`;
-  if (diff < 3600)  return `il y a ${Math.floor(diff / 60)} min`;
-  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)}h`;
-  return `il y a ${Math.floor(diff / 86400)}j`;
-}
-
- 
-// ── Générer un sessionId unique ───────────────────────────────
-private generateSessionId(): string {
-  return 'sess_' + Math.random().toString(36).slice(2, 11) + '_' + Date.now();
-}
- 
-// ── Ouvrir / fermer le chat ───────────────────────────────────
-toggleChat(): void {
-  this.chatOpen = !this.chatOpen;
-  if (this.chatOpen && this.messages.length === 0) {
-    setTimeout(() => {
-      this.addBotMessage(
-        '👋 Bonjour ! Je suis <strong>LimticAI</strong>, votre assistant recherche scientifique.<br>' +
-        'Je peux vous aider avec vos publications, méthodologies ou questions IA.'
-      );
-    }, 400);
-  }
-  this.cdr.markForCheck();
-}
- 
-// ── Envoyer un message ────────────────────────────────────────
-sendMessage(): void {
-  const text = this.inputText.trim();
-  if (!text || this.isTyping) return;
- 
-  this.messages.push({ role: 'user', text, time: this.now() });
-  this.inputText = '';
-  this.isTyping  = true;
-  this.scrollBottom();
-  this.cdr.markForCheck();
- 
-  // Créer la bulle bot vide (sera remplie token par token)
-  const botMsg: ChatMessage = { role: 'bot', text: '', time: this.now(), streaming: true };
-  this.messages.push(botMsg);
-  this.scrollBottom();
- 
-  // ── Appel streaming via fetch (EventSource ne supporte pas POST) ──
-  this.streamChat(text, botMsg);
-}
- 
-sendSuggestion(s: string): void { this.inputText = s; this.sendMessage(); }
- 
-refreshSuggestions(): void {
-  const pool = [
-    'Trouver des publications en NLP',
-    'Expliquer la différence CNN vs Transformer',
-    'Comment évaluer un modèle de classification ?',
-    'Rédiger un abstract scientifique',
-    'Publications en cybersécurité IA',
-    'Métriques pour la génération de texte',
-    'Différence entre fine-tuning et RAG',
-    'Comment choisir un dataset d\'entraînement ?',
-  ];
-  this.suggestions = pool.sort(() => Math.random() - 0.5).slice(0, 4);
-  this.cdr.markForCheck();
-}
- 
-resetChat(): void {
-  // Réinitialiser côté backend
-  this.http.delete(`http://localhost:8080/api/chat/session/${this.sessionId}`)
-    .subscribe();
-  this.messages  = [];
-  this.sessionId = this.generateSessionId();
-  this.cdr.markForCheck();
-}
- 
-// ── Streaming via fetch API ───────────────────────────────────
-private async streamChat(userMessage: string, botMsg: ChatMessage): Promise<void> {
-  try {
-    const response = await fetch('http://localhost:8080/api/chat/stream', {
-      method : 'POST',
-      headers: {
-        'Content-Type' : 'application/json',
-        'Authorization': `Bearer ${this.getToken()}`,
-      },
-      body: JSON.stringify({
-        sessionId : this.sessionId,
-        message   : userMessage,
-      }),
-    });
- 
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
- 
-    const reader  = response.body!.getReader();
-    const decoder = new TextDecoder('utf-8');
- 
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
- 
-      // Décoder le chunk SSE : "data: token\n\n"
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split('\n');
- 
-      for (const line of lines) {
-        if (line.startsWith('data:')) {
-          const token = line.slice(5); // retirer "data:"
-          if (token === '[DONE]') break;
-          botMsg.text += token;
-          this.scrollBottom();
-          this.cdr.markForCheck();
-        }
-      }
-    }
- 
-    botMsg.streaming = false;
-    this.isTyping    = false;
-    this.cdr.markForCheck();
- 
-  } catch (err) {
-    // Fallback : appel non-streaming si le streaming échoue
-    console.warn('Streaming failed, using fallback:', err);
-    this.fallbackChat(userMessage, botMsg);
-  }
-}
- 
-// ── Fallback non-streaming ────────────────────────────────────
-private fallbackChat(userMessage: string, botMsg: ChatMessage): void {
-  this.http.post<{ response: string }>(
-    'http://localhost:8080/api/chat/message',
-    { sessionId: this.sessionId, message: userMessage },
-    { headers: { Authorization: `Bearer ${this.getToken()}` } }
-  ).subscribe({
-    next: (res) => {
-      botMsg.text      = res.response;
-      botMsg.streaming = false;
-      this.isTyping    = false;
-      this.cdr.markForCheck();
-    },
-    error: () => {
-      botMsg.text      = '❌ Le service IA est temporairement indisponible. Veuillez réessayer.';
-      botMsg.streaming = false;
-      this.isTyping    = false;
-      this.cdr.markForCheck();
-    }
-  });
-}
- 
-// ── Helpers ───────────────────────────────────────────────────
-private addBotMessage(text: string): void {
-  this.messages.push({ role: 'bot', text, time: this.now() });
-  this.scrollBottom();
-  this.cdr.markForCheck();
-}
- 
-private now(): string {
-  return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-}
- 
-private scrollBottom(): void {
-  setTimeout(() => {
-    const el = document.querySelector('.chat-messages');
-    if (el) el.scrollTop = el.scrollHeight;
-  }, 30);
-}
- 
-private getToken(): string {
-  return localStorage.getItem('limtic_access_token') ?? '';
-}
-/** Convertit le Markdown basique en HTML propre */
-formatBotMessage(text: string): string {
-  if (!text) return '';
-
-  let html = text
-    // ── Listes numérotées : 1. texte → <li>
-    .replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>')
-    // ── Listes à puces : * texte ou - texte → <li>
-    .replace(/^[\*\-]\s+(.+)$/gm, '<li class="bullet">$1</li>')
-    // ── Entourer les <li> consécutifs dans <ol> ou <ul>
-    .replace(/((?:<li>.*<\/li>\n?)+)/gs, (match) => {
-      const isBullet = match.includes('class="bullet"');
-      const tag = isBullet ? 'ul' : 'ol';
-      return `<${tag} class="chat-list">${match}</${tag}>`;
-    })
-    // ── **texte** → titre section
-    .replace(/\*\*(.*?)\*\*/g, '<strong class="chat-section-title">$1</strong>')
-    // ── Formules mathématiques
-    .replace(/([A-Z]\d?\s*=\s*[^\n<]+)/g, '<code class="chat-formula">$1</code>')
-    // ── Paragraphes : double saut de ligne
-    .replace(/\n{2,}/g, '\n')
-    // ── Retour à la ligne simple
-    .replace(/\n/g, '<br>');
-
-  // Entourer dans un wrapper
-  return `<div class="chat-formatted">${html}</div>`;
-}
 }

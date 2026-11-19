@@ -1,0 +1,145 @@
+@let t = i18n.t().hero;
+
+<section class="hero" aria-labelledby="hero-title"
+         [class.hero--paused]="paused() || !autoplay()"
+         (mouseenter)="setHovered(true)" (mouseleave)="setHovered(false)">
+  <!-- Diaporama de fond (images : src/app/data/hero-slides.ts) -->
+  <div class="hero__media" role="group" [attr.aria-label]="t.slides.label">
+    @for (slide of slides; track slide.src; let i = $index) {
+      @if (i === 0 || secondarySlidesReady()) {
+        <div class="hero__slide"
+             [class.hero__slide--active]="i === current()"
+             [class.hero__slide--previous]="i === previous()"
+             [attr.aria-hidden]="i !== current()">
+          @if (i === 0) {
+            <img class="hero__img" [ngSrc]="slide.src" ngSrcset="1280w, 1920w" sizes="100vw"
+                 fill priority [alt]="slide.alt" />
+          } @else {
+            <img class="hero__img" [ngSrc]="slide.src" ngSrcset="1280w, 1920w" sizes="100vw"
+                 fill loading="eager" [alt]="slide.alt" />
+          }
+        </div>
+      }
+    }
+  </div>
+  <div class="hero__tint" aria-hidden="true"></div>
+  <div class="hero__overlay" aria-hidden="true"></div>
+
+  <div class="hero__inner">
+    <!-- ── Colonne texte ─────────────────────────────────────────── -->
+    <div class="hero__content">
+      <p class="hero__badge">
+        <span class="hero__badge-dot" aria-hidden="true"></span>
+        {{ t.badge }}
+      </p>
+
+      <h1 id="hero-title" class="hero__title">{{ t.title }}</h1>
+
+      <p class="hero__subtitle">{{ t.subtitle }}</p>
+
+      <div class="hero__ctas">
+        <a routerLink="/publications" class="hero-btn hero-btn--primary">
+          {{ t.ctaPrimary }}
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </a>
+        <a [routerLink]="researchersLink.path" [fragment]="researchersLink.fragment"
+           class="hero-btn hero-btn--ghost">
+          {{ t.ctaSecondary }}
+        </a>
+      </div>
+
+      <!-- ── Chiffres clés ─────────────────────────────────────── -->
+      <dl class="hero__figures" [attr.aria-label]="t.figuresLabel"
+          [attr.aria-busy]="figuresLoading()">
+        @for (key of figureKeys; track key) {
+          <div class="figure">
+            <dt class="figure__label">{{ t.figures[key] }}</dt>
+            <dd class="figure__value">
+              @if (!figuresLoading() && figures()?.[key] !== null) {
+                <span aria-hidden="true">{{ formatNumber(displayed()[key]) }}</span>
+                <span class="visually-hidden">{{ figures()?.[key] }}</span>
+              } @else {
+                <span class="figure__skeleton" [class.figure__skeleton--static]="!figuresLoading()"
+                      aria-hidden="true"></span>
+                <span class="visually-hidden">
+                  {{ figuresLoading() ? t.figureLoading : t.figureUnavailable }}
+                </span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </div>
+
+    <!-- ── Carte flottante « à la une » ─────────────────────────────── -->
+    @if (highlightLoading()) {
+      <div class="highlight highlight--loading" role="status">
+        <span class="visually-hidden">{{ t.highlight.loading }}</span>
+        <span class="limtic-skeleton hl-sk hl-sk--chip"></span>
+        <span class="limtic-skeleton hl-sk hl-sk--line"></span>
+        <span class="limtic-skeleton hl-sk hl-sk--line hl-sk--short"></span>
+        <span class="limtic-skeleton hl-sk hl-sk--meta"></span>
+      </div>
+    } @else if (highlight(); as hl) {
+      <article class="highlight" aria-labelledby="highlight-title">
+        <span class="highlight__bar" aria-hidden="true"></span>
+        <p class="highlight__eyebrow">
+          <span class="highlight__dot" aria-hidden="true"></span>
+          {{ hl.kind === 'event' ? t.highlight.event : t.highlight.publication }}
+        </p>
+        <h2 id="highlight-title" class="highlight__title">{{ hl.title }}</h2>
+        <p class="highlight__meta">
+          @if (hl.date) {
+            <time [attr.datetime]="hl.date">{{ formatDate(hl.date) }}</time>
+          }
+          @if (hl.author) {
+            <span>{{ t.highlight.by }} {{ hl.author }}</span>
+          }
+        </p>
+        <a [routerLink]="hl.link" class="highlight__link">
+          {{ t.highlight.seeMore }}
+          <span class="visually-hidden"> : {{ hl.title }}</span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </a>
+      </article>
+    }
+  </div>
+
+  <!-- ── Indicateurs du diaporama ─────────────────────────────────── -->
+  @if (slides.length > 1) {
+    <div class="slides-nav">
+      @for (slide of slides; track slide.src; let i = $index) {
+        <button type="button" class="slides-nav__bar"
+                [class.slides-nav__bar--active]="i === current()"
+                [attr.aria-label]="slideLabel(i)"
+                [attr.aria-current]="i === current() ? 'true' : null"
+                (click)="goTo(i)">
+          <span class="slides-nav__fill"></span>
+        </button>
+      }
+      @if (autoplay()) {
+        <button type="button" class="slides-nav__toggle"
+                [attr.aria-label]="userPaused() ? t.slides.play : t.slides.pause"
+                (click)="toggleUserPause()">
+          @if (userPaused()) {
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 4.5v15l12-7.5-12-7.5Z"/>
+            </svg>
+          } @else {
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M9 5v14M15 5v14"/>
+            </svg>
+          }
+        </button>
+      }
+    </div>
+  }
+</section>

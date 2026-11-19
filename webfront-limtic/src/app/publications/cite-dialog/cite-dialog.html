@@ -1,0 +1,33 @@
+<dialog #dialog class="dialog" aria-labelledby="cite-title" (close)="closed.emit()" (click)="onBackdrop($event)">
+  <div class="dialog__body">
+    <div class="dialog__head">
+      <h2 id="cite-title" class="dialog__title">Citer cette publication</h2>
+      <button type="button" class="icon-btn" aria-label="Fermer" (click)="close()">
+        <app-icon name="close" [size]="18" />
+      </button>
+    </div>
+
+    <fieldset class="formats">
+      <legend class="visually-hidden">Format de citation</legend>
+      @for (f of formats; track f.value) {
+        <label class="formats__option">
+          <input type="radio" name="cite-format" [checked]="format() === f.value" (change)="setFormat(f.value)" />
+          <span>{{ f.label }}</span>
+        </label>
+      }
+    </fieldset>
+
+    <label class="visually-hidden" for="cite-text">Référence au format {{ format() }}</label>
+    <textarea id="cite-text" class="citation" [class.citation--code]="format() === 'bibtex'" readonly
+              [rows]="format() === 'bibtex' ? 7 : 4" [value]="text()"></textarea>
+
+    <div class="dialog__foot">
+      <p class="status" role="status">
+        @if (copied()) { <app-icon name="check" [size]="16" /> Référence copiée dans le presse-papiers. }
+      </p>
+      <button type="button" class="copy-btn" (click)="copy()">
+        <app-icon name="copy" [size]="16" /> Copier
+      </button>
+    </div>
+  </div>
+</dialog>

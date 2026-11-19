@@ -1,0 +1,36 @@
+<div class="inner">
+  @if (items().length) {
+    <h2 class="title" id="news-title">Actualités de l’axe</h2>
+    <ul class="cards">
+      @for (n of items(); track n.id; let first = $first) {
+        <li class="card" [class.card--featured]="first">
+          <span class="card__image">
+            <app-axis-image [src]="n.imageUrl" alt="" [tone]="first ? 'dark' : 'light'" sizes="(max-width: 639px) 100vw, 33vw" />
+          </span>
+          <div class="card__body">
+            <time class="card__date" [attr.datetime]="n.date">{{ formatDate(n.date) }}</time>
+            <h3 class="card__title">{{ n.titre }}</h3>
+            <p class="card__excerpt">{{ n.extrait }}</p>
+            @if (n.url; as url) {
+              @if (isExternal(url)) {
+                <a class="card__more" [href]="url" target="_blank" rel="noopener">
+                  Lire la suite <app-icon name="arrow" [size]="16" /><span class="visually-hidden"> : {{ n.titre }} (nouvel onglet)</span>
+                </a>
+              } @else {
+                <a class="card__more" [routerLink]="url">
+                  Lire la suite <app-icon name="arrow" [size]="16" /><span class="visually-hidden"> : {{ n.titre }}</span>
+                </a>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <h2 class="visually-hidden" id="news-title">Partenaires de l’axe</h2>
+  }
+
+  @if (partners().length) {
+    <div class="partners"><app-partners-strip [partners]="partners()" /></div>
+  }
+</div>

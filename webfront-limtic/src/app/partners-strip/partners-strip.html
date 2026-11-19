@@ -1,0 +1,55 @@
+@let t = i18n.t().partners;
+
+<section class="partners" aria-labelledby="partners-title">
+  <h2 id="partners-title" class="partners__title">{{ t.title }}</h2>
+
+  <div class="partners__viewport">
+    <div class="partners__track" [style.--marquee-duration]="duration()"
+         [style.--marquee-copies]="clones().length + 1">
+      <!-- Série principale (lue par les technologies d'assistance) -->
+      <ul class="partners__list" role="list">
+        @for (p of partners(); track p.name) {
+          <li class="partners__item">
+            <ng-container *ngTemplateOutlet="partnerTpl; context: { $implicit: p, focusable: true }" />
+          </li>
+        }
+      </ul>
+      <!-- Copies pour la boucle infinie : masquées aux lecteurs d'écran et au clavier.
+           Leur nombre s'adapte à la longueur de la liste pour éviter tout trou. -->
+      @for (c of clones(); track c) {
+        <ul class="partners__list partners__list--clone" role="list" aria-hidden="true">
+          @for (p of partners(); track p.name) {
+            <li class="partners__item">
+              <ng-container *ngTemplateOutlet="partnerTpl; context: { $implicit: p, focusable: false }" />
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</section>
+
+<ng-template #partnerTpl let-p let-focusable="focusable">
+  @if (p.url) {
+    <a class="partner" [href]="p.url" target="_blank" rel="noopener noreferrer"
+       [attr.tabindex]="focusable ? null : -1"
+       [attr.title]="label(p)"
+       [attr.aria-label]="label(p) + ' (' + t.newTab + ')'">
+      <ng-container *ngTemplateOutlet="visual; context: { $implicit: p }" />
+    </a>
+  } @else {
+    <span class="partner" [attr.title]="label(p)">
+      <ng-container *ngTemplateOutlet="visual; context: { $implicit: p }" />
+    </span>
+  }
+</ng-template>
+
+<ng-template #visual let-p>
+  @if (hasLogo(p)) {
+    <img class="partner__logo" [src]="p.logo" [alt]="p.name"
+         loading="lazy" decoding="async" width="160" height="64"
+         (error)="onLogoError(p)" />
+  } @else {
+    <span class="partner__pill">{{ p.shortName ?? p.name }}</span>
+  }
+</ng-template>

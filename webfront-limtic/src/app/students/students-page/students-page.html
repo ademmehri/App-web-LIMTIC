@@ -1,0 +1,194 @@
+@let f = filters();
+@let admin = mode === 'admin';
+<app-navbar />
+
+<main class="page" id="contenu">
+  <header class="head">
+    <div class="head__text">
+      @if (admin) {
+        <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
+      }
+      <h1 class="head__title">Doctorants et mastériens</h1>
+      <p class="head__summary">
+        @if (summary(); as text) { {{ text }} }
+        @else if (status() === 'loading') { <span class="limtic-skeleton head__skeleton" aria-hidden="true"></span> }
+      </p>
+    </div>
+    @if (admin) {
+      <div class="head__actions">
+        <input #importInput class="visually-hidden" type="file" accept=".csv,text/csv" tabindex="-1" aria-hidden="true"
+               (change)="importCsv(importInput)" />
+        <button type="button" class="btn" (click)="chooseImport()"><app-icon name="upload" [size]="16" /> Importer (CSV)</button>
+        <button type="button" class="btn" (click)="exportCsv()"><app-icon name="download" [size]="16" /> Exporter (CSV)</button>
+        <button type="button" class="btn btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="16" /> {{ wording().add }}</button>
+      </div>
+    }
+  </header>
+
+  @if (notice(); as n) {
+    <p class="notice" [class.notice--error]="n.kind === 'error'" role="status">
+      <app-icon [name]="n.kind === 'ok' ? 'check' : 'close'" [size]="16" />
+      <span>{{ n.text }}</span>
+      <button type="button" class="notice__close" aria-label="Fermer le message" (click)="notice.set(null)">
+        <app-icon name="close" [size]="16" />
+      </button>
+    </p>
+  }
+
+  <app-students-stats class="stats" [tiles]="tiles()" (picked)="switchTo($event)" />
+
+  <fieldset class="switch">
+    <legend class="visually-hidden">Liste affichée</legend>
+    <div class="switch__track">
+      @for (t of typeOptions(); track t.type) {
+        <label class="switch__option">
+          <input type="radio" name="student-type" [checked]="f.type === t.type" (change)="switchTo({ type: t.type })" />
+          <span>{{ t.label }} @if (t.count !== null) { <span class="switch__count">({{ t.count }})</span> }</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <section class="directory" aria-labelledby="directory-title">
+    <header class="directory__head">
+      <div>
+        <h2 id="directory-title" class="directory__title">Annuaire</h2>
+        <p class="directory__intro">
+          {{ f.type === 'doctorants' ? 'Thèses en cours et soutenues au laboratoire.' : 'Mémoires de mastère encadrés au laboratoire.' }}
+        </p>
+      </div>
+      <fieldset class="view">
+        <legend class="visually-hidden">Affichage</legend>
+        <label class="view__option">
+          <input type="radio" name="student-view" [checked]="f.vue === 'grille'" (change)="update({ vue: 'grille' })" />
+          <span><app-icon name="grid" [size]="16" /><span class="view__label">Grille</span></span>
+        </label>
+        <label class="view__option">
+          <input type="radio" name="student-view" [checked]="f.vue === 'liste'" (change)="update({ vue: 'liste' })" />
+          <span><app-icon name="list" [size]="16" /><span class="view__label">Liste</span></span>
+        </label>
+      </fieldset>
+    </header>
+
+    <app-students-filters [filters]="f" [mode]="mode" [supervisors]="supervisorOptions()" [axes]="axisOptions()"
+                          [promotions]="promotions()" [resultCount]="status() === 'ok' ? results().length : null"
+                          (changed)="update($event)" (reset)="resetFilters()" />
+
+    <div class="results__bar">
+      <p id="results-count" class="results__count" aria-live="polite" aria-atomic="true">
+        @switch (status()) {
+          @case ('loading') { Chargement… }
+          @case ('error') { Liste indisponible }
+          @default { <strong>{{ resultLabel() }}</strong> }
+        }
+      </p>
+      @if (tags().length) {
+        <ul class="tags" aria-label="Filtres actifs">
+          @for (tag of tags(); track tag.id) {
+            <li>
+              <button type="button" class="tag" [attr.aria-label]="'Retirer le filtre ' + tag.label" (click)="update(tag.remove)">
+                {{ tag.label }} <app-icon name="close" [size]="14" />
+              </button>
+            </li>
+          }
+        </ul>
+        <button type="button" class="reset-link" (click)="resetFilters()">Réinitialiser</button>
+      }
+    </div>
+
+    @switch (status()) {
+      @case ('loading') {
+        @if (f.vue === 'grille') {
+          <ul class="grid" aria-hidden="true">
+            @for (s of skeletons; track s) {
+              <li class="sk-card">
+                <span class="sk-card__head">
+                  <span class="limtic-skeleton sk-avatar"></span>
+                  <span class="sk-card__who">
+                    <span class="limtic-skeleton sk sk--name"></span>
+                    <span class="limtic-skeleton sk sk--sub"></span>
+                  </span>
+                </span>
+                <span class="limtic-skeleton sk sk--line"></span>
+                <span class="limtic-skeleton sk sk--line sk--short"></span>
+                <span class="limtic-skeleton sk sk--line sk--mid"></span>
+                <span class="limtic-skeleton sk sk--foot"></span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <ul class="sk-rows" aria-hidden="true">
+            @for (s of skeletons; track s) {
+              <li class="sk-row">
+                <span class="limtic-skeleton sk-avatar sk-avatar--small"></span>
+                <span class="limtic-skeleton sk sk--name"></span>
+                <span class="limtic-skeleton sk sk--cell"></span>
+                <span class="limtic-skeleton sk sk--cell sk--short"></span>
+              </li>
+            }
+          </ul>
+        }
+      }
+      @case ('error') {
+        <div class="state">
+          <p class="state__title">La liste n’a pas pu être chargée.</p>
+          <p class="state__text">Vérifiez votre connexion puis réessayez.</p>
+          <button type="button" class="state__btn" (click)="retry()">Réessayer</button>
+        </div>
+      }
+      @default {
+        @for (key of [f.type + f.vue]; track key) {
+          <div class="listing" animate.enter="fade-in">
+            @if (rows().length) {
+              @if (f.vue === 'grille') {
+                <ul class="grid">
+                  @for (r of rows(); track r.student.id) {
+                    <li><app-student-card [row]="r" [mode]="mode" (action)="onAction(r, $event)" /></li>
+                  }
+                </ul>
+              } @else {
+                <app-students-table [rows]="rows()" [mode]="mode" [sort]="f.tri" [supervisorRole]="wording().supervisor"
+                                    (sortChange)="setSort($event)" (action)="onRowAction($event)" />
+              }
+              @if (remaining() > 0) {
+                <div class="more">
+                  <button type="button" class="more__btn" (click)="showMore()">Afficher plus</button>
+                  <p class="more__count">{{ rows().length }} sur {{ results().length }}</p>
+                </div>
+              }
+            } @else {
+              <div class="state">
+                <p class="state__title">Aucun {{ wording().one }} ne correspond à ces critères.</p>
+                <p class="state__text">Élargissez la recherche ou retirez un filtre.</p>
+                <button type="button" class="state__btn" (click)="resetFilters()">Réinitialiser les filtres</button>
+              </div>
+            }
+          </div>
+        }
+      }
+    }
+  </section>
+</main>
+
+@if (!admin) { <app-footer /> }
+
+@if (dialog(); as d) {
+  <!-- Fenêtres d'administration : chargées seulement au premier usage -->
+  @defer (on immediate) {
+  @switch (d.kind) {
+    @case ('form') {
+      <app-student-form-dialog [type]="f.type" [student]="adminStudent(d.row)" [researchers]="researchers()" [axes]="axes()"
+                               [busy]="busy()" [serverError]="dialogError()" (save)="saveStudent($event)" (closed)="closeDialog()" />
+    }
+    @case ('defend') {
+      <app-defense-dialog [row]="d.row!" [busy]="busy()" [serverError]="dialogError()"
+                          (confirm)="confirmDefense($event)" (closed)="closeDialog()" />
+    }
+    @case ('archive') {
+      <app-confirm-dialog heading="Archiver la fiche" confirmLabel="Archiver" [busy]="busy()" [serverError]="dialogError()"
+                          [message]="d.row!.name + ' n’apparaîtra plus dans l’annuaire public ni dans cette liste. La fiche est conservée par le serveur.'"
+                          (confirm)="confirmArchive()" (closed)="closeDialog()" />
+    }
+  }
+  }
+}

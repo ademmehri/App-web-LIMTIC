@@ -1,515 +1,167 @@
-<section class="hero">
+@let h = i18n.t().home;
 
-  <div class="hero__bg"></div>
-  <div class="hero__overlay"></div>
+<app-navbar />
 
-  <!-- NAVBAR -->
-<app-navbar [transparent]="true"></app-navbar>
+<main id="contenu">
+  <app-home-hero [publications]="publications$" />
+  <app-partners-strip />
 
-  <!-- HERO BODY -->
-  <div class="hero__body">
-    <p class="hero__eyebrow">Outil de Recherche Scientifique</p>
-    <h1 class="hero__title">
-      Gérez et valorisez vos<br/>
-      travaux de recherche en IA
-    </h1>
-    <p class="hero__subtitle">
-      Centralisez vos publications, valorisez vos chercheurs et diffusez
-      vos projets en NLP, Vision par Ordinateur et Cybersécurité IA.
-    </p>
-    <div class="hero__ctas">
-      <a href="#trial" class="btn-primary">
-        Commencer Gratuitement
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <path d="M2.5 7H11.5M8 3.5L11.5 7L8 10.5" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
-      <a href="#demo" class="btn-outline">
-        Planifier une Démo
-        <span class="arrow-circle">
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path d="M2 5H8M5.5 2.5L8 5L5.5 7.5" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-      </a>
-    </div>
-  </div>
-
-  <!-- PARTNERS BAR -->
-  <div class="partners">
-    <span class="partners__label">Approuvé par les chercheurs de</span>
-    <div class="partners__divider"></div>
-    <div class="partners__logos">
-      <span *ngFor="let p of partners" class="partners__logo">{{ p }}</span>
-    </div>
-  </div>
-
-</section>
-
-<!-- news-section dans homepage.html — remplacer l'ancienne section -->
-<section class="news-section">
-
-  <!-- Google Font Poppins -->
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <div class="news-header">
-    <div class="news-header-left">
-      <span class="news-label">ACTUALITÉS</span>
-      <h2 class="news-heading">Dernières Nouvelles</h2>
-    </div>
-    <div class="news-header-right">
-      <span class="news-live"><span class="live-dot"></span> En direct</span>
-      <!-- Contrôles carousel -->
-      <div class="carousel-controls">
-        <button class="carousel-btn" (click)="prevNews()" [disabled]="currentIndex === 0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M15 18l-6-6 6-6"/>
-          </svg>
-        </button>
-        <span class="carousel-counter">{{ currentIndex + 1 }} / {{ newsList.length }}</span>
-        <button class="carousel-btn" (click)="nextNews()" [disabled]="currentIndex === newsList.length - 1">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Loading -->
-  <div class="news-loading" *ngIf="newsLoading">
-    <div class="skeleton-main"></div>
-    <div class="skeleton-side">
-      <div class="skeleton-card" *ngFor="let i of [1,2,3]"></div>
-    </div>
-  </div>
-
-  <!-- Error -->
-  <div class="news-error" *ngIf="newsError && !newsLoading">
-    ⚠ Impossible de charger les actualités.
-  </div>
-
-  <!-- Carousel -->
-  <div class="news-carousel" *ngIf="!newsLoading && !newsError && newsList.length > 0">
-
-    <!-- Article featured (current) -->
-    <div class="news-featured" *ngIf="newsList.length > 0 && currentNews as featured" [@slideAnim]="currentIndex">
-      <div class="featured-image-wrapper">
-        <img [src]="getDomainImage(featured.type)" [alt]="featured.title" class="featured-image"/>
-        <div class="featured-overlay"></div>
-
-        <div class="featured-meta">
-          <span class="featured-badge" [class.badge-announce]="featured.type === 'ANNOUNCEMENT'">
-            {{ getTypeLabel(featured.type) }}
-          </span>
-        </div>
-
-        <div class="featured-bottom">
-          <!-- Auteur -->
-          <div class="featured-author" *ngIf="featured.authorNom || featured.authorPrenom">
-            <div class="author-avatar-lg">
-              {{ getInitials(featured.authorPrenom, featured.authorNom) }}
-            </div>
-            <div>
-              <span class="author-by">Publié par</span>
-              <span class="author-fullname">{{ featured.authorPrenom }} {{ featured.authorNom }}</span>
-            </div>
+  <!-- ══════════════════════════════════ AXES DE RECHERCHE -->
+  <!-- Masquée s'il n'y a aucun axe (ou si la liste ne peut pas être chargée) -->
+  @if (axesState().status === 'loading' || homeAxes().length) {
+    <section id="axes" class="section section--tinted axes-section" aria-labelledby="axes-title">
+      <div class="section__inner reveal--lg" appReveal>
+        <app-axes-intro [compact]="true" [data]="axesOverview()" headingId="axes-title"
+                        [eyebrow]="h.axes.eyebrow" [heading]="h.axes.title" [lead]="h.axes.intro"
+                        [linkLabel]="h.axes.seeAll" [captions]="[h.axes.captionOne, h.axes.captionMany]" />
+        <app-axis-grid class="axes-section__grid" [axes]="homeAxes()" [loading]="axesState().status === 'loading'" />
+        @if (moreAxes()) {
+          <div class="axes-section__more">
+            <a class="axes-section__btn" routerLink="/axes">{{ h.axes.seeAll }}</a>
           </div>
-          <h3 class="featured-title">{{ featured.title }}</h3>
-          <p class="featured-excerpt">{{ getExcerpt(featured.content, 140) }}</p>
-        </div>
+        }
       </div>
-    </div>
+    </section>
+  }
 
-    <!-- Thumbnails sidebar -->
-    <div class="news-thumbs">
-      <div
-        class="news-thumb"
-        *ngFor="let news of newsList; let i = index"
-        [class.is-active]="i === currentIndex"
-        (click)="goToNews(i)"
-      >
-        <div class="thumb-img-wrap">
-          <img [src]="getDomainImage(news.type)" [alt]="news.title" class="thumb-img"/>
-          <span class="thumb-badge" [class.badge-announce]="news.type === 'ANNOUNCEMENT'">
-            {{ getTypeLabel(news.type) }}
-          </span>
+  <!-- ══════════════════════════════════ DERNIERS ÉVÉNEMENTS -->
+  <app-home-events-section />
+
+  <!-- ══════════════════════════════════ ACTUALITÉS -->
+  <section id="actualites" class="section" aria-labelledby="news-title">
+    <div class="section__inner">
+      <header class="section__head section__head--row">
+        <div>
+          <span class="limtic-eyebrow">{{ h.news.eyebrow }}</span>
+          <h2 id="news-title" class="limtic-section-title">{{ h.news.title }}</h2>
         </div>
-        <div class="thumb-body">
-          <div class="thumb-author" *ngIf="news.authorNom || news.authorPrenom">
-            <div class="thumb-avatar">{{ getInitials(news.authorPrenom, news.authorNom) }}</div>
-            <span class="thumb-name">{{ news.authorPrenom }} {{ news.authorNom }}</span>
+        @if (!newsLoading && newsList.length > 1) {
+          <div class="carousel-controls">
+            <button type="button" class="round-btn" (click)="prevNews()" [disabled]="currentIndex === 0"
+                    [attr.aria-label]="h.news.prev">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span class="carousel-counter" aria-live="polite">{{ currentIndex + 1 }} / {{ newsList.length }}</span>
+            <button type="button" class="round-btn" (click)="nextNews()"
+                    [disabled]="currentIndex === newsList.length - 1" [attr.aria-label]="h.news.next">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
           </div>
-          <p class="thumb-title">{{ news.title }}</p>
+        }
+      </header>
+
+      @if (newsLoading) {
+        <div class="news-layout" aria-busy="true">
+          <span class="limtic-skeleton news-skeleton--main"></span>
+          <div class="news-thumbs">
+            @for (i of [1, 2, 3]; track i) { <span class="limtic-skeleton news-skeleton--thumb"></span> }
+          </div>
         </div>
-        <!-- Progress bar pour l'item actif -->
-        <div class="thumb-progress" *ngIf="i === currentIndex">
-          <div class="thumb-progress-bar" [style.animation-duration]="autoPlayDuration + 'ms'"></div>
+      } @else if (newsError) {
+        <p class="state state--error" role="alert">{{ h.news.error }}</p>
+      } @else if (newsList.length === 0) {
+        <p class="state">{{ h.news.empty }}</p>
+      } @else {
+        <div class="news-layout"
+             (mouseenter)="pauseAutoPlay(true)" (mouseleave)="pauseAutoPlay(false)"
+             (focusin)="pauseAutoPlay(true)" (focusout)="pauseAutoPlay(false)">
+          @if (currentNews; as featured) {
+            <article class="news-featured" aria-live="polite">
+              @let ftype = featured.type;
+              <span class="news-badge" [class.news-badge--announce]="ftype === 'ANNOUNCEMENT'">
+                {{ getTypeLabel(ftype) }}
+              </span>
+              <h3 class="news-featured__title">{{ featured.title }}</h3>
+              <p class="news-featured__excerpt">{{ getExcerpt(featured.content, 260) }}</p>
+              <footer class="news-featured__meta">
+                @if (featured.authorNom || featured.authorPrenom) {
+                  <span class="avatar avatar--light" aria-hidden="true">
+                    {{ getInitials(featured.authorPrenom, featured.authorNom) }}
+                  </span>
+                  <span>{{ h.news.publishedBy }} {{ featured.authorPrenom }} {{ featured.authorNom }}</span>
+                }
+                @if (featured.createdAt) {
+                  <time [attr.datetime]="featured.createdAt">{{ formatDate(featured.createdAt) }}</time>
+                }
+              </footer>
+            </article>
+          }
+
+          <ul class="news-thumbs" role="list">
+            @for (news of newsList; track news.id; let i = $index) {
+              <li>
+                <button type="button" class="news-thumb" [class.is-active]="i === currentIndex"
+                        [attr.aria-current]="i === currentIndex ? 'true' : null"
+                        [attr.aria-label]="h.news.goTo + ' : ' + news.title"
+                        (click)="goToNews(i)">
+                  <span class="news-thumb__type">{{ getTypeLabel(news.type) }}</span>
+                  <span class="news-thumb__title">{{ news.title }}</span>
+                  @if (news.createdAt) {
+                    <span class="news-thumb__date">{{ formatDate(news.createdAt) }}</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
         </div>
-      </div>
+      }
     </div>
+  </section>
 
-  </div>
-
-  <!-- Dots navigation -->
-  <div class="news-dots" *ngIf="!newsLoading && newsList.length > 1">
-    <button
-      class="dot-btn"
-      *ngFor="let n of newsList; let i = index"
-      [class.is-active]="i === currentIndex"
-      (click)="goToNews(i)"
-    ></button>
-  </div>
-
-  <!-- Empty -->
-  <div class="news-empty" *ngIf="!newsLoading && !newsError && newsList.length === 0">
-    Aucune actualité disponible pour le moment.
-  </div>
-
-</section>
-<!-- home.component.html -->
-<section class="hero-section">
-  <div class="hero-container">
-
-    <!-- LEFT: Illustration cercle -->
-    <div class="hero-illustration">
-      <div class="circle-bg">
-        <svg viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg" class="science-svg">
-
-          <!-- Atome -->
-          <g transform="translate(105, 105)">
-            <circle cx="0" cy="0" r="10" fill="#c6f135" />
-            <ellipse cx="0" cy="0" rx="38" ry="15" fill="none" stroke="#a0c920" stroke-width="2.5" transform="rotate(0)" />
-            <ellipse cx="0" cy="0" rx="38" ry="15" fill="none" stroke="#a0c920" stroke-width="2.5" transform="rotate(60)" />
-            <ellipse cx="0" cy="0" rx="38" ry="15" fill="none" stroke="#a0c920" stroke-width="2.5" transform="rotate(120)" />
-          </g>
-
-          <!-- Fiole -->
-          <g transform="translate(210, 95)">
-            <rect x="-10" y="-40" width="20" height="10" rx="2" fill="#444" />
-            <path d="M-10,-30 L-22,10 Q-28,28 -10,32 Q10,36 22,10 L10,-30 Z" fill="#c6f135" opacity="0.9" />
-            <circle cx="-8" cy="15" r="4" fill="white" opacity="0.5" />
-            <circle cx="4" cy="22" r="3" fill="white" opacity="0.4" />
-            <line x1="-10" y1="-30" x2="10" y2="-30" stroke="#444" stroke-width="2" />
-          </g>
-
-          <!-- Écran -->
-          <g transform="translate(100, 210)">
-            <rect x="-38" y="-28" width="76" height="52" rx="5" fill="#e0e0e0" stroke="#aaa" stroke-width="2" />
-            <rect x="-30" y="-20" width="60" height="36" rx="3" fill="white" />
-            <polyline points="-22,8 -10,-4 2,6 16,-10 28,2" fill="none" stroke="#a0c920" stroke-width="2.5" stroke-linejoin="round" />
-            <rect x="-6" y="24" width="12" height="6" rx="2" fill="#ccc" />
-            <text x="-32" y="-23" font-size="5" fill="#888">□ ○ ×</text>
-          </g>
-
-          <!-- Satellite -->
-          <g transform="translate(240, 295)">
-            <rect x="-18" y="-10" width="36" height="22" rx="4" fill="#555" />
-            <rect x="-46" y="-6" width="24" height="14" rx="2" fill="#778" stroke="#556" stroke-width="1" />
-            <rect x="22" y="-6" width="24" height="14" rx="2" fill="#778" stroke="#556" stroke-width="1" />
-            <circle cx="10" cy="-18" r="14" fill="none" stroke="#c6f135" stroke-width="2" stroke-dasharray="4 3" />
-            <line x1="2" y1="-10" x2="10" y2="-18" stroke="#c6f135" stroke-width="2" />
-            <circle cx="10" cy="-18" r="3" fill="#c6f135" />
-          </g>
-
-          <!-- ADN -->
-          <g transform="translate(120, 310)">
-            <path d="M-12,-30 C-20,-15 -4,0 -12,15 C-20,30 -4,45 -12,60" fill="none" stroke="#a0c920" stroke-width="2.5" />
-            <path d="M12,-30 C20,-15 4,0 12,15 C20,30 4,45 12,60" fill="none" stroke="#a0c920" stroke-width="2.5" />
-            <line x1="-10" y1="-18" x2="10" y2="-18" stroke="#c6f135" stroke-width="2" />
-            <line x1="-12" y1="-2" x2="12" y2="-2" stroke="#c6f135" stroke-width="2" />
-            <line x1="-10" y1="14" x2="10" y2="14" stroke="#c6f135" stroke-width="2" />
-            <line x1="-12" y1="30" x2="12" y2="30" stroke="#c6f135" stroke-width="2" />
-            <line x1="-10" y1="46" x2="10" y2="46" stroke="#c6f135" stroke-width="2" />
-          </g>
-
-        </svg>
-      </div>
-    </div>
-
-    <!-- RIGHT: Texte + Search -->
-    <div class="hero-content">
-      <h1 class="hero-title">Discover <span>research</span></h1>
-      <p class="hero-subtitle">
-        Access publications from our researchers and stay up to date with
-        what's happening in your field.
-      </p>
-      <div class="search-bar">
-        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input
-          type="text"
-          placeholder="Search publications"
-          [(ngModel)]="searchQuery"
-          (keyup.enter)="onSearch()"
-          class="search-input"
-        />
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<!-- À ajouter dans homepage.html, après la section hero -->
-
-<section class="community-section">
-  <div class="community-container">
-
-    <!-- LEFT: Texte -->
-    <div class="community-left">
-      <h2 class="community-title">   Connectez-vous avec votre<br />communauté scientifique</h2>
-      <p class="community-subtitle">
-      Partagez vos recherches, collaborez avec vos pairs et obtenez le
-    soutien dont vous avez besoin pour faire avancer votre carrière.
-      </p>
-    </div>
-
-    <!-- RIGHT: Domaines -->
-    <div class="community-right">
-      <p class="topics-label">VISITER LES PAGES DES THÉMATIQUES</p>
-
-      <!-- Loading -->
-      <div class="topics-loading" *ngIf="loading">
-        <span class="dot"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
-      </div>
-
-      <!-- Error -->
-      <div class="topics-error" *ngIf="error && !loading">
-        <span>⚠ Impossible de charger les domaines.</span>
-      </div>
-
-      <!-- Tags -->
-      <div class="topics-grid" *ngIf="!loading && !error">
-        <button
-          class="topic-tag"
-          *ngFor="let domaine of domaines"
-          (click)="onDomaineClick(domaine)"
-          [title]="domaine.description"
-        >
-          {{ domaine.nom }}
-        </button>
-      </div>
-    </div>
-
-  </div>
-</section>
-
-
-<!-- publications-section — ajouter dans homepage.html après news-section -->
-<section class="pub-section">
-
-  <div class="pub-header">
-    <h2 class="pub-heading">Dernières Publications</h2>
-    <a href="/publications" class="pub-see-more">
-      Voir plus
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 12h14M12 5l7 7-7 7"/>
-      </svg>
-    </a>
-  </div>
-
-  <!-- Loading -->
-  <div class="pub-loading" *ngIf="pubLoading">
-    <div class="pub-skeleton" *ngFor="let i of [1,2,3,4]"></div>
-  </div>
-
-  <!-- Error -->
-  <div class="pub-error" *ngIf="pubError && !pubLoading">
-    ⚠ Impossible de charger les publications.
-  </div>
-
-  <!-- Grid -->
-<div class="pub-grid" *ngIf="!pubLoading && !pubError && publications.length > 0">
-  <div class="pub-card" *ngFor="let pub of publications | slice:0:4 ; let i = index">
-
-      <!-- Image -->
-      <div class="pub-img-wrap">
-        <img [src]="getPublicationImage(i)" [alt]="pub.titre" class="pub-img"/>
-        <span class="pub-domain-badge" *ngIf="pub.statut">{{ pub.statut }}</span>
-      </div>
-
-      <!-- Meta auteur -->
-      <div class="pub-meta">
-        <div class="pub-author-avatar">{{ getInitialV2(pub.auteurNomComplet)  }}</div>
-        <div class="pub-author-info">
-          <span class="pub-source">{{ pub.comptePrenom }} {{ pub.compteNom }}</span>
-          <span class="pub-time">{{ getTimeAgo(pub.dateCreation) }}</span>
+  <!-- ══════════════════════════════════ PUBLICATIONS RÉCENTES -->
+  <section id="publications" class="section section--tinted" aria-labelledby="pubs-title">
+    <div class="section__inner">
+      <header class="section__head section__head--row">
+        <div>
+          <span class="limtic-eyebrow">{{ h.pubs.eyebrow }}</span>
+          <h2 id="pubs-title" class="limtic-section-title">{{ h.pubs.title }}</h2>
         </div>
-      </div>
+        <a routerLink="/publications" class="link-arrow">
+          {{ h.pubs.seeAll }}
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </header>
 
-      <!-- Titre -->
-      <h3 class="pub-title">{{ pub.titre }}</h3>
-
-      <!-- Résumé -->
-      <p class="pub-excerpt">{{ getExcerpt(pub.resume, 110) }} <span class="pub-read-more">lire la suite...</span></p>
-
-      <!-- Footer -->
-      <div class="pub-footer">
-        <span class="pub-tag" *ngIf="pub.motsCles">{{ pub.motsCles[0]}}</span>
-        <span class="pub-read-time">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          15  min
-        </span>
-      </div>
-
+      @if (pubLoading) {
+        <div class="pub-grid" aria-busy="true">
+          @for (i of [1, 2, 3, 4]; track i) { <span class="limtic-skeleton pub-skeleton"></span> }
+        </div>
+      } @else if (pubError) {
+        <p class="state state--error" role="alert">{{ h.pubs.error }}</p>
+      } @else if (publications.length === 0) {
+        <p class="state">{{ h.pubs.empty }}</p>
+      } @else {
+        <ul class="pub-grid" role="list">
+          @for (pub of publications; track pub.id) {
+            <li class="pub-card">
+              <span class="pub-card__bar" aria-hidden="true"></span>
+              <div class="pub-card__top">
+                @if (pub.motsCles.length) {
+                  <span class="chip">{{ pub.motsCles[0] }}</span>
+                }
+                <span class="pub-card__year">{{ pub.anneePublication }}</span>
+              </div>
+              <h3 class="pub-card__title">{{ pub.titre }}</h3>
+              <p class="pub-card__excerpt">{{ getExcerpt(pub.resume, 130) }}</p>
+              <footer class="pub-card__footer">
+                <span class="avatar" aria-hidden="true">{{ getInitialsFromFullName(pub.auteurNomComplet) }}</span>
+                <span class="pub-card__author">{{ pub.auteurNomComplet }}</span>
+                <a routerLink="/publications" class="pub-card__link">
+                  <span class="visually-hidden">{{ h.pubs.readMore }} : {{ pub.titre }}</span>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+                </a>
+              </footer>
+            </li>
+          }
+        </ul>
+      }
     </div>
-  </div>
+  </section>
+</main>
 
-  <!-- Empty -->
-  <div class="pub-empty" *ngIf="!pubLoading && !pubError && publications.length === 0">
-    Aucune publication disponible pour le moment.
-  </div>
-
-</section>
-
-<!-- ══════════════════════════════════════════════════════════
-     CHATBOT WIDGET — à ajouter à la fin de homepage.html
-     juste avant </app-footer>
-══════════════════════════════════════════════════════════ -->
-
-<!-- ══════════════════════════════════════════════════════════
-     CHATBOT WIDGET FINAL — à la fin de homepage.html
-     avant </app-footer>
-══════════════════════════════════════════════════════════ -->
-
-<!-- Bouton FAB -->
-<button class="chat-fab" (click)="toggleChat()"
-        [class.chat-fab--open]="chatOpen"
-        aria-label="Ouvrir LimticAI">
-  <span *ngIf="!chatOpen">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-    </svg>
-  </span>
-  <span *ngIf="chatOpen">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-         stroke="white" stroke-width="2.5" stroke-linecap="round">
-      <line x1="18" y1="6" x2="6" y2="18"/>
-      <line x1="6" y1="6" x2="18" y2="18"/>
-    </svg>
-  </span>
-  <span class="chat-fab__pulse"></span>
-</button>
-
-<!-- Panel -->
-<div class="chat-panel" [class.chat-panel--open]="chatOpen">
-
-  <!-- Header -->
-  <div class="chat-header">
-    <div class="chat-header__avatar">
-      <div class="chat-header__orb"></div>
-    </div>
-    <div class="chat-header__info">
-      <span class="chat-header__name">LimticAI</span>
-      <span class="chat-header__status">
-        <span class="chat-status-dot"></span>
-        Assistant Recherche Scientifique
-      </span>
-    </div>
-    <div class="chat-header__actions">
-      <!-- Bouton reset conversation -->
-      <button class="chat-header__reset" (click)="resetChat()" title="Nouvelle conversation">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <polyline points="1 4 1 10 7 10"/>
-          <path d="M3.51 15a9 9 0 1 0 .49-4"/>
-        </svg>
-      </button>
-      <button class="chat-header__close" (click)="toggleChat()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="18" y1="6" x2="6" y2="18"/>
-          <line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- Messages -->
-  <div class="chat-messages">
-
-    <!-- Écran d'accueil -->
-    <div class="chat-welcome" *ngIf="messages.length === 0 && !isTyping">
-      <div class="chat-welcome__orb"></div>
-      <h3 class="chat-welcome__title">Comment puis-je vous aider ?</h3>
-      <p class="chat-welcome__sub">Assistant spécialisé en recherche scientifique IA</p>
-
-      <div class="chat-suggestions">
-        <button class="chat-suggestion" *ngFor="let s of suggestions"
-                (click)="sendSuggestion(s)">
-          {{ s }}
-        </button>
-      </div>
-
-      <button class="chat-refresh" (click)="refreshSuggestions()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <polyline points="23 4 23 10 17 10"/>
-          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-        </svg>
-        Actualiser les suggestions
-      </button>
-    </div>
-
-    <!-- Messages -->
-    <div *ngFor="let msg of messages"
-         class="chat-msg-wrap"
-         [class.chat-msg-wrap--user]="msg.role === 'user'">
-
-      <div class="chat-msg__avatar" *ngIf="msg.role === 'bot'">
-        <div class="chat-msg__avatar-orb"></div>
-      </div>
-
-      <div class="chat-bubble"
-           [class.chat-bubble--user]="msg.role === 'user'"
-           [class.chat-bubble--bot]="msg.role === 'bot'">
-
-        <!-- Texte avec rendu HTML (pour le bold etc.) -->
-       <span [innerHTML]="formatBotMessage(msg.text)"></span>
-
-        <!-- Curseur clignotant pendant le streaming -->
-        <span class="chat-cursor" *ngIf="msg.streaming">▌</span>
-
-        <span class="chat-bubble__time" *ngIf="!msg.streaming">{{ msg.time }}</span>
-      </div>
-    </div>
-
-    <!-- Typing indicator (avant que la bulle soit créée) -->
-    <div class="chat-msg-wrap" *ngIf="isTyping && messages[messages.length-1]?.role !== 'bot'">
-      <div class="chat-msg__avatar">
-        <div class="chat-msg__avatar-orb"></div>
-      </div>
-      <div class="chat-bubble chat-bubble--bot chat-typing">
-        <span></span><span></span><span></span>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Input -->
-  <div class="chat-input-area">
-    <input class="chat-input"
-           type="text"
-           [(ngModel)]="inputText"
-           (keyup.enter)="sendMessage()"
-           placeholder="Posez votre question de recherche…"
-           [disabled]="isTyping"/>
-    <button class="chat-send" (click)="sendMessage()"
-            [disabled]="!inputText.trim() || isTyping">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-        <line x1="22" y1="2" x2="11" y2="13" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round"/>
-        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-      </svg>
-    </button>
-  </div>
-
-</div>
-
-<!-- tout en bas de homepage.html -->
-<app-footer></app-footer>
+<app-chatbot />
+<app-footer />

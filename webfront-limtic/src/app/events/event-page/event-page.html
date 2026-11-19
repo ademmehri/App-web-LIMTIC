@@ -1,0 +1,92 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="wrap" role="status">
+        <span class="visually-hidden">Chargement de l’événement…</span>
+        <span class="limtic-skeleton sk-hero" aria-hidden="true"></span>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        <h1 class="missing__title">{{ notFound() ? 'Cet événement est introuvable' : 'L’événement n’a pas pu être chargé' }}</h1>
+        <p>{{ notFound() ? 'Le lien est peut-être incomplet, ou l’événement a été retiré de l’agenda.' : 'Vérifiez votre connexion puis rechargez la page.' }}</p>
+        <a routerLink="/evenements" class="missing__link">Voir l’agenda</a>
+      </div>
+    }
+    @default {
+      @let e = event()!;
+      <div class="wrap">
+        <app-event-hero [event]="e" [now]="now" />
+      </div>
+
+      <div class="wrap section">
+        <div class="cols">
+          <div class="cols__main">
+            <h2 class="title">Présentation</h2>
+            @if (html()) { <div class="rich limtic-rich" [innerHTML]="html()"></div> }
+            @else { <p class="rich">{{ e.resume }}</p> }
+            @if (e.intervenants.length) {
+              <app-event-speakers class="speakers" [speakers]="e.intervenants" />
+            }
+          </div>
+
+          <aside class="cols__side" aria-label="Informations pratiques">
+            <section class="info" aria-labelledby="info-title">
+              <h2 class="info__title" id="info-title">Informations pratiques</h2>
+              <dl class="info__list">
+                <div><dt><app-icon name="calendar" [size]="16" /> Date</dt><dd>{{ when() }}</dd></div>
+                @if (hoursLabel(); as h) { <div><dt><app-icon name="timeline" [size]="16" /> Horaires</dt><dd>{{ h }}</dd></div> }
+                <div><dt><app-icon name="pin" [size]="16" /> Lieu</dt><dd>{{ e.lieu ?? 'En ligne ou à préciser' }}</dd></div>
+                @if (e.organisateurs.length) { <div><dt><app-icon name="users" [size]="16" /> Organisation</dt><dd>{{ e.organisateurs.join(', ') }}</dd></div> }
+                @if (e.axe) {
+                  <div><dt><app-icon name="layers" [size]="16" /> Axe</dt>
+                    <dd><a class="info__link" [routerLink]="['/axes', e.axe.slug]">{{ e.axe.nom }}</a></dd></div>
+                }
+                @if (e.contact?.nom || e.contact?.email) {
+                  <div><dt><app-icon name="mail" [size]="16" /> Contact</dt>
+                    <dd>
+                      {{ e.contact?.nom }}
+                      @if (e.contact?.email; as m) { <br /><a class="info__link" [href]="'mailto:' + m">{{ m }}</a> }
+                    </dd></div>
+                }
+              </dl>
+            </section>
+            @if (e.lieu) {
+              <app-location-map [compact]="true" [point]="e.coordonnees" [address]="e.lieu" [label]="e.titre" />
+            }
+          </aside>
+        </div>
+      </div>
+
+      @if (e.programme.length) {
+        <div class="band">
+          <div class="wrap">
+            <app-event-schedule [days]="e.programme" [pdf]="e.programmePdf" [photos]="schedulePhotos()" />
+          </div>
+        </div>
+      }
+
+      @if (isPast() && e.galerie.length) {
+        <div class="wrap section" id="galerie">
+          <app-event-gallery [items]="e.galerie" />
+        </div>
+      }
+
+      @if (related().length) {
+        <section class="wrap section" aria-labelledby="related-title">
+          <div class="related__head">
+            <h2 class="title" id="related-title">Autres événements</h2>
+            <a class="related__link" routerLink="/evenements">Voir l’agenda <app-icon name="arrow" [size]="16" /></a>
+          </div>
+          <ul class="related">
+            @for (r of related(); track r.id) { <li><app-event-compact variant="card" [event]="r" [now]="now" /></li> }
+          </ul>
+        </section>
+      }
+    }
+  }
+</main>
+
+<app-footer />

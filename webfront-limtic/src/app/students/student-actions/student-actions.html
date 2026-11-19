@@ -1,0 +1,18 @@
+<button #trigger type="button" class="trigger" aria-haspopup="menu" [attr.aria-expanded]="open()"
+        [attr.aria-controls]="id" [attr.aria-label]="'Actions pour ' + name()"
+        (click)="toggle($event)" (keydown.arrowdown)="show($event)">
+  <app-icon name="more" [size]="18" />
+</button>
+@if (open()) {
+  <ul #menu class="menu" [class.menu--up]="placement() === 'up'" role="menu" [id]="id" [attr.aria-label]="'Actions pour ' + name()" (keydown)="onKeydown($event)">
+    @for (item of items(); track item.action) {
+      <li role="none">
+        <button type="button" role="menuitem" tabindex="-1" class="menu__item"
+                [class.menu__item--danger]="item.action === 'archive'" (click)="choose(item.action, $event)">
+          <app-icon [name]="item.icon" [size]="16" />
+          {{ item.label }}
+        </button>
+      </li>
+    }
+  </ul>
+}

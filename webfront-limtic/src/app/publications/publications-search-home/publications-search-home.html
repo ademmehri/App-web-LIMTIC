@@ -1,0 +1,50 @@
+<nav class="shortcuts" aria-label="Recherches rapides">
+  <ul>
+    @for (s of shortcuts(); track s.label) {
+      <li><button type="button" class="shortcut" (click)="shortcut.emit(s.search)">{{ s.label }}</button></li>
+    }
+  </ul>
+</nav>
+
+<section class="section" aria-labelledby="latest-title">
+  <div class="section__head">
+    <h2 id="latest-title" class="section__title">Dernières publications</h2>
+    <button type="button" class="section__link" (click)="showAll.emit()">
+      Voir toutes les publications <app-icon name="arrow" [size]="16" />
+    </button>
+  </div>
+
+  @switch (latest().status) {
+    @case ('loading') {
+      <ul class="grid" aria-hidden="true">
+        @for (i of skeletons; track i) { <li class="limtic-skeleton sk"></li> }
+      </ul>
+    }
+    @case ('error') {
+      <p class="note">Les dernières publications n’ont pas pu être chargées.</p>
+    }
+    @default {
+      @if (latestList().length) {
+        <ul class="grid">
+          @for (p of latestList(); track p.id) {
+            <li>
+              <a class="card" [routerLink]="['/publications', p.id]">
+                <span class="card__meta">{{ meta(p) }}</span>
+                <span class="card__title">{{ p.titre }}</span>
+                @if (p.auteurNomComplet) { <span class="card__author">{{ p.auteurNomComplet }}</span> }
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="note">Aucune publication n’est encore en ligne.</p>
+      }
+    }
+  }
+</section>
+
+@if (store.logged()) {
+  <section class="section">
+    <app-recommendations-panel variant="cards" [limit]="4" />
+  </section>
+}

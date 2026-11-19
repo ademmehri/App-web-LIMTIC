@@ -1,0 +1,106 @@
+:host { display: block; container-type: inline-size; }
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:hover, .card:focus-within {
+  transform: translateY(-2px);
+  border-color: rgb(var(--limtic-dark-rgb) / 0.14);
+  box-shadow: var(--shadow-soft);
+}
+
+.card__top { display: flex; align-items: center; gap: 10px; }
+.card__who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.card__name { color: var(--limtic-text); font-size: 0.9375rem; font-weight: 700; line-height: 1.3; }
+.card__name--link { text-decoration: none; }
+.card__name--link:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
+.card__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--limtic-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.card__subject {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: left;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card__subject--toggle { cursor: pointer; border-radius: 4px; }
+.card__subject--toggle:hover { color: var(--limtic-green-ink); }
+.card__subject--toggle.is-open { -webkit-line-clamp: unset; display: block; }
+
+/* ── Avancement ──────────────────────────────────────────────── */
+.progress__head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--limtic-text-muted);
+  font-size: 0.75rem;
+}
+.progress__value { color: var(--limtic-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress__track { height: 4px; border-radius: 4px; background: var(--limtic-bg); overflow: hidden; }
+.progress__fill { display: block; height: 100%; border-radius: 4px; background: var(--limtic-green); transition: width 0.25s ease; }
+.progress__fill--late { background: #B7791F; }
+.progress__note { margin: 6px 0 0; color: #7A4E00; font-size: 0.75rem; }
+
+/* ── Pied de carte ───────────────────────────────────────────── */
+.card__foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--limtic-border);
+}
+.card__foot:not(:has(*)) { display: none; }
+.co { display: inline-flex; padding-left: 6px; border-radius: var(--radius-pill); }
+.co__avatar { margin-left: -6px; box-shadow: 0 0 0 2px var(--limtic-white); border-radius: 50%; }
+.co__names { min-width: 0; overflow: hidden; color: var(--limtic-text-muted); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.card__pubs { color: var(--limtic-text-muted); font-size: 0.75rem; white-space: nowrap; }
+.done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@container (max-width: 260px) {
+  .card__who { flex-direction: column; align-items: flex-start; }
+}

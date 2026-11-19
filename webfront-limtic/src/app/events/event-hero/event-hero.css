@@ -1,0 +1,58 @@
+:host { display: block; }
+
+.crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.crumbs a { color: var(--limtic-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs a:hover { color: var(--limtic-green-ink); }
+.crumbs [aria-current] { color: var(--limtic-text); font-weight: 600; }
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(360px, 42vw, 520px);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  color: var(--limtic-white);
+  isolation: isolate;
+}
+.hero__image { z-index: -2; }
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(var(--limtic-dark-rgb) / 0.94) 20%, rgb(var(--limtic-dark-rgb) / 0.6) 60%, rgb(var(--limtic-dark-rgb) / 0.25));
+}
+.hero__body { max-width: 880px; padding: clamp(24px, 5vw, 56px); }
+
+.hero__pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.pill { padding: 4px 12px; border-radius: var(--radius-pill); background: rgb(var(--limtic-white-rgb) / 0.16); font-size: 0.8125rem; font-weight: 600; }
+.pill--a_venir { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.pill--en_cours { background: var(--limtic-lime); color: var(--limtic-dark); }
+.pill--passe { background: rgb(var(--limtic-white-rgb) / 0.85); color: var(--limtic-text-muted); }
+.hero__countdown { margin-left: 4px; color: rgb(var(--limtic-white-rgb) / 0.85); font-size: 0.875rem; }
+
+.hero__title { margin: 16px 0 0; font-size: clamp(2rem, 4.4vw, 3.25rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
+.hero__when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 18px 0 0; color: rgb(var(--limtic-white-rgb) / 0.88); font-size: 1rem; }
+.hero__sep { margin: 0 4px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { border-color: rgb(var(--limtic-dark-rgb) / 0.3); }
+.btn--primary { border-color: var(--limtic-green-ink); background: var(--limtic-green-ink); color: var(--limtic-white); }
+.btn--primary:hover { border-color: var(--limtic-dark); background: var(--limtic-dark); }

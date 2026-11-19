@@ -1,0 +1,43 @@
+/* Version compacte (listes de membres d'un axe) */
+.compact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.compact:hover { transform: translateY(-2px); border-color: rgb(var(--limtic-green-rgb) / 0.45); box-shadow: var(--shadow-soft); }
+.compact:has(.compact__link:focus-visible) { outline: 3px solid var(--limtic-teal); outline-offset: 3px; }
+.compact--lead { border-color: rgb(var(--limtic-green-rgb) / 0.45); }
+
+.compact__text { flex: 1; min-width: 0; }
+.compact__badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.compact__name { margin: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+.compact__link { color: var(--limtic-text); text-decoration: none; }
+.compact__link::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.compact__link:focus-visible { outline: none; }
+.compact:hover .compact__link { color: var(--limtic-green-ink); }
+.compact__meta {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--limtic-text-muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compact__arrow { color: var(--limtic-text-muted); transition: transform 0.2s ease, color 0.2s ease; }
+.compact:hover .compact__arrow { color: var(--limtic-green-ink); transform: translateX(2px); }

@@ -1,0 +1,147 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  @switch (profile().status) {
+    @case ('loading') {
+      <div class="layout" role="status">
+        <span class="visually-hidden">Chargement de la fiche…</span>
+        <div class="head head--loading" aria-hidden="true">
+          <span class="limtic-skeleton sk-photo"></span>
+          <div class="sk-lines">
+            <span class="limtic-skeleton sk-line sk-line--title"></span>
+            <span class="limtic-skeleton sk-line sk-line--short"></span>
+            <span class="limtic-skeleton sk-line"></span>
+            <span class="limtic-skeleton sk-line"></span>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        @if (notFound()) {
+          <h1 class="missing__title">Cette fiche est introuvable</h1>
+          <p>Le lien est peut-être incomplet, ou la fiche n’est plus publiée dans l’annuaire du laboratoire.</p>
+        } @else {
+          <h1 class="missing__title">La fiche n’a pas pu être chargée</h1>
+          <p>Vérifiez votre connexion puis réessayez.</p>
+          <button type="button" class="btn btn--dark" (click)="retry('profile')">Réessayer</button>
+        }
+        <a routerLink="/laboratoire/doctorants" [queryParams]="isThesis ? {} : { type: 'masteriens' }" class="back-link">
+          Voir tous les {{ wording.many }}
+        </a>
+      </div>
+    }
+    @default {
+      @let p = data()!;
+      <div class="layout">
+        <app-student-profile-header class="head" [profile]="p" />
+
+        <!-- ── Colonne latérale ──────────────────────────────────── -->
+        <aside class="side" aria-label="Repères">
+          <app-student-info-card [profile]="p" />
+
+          @if (director(); as d) {
+            <section class="director" aria-labelledby="director-title">
+              <h2 class="director__title" id="director-title">{{ roleLabel[d.role] }}</h2>
+              <div class="director__who">
+                <app-researcher-avatar class="director__photo" [prenom]="d.prenom" [nom]="d.nom" [photoUrl]="d.photoUrl" [size]="56" />
+                <div>
+                  <p class="director__name">{{ personName(d) }}</p>
+                  @if (d.grade) { <p class="director__grade">{{ gradeLabel(d.grade) }}</p> }
+                </div>
+              </div>
+              @if (d.slug) {
+                <a class="director__link" [routerLink]="['/chercheurs', d.slug]">
+                  Voir son profil <app-icon name="arrow" [size]="16" />
+                  <span class="visually-hidden">: {{ personName(d) }}</span>
+                </a>
+              }
+            </section>
+          }
+
+          @if (p.axe || p.motsCles.length) {
+            <section class="limtic-card" aria-labelledby="topics-title">
+              <h2 class="limtic-card__title" id="topics-title">Mots-clés et axe</h2>
+              @if (p.axe) {
+                <p class="limtic-card__sub">Axe de recherche</p>
+                <a class="chip chip--axis" routerLink="/chercheurs" [queryParams]="{ axes: p.axe.slug }">
+                  <app-icon name="layers" [size]="14" />{{ p.axe.nom }}
+                </a>
+              }
+              @if (p.motsCles.length) {
+                <p class="limtic-card__sub topics__label">Mots-clés</p>
+                <ul class="chips">
+                  @for (k of p.motsCles; track k) {
+                    <li><a class="chip" routerLink="/publications" [queryParams]="{ q: k }">{{ k }}</a></li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+
+          @if (peers().length) {
+            <section class="limtic-card" aria-labelledby="peers-title">
+              <h2 class="limtic-card__title" id="peers-title">Autres {{ wording.many }} de cet axe</h2>
+              <ul class="peers">
+                @for (s of peers(); track s.slug) {
+                  <li class="peer">
+                    <app-researcher-avatar tone="soft" [prenom]="s.prenom" [nom]="s.nom" [photoUrl]="s.photoUrl" [size]="40" />
+                    <span class="peer__text">
+                      <a class="peer__name" [routerLink]="[wording.path, s.slug]">{{ personName(s) }}</a>
+                      <span class="peer__meta">{{ subtitleOf(s) }}</span>
+                    </span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </aside>
+
+        <!-- ── Onglets ───────────────────────────────────────────── -->
+        <div class="content">
+          <div class="tabs" role="tablist" aria-label="Sections de la fiche">
+            @for (t of tabs; track t.id; let i = $index) {
+              <button #tabButton type="button" role="tab" class="tab" [id]="'tab-' + t.id"
+                      [attr.aria-selected]="activeTab() === t.id" [attr.aria-controls]="'panel-' + t.id"
+                      [attr.tabindex]="activeTab() === t.id ? 0 : -1"
+                      (click)="selectTab(t.id)" (keydown)="onTabKeydown($event, i)">
+                {{ t.label }}
+                @if (t.id === 'publications' && p.nbPublications) { <span class="tab__count">{{ p.nbPublications }}</span> }
+                @if (t.id === 'documents' && docCount()) { <span class="tab__count">{{ docCount() }}</span> }
+              </button>
+            }
+          </div>
+
+          <div class="panel" role="tabpanel" [id]="'panel-' + activeTab()" [attr.aria-labelledby]="'tab-' + activeTab()" tabindex="0">
+            @switch (activeTab()) {
+              @case ('apercu') {
+                <h2 class="visually-hidden">Vue d’ensemble</h2>
+                <div class="bento">
+                  <app-thesis-summary-card class="bento__summary" [resume]="p.resume" [keywords]="p.motsCles" [isThesis]="isThesis" />
+                  <app-progress-ring-card class="bento__ring" [profile]="p" [today]="today" />
+                  @if (p.encadrants.length) {
+                    <app-supervisors-card class="bento__wide" [supervisors]="p.encadrants" />
+                  }
+                  @if (p.etapes.length) {
+                    <app-thesis-timeline class="bento__wide" [steps]="p.etapes" [isThesis]="isThesis" />
+                  }
+                </div>
+              }
+              @case ('publications') {
+                <h2 class="visually-hidden">Publications</h2>
+                <app-profile-publications [state]="publications()" [slug]="slug()"
+                                          [subject]="isThesis ? 'cette thèse' : 'ce mémoire'" (retry)="retry('publications')" />
+              }
+              @case ('documents') {
+                <h2 class="visually-hidden">Documents</h2>
+                <app-student-documents [state]="documents()" [isThesis]="isThesis" (retry)="retry('documents')" />
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</main>
+
+<app-footer />

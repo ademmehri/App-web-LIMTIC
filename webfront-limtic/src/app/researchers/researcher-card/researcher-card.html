@@ -1,0 +1,90 @@
+@let r = researcher();
+@if (variant() === 'compact') {
+  <article class="compact" [class.compact--lead]="!!badge()">
+    <app-researcher-avatar [prenom]="r.prenom" [nom]="r.nom" [photoUrl]="r.photoUrl" [size]="48" [alt]="photoAlt()" />
+    <div class="compact__text">
+      @if (badge()) { <span class="compact__badge">{{ badge() }}</span> }
+      <h3 class="compact__name"><a class="compact__link" [routerLink]="['/chercheurs', r.slug]">{{ title() }}</a></h3>
+      <p class="compact__meta">{{ position() }} · {{ r.etablissement }}</p>
+    </div>
+    <app-icon class="compact__arrow" name="arrow" [size]="16" />
+  </article>
+} @else {
+<article class="card" [class.card--former]="r.statut !== 'ACTIF'">
+  <div class="card__head">
+    <div class="card__top">
+      <span class="grade-pill">
+        <app-icon name="user" [size]="14" />
+        {{ grade() }}
+      </span>
+      <span class="card__more" aria-hidden="true">
+        Voir le profil
+        <app-icon name="arrow" [size]="16" />
+      </span>
+    </div>
+
+    @if (headingLevel() === 3) {
+      <h3 class="card__name">
+        <a class="card__link" [routerLink]="['/chercheurs', r.slug]">{{ title() }}</a>
+      </h3>
+    } @else {
+      <h2 class="card__name">
+        <a class="card__link" [routerLink]="['/chercheurs', r.slug]">{{ title() }}</a>
+      </h2>
+    }
+    <span class="card__rule" aria-hidden="true"></span>
+  </div>
+
+  <div class="card__meta">
+    <p class="card__place">
+      <app-icon name="pin" [size]="16" />
+      <span>{{ r.etablissement }}</span>
+      @if (r.statut !== 'ACTIF') {
+        <span class="card__sep" aria-hidden="true">·</span>
+        <span>{{ position() }}</span>
+      }
+    </p>
+
+    @if (mainAxis(); as axis) {
+      <div class="card__axis">
+        <span class="card__axis-icon"><app-icon name="book" [size]="20" /></span>
+        <p>
+          <span class="card__axis-label">Axe de recherche</span>
+          <strong class="card__axis-name">{{ axis.nom }}</strong>
+          @if (otherAxes()) {
+            <span class="card__axis-more">+ {{ otherAxes() }} {{ otherAxes() > 1 ? 'axes' : 'axe' }}</span>
+          }
+        </p>
+      </div>
+    }
+  </div>
+
+  <div class="card__photo">
+    <app-researcher-avatar shape="portrait" [prenom]="r.prenom" [nom]="r.nom"
+                           [photoUrl]="r.photoUrl" [size]="320" [alt]="photoAlt()" />
+  </div>
+
+  <div class="card__connect">
+    <p class="card__connect-title">Profils académiques</p>
+    @if (links().length) {
+      <ul class="card__links" [attr.aria-label]="'Profils académiques de ' + name()">
+        @for (l of links(); track l.key) {
+          <li>
+            <a class="round-link limtic-tip" [href]="l.href" [attr.data-tip]="l.label"
+               [attr.aria-label]="l.label + (l.external ? ' (nouvel onglet)' : '')"
+               [attr.target]="l.external ? '_blank' : null" [attr.rel]="l.external ? 'noopener' : null">
+              @if (l.icon) {
+                <app-icon [name]="l.icon" [size]="17" />
+              } @else {
+                <span class="round-link__mono">{{ l.monogram }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="card__no-links">Non renseignés</p>
+    }
+  </div>
+</article>
+}

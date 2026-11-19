@@ -1,0 +1,73 @@
+:host { display: block; }
+
+.chart { position: relative; padding-top: 20px; }
+.chart__max {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--limtic-text-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 112px;
+  border-top: 1px dashed var(--limtic-border);
+  border-bottom: 1px solid var(--limtic-border);
+}
+
+.chart__col {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.chart__bar {
+  display: block;
+  width: min(100%, 14px);
+  border-radius: 4px 4px 0 0;
+  background: var(--limtic-green);
+  transition: background-color 0.15s ease;
+}
+.chart__bar--empty { height: 0; }
+.chart__col:hover .chart__bar { background: var(--limtic-green-ink); }
+
+/* Infobulle au survol de la colonne entière (cible plus large que la barre) */
+.chart__tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.15s ease;
+}
+.chart__col:first-child .chart__tip { left: 0; transform: none; }
+.chart__col:last-child .chart__tip { left: auto; right: 0; transform: none; }
+.chart__col:hover .chart__tip { opacity: 1; }
+
+.chart__axis { display: flex; gap: 2px; margin-top: 6px; }
+.chart__axis span {
+  flex: 1;
+  color: var(--limtic-text-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chart__empty { margin: 0; color: var(--limtic-text-muted); font-size: 0.875rem; }

@@ -1,0 +1,9 @@
+# Crédits des visuels
+
+- Photographies du hero : voir [`images/hero/CREDITS.md`](images/hero/CREDITS.md).
+- `logo-limtic.jpg` : logo officiel du LIMTIC, fourni par l’équipe.
+- `partners/*` : logos des institutions partenaires, fournis par l’équipe.
+- Axes de recherche : aucune photo pour le moment ; emplacements et pistes dans
+  [`images/axes/README.md`](images/axes/README.md). Chaque photo ajoutée doit être créditée ici
+  (fichier, auteur, lien de la page source, licence Unsplash ou Pexels).
+- La galerie de démonstration des axes (données fictives) réutilise les photos du hero ci-dessus.

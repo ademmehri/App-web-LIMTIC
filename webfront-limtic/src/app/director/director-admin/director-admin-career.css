@@ -1,0 +1,46 @@
+/* ── Images ──────────────────────────────────────────────────── */
+.images { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; clear: both; }
+.upload { display: flex; flex-direction: column; gap: 8px; }
+.upload__preview {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  padding: 16px;
+  border: 1.5px dashed var(--limtic-border);
+  border-radius: 12px;
+  background:
+    repeating-conic-gradient(var(--limtic-bg) 0% 25%, var(--limtic-white) 0% 50%) 0 0 / 16px 16px;
+  color: var(--limtic-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.upload__preview--sign { min-height: 110px; }
+.upload__preview img { max-width: 100%; max-height: 220px; object-fit: contain; }
+.upload__actions { display: flex; align-items: center; gap: 8px; }
+
+/* ── Parcours ────────────────────────────────────────────────── */
+.entries { display: flex; flex-direction: column; gap: 12px; margin: 12px 0 16px; padding: 0; list-style: none; clear: both; }
+.entry { padding: 16px; border: 1px solid var(--limtic-border); border-radius: 12px; background: var(--limtic-white); }
+.entry__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.entry__num { color: var(--limtic-text-muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.entry__tools { display: flex; align-items: center; gap: 4px; }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 8px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  cursor: pointer;
+}
+.icon-btn:disabled { opacity: 0.35; cursor: default; }
+.row--dates { grid-template-columns: 1fr 1fr auto; align-items: end; }
+.check { display: inline-flex; align-items: center; gap: 8px; height: 42px; margin-bottom: 16px; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--limtic-green-ink); }
+
+@media (max-width: 560px) {
+  .row--dates { grid-template-columns: 1fr 1fr; }
+}

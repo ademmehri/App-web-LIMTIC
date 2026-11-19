@@ -1,0 +1,284 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  @switch (profile().status) {
+    @case ('loading') {
+      <div class="layout" role="status">
+        <span class="visually-hidden">Chargement du profil…</span>
+        <div class="head head--loading" aria-hidden="true">
+          <span class="limtic-skeleton sk-photo"></span>
+          <div class="sk-lines">
+            <span class="limtic-skeleton sk-line sk-line--title"></span>
+            <span class="limtic-skeleton sk-line"></span>
+            <span class="limtic-skeleton sk-line sk-line--short"></span>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        @if (notFound()) {
+          <h1 class="missing__title">Ce profil est introuvable</h1>
+          <p>Le lien est peut-être incomplet, ou ce chercheur ne figure plus dans l’annuaire du laboratoire.</p>
+        } @else {
+          <h1 class="missing__title">Le profil n’a pas pu être chargé</h1>
+          <p>Vérifiez votre connexion puis réessayez.</p>
+          <button type="button" class="btn btn--dark" (click)="retry('profile')">Réessayer</button>
+        }
+        <a routerLink="/chercheurs" class="back-link">Voir tous les chercheurs</a>
+      </div>
+    }
+    @default {
+      @let p = data()!;
+      <div class="layout">
+        <!-- ── En-tête du profil ─────────────────────────────────── -->
+        <header class="head">
+          <nav class="crumbs" aria-label="Fil d’Ariane">
+            <a routerLink="/chercheurs">Chercheurs</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ p.prenom }} {{ p.nom }}</span>
+          </nav>
+
+          <div class="head__main">
+            <div class="head__photo">
+              <app-researcher-avatar [prenom]="p.prenom" [nom]="p.nom" [photoUrl]="p.photoUrl" [size]="144"
+                                     [alt]="p.photoUrl ? 'Portrait de ' + p.prenom + ' ' + p.nom : ''" />
+            </div>
+
+            <div class="head__body">
+              <div class="head__title-row">
+                <h1 class="head__name">{{ displayName() }}</h1>
+                <span class="grade-pill"><app-icon name="user" [size]="14" />{{ position() }}</span>
+              </div>
+
+              @if (p.biographie) {
+                <p class="head__bio" [class.head__bio--clamped]="bioIsLong() && !bioExpanded()" id="bio">{{ p.biographie }}</p>
+                @if (bioIsLong()) {
+                  <button type="button" class="text-btn" aria-controls="bio" [attr.aria-expanded]="bioExpanded()"
+                          (click)="bioExpanded.set(!bioExpanded())">
+                    {{ bioExpanded() ? 'Réduire' : 'Lire la suite' }}
+                  </button>
+                }
+              }
+
+              <ul class="head__info">
+                <li><app-icon name="building" [size]="16" />{{ p.etablissement }}</li>
+                @if (p.bureau) { <li><app-icon name="door" [size]="16" />{{ p.bureau }}</li> }
+                @if (p.liens.email; as email) {
+                  <li>
+                    <app-icon name="mail" [size]="16" />
+                    <a [href]="'mailto:' + email">{{ email }}</a>
+                    <button type="button" class="copy-btn limtic-tip" [attr.data-tip]="emailCopied() ? 'Copiée' : 'Copier'"
+                            aria-label="Copier l’adresse e-mail" (click)="copyEmail(email)">
+                      <app-icon [name]="emailCopied() ? 'check' : 'copy'" [size]="15" />
+                    </button>
+                    <span class="visually-hidden" role="status">{{ emailCopied() ? 'Adresse e-mail copiée.' : '' }}</span>
+                  </li>
+                }
+              </ul>
+
+              <dl class="figures">
+                @for (f of figures(); track f.label) {
+                  <div class="figure">
+                    <dt>{{ f.label }}</dt>
+                    <dd>
+                      @if (f.value !== null) { {{ f.value }} }
+                      @else { <span aria-hidden="true">—</span><span class="visually-hidden">non communiqué</span> }
+                    </dd>
+                  </div>
+                }
+              </dl>
+
+              <div class="head__actions">
+                @for (l of headerLinks(); track l.key) {
+                  <a class="btn" [href]="l.href" target="_blank" rel="noopener">
+                    {{ l.label }}
+                    <app-icon name="external" [size]="14" />
+                    <span class="visually-hidden">(nouvel onglet)</span>
+                  </a>
+                }
+                <button type="button" class="btn btn--dark" (click)="exportBibtex()"
+                        [disabled]="publications().status !== 'ok' || !recentPublications().length">
+                  <app-icon name="download" [size]="16" />
+                  Exporter (BibTeX)
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- ── Colonne latérale ──────────────────────────────────── -->
+        <aside #aside class="side" [class.side--sticky]="asideSticky()" aria-label="Repères">
+          @if (activeTab() === 'encadrements') {
+            <section class="side-block" aria-labelledby="side-supervisions">
+              <app-supervision-stats [state]="supervisions()" />
+            </section>
+          }
+          @if (activeTab() !== 'encadrements') {
+          <section class="side-block" aria-labelledby="side-years">
+            <h2 id="side-years" class="side-block__title">Publications par année</h2>
+            @switch (publications().status) {
+              @case ('loading') { <span class="limtic-skeleton sk-chart" aria-hidden="true"></span> }
+              @case ('error') { <p class="side-block__muted">Données indisponibles.</p> }
+              @default { <app-publications-by-year-chart [publications]="pubList()" /> }
+            }
+          </section>
+          }
+
+          @if (p.axes.length) {
+            <section class="side-block" aria-labelledby="side-axes">
+              <h2 id="side-axes" class="side-block__title">Axes de recherche</h2>
+              <ul class="axis-list">
+                @for (a of p.axes; track a.slug) {
+                  <li><a class="axis-chip" routerLink="/chercheurs" [queryParams]="{ axes: a.slug }">{{ a.nom }}</a></li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (coauthors().status !== 'ok' || visibleCoauthors().length) {
+            <section class="side-block" aria-labelledby="side-coauthors">
+              <div class="side-block__head">
+                <h2 id="side-coauthors" class="side-block__title">Co-auteurs au LIMTIC</h2>
+                @if (hasMoreCoauthors()) {
+                  <button type="button" class="text-btn" (click)="coauthorsExpanded.set(true)">Voir tout</button>
+                }
+              </div>
+              @if (coauthors().status === 'loading') {
+                <span class="limtic-skeleton sk-list" aria-hidden="true"></span>
+              } @else if (coauthors().status === 'error') {
+                <p class="side-block__muted">Données indisponibles.</p>
+              } @else {
+                <ul class="people">
+                  @for (c of visibleCoauthors(); track c.slug) {
+                    <li class="person">
+                      <app-researcher-avatar [prenom]="c.prenom" [nom]="c.nom" [photoUrl]="c.photoUrl" [size]="40" />
+                      <div class="person__text">
+                        <a class="person__name" [routerLink]="['/chercheurs', c.slug]">{{ c.prenom }} {{ c.nom }}</a>
+                        <span class="person__meta">
+                          {{ gradeLabel(c.grade) }} · {{ c.publicationsCommunes }} publication{{ c.publicationsCommunes > 1 ? 's' : '' }} en commun
+                        </span>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+
+          @if (recentPublications().length && activeTab() !== 'encadrements') {
+            <section class="side-block side-block--recent" aria-labelledby="side-recent">
+              <h2 id="side-recent" class="side-block__title">Publications récentes</h2>
+              <ul class="recent">
+                @for (r of recentPublications(); track r.id) {
+                  <li>
+                    <a routerLink="/publications" [queryParams]="{ q: r.titre }" class="recent__title">{{ r.titre }}</a>
+                    <span class="recent__year">{{ yearOf(r.date) }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </aside>
+
+        <!-- ── Onglets ───────────────────────────────────────────── -->
+        <div class="content">
+          <div class="tabs" role="tablist" aria-label="Sections du profil">
+            @for (t of tabs; track t.id; let i = $index) {
+              <button #tabButton type="button" role="tab" class="tab" [id]="'tab-' + t.id"
+                      [attr.aria-selected]="activeTab() === t.id" [attr.aria-controls]="'panel-' + t.id"
+                      [attr.tabindex]="activeTab() === t.id ? 0 : -1"
+                      (click)="selectTab(t.id)" (keydown)="onTabKeydown($event, i)">{{ t.label }}</button>
+            }
+          </div>
+
+          <div class="panel" role="tabpanel" [id]="'panel-' + activeTab()" [attr.aria-labelledby]="'tab-' + activeTab()" tabindex="0">
+            @switch (activeTab()) {
+              @case ('publications') {
+                <h2 class="visually-hidden">Publications</h2>
+                <app-profile-publications [state]="publications()" [slug]="slug()" (retry)="retry('publications')" />
+              }
+              @case ('encadrements') {
+                <h2 class="visually-hidden">Encadrements</h2>
+                <app-supervisions-tab [state]="supervisions()" (retry)="retry('supervisions')" />
+              }
+              @case ('projets') {
+                <h2 class="visually-hidden">Projets</h2>
+                @switch (projects().status) {
+                  @case ('loading') { <span class="limtic-skeleton sk-list" role="status" aria-label="Chargement des projets"></span> }
+                  @case ('error') {
+                    <div class="empty">
+                      <p>Les projets n’ont pas pu être chargés.</p>
+                      <button type="button" class="btn btn--dark" (click)="retry('projects')">Réessayer</button>
+                    </div>
+                  }
+                  @default {
+                    @if (projectList().length) {
+                      <ul class="projects">
+                        @for (pr of projectList(); track pr.id) {
+                          <li class="project">
+                            <p class="project__meta">
+                              <span>{{ pr.anneeDebut }}{{ pr.anneeFin ? ' – ' + pr.anneeFin : ' – en cours' }}</span>
+                              @if (pr.financement) { <span aria-hidden="true">·</span><span>{{ pr.financement }}</span> }
+                            </p>
+                            <h3 class="project__title">
+                              @if (pr.acronyme) { <span class="project__acronym">{{ pr.acronyme }}</span> }
+                              {{ pr.titre }}
+                            </h3>
+                            <p class="project__role">
+                              <app-icon name="briefcase" [size]="16" />
+                              {{ pr.role === 'COORDINATEUR' ? 'Coordination' : pr.role === 'RESPONSABLE' ? 'Responsable scientifique' : 'Membre de l’équipe' }}
+                            </p>
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <div class="empty"><p>Aucun projet n’est référencé pour ce chercheur.</p></div>
+                    }
+                  }
+                }
+              }
+              @case ('a-propos') {
+                <h2 class="visually-hidden">À propos</h2>
+                <div class="about">
+                  <section>
+                    <h3 class="about__title">Biographie</h3>
+                    <p class="about__text">{{ p.biographie || 'Biographie non renseignée.' }}</p>
+                  </section>
+                  <section>
+                    <h3 class="about__title">Coordonnées</h3>
+                    <dl class="about__list">
+                      <div><dt>Établissement</dt><dd>{{ p.etablissement }}</dd></div>
+                      <div><dt>Grade</dt><dd>{{ position() }}</dd></div>
+                      @if (p.bureau) { <div><dt>Bureau</dt><dd>{{ p.bureau }}</dd></div> }
+                      @if (p.liens.email) {
+                        <div><dt>E-mail</dt><dd><a [href]="'mailto:' + p.liens.email">{{ p.liens.email }}</a></dd></div>
+                      }
+                    </dl>
+                  </section>
+                  @if (allLinks().length) {
+                    <section>
+                      <h3 class="about__title">Profils académiques</h3>
+                      <ul class="about__links">
+                        @for (l of allLinks(); track l.key) {
+                          <li>
+                            <a [href]="l.href" target="_blank" rel="noopener">
+                              {{ l.label }} <app-icon name="external" [size]="14" />
+                              <span class="visually-hidden">(nouvel onglet)</span>
+                            </a>
+                          </li>
+                        }
+                      </ul>
+                    </section>
+                  }
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</main>
+
+<app-footer />

@@ -1,0 +1,46 @@
+:host { display: block; height: 100%; }
+
+.ev { position: relative; display: flex; gap: 16px; height: 100%; padding: 16px; border-radius: 12px; background: var(--limtic-white); transition: box-shadow 0.2s ease, transform 0.2s ease; }
+.ev:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+.ev:has(a:focus-visible) { outline: 3px solid var(--limtic-teal); outline-offset: 3px; }
+.ev--card { flex-direction: column; padding: 20px; border: 1px solid var(--limtic-border); }
+
+.ev__date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 64px;
+  border-radius: 12px;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.ev__date strong { font-size: 1.375rem; line-height: 1.1; letter-spacing: -0.02em; }
+
+.ev__body { flex: 1; min-width: 0; }
+.ev__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; color: var(--limtic-text-muted); font-size: 0.75rem; font-weight: 600; }
+.ev__status { padding: 2px 8px; border-radius: var(--radius-pill); font-size: 0.6875rem; }
+.ev__status--a_venir { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.ev__status--en_cours { background: var(--limtic-lime); color: var(--limtic-dark); }
+.ev__status--passe { background: var(--limtic-bg); color: var(--limtic-text-muted); }
+
+.ev__title {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ev__title a { color: var(--limtic-text); text-decoration: none; }
+.ev__title a::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.ev__title a:focus-visible { outline: none; }
+.ev:hover .ev__title a { color: var(--limtic-green-ink); }
+.ev__place { margin: 4px 0 0; overflow: hidden; color: var(--limtic-text-muted); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }

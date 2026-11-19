@@ -1,0 +1,50 @@
+@if (store.logged()) {
+  <section class="block">
+    <app-recommendations-panel variant="list" [limit]="5" />
+  </section>
+} @else if (recent().length) {
+  <section class="block" aria-labelledby="aside-recent">
+    <h2 id="aside-recent" class="block__title">Publications récentes</h2>
+    <ul class="recent">
+      @for (p of recent(); track p.id) {
+        <li>
+          <a class="recent__title" [routerLink]="['/publications', p.id]">{{ p.titre }}</a>
+          <span class="recent__year">{{ p.anneePublication }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (activeResearchers().length) {
+  <section class="block" aria-labelledby="aside-people">
+    <h2 id="aside-people" class="block__title">Chercheurs actifs sur ce sujet</h2>
+    <ul class="people">
+      @for (item of activeResearchers(); track item.r.slug) {
+        <li class="person">
+          <app-researcher-avatar [prenom]="item.r.prenom" [nom]="item.r.nom" [photoUrl]="item.r.photoUrl" [size]="40" />
+          <div class="person__text">
+            <a class="person__name" [routerLink]="['/chercheurs', item.r.slug]">{{ item.r.prenom }} {{ item.r.nom }}</a>
+            <span class="person__meta">
+              {{ gradeLabel(item.r.grade) }} · {{ item.n }} résultat{{ item.n > 1 ? 's' : '' }}
+            </span>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (relatedAxes().length) {
+  <section class="block" aria-labelledby="aside-axes">
+    <h2 id="aside-axes" class="block__title">Axes liés</h2>
+    <ul class="axes">
+      @for (a of relatedAxes(); track a.value) {
+        <li>
+          <button type="button" class="axis" (click)="addAxis.emit(a.value)"
+                  [attr.aria-label]="'Filtrer sur l’axe ' + a.label">+ {{ a.label }}</button>
+        </li>
+      }
+    </ul>
+  </section>
+}

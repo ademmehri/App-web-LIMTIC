@@ -1,0 +1,52 @@
+<div class="head">
+  <h2 class="head__title" id="reco-title-{{ variant() }}">Recommandé pour vous</h2>
+  @if (store.state().status === 'ok' && items().length) {
+    <button type="button" class="head__action" (click)="store.refresh()">Actualiser</button>
+  }
+</div>
+<p class="head__hint">D’après vos domaines d’intérêt.</p>
+
+@switch (store.state().status) {
+  @case ('loading') {
+    <ul class="list" aria-hidden="true">
+      @for (i of skeletons(); track i) { <li class="limtic-skeleton sk"></li> }
+    </ul>
+    <span class="visually-hidden" role="status">Chargement des recommandations…</span>
+  }
+  @case ('error') {
+    <div class="note">
+      <p>Les recommandations n’ont pas pu être chargées.</p>
+      <button type="button" class="note__btn" (click)="store.refresh()">Réessayer</button>
+    </div>
+  }
+  @default {
+    @if (items().length) {
+      <ul class="list" [attr.aria-labelledby]="'reco-title-' + variant()">
+        @for (r of items(); track r.id) {
+          <li>
+            <a class="item" [routerLink]="['/publications', r.id]">
+              <span class="item__meta">
+                {{ r.annee }}
+                <span class="score" [attr.aria-label]="'Pertinence ' + percent(r.score) + ' %'">
+                  <span class="score__track" aria-hidden="true"><span class="score__fill" [style.width.%]="percent(r.score)" [class]="'score__fill--' + (percent(r.score) >= 75 ? 'high' : percent(r.score) >= 50 ? 'mid' : 'low')"></span></span>
+                  <span aria-hidden="true">{{ percent(r.score) }} %</span>
+                </span>
+              </span>
+              <span class="item__title">{{ r.titre }}</span>
+              @if (variant() === 'cards' && r.raison) {
+                <span class="item__reason">{{ r.raison }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="note">
+        <p>Aucune recommandation pour l’instant. Indiquez vos domaines d’intérêt pour en recevoir.</p>
+        <button type="button" class="note__btn" (click)="store.editInterests()">
+          <app-icon name="user" [size]="16" /> Choisir mes domaines d’intérêt
+        </button>
+      </div>
+    }
+  }
+}

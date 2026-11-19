@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable }        from '@angular/core';
 import { HttpClient }        from '@angular/common/http';
 import { Observable }        from 'rxjs';
@@ -10,9 +11,9 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ModeratorService {
 
-  private readonly HOME  = 'http://localhost:8080/api/moderateur/home';
-  private readonly NEWS  = 'http://localhost:8080/api/moderateur/news';
-  private readonly PROJ  = 'http://localhost:8080/api/moderateur/projects';
+  private readonly HOME  = `${environment.apiUrl}/moderateur/home`;
+  private readonly NEWS  = `${environment.apiUrl}/moderateur/news`;
+  private readonly PROJ  = `${environment.apiUrl}/moderateur/projects`;
 
   constructor(private http: HttpClient) {}
 

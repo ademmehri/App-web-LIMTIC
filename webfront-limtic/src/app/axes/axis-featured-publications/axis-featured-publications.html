@@ -1,0 +1,64 @@
+<div class="inner">
+  <div class="head">
+    <h2 class="head__title" id="publications-title">Publications phares</h2>
+    <a class="head__link" routerLink="/publications" [queryParams]="{ axe: slug() }">
+      Toutes les publications de l’axe @if (total()) { ({{ total() }}) }
+      <app-icon name="arrow" [size]="16" />
+    </a>
+  </div>
+
+  @if (featured(); as f) {
+    <div class="layout">
+      <article class="feature">
+        <app-axis-image class="feature__image" [src]="f.imageUrl ?? image()?.url ?? null" alt="" tone="dark"
+                        sizes="(max-width: 899px) 100vw, 55vw" />
+        <div class="feature__body">
+          <p class="feature__meta">
+            <span class="feature__tag">À la une</span>
+            {{ f.venue }} · {{ yearOf(f.date) }}
+            @if (f.classement) { · {{ f.classement.niveau }} }
+          </p>
+          <h3 class="feature__title">
+            <a routerLink="/publications" [queryParams]="{ q: f.titre }">{{ f.titre }}</a>
+          </h3>
+          @if (f.resume) { <p class="feature__excerpt">{{ f.resume }}</p> }
+        </div>
+      </article>
+
+      @if (visible().length) {
+        <div class="side">
+          <ul class="list" aria-live="polite">
+            @for (p of visible(); track p.id) {
+              <li class="item">
+                <span class="item__thumb" aria-hidden="true">
+                  <app-icon name="file" [size]="18" />
+                  <span>{{ yearOf(p.date) }}</span>
+                </span>
+                <span class="item__text">
+                  <a class="item__title" routerLink="/publications" [queryParams]="{ q: p.titre }">{{ p.titre }}</a>
+                  <span class="item__meta">{{ typeLabel(p.type) }} · {{ yearOf(p.date) }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+          @if (pageCount() > 1) {
+            <nav class="pager" aria-label="Pages des publications">
+              <button type="button" class="pager__btn" aria-label="Page précédente" [disabled]="page() === 0" (click)="page.set(page() - 1)">
+                <app-icon name="back" [size]="16" />
+              </button>
+              @for (i of pages(); track i) {
+                <button type="button" class="pager__num" [attr.aria-current]="page() === i ? 'page' : null"
+                        [attr.aria-label]="'Page ' + (i + 1)" (click)="page.set(i)">{{ i + 1 }}</button>
+              }
+              <button type="button" class="pager__btn" aria-label="Page suivante" [disabled]="page() === pageCount() - 1" (click)="page.set(page() + 1)">
+                <app-icon name="arrow" [size]="16" />
+              </button>
+            </nav>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="empty">Aucune publication n’est encore rattachée à cet axe.</p>
+  }
+</div>

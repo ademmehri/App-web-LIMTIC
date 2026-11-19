@@ -1,0 +1,50 @@
+/* Complète researcher-profile.css (grille 8/4, en-tête, états) et ses onglets. */
+:host { background: var(--limtic-bg); }
+
+.layout { grid-template-rows: auto 1fr; align-items: start; gap: 0 40px; padding-top: 32px; }
+
+.tab { display: inline-flex; align-items: center; gap: 8px; }
+.tab__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tab[aria-selected='true'] .tab__count { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+
+/* ── Vue d'ensemble : grille « bento » ───────────────────────── */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.bento__summary { grid-column: span 2; }
+.bento__ring { grid-column: span 1; }
+.bento__wide { grid-column: 1 / -1; }
+
+/* Apparition des cartes en fondu, légèrement décalée */
+.bento > *, .side > * { animation: card-in 400ms ease-out both; }
+.bento > :nth-child(2), .side > :nth-child(2) { animation-delay: 60ms; }
+.bento > :nth-child(3), .side > :nth-child(3) { animation-delay: 120ms; }
+.bento > :nth-child(4), .side > :nth-child(4) { animation-delay: 180ms; }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 1279px) and (min-width: 1024px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento__summary, .bento__ring { grid-column: span 1; }
+}
+@media (max-width: 1023px) {
+  .layout { grid-template-rows: none; gap: 0; }
+  .side { margin-bottom: 32px; }
+}
+@media (max-width: 767px) {
+  .bento { grid-template-columns: minmax(0, 1fr); }
+  .bento__summary, .bento__ring { grid-column: auto; }
+}

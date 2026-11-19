@@ -1,0 +1,99 @@
+.content { grid-area: content; min-width: 0; }
+
+/* ── Onglets ─────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 32px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--limtic-border);
+  scrollbar-width: none;
+}
+.tab {
+  position: relative;
+  flex: none;
+  padding: 14px 0;
+  border: 0;
+  background: none;
+  color: var(--limtic-text-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab:hover { color: var(--limtic-text); }
+.tab[aria-selected='true'] { color: var(--limtic-text); }
+.tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--limtic-green);
+}
+.tab:focus-visible { outline-offset: -3px; border-radius: 6px; }
+
+.panel { padding-top: 24px; }
+.panel:focus-visible { outline-offset: 8px; border-radius: 8px; }
+
+.sk-list { display: block; height: 160px; border-radius: 16px; }
+
+.empty {
+  padding: 48px 24px;
+  border: 1px dashed var(--limtic-border);
+  border-radius: 24px;
+  color: var(--limtic-text-muted);
+  text-align: center;
+}
+.empty p { margin: 0 0 16px; }
+.empty p:last-child { margin: 0; }
+
+/* ── Projets ─────────────────────────────────────────────────── */
+.projects { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.project { padding: 24px; border: 1px solid var(--limtic-border); border-radius: 24px; }
+.project__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--limtic-text-muted);
+  font-size: 0.8125rem;
+}
+.project__title { margin: 8px 0 0; font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.project__acronym {
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--limtic-bg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  vertical-align: 2px;
+}
+.project__role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--limtic-green-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ── À propos ────────────────────────────────────────────────── */
+.about { display: flex; flex-direction: column; gap: 32px; max-width: 720px; }
+.about__title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; }
+.about__text { margin: 0; font-size: 0.9375rem; line-height: 1.7; }
+.about__list { display: grid; gap: 12px; margin: 0; }
+.about__list div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; font-size: 0.9375rem; }
+.about__list dt { color: var(--limtic-text-muted); }
+.about__list dd { margin: 0; }
+.about__list a, .about__links a { color: var(--limtic-text); font-weight: 600; }
+.about__links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; }
+.about__links a { display: inline-flex; align-items: center; gap: 6px; text-underline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .tabs { gap: 20px; }
+  .tab { font-size: 0.875rem; }
+  .project { padding: 20px; }
+  .about__list div { grid-template-columns: 1fr; gap: 2px; }
+}

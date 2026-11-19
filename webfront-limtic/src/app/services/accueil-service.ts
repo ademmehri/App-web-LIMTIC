@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 // accueil.service.ts
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -12,7 +13,7 @@ import { News } from '../models/moderator.model';
 })
 export class AccueilService {
 
-  private baseUrl = 'http://localhost:8080/api';
+  private baseUrl = `${environment.apiUrl}`;
 
   constructor(private http: HttpClient) {}
 

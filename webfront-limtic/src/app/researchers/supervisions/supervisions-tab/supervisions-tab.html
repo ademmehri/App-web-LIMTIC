@@ -1,0 +1,78 @@
+@switch (state().status) {
+  @case ('loading') {
+    <div class="loading" role="status">
+      <span class="visually-hidden">Chargement des encadrements…</span>
+      <span class="limtic-skeleton sk sk--line" aria-hidden="true"></span>
+      <div class="sk-cols" aria-hidden="true">
+        @for (i of [0, 1, 2]; track i) { <span class="limtic-skeleton sk sk--card"></span> }
+      </div>
+    </div>
+  }
+  @case ('error') {
+    <div class="empty">
+      <p>Les encadrements n’ont pas pu être chargés.</p>
+      <button type="button" class="empty__btn" (click)="retry.emit()">Réessayer</button>
+    </div>
+  }
+  @default {
+    @let f = filters();
+    @if (summary().total) {
+      <div class="head">
+        <p class="summary">
+          <strong>{{ summary().total }} encadrement{{ summary().total > 1 ? 's' : '' }}</strong>{{ ' · ' + summary().ongoing + ' en cours · ' + summary().done }} soutenu{{ summary().done > 1 ? 's' : '' }}
+        </p>
+        <fieldset class="views">
+          <legend class="visually-hidden">Affichage</legend>
+          @for (v of views; track v.value) {
+            <label class="views__opt">
+              <input type="radio" name="supervision-view" [checked]="f.vue === v.value" (change)="set({ vue: v.value })" />
+              <span><app-icon [name]="v.icon" [size]="16" /> {{ v.label }}</span>
+            </label>
+          }
+        </fieldset>
+      </div>
+
+      <div class="filters">
+        <div class="chips" role="group" aria-label="Type">
+          <span class="chips__label">Type</span>
+          @for (o of types; track o.value) {
+            <button type="button" class="chip" [attr.aria-pressed]="f.type === o.value" (click)="set({ type: o.value })">{{ o.label }}</button>
+          }
+        </div>
+        <div class="chips" role="group" aria-label="Rôle">
+          <span class="chips__label">Rôle</span>
+          @for (o of roles; track o.value) {
+            <button type="button" class="chip" [attr.aria-pressed]="f.role === o.value" (click)="set({ role: o.value })">{{ o.label }}</button>
+          }
+        </div>
+        <div class="period">
+          <label class="chips__label" for="supervision-year">Inscription</label>
+          <div class="period__select">
+            <select id="supervision-year" (change)="setYear($any($event.target).value)">
+              <option value="" [selected]="!f.annee">Toutes les années</option>
+              @for (y of years(); track y) { <option [value]="y" [selected]="f.annee === y">{{ y }}</option> }
+            </select>
+            <app-icon name="chevron" [size]="14" />
+          </div>
+        </div>
+      </div>
+
+      <p class="visually-hidden" aria-live="polite">{{ items().length }} encadrement{{ items().length > 1 ? 's' : '' }} affiché{{ items().length > 1 ? 's' : '' }}</p>
+
+      @if (items().length) {
+        @if (f.vue === 'frise') {
+          <app-supervision-timeline [items]="items()" [today]="today" />
+        } @else {
+          <app-supervision-board [items]="items()" [type]="f.type" [today]="today" />
+        }
+      } @else {
+        <div class="empty">
+          <p>Aucun encadrement ne correspond à ces critères.</p>
+          <button type="button" class="empty__btn" (click)="reset()">Réinitialiser les filtres</button>
+        </div>
+      }
+    } @else {
+      <div class="empty"><p>Aucun encadrement n’est encore référencé pour ce chercheur.</p></div>
+    }
+  }
+}

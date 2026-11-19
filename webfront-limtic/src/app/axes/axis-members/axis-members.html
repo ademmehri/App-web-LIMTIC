@@ -1,0 +1,51 @@
+<div class="inner">
+  <div class="head">
+    <h2 class="head__title" id="members-title">Membres</h2>
+    <div class="segmented" role="tablist" aria-label="Catégories de membres">
+      @for (t of tabs(); track t.id; let i = $index) {
+        <button #tabButton type="button" role="tab" class="segmented__btn" [id]="'members-tab-' + t.id"
+                [attr.aria-selected]="active() === t.id" aria-controls="members-panel"
+                [attr.tabindex]="active() === t.id ? 0 : -1" (click)="active.set(t.id)" (keydown)="onKeydown($event, i)">
+          {{ t.label }} <span class="segmented__count">{{ t.count }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div id="members-panel" role="tabpanel" [attr.aria-labelledby]="'members-tab-' + active()">
+    @switch (state().status) {
+      @case ('loading') {
+        <ul class="grid" aria-hidden="true">
+          @for (s of skeletons; track s) { <li class="limtic-skeleton skeleton"></li> }
+        </ul>
+      }
+      @case ('error') {
+        <p class="empty">La liste des membres n’a pas pu être chargée.</p>
+      }
+      @default {
+        @if (active() === 'chercheurs') {
+          @if (researchers().length) {
+            <ul class="grid">
+              @for (r of researchers(); track r.slug) {
+                <li><app-researcher-card variant="compact" [researcher]="r"
+                                         [badge]="leads().includes(r.slug) ? 'Responsable de l’axe' : null" /></li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">Aucun chercheur n’est encore rattaché à cet axe.</p>
+          }
+        } @else {
+          @if (students().length) {
+            <ul class="grid grid--students">
+              @for (r of students(); track r.student.id) {
+                <li><app-student-card [row]="r" /></li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">Aucun étudiant en cours dans cet axe.</p>
+          }
+        }
+      }
+    }
+  </div>
+</div>

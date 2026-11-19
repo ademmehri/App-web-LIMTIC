@@ -1,0 +1,24 @@
+/*
+ * Badge de classement d'une publication (partagé par les cartes de résultats et du profil).
+ * SJR (Scimago) : Q1 vert LIMTIC, Q2 vert clair, Q3 ambre doux, Q4 gris.
+ * CORE : A* or sobre, A vert, B bleu pétrole, C gris. Classe : rank--q1 … rank--core-c (voir rankingTone).
+ */
+.rank {
+  --rank-bg: var(--limtic-bg);
+  --rank-fg: var(--limtic-text-muted);
+  display: inline-block;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--rank-bg);
+  color: var(--rank-fg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: help;
+}
+.rank--q1, .rank--core-a { --rank-bg: var(--limtic-green-ink); --rank-fg: var(--limtic-white); }
+.rank--q2 { --rank-bg: var(--limtic-green-soft); --rank-fg: var(--limtic-green-ink); }
+.rank--q3 { --rank-bg: var(--limtic-amber-soft); --rank-fg: var(--limtic-amber-ink); }
+.rank--core-astar { --rank-bg: var(--limtic-gold-soft); --rank-fg: var(--limtic-gold-ink); }
+.rank--core-b { --rank-bg: var(--limtic-petrol-soft); --rank-fg: var(--limtic-petrol); }

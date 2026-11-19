@@ -1,0 +1,23 @@
+:host { display: block; }
+
+.editor { border: 1.5px solid var(--limtic-border); border-radius: 10px; overflow: hidden; }
+.editor:focus-within { border-color: var(--limtic-teal); }
+.editor__bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--limtic-border); background: var(--limtic-bg); }
+.editor__btn {
+  min-width: 36px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.editor__btn:hover { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.editor__btn--b { font-weight: 800; }
+.editor__btn--i { font-style: italic; font-family: var(--font-serif); }
+.editor__area { min-height: 200px; padding: 16px; font-size: 1rem; line-height: 1.7; outline: none; }
+.editor__area:focus-visible { box-shadow: inset 0 0 0 2px rgb(var(--limtic-teal-rgb) / 0.4); }

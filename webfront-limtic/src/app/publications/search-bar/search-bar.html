@@ -1,0 +1,58 @@
+<form class="bar" role="search" (submit)="submit($event)">
+  <label class="visually-hidden" for="pub-search-input">Rechercher une publication</label>
+  <app-icon class="bar__icon" name="search" [size]="compact() ? 18 : 20" />
+  <input #field id="pub-search-input" class="bar__input" type="search" autocomplete="off" spellcheck="false"
+         placeholder="Titre, auteur, mot-clé ou question…"
+         role="combobox" aria-autocomplete="list" aria-controls="pub-suggestions"
+         aria-describedby="pub-search-hint"
+         [attr.aria-expanded]="open()" [attr.aria-activedescendant]="activeId()"
+         [value]="value()" (input)="onInput(field.value)" (focus)="onFocus()" (keydown)="onKeydown($event)" />
+  @if (value()) {
+    <button type="button" class="bar__clear" aria-label="Effacer la recherche" (click)="clear()">
+      <app-icon name="close" [size]="16" />
+    </button>
+  } @else {
+    <kbd class="bar__kbd" aria-hidden="true">/</kbd>
+  }
+  <button type="submit" class="bar__submit">
+    <span class="bar__submit-label">Rechercher</span>
+    <app-icon class="bar__submit-icon" name="search" [size]="18" />
+  </button>
+  <span id="pub-search-hint" class="visually-hidden">
+    Suggestions à partir de deux caractères ; flèches haut et bas pour les parcourir. Raccourci : barre oblique.
+  </span>
+
+  <div class="suggest" [hidden]="!open()">
+  <div id="pub-suggestions" role="listbox" aria-label="Suggestions">
+    @for (g of groups(); track g.key) {
+      <div class="suggest__group" role="group" [attr.aria-labelledby]="'sugg-group-' + g.key">
+        <span class="suggest__label" [id]="'sugg-group-' + g.key">{{ g.label }}</span>
+        @for (item of g.items; track item.option.id) {
+          @let o = item.option;
+          <div class="option" role="option" [id]="o.id" [attr.aria-selected]="item.index === active()"
+               [class.is-active]="item.index === active()"
+               (mousedown)="$event.preventDefault()" (click)="choose(o)">
+            @switch (o.group) {
+              @case ('auteur') {
+                <app-researcher-avatar [prenom]="o.person!.prenom" [nom]="o.person!.nom" [photoUrl]="o.person!.photoUrl" [size]="28" />
+              }
+              @case ('publication') { <app-icon class="option__icon" name="file" [size]="16" /> }
+              @case ('recent') { <app-icon class="option__icon" name="search" [size]="16" /> }
+              @default { <app-icon class="option__icon" name="quote" [size]="16" /> }
+            }
+            <span class="option__text">
+              <span class="option__label"><app-highlight-text [segments]="o.segments" /></span>
+              @if (o.meta) { <span class="option__meta">{{ o.meta }}</span> }
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+  @if (showingRecent()) {
+    <button type="button" class="suggest__clear" (mousedown)="$event.preventDefault()" (click)="clearRecent()">
+      Effacer l’historique de recherche
+    </button>
+  }
+  </div>
+</form>

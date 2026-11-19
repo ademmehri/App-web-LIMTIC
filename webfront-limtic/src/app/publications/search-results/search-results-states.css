@@ -1,0 +1,81 @@
+/* ── Pagination ──────────────────────────────────────────────── */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--limtic-border);
+}
+.pager__pages { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pager__page, .pager__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pager__page:hover, .pager__step:hover:not(:disabled) { background: var(--limtic-bg); }
+.pager__page[aria-current='page'] { background: var(--limtic-dark); color: var(--limtic-white); }
+.pager__step:disabled { color: var(--limtic-text-muted); opacity: 0.5; cursor: default; }
+.pager__gap { display: inline-grid; place-items: center; min-width: 24px; height: 40px; color: var(--limtic-text-muted); }
+
+/* ── Squelettes ──────────────────────────────────────────────── */
+.sk-card { display: flex; flex-direction: column; gap: 10px; padding: 24px 0; }
+.sk-card + .sk-card { border-top: 1px solid var(--limtic-border); }
+.sk--ref { width: 140px; height: 20px; }
+.sk--title { width: 85%; height: 24px; }
+.sk--line { width: 40%; height: 14px; }
+.sk--text { width: 100%; height: 14px; }
+.sk--short { width: 70%; }
+
+/* ── États vide et erreur ────────────────────────────────────── */
+.empty { padding: 48px 0; }
+.empty__title { margin: 0; font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
+.empty__text { margin: 8px 0 12px; color: var(--limtic-text-muted); font-size: 0.9375rem; }
+.empty__btn {
+  height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tip {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tip:hover { border-color: var(--limtic-green-ink); color: var(--limtic-green-ink); }
+
+@media (max-width: 640px) {
+  .pager__step { padding: 0 8px; font-size: 0; gap: 0; }
+  .pager__step app-icon { font-size: initial; }
+}

@@ -1,0 +1,71 @@
+:host { display: block; }
+
+.quote {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+  padding: clamp(40px, 6vw, 72px) clamp(24px, 5vw, 64px);
+  border: 1px solid var(--limtic-border);
+  border-radius: var(--radius-lg);
+  background: var(--limtic-white);
+}
+
+.quote__title {
+  margin: 0 0 24px;
+  color: var(--limtic-green-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.figure { position: relative; margin: 0; padding-top: 64px; }
+.marks {
+  position: absolute;
+  top: -12px;
+  left: -4px;
+  color: rgb(var(--limtic-green-rgb) / 0.18);
+  font-family: var(--font-serif);
+  font-size: 7.5rem;
+  line-height: 1;
+}
+.blockquote { margin: 0; }
+.blockquote p {
+  max-width: 34ch;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 2.1vw, 1.5rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.caption { display: flex; flex-direction: column; gap: 2px; margin-top: 28px; }
+.caption__name { font-size: 1rem; font-weight: 700; }
+.caption__role { color: var(--limtic-text-muted); font-size: 0.875rem; }
+
+/* ── Photo dans un cadre de pixels verts ─────────────────────── */
+.visual { position: relative; justify-self: center; width: 300px; height: 300px; }
+.pixels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  transform: translate(18px, -14px);
+}
+.pixel { border-radius: 4px; }
+.pixel--1 { background: rgb(var(--limtic-lime-rgb) / 0.55); }
+.pixel--2 { background: rgb(var(--limtic-green-rgb) / 0.5); }
+.pixel--3 { background: rgb(var(--limtic-teal-rgb) / 0.45); }
+.photo {
+  position: absolute;
+  top: 34px;
+  left: 34px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--limtic-white);
+}
+
+@media (max-width: 899px) {
+  .quote { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .visual { order: -1; transform: scale(0.8); margin: -30px 0; }
+}

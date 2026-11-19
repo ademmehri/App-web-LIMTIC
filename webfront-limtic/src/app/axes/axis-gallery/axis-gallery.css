@@ -1,0 +1,67 @@
+:host { display: block; padding: 0 var(--page-x) clamp(64px, 9vw, 112px); }
+
+.inner { max-width: var(--content-max); margin: 0 auto; }
+:host(.is-embedded) { padding: 0; }
+.title { margin: 0 0 32px; font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -0.02em; }
+
+.carousel { position: relative; overflow: hidden; border-radius: var(--radius-lg); aspect-ratio: 16 / 7; background: var(--limtic-dark); }
+.viewport { position: absolute; inset: 0; }
+.slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.3s ease; }
+.slide.is-active { opacity: 1; }
+
+.caption {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  max-width: min(420px, calc(100% - 48px));
+  padding: 16px 20px;
+  border: 1px solid rgb(var(--limtic-white-rgb) / 0.25);
+  border-radius: 12px;
+  background: rgb(var(--limtic-dark-rgb) / 0.72);
+  backdrop-filter: blur(8px);
+  color: var(--limtic-white);
+}
+.caption__title { margin: 0; font-size: 1rem; font-weight: 600; }
+.caption__year { color: rgb(var(--limtic-white-rgb) / 0.75); font-weight: 500; }
+.caption__text { margin: 6px 0 0; color: rgb(var(--limtic-white-rgb) / 0.85); font-size: 0.875rem; line-height: 1.5; }
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--limtic-white-rgb) / 0.85);
+  color: var(--limtic-dark);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 0.2s ease;
+}
+.arrow:hover { background: var(--limtic-white); }
+.arrow--prev { left: 16px; }
+.arrow--next { right: 16px; }
+
+.dots { position: absolute; right: 24px; bottom: 28px; display: flex; gap: 6px; }
+.dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--limtic-white-rgb) / 0.55);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.dot.is-active { width: 28px; background: var(--limtic-lime); }
+.dot:focus-visible, .arrow:focus-visible { outline-color: var(--limtic-lime); }
+
+@media (max-width: 767px) {
+  .carousel { aspect-ratio: 4 / 5; }
+  .caption { bottom: 56px; left: 12px; max-width: calc(100% - 24px); }
+  .dots { right: auto; left: 50%; bottom: 20px; transform: translateX(-50%); }
+  .arrow { width: 38px; height: 38px; top: 40%; }
+}

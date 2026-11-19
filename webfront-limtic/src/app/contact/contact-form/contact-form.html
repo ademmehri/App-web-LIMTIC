@@ -1,0 +1,102 @@
+<section class="card" aria-labelledby="form-title">
+  @if (sent()) {
+    <div class="success" role="status">
+      <span class="success__icon"><app-icon name="check" [size]="24" /></span>
+      <h2 class="card__title" id="form-title">Message envoyé</h2>
+      <p>Merci, votre message a bien été envoyé. Nous vous répondrons rapidement.</p>
+    </div>
+  } @else {
+    <h2 class="card__title" id="form-title">Envoyer un message</h2>
+
+    <form #form class="form" novalidate (submit)="submit($event)">
+      <div class="row">
+        <div class="field">
+          <label for="cf-nom">Nom complet</label>
+          <input id="cf-nom" data-field="nom" type="text" autocomplete="name" maxlength="120" required
+                 [value]="nom()" [attr.aria-invalid]="!!error('nom')" [attr.aria-describedby]="error('nom') ? 'cf-nom-err' : null"
+                 (input)="nom.set(value($event))" (blur)="blur('nom')" />
+          @if (error('nom'); as e) { <p class="field__error" id="cf-nom-err">{{ e }}</p> }
+        </div>
+        <div class="field">
+          <label for="cf-email">E-mail</label>
+          <input id="cf-email" data-field="email" type="email" autocomplete="email" inputmode="email" maxlength="160" required
+                 [value]="email()" [attr.aria-invalid]="!!error('email')" [attr.aria-describedby]="error('email') ? 'cf-email-err' : null"
+                 (input)="email.set(value($event))" (blur)="blur('email')" />
+          @if (error('email'); as e) { <p class="field__error" id="cf-email-err">{{ e }}</p> }
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="cf-tel">Téléphone <span class="opt">facultatif</span></label>
+          <div class="phone">
+            <span class="phone__prefix" aria-hidden="true">+216</span>
+            <input id="cf-tel" data-field="telephone" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20"
+                   [attr.aria-describedby]="error('telephone') ? 'cf-tel-err' : 'cf-tel-hint'" [attr.aria-invalid]="!!error('telephone')"
+                   [value]="telephone()" (input)="telephone.set(value($event))" (blur)="blur('telephone')" />
+          </div>
+          @if (error('telephone'); as e) { <p class="field__error" id="cf-tel-err">{{ e }}</p> }
+          @else { <p class="field__hint" id="cf-tel-hint">+216 par défaut ; « + » pour un autre pays.</p> }
+        </div>
+        <div class="field">
+          <label for="cf-objet">Objet</label>
+          <select id="cf-objet" data-field="objet" required [attr.aria-invalid]="!!error('objet')"
+                  [attr.aria-describedby]="error('objet') ? 'cf-objet-err' : null"
+                  (change)="objet.set($any(value($event)))" (blur)="blur('objet')">
+            <option value="" [selected]="!selectedSubject()">Choisir…</option>
+            @for (s of subjects; track s.value) {
+              <option [value]="s.value" [selected]="selectedSubject() === s.value">{{ s.label }}</option>
+            }
+          </select>
+          @if (error('objet'); as e) { <p class="field__error" id="cf-objet-err">{{ e }}</p> }
+        </div>
+      </div>
+
+      @if (axis(); as a) {
+        <p class="axis"><app-icon name="layers" [size]="16" /> Axe concerné : <strong>{{ a.nom }}</strong></p>
+      }
+
+      <div class="field">
+        <label for="cf-msg">Message</label>
+        <textarea id="cf-msg" data-field="message" rows="6" required [attr.maxlength]="max"
+                  [attr.aria-invalid]="!!error('message')" [attr.aria-describedby]="error('message') ? 'cf-msg-err cf-msg-count' : 'cf-msg-count'"
+                  [value]="message()" (input)="message.set(value($event))" (blur)="blur('message')"></textarea>
+        <div class="field__foot">
+          @if (error('message'); as e) { <p class="field__error" id="cf-msg-err">{{ e }}</p> } @else { <span></span> }
+          <span class="count" id="cf-msg-count" [class.count--warn]="message().length > max * 0.9">{{ message().length }} / {{ max }}</span>
+        </div>
+      </div>
+
+      <!-- Pot de miel : invisible pour les visiteurs, rempli par les robots -->
+      <div class="hp" aria-hidden="true">
+        <label for="cf-site">Site web</label>
+        <input id="cf-site" type="text" tabindex="-1" autocomplete="off" [value]="honeypot()" (input)="honeypot.set(value($event))" />
+      </div>
+
+      <div class="field" data-field="captcha" tabindex="-1">
+        <span class="label" id="cf-captcha-label">Vérification</span>
+        <app-captcha (token)="setToken($event)" />
+        @if (error('captcha'); as e) { <p class="field__error">{{ e }}</p> }
+      </div>
+
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" data-field="consentement" required [checked]="consent()" [attr.aria-invalid]="!!error('consentement')"
+                 (change)="consent.set($any($event.target).checked); blur('consentement')" />
+          <span>J’accepte que mes données soient utilisées pour traiter ma demande
+            (<a [routerLink]="privacy">politique de confidentialité</a>).</span>
+        </label>
+        @if (error('consentement'); as e) { <p class="field__error">{{ e }}</p> }
+      </div>
+
+      <p class="visually-hidden" aria-live="assertive">{{ announce() }}</p>
+
+      @if (sendError(); as e) { <p class="alert" role="alert">{{ e }}</p> }
+
+      <button type="submit" class="submit" [disabled]="sending()">
+        @if (sending()) { <span class="spinner" aria-hidden="true"></span> Envoi en cours… }
+        @else { Envoyer le message <app-icon name="arrow" [size]="18" /> }
+      </button>
+    </form>
+  }
+</section>

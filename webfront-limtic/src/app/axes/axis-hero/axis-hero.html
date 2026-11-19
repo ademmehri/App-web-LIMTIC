@@ -1,0 +1,60 @@
+@let a = axis();
+<nav class="crumbs" aria-label="Fil d’Ariane">
+  <span>Recherche</span>
+  <span aria-hidden="true">/</span>
+  <a routerLink="/axes">Axes</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ a.nom }}</span>
+</nav>
+
+<div class="hero">
+  <div class="hero__text">
+    @if (a.acronyme) { <span class="limtic-eyebrow">Axe {{ a.acronyme }}</span> }
+    <h1 class="hero__title">{{ a.nom }}</h1>
+    <p class="hero__lead">{{ a.description }}</p>
+
+    @if (total()) {
+      <a class="members" routerLink="." fragment="membres">
+        <span class="members__stack" aria-hidden="true">
+          @for (m of avatars(); track $index) {
+            <app-researcher-avatar tone="soft" [prenom]="m.prenom" [nom]="m.nom" [photoUrl]="m.photoUrl" [size]="40" />
+          }
+          @if (more()) { <span class="members__more">+{{ more() }}</span> }
+        </span>
+        <span class="members__label">{{ membersLabel() }} <app-icon name="arrow" [size]="16" /></span>
+      </a>
+    }
+  </div>
+
+  <div class="hero__visual">
+    @if (a.acronyme) { <span class="watermark" aria-hidden="true">{{ a.acronyme }}</span> }
+    <div class="frame">
+      <app-axis-image [src]="a.imagePrincipale?.url ?? null" [alt]="a.imagePrincipale?.alt ?? ''" [label]="a.acronyme"
+                      [priority]="true" sizes="(max-width: 1023px) 100vw, 45vw" />
+    </div>
+
+    @if (a.responsables.length) {
+      <div class="float float--lead">
+        <p class="float__label">{{ role() }} de l’axe</p>
+        @for (l of a.responsables.slice(0, 2); track l.slug) {
+          <div class="lead">
+            <app-researcher-avatar [prenom]="l.prenom" [nom]="l.nom" [photoUrl]="l.photoUrl" [size]="44" />
+            <span class="lead__text">
+              <a class="lead__name" [routerLink]="['/chercheurs', l.slug]">{{ leadName(l) }}</a>
+              <span class="lead__grade">{{ gradeLabel(l.grade) }}</span>
+            </span>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="float float--figures">
+      <p class="float__label">En chiffres</p>
+      <dl class="figures">
+        @for (f of figures(); track f.label) {
+          <div class="figure"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
+        }
+      </dl>
+    </div>
+  </div>
+</div>

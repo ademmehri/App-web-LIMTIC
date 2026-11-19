@@ -1,0 +1,25 @@
+@let d = director();
+<section class="quote" aria-labelledby="quote-title">
+  <div class="quote__text">
+    <h2 id="quote-title" class="quote__title">{{ d.titreCitation || 'Notre vision' }}</h2>
+    <figure class="figure">
+      <span class="marks" aria-hidden="true">«</span>
+      <blockquote class="blockquote"><p>{{ d.citation }}</p></blockquote>
+      <figcaption class="caption">
+        <span class="caption__name">{{ name() }}</span>
+        <span class="caption__role">{{ d.fonction }}</span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <div class="visual" aria-hidden="true">
+    <div class="pixels">
+      @for (p of pixels; track p.key) {
+        <span class="pixel" [class]="'pixel pixel--' + p.tone"></span>
+      }
+    </div>
+    <div class="photo">
+      <app-researcher-avatar [prenom]="r().prenom" [nom]="r().nom" [photoUrl]="r().photoUrl" [size]="232" />
+    </div>
+  </div>
+</section>

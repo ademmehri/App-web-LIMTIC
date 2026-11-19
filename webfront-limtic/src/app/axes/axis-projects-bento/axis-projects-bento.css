@@ -1,0 +1,78 @@
+:host { display: block; padding: 0 var(--page-x) clamp(64px, 9vw, 112px); }
+
+.inner { max-width: var(--content-max); margin: 0 auto; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px; margin-bottom: 32px; }
+.head__title { margin: 0; font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -0.02em; }
+.head__link { color: var(--limtic-text); font-size: 0.9375rem; font-weight: 600; text-underline-offset: 4px; }
+
+/* Une haute, deux larges, une haute */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 220px;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bento--4 .tile--1 { grid-area: 1 / 1 / 3 / 2; }
+.bento--4 .tile--2 { grid-area: 1 / 2 / 2 / 4; }
+.bento--4 .tile--3 { grid-area: 2 / 2 / 3 / 4; }
+.bento--4 .tile--4 { grid-area: 1 / 4 / 3 / 5; }
+.bento--3 .tile--1 { grid-area: 1 / 1 / 3 / 3; }
+.bento--3 .tile--2 { grid-area: 1 / 3 / 2 / 5; }
+.bento--3 .tile--3 { grid-area: 2 / 3 / 3 / 5; }
+.bento--2 .tile { grid-column: span 2; grid-row: span 2; }
+.bento--1 .tile { grid-column: 1 / -1; grid-row: span 2; }
+
+.tile { min-width: 0; }
+.tile__link {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  color: var(--limtic-white);
+  text-decoration: none;
+  isolation: isolate;
+}
+.tile__image { z-index: -2; transition: transform 0.3s ease; }
+.tile__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(var(--limtic-dark-rgb) / 0.92) 15%, rgb(var(--limtic-dark-rgb) / 0.2) 70%);
+}
+.tile__link:hover .tile__image, .tile__link:focus-visible .tile__image { transform: scale(1.04); }
+.tile__link:focus-visible { outline-offset: 3px; }
+
+.tile__body { display: flex; flex-direction: column; gap: 4px; padding: 20px; }
+.tile__acronym { color: var(--limtic-lime); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; }
+.tile__title { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+
+/* Dates et statut révélés au survol (toujours visibles sur écran tactile) */
+.tile__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  color: rgb(var(--limtic-white-rgb) / 0.85);
+  font-size: 0.8125rem;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.tile__link:hover .tile__meta, .tile__link:focus-visible .tile__meta { opacity: 1; transform: none; }
+.tile__status { padding: 2px 9px; border-radius: var(--radius-pill); background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); font-weight: 600; }
+.tile__status--done { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+
+@media (hover: none) {
+  .tile__meta { opacity: 1; transform: none; }
+}
+@media (max-width: 767px) {
+  .bento { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 200px; }
+  .bento .tile { grid-area: auto; grid-column: auto; grid-row: auto; }
+}

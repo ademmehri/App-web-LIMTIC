@@ -1,0 +1,160 @@
+:host { display: block; }
+
+/* ── Barre d'outils ──────────────────────────────────────────── */
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.toolbar__export { margin-left: auto; }
+.toolbar__search { position: relative; flex: 1 1 240px; display: flex; align-items: center; }
+.toolbar__search app-icon { position: absolute; left: 16px; color: var(--limtic-text-muted); pointer-events: none; }
+.toolbar__search input,
+.field select {
+  width: 100%;
+  height: 44px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.toolbar__search input { padding: 0 16px 0 44px; }
+.toolbar__search input::placeholder { color: var(--limtic-text-muted); }
+.toolbar__search input:focus-visible, .field select:focus-visible { border-color: var(--limtic-teal); }
+
+.field { display: flex; flex-direction: column; gap: 4px; flex: 0 1 240px; }
+.field label { color: var(--limtic-text-muted); font-size: 0.75rem; font-weight: 600; padding-left: 16px; }
+.field__select { position: relative; display: flex; align-items: center; }
+.field select { appearance: none; padding: 0 40px 0 16px; font-weight: 600; cursor: pointer; }
+.field__select app-icon { position: absolute; right: 14px; pointer-events: none; }
+
+.years {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.year-chip {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.year-chip:hover { border-color: rgb(var(--limtic-green-rgb) / 0.5); }
+.year-chip[aria-pressed='true'] { border-color: var(--limtic-green-ink); background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0 8px;
+  color: var(--limtic-text-muted);
+  font-size: 0.875rem;
+}
+.count strong { color: var(--limtic-text); }
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ── Frise par année ─────────────────────────────────────────── */
+.timeline { position: relative; }
+.year-group { position: relative; padding-left: 32px; }
+.year-group::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: var(--limtic-border);
+}
+.year-group__title {
+  position: relative;
+  margin: 24px 0 12px;
+  color: var(--limtic-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.year-group__title::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -32px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border: 3px solid var(--limtic-white);
+  border-radius: 50%;
+  background: var(--limtic-green);
+  box-shadow: 0 0 0 1px var(--limtic-border);
+}
+.year-group__list { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+
+.more { display: flex; justify-content: center; margin-top: 32px; }
+.more__btn {
+  height: 44px;
+  padding: 0 24px;
+  border: 1.5px solid var(--limtic-dark);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.more__btn:hover { background: var(--limtic-dark); color: var(--limtic-white); }
+.more__count { font-weight: 500; }
+
+/* ── États ───────────────────────────────────────────────────── */
+.empty {
+  padding: 48px 24px;
+  border: 1px dashed var(--limtic-border);
+  border-radius: 24px;
+  color: var(--limtic-text-muted);
+  text-align: center;
+}
+.empty p { margin: 0; }
+.empty__btn {
+  margin-top: 16px;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.loading { display: flex; flex-direction: column; gap: 16px; }
+.sk-card { display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid var(--limtic-border); border-radius: 24px; }
+.sk--meta { width: 40%; height: 14px; }
+.sk--title { width: 90%; height: 22px; }
+.sk--short { width: 60%; }
+.sk--authors { width: 70%; height: 24px; margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .field { flex: 1 1 140px; }
+  .year-group { padding-left: 0; }
+  .year-group::before, .year-group__title::before { display: none; }
+}

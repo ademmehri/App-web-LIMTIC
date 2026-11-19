@@ -1,0 +1,91 @@
+@let f = filters();
+<app-navbar />
+
+<main class="page" id="contenu">
+  <header class="intro">
+    <span class="limtic-eyebrow">Agenda</span>
+    <h1 class="intro__title">Événements du laboratoire</h1>
+    <p class="intro__lead">Conférences, séminaires, journées scientifiques, ateliers et soutenances de thèse du LIMTIC.</p>
+  </header>
+
+  <app-events-filters class="filters" [filters]="f" [axes]="axes()" (changed)="update($event)" />
+
+  <div class="layout">
+    <aside class="side" aria-label="Calendrier">
+      <div class="side__sticky">
+        <app-events-calendar [month]="month()" [counts]="counts()" [selected]="f.date" [today]="today"
+                             (daySelect)="pickDay($event)" (monthChange)="month.set($event)" />
+
+        @if (next(); as n) {
+          <div class="next">
+            <p class="next__label">{{ nextLive() ? 'En ce moment' : 'Prochain événement' }}</p>
+            <a class="next__title" [routerLink]="['/evenements', n.slug]">{{ n.titre }}</a>
+            <p class="next__meta">{{ dateRange(n) }}@if (n.lieu) { · {{ n.lieu }} }</p>
+          </div>
+        }
+        @if (feedUrl) {
+          <a class="ics" [href]="feedUrl"><app-icon name="calendar" [size]="16" /> S’abonner à l’agenda (.ics)</a>
+        } @else {
+          <button type="button" class="ics" (click)="downloadAgenda()"><app-icon name="calendar" [size]="16" /> S’abonner à l’agenda (.ics)</button>
+        }
+      </div>
+    </aside>
+
+    <section class="main" aria-labelledby="results-count">
+      <div class="results">
+        <p class="results__count" id="results-count" aria-live="polite">
+          @switch (state().status) {
+            @case ('loading') { Chargement… }
+            @case ('error') { Agenda indisponible }
+            @default { <strong>{{ resultLabel() }}</strong> }
+          }
+        </p>
+        @if (tags().length) {
+          <ul class="tags" aria-label="Filtres actifs">
+            @for (t of tags(); track t.id) {
+              <li><button type="button" class="tag" [attr.aria-label]="'Retirer le filtre ' + t.label" (click)="update(t.remove)">
+                {{ t.label }} <app-icon name="close" [size]="14" />
+              </button></li>
+            }
+          </ul>
+          <button type="button" class="reset" (click)="reset()">Réinitialiser</button>
+        }
+      </div>
+
+      @switch (state().status) {
+        @case ('loading') {
+          <div class="sk" aria-hidden="true">
+            @for (i of [0, 1, 2]; track i) {
+              <span class="limtic-skeleton sk__date"></span>
+              <span class="limtic-skeleton sk__title"></span>
+              <span class="limtic-skeleton sk__line"></span>
+              <span class="limtic-skeleton sk__line sk__line--short"></span>
+            }
+          </div>
+        }
+        @case ('error') {
+          <div class="empty">
+            <p class="empty__title">L’agenda n’a pas pu être chargé.</p>
+            <p>Vérifiez votre connexion puis rechargez la page.</p>
+          </div>
+        }
+        @default {
+          @if (items().length) {
+            <app-events-list [items]="items()" [total]="total()" [now]="now" [loadingMore]="loadingMore()" (more)="showMore()" />
+          } @else {
+            <div class="empty">
+              <p class="empty__title">{{ emptyText() }}</p>
+              @if (f.statut === 'a-venir' && !tags().length) {
+                <button type="button" class="empty__link" (click)="update({ statut: 'passes' })">Voir les événements passés</button>
+              } @else if (tags().length) {
+                <button type="button" class="empty__link" (click)="reset()">Réinitialiser les filtres</button>
+              }
+            </div>
+          }
+        }
+      }
+    </section>
+  </div>
+</main>
+
+<app-footer />

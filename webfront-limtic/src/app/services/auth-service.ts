@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient }                    from '@angular/common/http';
 import { Router }                        from '@angular/router';
@@ -14,8 +15,8 @@ import {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
-  private readonly BASE = 'http://localhost:8080/api/auth';
- private readonly COMPTE   = 'http://localhost:8080/api/compte';
+  private readonly BASE = `${environment.apiUrl}/auth`;
+ private readonly COMPTE   = `${environment.apiUrl}/compte`;
   private _user = signal<AuthResponse | null>(this.loadUser());
   readonly user     = this._user.asReadonly();
   readonly isLogged = computed(() => !!this._user());

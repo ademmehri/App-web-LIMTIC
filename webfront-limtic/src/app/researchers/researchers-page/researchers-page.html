@@ -1,0 +1,87 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  <header class="intro">
+    <h1 class="intro__title">Nos chercheurs</h1>
+    <p class="intro__text">
+      Enseignants-chercheurs et chercheurs du LIMTIC, engagés dans l’intelligence artificielle,
+      la science des données et la modélisation des systèmes d’information et de la connaissance.
+    </p>
+  </header>
+
+  <div #stickySentinel class="sticky-sentinel" aria-hidden="true"></div>
+  <app-researcher-filters class="filters-bar" [class.is-stuck]="stuck()"
+                          [filters]="filters()" [axes]="axisOptions()"
+                          [resultCount]="state().status === 'ok' ? results().length : null"
+                          (changed)="update($event)" (reset)="resetFilters()" />
+
+  <section class="results" aria-labelledby="results-count">
+    <div class="results__bar">
+      <p id="results-count" class="results__count" aria-live="polite" aria-atomic="true">
+        @switch (state().status) {
+          @case ('loading') { Chargement des chercheurs… }
+          @case ('error') { Liste indisponible }
+          @default { <strong>{{ resultLabel() }}</strong> }
+        }
+      </p>
+      @if (tags().length) {
+        <ul class="tags" aria-label="Filtres actifs">
+          @for (tag of tags(); track tag.id) {
+            <li>
+              <button type="button" class="tag" (click)="update(tag.remove)"
+                      [attr.aria-label]="'Retirer le filtre ' + tag.label">
+                {{ tag.label }}
+                <app-icon name="close" [size]="14" />
+              </button>
+            </li>
+          }
+        </ul>
+        <button type="button" class="reset-link" (click)="resetFilters()">Réinitialiser</button>
+      }
+    </div>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <ul class="grid" aria-hidden="true">
+          @for (s of skeletons; track s) {
+            <li class="skeleton-card">
+              <span class="limtic-skeleton sk sk--pill"></span>
+              <span class="limtic-skeleton sk sk--name"></span>
+              <span class="limtic-skeleton sk sk--name sk--short"></span>
+              <span class="limtic-skeleton sk sk--line"></span>
+              <span class="limtic-skeleton sk sk--axis"></span>
+              <span class="limtic-skeleton sk sk--photo"></span>
+              <span class="limtic-skeleton sk sk--connect"></span>
+            </li>
+          }
+        </ul>
+      }
+      @case ('error') {
+        <div class="state">
+          <p class="state__title">La liste des chercheurs n’a pas pu être chargée.</p>
+          <p class="state__text">Vérifiez votre connexion puis réessayez.</p>
+          <button type="button" class="state__btn" (click)="retry()">Réessayer</button>
+        </div>
+      }
+      @default {
+        @if (results().length) {
+          <ul class="grid">
+            @for (r of results(); track r.slug) {
+              <li animate.enter="card-enter">
+                <app-researcher-card [researcher]="r" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="state">
+            <p class="state__title">Aucun chercheur ne correspond à ces critères.</p>
+            <p class="state__text">Élargissez la recherche ou retirez un filtre.</p>
+            <button type="button" class="state__btn" (click)="resetFilters()">Réinitialiser les filtres</button>
+          </div>
+        }
+      }
+    }
+  </section>
+</main>
+
+<app-footer />

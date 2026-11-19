@@ -1,0 +1,149 @@
+@let s = state();
+<header class="head">
+  <h1 class="head__title">
+    @if (heading(); as h) { {{ h }} }
+    @else { Résultats pour «&nbsp;{{ s.q.trim() }}&nbsp;» }
+  </h1>
+  <div class="head__row">
+    <p class="head__count" aria-live="polite">
+      @switch (result().status) {
+        @case ('loading') { Recherche en cours… }
+        @case ('error') { Recherche indisponible }
+        @default { {{ countLabel() }} }
+      }
+    </p>
+    <div class="head__tools">
+      @if (s.q.trim()) {
+        <fieldset class="mode">
+          <legend class="visually-hidden">Mode de recherche</legend>
+          @for (m of modes; track m.value) {
+            <label class="mode__opt">
+              <input type="radio" name="results-mode" [checked]="s.mode === m.value" (change)="setMode(m.value)" />
+              <span>{{ m.label }}</span>
+            </label>
+          }
+        </fieldset>
+      }
+      <div class="sort">
+        <label class="visually-hidden" for="results-sort">Trier les résultats</label>
+        <select id="results-sort" (change)="setSort($any($event.target).value)">
+          @for (o of sorts(); track o) { <option [value]="o" [selected]="sort() === o">{{ sortLabels[o] }}</option> }
+        </select>
+        <app-icon name="chevron" [size]="16" />
+      </div>
+      <app-export-menu [count]="total()" [busy]="exporting()" [scope]="'les ' + total() + ' résultats'" (export)="exportList($event)" />
+      <button type="button" class="filters-btn" aria-controls="search-filters-panel" (click)="openFilters.emit()">
+        <app-icon name="filters" [size]="18" />
+        Filtres
+        @if (filterCount()) { <span class="count-badge">{{ filterCount() }}</span> }
+      </button>
+    </div>
+  </div>
+</header>
+
+@if (exportError()) {
+  <p class="export-error" role="alert">L’export n’a pas pu être préparé. Réessayez dans un instant.</p>
+}
+
+@if (researchers().length && result().status === 'ok') {
+  <section class="people" aria-labelledby="people-title">
+    <h2 id="people-title" class="people__title">Chercheurs correspondant à «&nbsp;{{ s.q.trim() }}&nbsp;»</h2>
+    <ul class="people__list">
+      @for (r of researchers(); track r.slug) {
+        <li class="person">
+          <app-researcher-avatar [prenom]="r.prenom" [nom]="r.nom" [photoUrl]="r.photoUrl" [size]="48" />
+          <div class="person__text">
+            <a class="person__name" [routerLink]="['/chercheurs', r.slug]">{{ r.prenom }} {{ r.nom }}</a>
+            <span class="person__meta">{{ gradeLabel(r.grade) }}@if (r.axes[0]) { · {{ r.axes[0].nom }}}</span>
+            @if (r.nbPublications !== null) {
+              <span class="person__meta">{{ r.nbPublications }} publication{{ r.nbPublications > 1 ? 's' : '' }}</span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@switch (result().status) {
+  @case ('loading') {
+    <ul class="list" aria-hidden="true">
+      @for (i of skeletons; track i) {
+        <li class="sk-card">
+          <span class="limtic-skeleton sk sk--ref"></span>
+          <span class="limtic-skeleton sk sk--title"></span>
+          <span class="limtic-skeleton sk sk--line"></span>
+          <span class="limtic-skeleton sk sk--text"></span>
+          <span class="limtic-skeleton sk sk--text sk--short"></span>
+        </li>
+      }
+    </ul>
+  }
+  @case ('error') {
+    <div class="empty">
+      <p class="empty__title">La recherche n’a pas pu aboutir.</p>
+      <p class="empty__text">Le service de recherche ne répond pas. Réessayez dans un instant.</p>
+      <button type="button" class="empty__btn" (click)="retry.emit()">Réessayer</button>
+    </div>
+  }
+  @default {
+    @if (pageHits().length) {
+      @for (g of groups(); track g.key) {
+        <section class="group" [attr.aria-label]="g.label || null">
+          @if (g.label) { <h2 class="group__title">{{ g.label }}</h2> }
+          <ol class="list" [attr.start]="g.items[0].rank">
+            @for (item of g.items; track item.hit.pub.id) {
+              <li>
+                <app-publication-result-card [hit]="item.hit" [rank]="item.rank" [terms]="terms()" [authors]="authors()"
+                                             (cite)="cite.emit($event)" (similar)="similar.emit($event)" />
+              </li>
+            }
+          </ol>
+        </section>
+      }
+
+      @if (pageCount() > 1) {
+        <nav class="pager" aria-label="Pages de résultats">
+          <button type="button" class="pager__step" [disabled]="page() === 1" (click)="goTo(page() - 1)">
+            <app-icon name="back" [size]="16" /> Précédent
+          </button>
+          <ul class="pager__pages">
+            @for (p of pages(); track $index) {
+              <li>
+                @if (p === null) {
+                  <span class="pager__gap" aria-hidden="true">…</span>
+                } @else {
+                  <button type="button" class="pager__page" [attr.aria-current]="p === page() ? 'page' : null"
+                          [attr.aria-label]="'Page ' + p" (click)="goTo(p)">{{ p }}</button>
+                }
+              </li>
+            }
+          </ul>
+          <button type="button" class="pager__step" [disabled]="page() === pageCount()" (click)="goTo(page() + 1)">
+            Suivant <app-icon name="arrow" [size]="16" />
+          </button>
+        </nav>
+      }
+    } @else {
+      <div class="empty">
+        <p class="empty__title">
+          @if (s.q.trim()) { Aucune publication ne correspond à «&nbsp;{{ s.q.trim() }}&nbsp;». }
+          @else { Aucune publication ne correspond à ces filtres. }
+        </p>
+        <p class="empty__text">Quelques pistes :</p>
+        <ul class="tips">
+          @if (spelling(); as word) {
+            <li><button type="button" class="tip" (click)="changed.emit({ q: word, page: 1 })">Essayer «&nbsp;{{ word }}&nbsp;»</button></li>
+          }
+          @if (filterCount()) {
+            <li><button type="button" class="tip" (click)="resetFilters.emit()">Retirer les filtres</button></li>
+          }
+          @if (s.q.trim() && s.mode === 'mots') {
+            <li><button type="button" class="tip" (click)="setMode('sens')">Rechercher par le sens (sémantique)</button></li>
+          }
+          <li><a class="tip" routerLink="/publications">Revenir à l’accueil des publications</a></li>
+        </ul>
+      </div>
+    }
+  }
+}

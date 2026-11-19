@@ -1,0 +1,94 @@
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  box-shadow: var(--shadow-card);
+}
+.dialog::backdrop { background: rgb(var(--limtic-dark-rgb) / 0.45); }
+.dialog__body { padding: 24px; }
+
+.dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.dialog__title { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--limtic-text-muted);
+  cursor: pointer;
+}
+.icon-btn:hover { background: var(--limtic-bg); color: var(--limtic-text); }
+
+.formats {
+  display: inline-flex;
+  margin: 0 0 16px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-bg);
+}
+.formats__option { position: relative; }
+.formats__option input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.formats__option span {
+  display: block;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  color: var(--limtic-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.formats__option input:checked + span {
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  box-shadow: 0 1px 3px rgb(var(--limtic-dark-rgb) / 0.12);
+}
+.formats__option input:focus-visible + span { outline: 3px solid var(--limtic-teal); outline-offset: 1px; }
+
+.citation {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-bg);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.citation--code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 0.8125rem; }
+
+.dialog__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--limtic-green-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.copy-btn:hover { background: var(--limtic-text-muted); }

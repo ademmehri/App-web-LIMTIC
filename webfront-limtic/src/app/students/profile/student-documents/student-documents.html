@@ -1,0 +1,55 @@
+@switch (state().status) {
+  @case ('loading') {
+    <ul class="docs" role="status" aria-label="Chargement des documents">
+      @for (i of [0, 1]; track i) {
+        <li class="doc" aria-hidden="true">
+          <span class="limtic-skeleton sk-icon"></span>
+          <span class="sk-lines"><span class="limtic-skeleton sk sk--title"></span><span class="limtic-skeleton sk sk--meta"></span></span>
+        </li>
+      }
+    </ul>
+  }
+  @case ('error') {
+    <div class="empty">
+      <p>Les documents n’ont pas pu être chargés.</p>
+      <button type="button" class="empty__btn" (click)="retry.emit()">Réessayer</button>
+    </div>
+  }
+  @default {
+    @if (docs().length) {
+      <ul class="docs">
+        @for (d of docs(); track d.id) {
+          <li class="doc">
+            <span class="doc__icon" aria-hidden="true">
+              <app-icon name="file" [size]="20" />
+              <span class="doc__format">{{ d.format }}</span>
+            </span>
+            <div class="doc__text">
+              <h3 class="doc__title">{{ d.titre }}</h3>
+              <p class="doc__meta">
+                @if (kindLabel[d.type] !== d.titre) {
+                  <span>{{ kindLabel[d.type] }}</span>
+                  <span aria-hidden="true">·</span>
+                }
+                <span>{{ d.format }}, {{ fileSize(d.taille) }}</span>
+                <span aria-hidden="true">·</span>
+                <span>Déposé le <time [attr.datetime]="d.date">{{ formatDate(d.date) }}</time></span>
+              </p>
+            </div>
+            <a class="doc__btn" [href]="d.url" download target="_blank" rel="noopener">
+              <app-icon name="download" [size]="16" />
+              Télécharger
+              <span class="visually-hidden">{{ d.titre }} ({{ d.format }}, {{ fileSize(d.taille) }})</span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty">
+        <p class="empty__title">Aucun document public pour le moment.</p>
+        <p>{{ isThesis() ? 'Le manuscrit et les supports de soutenance' : 'Le mémoire et les supports de soutenance' }}
+          apparaîtront ici lorsque leur diffusion aura été autorisée.</p>
+      </div>
+    }
+  }
+}

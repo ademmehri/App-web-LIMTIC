@@ -1,0 +1,113 @@
+@let s = state();
+@if (open()) {
+  <div class="backdrop" aria-hidden="true" (click)="close()"></div>
+}
+<div class="panel" [class.is-open]="open()" id="search-filters-panel" aria-label="Filtres de recherche"
+     [attr.role]="open() ? 'dialog' : null" [attr.aria-modal]="open() ? 'true' : null">
+  <div class="panel__head">
+    <h2 class="panel__title">Filtres</h2>
+    <button #closeBtn type="button" class="icon-btn" aria-label="Fermer les filtres" (click)="close()">
+      <app-icon name="close" [size]="18" />
+    </button>
+  </div>
+
+  <div class="panel__body">
+    <fieldset class="group">
+      <legend class="group__title">Période</legend>
+      @for (o of periods; track o.value) {
+        <label class="opt">
+          <input type="radio" name="f-periode" [checked]="s.annee === o.value" (change)="set({ annee: o.value })" />
+          <span>{{ o.label }}</span>
+        </label>
+      }
+      <label class="opt">
+        <input type="radio" name="f-periode" [checked]="isCustomPeriod()" (change)="customOpen.set(true)" />
+        <span>Période spécifique…</span>
+      </label>
+      @if (customOpen() || isCustomPeriod()) {
+        <form class="range" (submit)="applyCustom($event)">
+          <label class="visually-hidden" for="f-from">Année de début</label>
+          <input id="f-from" type="text" inputmode="numeric" maxlength="4" placeholder="De"
+                 [value]="customFrom()" (input)="customFrom.set($any($event.target).value)" />
+          <span aria-hidden="true">–</span>
+          <label class="visually-hidden" for="f-to">Année de fin</label>
+          <input id="f-to" type="text" inputmode="numeric" maxlength="4" placeholder="À"
+                 [value]="customTo()" (input)="customTo.set($any($event.target).value)" />
+          <button type="submit" class="range__btn">OK</button>
+        </form>
+      }
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title">Tri</legend>
+      @for (o of sorts(); track o.value) {
+        <label class="opt">
+          <input type="radio" name="f-tri" [checked]="sort() === o.value" (change)="set({ tri: $any(o.value), page: 1 })" />
+          <span>{{ o.label }}</span>
+        </label>
+      }
+    </fieldset>
+
+    @if (types().length) {
+      <fieldset class="group">
+        <legend class="group__title">Type</legend>
+        @for (o of types(); track o.value) {
+          <label class="opt" [class.opt--empty]="o.count === 0">
+            <input type="radio" name="f-type" [checked]="s.type === o.value" (change)="set({ type: $any(o.value) })" />
+            <span>{{ o.label }}</span>
+            @if (o.count !== undefined) { <span class="opt__count">{{ o.count }}</span> }
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (axes().length) {
+      <fieldset class="group">
+        <legend class="group__title">Axe de recherche</legend>
+        @for (a of axes(); track a.value) {
+          <label class="check">
+            <input type="checkbox" [checked]="selectedAxes().includes(a.value)" (change)="toggleAxis(a.value)" />
+            <span>{{ a.label }}</span>
+            <span class="opt__count">{{ a.count }}</span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (langs().length) {
+      <fieldset class="group">
+        <legend class="group__title">Langue</legend>
+        @for (o of langs(); track o.value) {
+          <label class="opt">
+            <input type="radio" name="f-langue" [checked]="s.langue === o.value" (change)="set({ langue: $any(o.value) })" />
+            <span>{{ o.label }}</span>
+            @if (o.count !== undefined) { <span class="opt__count">{{ o.count }}</span> }
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (rankings().length) {
+      <fieldset class="group">
+        <legend class="group__title">Classement</legend>
+        @for (o of rankings(); track o.value) {
+          <label class="opt">
+            <input type="radio" name="f-classement" [checked]="s.classement === o.value"
+                   (change)="set({ classement: $any(o.value) })" />
+            <span>{{ o.label }}</span>
+            @if (o.count !== undefined) { <span class="opt__count">{{ o.count }}</span> }
+          </label>
+        }
+      </fieldset>
+    }
+
+    <button type="button" class="reset" (click)="reset.emit()">Réinitialiser les filtres</button>
+  </div>
+
+  <div class="panel__foot">
+    <button type="button" class="primary-btn" (click)="close()">
+      @if (total() === null) { Afficher les résultats }
+      @else { Afficher {{ total() }} résultat{{ total()! > 1 ? 's' : '' }} }
+    </button>
+  </div>
+</div>

@@ -1,0 +1,62 @@
+<app-navbar />
+
+<main id="contenu">
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="wrap hero-wrap" role="status">
+        <span class="visually-hidden">Chargement de l’axe…</span>
+        <div class="sk" aria-hidden="true">
+          <div class="sk__text">
+            <span class="limtic-skeleton sk__line sk__line--title"></span>
+            <span class="limtic-skeleton sk__line sk__line--title sk__line--short"></span>
+            <span class="limtic-skeleton sk__line"></span>
+            <span class="limtic-skeleton sk__line sk__line--short"></span>
+          </div>
+          <span class="limtic-skeleton sk__image"></span>
+        </div>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        <h1 class="missing__title">{{ notFound() ? 'Cet axe est introuvable' : 'L’axe n’a pas pu être chargé' }}</h1>
+        <p>{{ notFound() ? 'Le lien est peut-être incomplet, ou l’axe a été renommé.' : 'Vérifiez votre connexion puis rechargez la page.' }}</p>
+        <a routerLink="/axes" class="missing__link">Voir tous les axes</a>
+      </div>
+    }
+    @default {
+      @let a = axis()!;
+      <div class="wrap hero-wrap">
+        <app-axis-hero [axis]="a" />
+      </div>
+
+      @if (a.presentation || a.phraseForte) {
+        <app-axis-ambition [presentation]="a.presentation" [statement]="a.phraseForte" [photo]="a.imageSecondaire" />
+      }
+
+      @if (a.sousThemes.length) {
+        <app-axis-themes [themes]="a.sousThemes" [publications]="publications()" />
+      }
+
+      <app-axis-members id="membres" [slug]="a.slug" [counts]="a.compteurs" [leads]="leadSlugs()" />
+
+      <app-axis-featured-publications id="publications" [slug]="a.slug" [publications]="publications()"
+                                      [image]="a.imagePrincipale" [total]="a.compteurs.publications" />
+
+      @if (projects().length) {
+        <app-axis-projects-bento [projects]="projects()" />
+      }
+
+      @if (a.galerie.length) {
+        <app-axis-gallery [items]="a.galerie" />
+      }
+
+      @if (news().length || partners().length) {
+        <app-axis-news [news]="news()" [partners]="partners()" />
+      }
+
+      <app-axis-join [axis]="a" />
+    }
+  }
+</main>
+
+<app-footer />

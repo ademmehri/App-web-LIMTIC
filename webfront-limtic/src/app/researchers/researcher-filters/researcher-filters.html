@@ -1,0 +1,133 @@
+@let f = filters();
+<div class="bar">
+  <div class="bar__row">
+    <!-- Recherche : toujours visible, y compris sur mobile -->
+    <form class="search" role="search" (submit)="submitSearch($event)">
+      <label class="visually-hidden" for="researcher-search">Rechercher un chercheur</label>
+      <app-icon class="search__icon" name="search" [size]="18" />
+      <input #searchInput id="researcher-search" type="search" autocomplete="off"
+             placeholder="Nom, spécialité ou mot-clé" aria-describedby="researcher-search-hint"
+             [value]="query()" (input)="onSearchInput(searchInput.value)" />
+      @if (query()) {
+        <button type="button" class="search__clear" aria-label="Effacer la recherche" (click)="clearSearch()">
+          <app-icon name="close" [size]="16" />
+        </button>
+      } @else {
+        <kbd class="search__kbd" aria-hidden="true">/</kbd>
+      }
+      <span id="researcher-search-hint" class="visually-hidden">
+        Les résultats se mettent à jour pendant la frappe. Raccourci : touche barre oblique.
+      </span>
+    </form>
+
+    <button #sheetTrigger type="button" class="sheet-trigger" aria-controls="researcher-filter-panel"
+            [attr.aria-expanded]="sheetOpen()" (click)="openSheet()">
+      <app-icon name="filters" [size]="18" />
+      Filtres
+      @if (panelCount()) { <span class="count-badge">{{ panelCount() }}</span> }
+    </button>
+  </div>
+
+  @if (sheetOpen()) {
+    <div class="sheet-backdrop" aria-hidden="true" (click)="closeSheet()"></div>
+  }
+
+  <!-- Desktop : en ligne sous la recherche. Mobile : panneau glissant depuis le bas. -->
+  <div id="researcher-filter-panel" class="panel" [class.is-open]="sheetOpen()"
+       [attr.role]="isMobile() ? 'dialog' : null" [attr.aria-modal]="isMobile() && sheetOpen() ? 'true' : null"
+       [attr.aria-labelledby]="isMobile() ? 'researcher-filter-title' : null">
+    <div class="panel__head">
+      <h2 id="researcher-filter-title" class="panel__title">Filtres</h2>
+      <button #sheetClose type="button" class="icon-btn" aria-label="Fermer les filtres" (click)="closeSheet()">
+        <app-icon name="close" [size]="18" />
+      </button>
+    </div>
+
+    <div class="panel__body">
+      <div class="controls">
+        <!-- Grade : choix multiples groupés par corps -->
+        <div class="grade-menu" [class.is-open]="gradeOpen()">
+          <button #gradeTrigger type="button" class="select-btn" aria-controls="grade-options"
+                  [attr.aria-expanded]="gradeOpen()" (click)="toggleGradeMenu()">
+            Grade
+            @if (f.grades.length) { <span class="count-badge">{{ f.grades.length }}</span> }
+            <app-icon class="select-btn__chevron" name="chevron" [size]="16" />
+          </button>
+          <div id="grade-options" class="grade-menu__panel">
+            <p class="group-label grade-menu__mobile-title">Grade</p>
+            @for (group of gradeGroups; track group.corps) {
+              <fieldset class="grade-group">
+                <legend class="group-label">Corps {{ group.corps }}</legend>
+                @for (g of group.grades; track g.code) {
+                  <label class="check">
+                    <input type="checkbox" [checked]="isGradeChecked(g.code)"
+                           (change)="toggleGrade(g.code, $any($event.target).checked)" />
+                    <span>{{ g.label }}</span>
+                  </label>
+                }
+              </fieldset>
+            }
+          </div>
+        </div>
+
+        <!-- Statut : contrôle segmenté (boutons radio natifs) -->
+        <fieldset class="segmented">
+          <legend class="visually-hidden">Statut</legend>
+          <p class="group-label segmented__mobile-title" aria-hidden="true">Statut</p>
+          <div class="segmented__track">
+            @for (o of statusOptions; track o.value) {
+              <label class="segmented__option">
+                <input type="radio" name="researcher-status" [value]="o.value"
+                       [checked]="f.statut === o.value" (change)="setStatus(o.value)" />
+                <span>{{ o.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <!-- Tri -->
+        <div class="sort">
+          <label class="sort__label" for="researcher-sort">Trier par</label>
+          <div class="sort__select">
+            <select id="researcher-sort" [value]="f.tri" (change)="setSort($any($event.target).value)">
+              @for (o of sortOptions; track o.value) {
+                <option [value]="o.value" [selected]="f.tri === o.value">{{ o.label }}</option>
+              }
+            </select>
+            <app-icon name="chevron" [size]="16" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Axes : puces à sélection multiple -->
+      @if (axes().length) {
+        <div class="axes" role="group" aria-labelledby="axes-label">
+          <span id="axes-label" class="group-label">Axes de recherche</span>
+          <ul class="axes__list">
+            @for (a of axes(); track a.slug) {
+              <li>
+                <button type="button" class="chip" [attr.aria-pressed]="f.axes.includes(a.slug)"
+                        (click)="toggleAxis(a.slug)">
+                  @if (f.axes.includes(a.slug)) { <app-icon name="check" [size]="14" /> }
+                  {{ a.nom }}
+                  <span class="chip__count" [attr.aria-label]="'(' + a.count + ')'">{{ a.count }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <div class="panel__foot">
+      <button type="button" class="link-btn" (click)="reset.emit()">Réinitialiser</button>
+      <button type="button" class="primary-btn" (click)="closeSheet()">
+        @if (resultCount() === null) {
+          Afficher les résultats
+        } @else {
+          Afficher {{ resultCount() }} {{ resultCount() === 1 ? 'chercheur' : 'chercheurs' }}
+        }
+      </button>
+    </div>
+  </div>
+</div>

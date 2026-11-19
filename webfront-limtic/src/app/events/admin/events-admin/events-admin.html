@@ -1,0 +1,192 @@
+@let d = draft();
+<app-navbar />
+
+<main class="admin admin--wide" id="contenu">
+  <header class="admin__head">
+    <div>
+      <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
+      <h1 class="admin__title">Événements</h1>
+      <p class="admin__intro">Agenda public. Le statut (à venir, en cours, passé) se calcule à partir des dates.</p>
+    </div>
+    <div class="field picker">
+      <label for="ev-select">Événement</label>
+      <select id="ev-select" (change)="select(value($event))">
+        <option value="new" [selected]="!d.id">+ Nouvel événement</option>
+        @for (e of events(); track e.id) { <option [value]="e.id" [selected]="d.id === e.id">{{ e.debut.slice(0, 10) }} — {{ e.titre }}</option> }
+      </select>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="note" role="status">Chargement…</p>
+  } @else {
+    <form class="form" novalidate (submit)="$event.preventDefault(); save()">
+      <!-- ── Identité ───────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Événement <span class="state-pill">Statut : {{ status() }}</span></legend>
+        <div class="row">
+          <div class="field"><label for="ev-titre">Titre</label>
+            <input id="ev-titre" type="text" maxlength="160" [value]="d.titre" (input)="setTitle(value($event))" /></div>
+          <div class="field"><label for="ev-slug">Adresse de la page</label>
+            <input id="ev-slug" type="text" maxlength="100" aria-describedby="ev-slug-hint" [value]="d.slug" (input)="patch({ slug: value($event) })" />
+            <p class="hint" id="ev-slug-hint">/evenements/{{ d.slug || '…' }}</p></div>
+          <div class="field"><label for="ev-type">Type</label>
+            <select id="ev-type" (change)="patch({ type: $any(value($event)) })">
+              @for (t of types; track t) { <option [value]="t" [selected]="d.type === t">{{ typeLabel[t] }}</option> }
+            </select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="ev-debut">Début <span class="opt">heure de Tunis</span></label>
+            <input id="ev-debut" type="datetime-local" [value]="toLocal(d.debut)" (input)="setDate('debut', value($event))" /></div>
+          <div class="field"><label for="ev-fin">Fin</label>
+            <input id="ev-fin" type="datetime-local" [value]="toLocal(d.fin)" (input)="setDate('fin', value($event))" /></div>
+          <div class="field"><label for="ev-lieu">Lieu <span class="opt">vide : en ligne</span></label>
+            <input id="ev-lieu" type="text" maxlength="160" [value]="d.lieu ?? ''" (input)="patch({ lieu: value($event) || null })" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="ev-axe">Axe lié</label>
+            <select id="ev-axe" (change)="setAxis(value($event))">
+              <option value="" [selected]="!d.axe">Aucun</option>
+              @for (a of axes(); track a.slug) { <option [value]="a.slug" [selected]="d.axe?.slug === a.slug">{{ a.nom }}</option> }
+            </select></div>
+          <div class="field"><label for="ev-inscr">Lien d’inscription <span class="opt">facultatif</span></label>
+            <input id="ev-inscr" type="url" placeholder="https://…" [value]="d.lienInscription ?? ''" (input)="patch({ lienInscription: value($event) || null })" /></div>
+          <label class="check check--inline">
+            <input type="checkbox" [checked]="d.organiseParLabo" (change)="patch({ organiseParLabo: $any($event.target).checked })" />
+            Organisé par le laboratoire <span class="opt">(rapport d’activité)</span>
+          </label>
+        </div>
+        <div class="field"><label for="ev-resume">Résumé <span class="opt">2 lignes dans la liste</span></label>
+          <textarea id="ev-resume" rows="2" maxlength="280" [value]="d.resume" (input)="patch({ resume: value($event) })"></textarea></div>
+        <div class="field">
+          <span class="label" id="ev-desc-label">Description</span>
+          <app-rich-text-editor id="ev-desc" labelledBy="ev-desc-label" [value]="initialDescription()" (changed)="patch({ description: $event })" />
+        </div>
+        <div class="images">
+          <div class="upload">
+            <span class="label">Image principale</span>
+            <div class="upload__preview">
+              @if (d.imageUrl && !imageFile()) { <img [src]="d.imageUrl" alt="Aperçu de l’image" /> }
+              @else { {{ imageFile()?.name ?? 'Aucune image' }} }
+            </div>
+            <label class="btn btn--small">Choisir…<input #img class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" (change)="pickFile('image', img)" /></label>
+          </div>
+          <div class="field"><label for="ev-alt">Texte alternatif de l’image</label>
+            <input id="ev-alt" type="text" maxlength="160" [value]="d.imageAlt" (input)="patch({ imageAlt: value($event) })" /></div>
+        </div>
+      </fieldset>
+
+      <!-- ── Intervenants ───────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Intervenants</legend>
+        <ol class="themes">
+          @for (s of d.intervenants; track $index; let i = $index) {
+            <li class="themes__item themes__item--plain">
+              <div class="gallery__fields">
+                <div class="row">
+                  <div class="field"><label [for]="'sp-r-' + i">Membre du LIMTIC</label>
+                    <select [id]="'sp-r-' + i" (change)="pickResearcher(i, value($event))">
+                      <option value="" [selected]="!s.slug">Intervenant extérieur</option>
+                      @for (r of researchers(); track r.slug) { <option [value]="r.slug" [selected]="s.slug === r.slug">{{ r.nom }} {{ r.prenom }}</option> }
+                    </select></div>
+                  <div class="field"><label [for]="'sp-p-' + i">Prénom</label>
+                    <input [id]="'sp-p-' + i" type="text" [value]="s.prenom" (input)="updateSpeaker(i, { prenom: value($event) })" /></div>
+                  <div class="field"><label [for]="'sp-n-' + i">Nom</label>
+                    <input [id]="'sp-n-' + i" type="text" [value]="s.nom" (input)="updateSpeaker(i, { nom: value($event) })" /></div>
+                </div>
+                <div class="row">
+                  <div class="field"><label [for]="'sp-f-' + i">Fonction</label>
+                    <input [id]="'sp-f-' + i" type="text" [value]="s.fonction ?? ''" (input)="updateSpeaker(i, { fonction: value($event) || null })" /></div>
+                  <div class="field"><label [for]="'sp-e-' + i">Établissement</label>
+                    <input [id]="'sp-e-' + i" type="text" [value]="s.etablissement ?? ''" (input)="updateSpeaker(i, { etablissement: value($event) || null })" /></div>
+                  <div class="field"><label [for]="'sp-t-' + i">Intervention</label>
+                    <input [id]="'sp-t-' + i" type="text" [value]="s.intervention ?? ''" (input)="updateSpeaker(i, { intervention: value($event) || null })" /></div>
+                </div>
+              </div>
+              <div class="order"><button type="button" class="link link--danger" (click)="removeSpeaker(i)">Retirer</button></div>
+            </li>
+          }
+        </ol>
+        <button type="button" class="btn btn--small" (click)="addSpeaker()">+ Ajouter un intervenant</button>
+      </fieldset>
+
+      <!-- ── Programme ──────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Programme</legend>
+        @for (day of d.programme; track $index; let di = $index) {
+          <div class="day">
+            <div class="day__head">
+              <div class="field"><label [for]="'day-' + di">Jour {{ di + 1 }}</label>
+                <input [id]="'day-' + di" type="date" [value]="day.date" (input)="updateDay(di, { date: value($event) })" /></div>
+              <button type="button" class="link link--danger" (click)="removeDay(di)">Retirer ce jour</button>
+            </div>
+            <ol class="slots">
+              @for (s of day.creneaux; track $index; let si = $index, first = $first, last = $last) {
+                <li class="slot">
+                  <input type="time" [attr.aria-label]="'Début du créneau ' + (si + 1)" [value]="s.debut" (input)="updateSlot(di, si, { debut: value($event) })" />
+                  <input type="time" [attr.aria-label]="'Fin du créneau ' + (si + 1)" [value]="s.fin" (input)="updateSlot(di, si, { fin: value($event) })" />
+                  <input type="text" placeholder="Titre" [attr.aria-label]="'Titre du créneau ' + (si + 1)" [value]="s.titre" (input)="updateSlot(di, si, { titre: value($event) })" />
+                  <input type="text" placeholder="Intervenant" [attr.aria-label]="'Intervenant du créneau ' + (si + 1)" [value]="s.intervenant ?? ''" (input)="updateSlot(di, si, { intervenant: value($event) || null })" />
+                  <input class="slot__desc" type="text" placeholder="Description (facultative)" [attr.aria-label]="'Description du créneau ' + (si + 1)"
+                         [value]="s.description ?? ''" (input)="updateSlot(di, si, { description: value($event) || null })" />
+                  <span class="slot__order">
+                    <button type="button" class="order__btn" aria-label="Monter" [disabled]="first" (click)="moveSlot(di, si, -1)">↑</button>
+                    <button type="button" class="order__btn" aria-label="Descendre" [disabled]="last" (click)="moveSlot(di, si, 1)">↓</button>
+                    <button type="button" class="order__btn" aria-label="Retirer le créneau" (click)="removeSlot(di, si)">×</button>
+                  </span>
+                </li>
+              }
+            </ol>
+            <button type="button" class="btn btn--small" (click)="addSlot(di)">+ Créneau</button>
+          </div>
+        }
+        <div class="day-actions">
+          <button type="button" class="btn btn--small" (click)="addDay()">+ Ajouter un jour</button>
+          <label class="btn btn--small">Programme (PDF)…<input #pdf class="visually-hidden" type="file" accept="application/pdf" (change)="pickFile('pdf', pdf)" /></label>
+          <span class="hint">{{ pdfFile()?.name ?? (d.programmePdf ? 'PDF déjà en ligne' : 'Aucun PDF') }}</span>
+        </div>
+      </fieldset>
+
+      <!-- ── Galerie ────────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Galerie <span class="opt">affichée une fois l’événement passé</span></legend>
+        @if (photos().length) {
+          <ol class="gallery">
+            @for (p of photos(); track p.key; let i = $index, first = $first, last = $last) {
+              <li class="gallery__item" draggable="true" [class.is-dragging]="dragIndex() === i"
+                  (dragstart)="dragIndex.set(i)" (dragover)="$event.preventDefault()" (drop)="onDrop($event, i)" (dragend)="dragIndex.set(null)">
+                <span class="gallery__thumb">@if (p.url) { <img [src]="p.url" alt="" /> }</span>
+                <div class="gallery__fields">
+                  <div class="row">
+                    <div class="field"><label [for]="'ph-t-' + p.key">Titre</label>
+                      <input [id]="'ph-t-' + p.key" type="text" [value]="p.titre" (input)="updatePhoto(i, { titre: value($event) })" /></div>
+                    <div class="field"><label [for]="'ph-l-' + p.key">Légende</label>
+                      <input [id]="'ph-l-' + p.key" type="text" [value]="p.legende" (input)="updatePhoto(i, { legende: value($event) })" /></div>
+                  </div>
+                  <div class="field"><label [for]="'ph-a-' + p.key">Texte alternatif</label>
+                    <input [id]="'ph-a-' + p.key" type="text" [value]="p.alt" (input)="updatePhoto(i, { alt: value($event) })" /></div>
+                </div>
+                <div class="order">
+                  <button type="button" class="order__btn" aria-label="Monter" [disabled]="first" (click)="movePhoto(i, i - 1)">↑</button>
+                  <button type="button" class="order__btn" aria-label="Descendre" [disabled]="last" (click)="movePhoto(i, i + 1)">↓</button>
+                  <button type="button" class="link link--danger" (click)="removePhoto(i)">Retirer</button>
+                </div>
+              </li>
+            }
+          </ol>
+          <p class="hint">Faites glisser les photos pour changer leur ordre, ou utilisez les flèches.</p>
+        }
+        <label class="btn btn--small">+ Ajouter des photos<input #ph class="visually-hidden" type="file" multiple accept="image/jpeg,image/png,image/webp" (change)="addPhotos(ph)" /></label>
+      </fieldset>
+
+      @if (errors().length) {
+        <ul class="errors" aria-label="Erreurs du formulaire">@for (e of errors(); track e) { <li>{{ e }}</li> }</ul>
+      }
+      <div class="footer">
+        <p class="status" role="status" [class.status--error]="message()?.kind === 'error'">{{ message()?.text }}</p>
+        @if (d.id) { <a class="btn" [href]="'/evenements/' + d.slug" target="_blank" rel="noopener">Aperçu <span class="visually-hidden">(nouvel onglet)</span></a> }
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  }
+</main>

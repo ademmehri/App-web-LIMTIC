@@ -1,0 +1,47 @@
+<div class="cal">
+  <div class="cal__head">
+    <button type="button" class="cal__nav" aria-label="Mois précédent" (click)="shiftMonth(-1)"><app-icon name="back" [size]="16" /></button>
+    <h2 class="cal__title" id="cal-title" aria-live="polite">{{ title() }}</h2>
+    <button type="button" class="cal__nav" aria-label="Mois suivant" (click)="shiftMonth(1)"><app-icon name="arrow" [size]="16" /></button>
+  </div>
+
+  <!-- Desktop : grille mensuelle -->
+  <table class="grid" role="grid" aria-labelledby="cal-title">
+    <thead>
+      <tr>
+        @for (d of weekdays; track d; let i = $index) { <th scope="col" [attr.abbr]="weekdaysFull[i]">{{ d }}</th> }
+      </tr>
+    </thead>
+    <tbody>
+      @for (w of weeks(); track $index) {
+        <tr>
+          @for (c of w; track c.key) {
+            <td role="gridcell" [attr.aria-selected]="c.key === selected()">
+              <button type="button" class="day" [attr.data-key]="c.key"
+                      [class.day--out]="!c.inMonth" [class.day--today]="c.key === today()"
+                      [class.day--selected]="c.key === selected()" [class.day--has]="c.count > 0"
+                      [attr.tabindex]="c.key === activeKey() ? 0 : -1" [attr.aria-label]="c.label"
+                      [attr.aria-current]="c.key === today() ? 'date' : null"
+                      (click)="pick(c)" (keydown)="onKeydown($event, c)">
+                {{ c.day }}
+              </button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <!-- Mobile : bande de jours défilable -->
+  <ul class="strip" [attr.aria-label]="'Jours de ' + title()">
+    @for (c of days(); track c.key) {
+      <li>
+        <button type="button" class="strip__day" [attr.data-strip]="c.key" [class.day--today]="c.key === today()" [class.day--selected]="c.key === selected()"
+                [class.day--has]="c.count > 0" [attr.aria-pressed]="c.key === selected()" [attr.aria-label]="c.label" (click)="pick(c)">
+          <span class="strip__wd" aria-hidden="true">{{ weekdays[c.wd] }}</span>
+          <span class="strip__num" aria-hidden="true">{{ c.day }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</div>

@@ -1,0 +1,162 @@
+@let d = director();
+<div class="grid">
+  <!-- ── Colonne gauche : photo et « En bref » ───────────────────── -->
+  <div class="col col--left">
+    <figure class="photo-card">
+      @if (r().photoUrl) {
+        <img class="photo-card__img" [src]="r().photoUrl" [alt]="'Portrait de ' + name()" width="400" height="500" loading="lazy" />
+      } @else {
+        <div class="photo-card__initials">
+          <app-researcher-avatar shape="portrait" [prenom]="r().prenom" [nom]="r().nom" [size]="320" />
+        </div>
+      }
+      <figcaption class="photo-card__caption">
+        <span class="photo-card__name">{{ name() }}</span>
+        <span class="photo-card__role">{{ d.fonction }}</span>
+      </figcaption>
+    </figure>
+
+    <section class="box" aria-labelledby="brief-title">
+      <h2 id="brief-title" class="box__title">En bref</h2>
+      <dl class="facts">
+        <div><dt>Grade</dt><dd>{{ grade() }}</dd></div>
+        <div><dt>Établissement</dt><dd>{{ r().etablissement }}</dd></div>
+        @if (r().bureau) { <div><dt>Bureau</dt><dd>{{ r().bureau }}</dd></div> }
+        @if (r().liens.email; as email) {
+          <div>
+            <dt>E-mail</dt>
+            <dd class="facts__mail">
+              <a [href]="'mailto:' + email">{{ email }}</a>
+              <button type="button" class="copy limtic-tip" [attr.data-tip]="copied() ? 'Copiée' : 'Copier'"
+                      aria-label="Copier l’adresse e-mail" (click)="copyEmail(email)">
+                <app-icon [name]="copied() ? 'check' : 'copy'" [size]="15" />
+              </button>
+              <span class="visually-hidden" role="status">{{ copied() ? 'Adresse e-mail copiée.' : '' }}</span>
+            </dd>
+          </div>
+        }
+        @if (d.telephone) { <div><dt>Téléphone</dt><dd><a [href]="'tel:' + d.telephone">{{ d.telephone }}</a></dd></div> }
+      </dl>
+    </section>
+  </div>
+
+  <!-- ── Colonne centrale : présentation et onglets ────────────── -->
+  <div class="col col--main">
+    @if (r().biographie) {
+      <section class="box" aria-labelledby="bio-title">
+        <h2 id="bio-title" class="box__title">Présentation</h2>
+        <p class="bio">{{ r().biographie }}</p>
+      </section>
+    }
+
+    <section class="box box--tabs">
+      <div class="tabs" role="tablist" aria-label="Parcours et activité">
+        @for (t of tabs; track t.id; let i = $index) {
+          <button #tabBtn type="button" role="tab" class="tab" [id]="'dtab-' + t.id"
+                  [attr.aria-selected]="tab() === t.id" [attr.aria-controls]="'dpanel-' + t.id"
+                  [attr.tabindex]="tab() === t.id ? 0 : -1"
+                  (click)="tab.set(t.id)" (keydown)="onTabKeydown($event, i)">{{ t.label }}</button>
+        }
+      </div>
+
+      <div class="panel" role="tabpanel" [id]="'dpanel-' + tab()" [attr.aria-labelledby]="'dtab-' + tab()" tabindex="0">
+        @switch (tab()) {
+          @case ('parcours') {
+            @if (d.parcours.length) {
+              <ol class="career">
+                @for (e of d.parcours; track e.id) {
+                  <li class="step" [class.step--current]="!e.dateFin">
+                    <p class="step__period">{{ period(e) }}</p>
+                    <article class="step__card">
+                      <div class="step__body">
+                        <h3 class="step__title">{{ e.intitule }}</h3>
+                        <p class="step__place"><app-icon name="building" [size]="15" /> {{ e.etablissement }}</p>
+                        @if (e.description) { <p class="step__text">{{ e.description }}</p> }
+                      </div>
+                      @if (e.chiffres.length) {
+                        <dl class="tiles">
+                          @for (c of e.chiffres.slice(0, 2); track c.libelle) {
+                            <div class="tile"><dt>{{ c.libelle }}</dt><dd>{{ c.valeur }}</dd></div>
+                          }
+                        </dl>
+                      }
+                    </article>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="muted">Le parcours sera bientôt renseigné.</p>
+            }
+          }
+          @case ('publications') {
+            @switch (publications().status) {
+              @case ('loading') { <span class="limtic-skeleton sk" role="status" aria-label="Chargement des publications"></span> }
+              @case ('error') { <p class="muted">Les publications n’ont pas pu être chargées.</p> }
+              @default {
+                @if (recentPubs().length) {
+                  <ul class="pubs">
+                    @for (p of recentPubs(); track p.id) {
+                      <li><app-publication-card [publication]="p" [currentSlug]="r().slug" /></li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="muted">Aucune publication n’est encore référencée.</p>
+                }
+                <a class="more" [routerLink]="['/chercheurs', r().slug]">Toutes ses publications <app-icon name="arrow" [size]="16" /></a>
+              }
+            }
+          }
+          @case ('encadrements') {
+            @switch (supervisions().status) {
+              @case ('loading') { <span class="limtic-skeleton sk" role="status" aria-label="Chargement des encadrements"></span> }
+              @case ('error') { <p class="muted">Les encadrements n’ont pas pu être chargés.</p> }
+              @default {
+                <app-supervision-board [items]="supervisionList()" [today]="today" [compact]="true" />
+                <a class="more" [routerLink]="['/chercheurs', r().slug]" [queryParams]="{ onglet: 'encadrements' }">
+                  Tous ses encadrements <app-icon name="arrow" [size]="16" />
+                </a>
+              }
+            }
+          }
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- ── Colonne droite : axes, chiffres du laboratoire ───────── -->
+  <div class="col col--right">
+    @if (r().axes.length) {
+      <section class="box" aria-labelledby="axes-title">
+        <h2 id="axes-title" class="box__title">Axes de recherche</h2>
+        <ul class="axes">
+          @for (a of r().axes; track a.slug) {
+            <li><a class="axis" routerLink="/chercheurs" [queryParams]="{ axes: a.slug }">{{ a.nom }}</a></li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="box" aria-labelledby="lab-title">
+      <h2 id="lab-title" class="box__title">Le LIMTIC en chiffres</h2>
+      @if (figures(); as list) {
+        <dl class="lab">
+          @for (f of list; track f.label) {
+            <div class="lab__item">
+              <dt>{{ f.label }}</dt>
+              <dd>
+                @if (f.value !== null) { {{ f.value }} }
+                @else { <span aria-hidden="true">—</span><span class="visually-hidden">non communiqué</span> }
+              </dd>
+            </div>
+          }
+        </dl>
+      } @else {
+        <span class="limtic-skeleton sk sk--small" aria-hidden="true"></span>
+      }
+    </section>
+
+    <a class="discover" routerLink="/home" fragment="laboratoire">
+      Découvrir le laboratoire <app-icon name="arrow" [size]="16" />
+    </a>
+  </div>
+</div>

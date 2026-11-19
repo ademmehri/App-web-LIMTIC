@@ -1,0 +1,50 @@
+<div class="inner">
+  <div class="intro">
+    <span class="limtic-eyebrow">Programme</span>
+    <h2 class="intro__title" id="schedule-title">Programme et horaires</h2>
+    <p class="intro__text">Le déroulé de l’événement, créneau par créneau. Les horaires sont indiqués à l’heure de Tunis.</p>
+    @if (pdf(); as href) {
+      <a class="intro__link" [href]="href" target="_blank" rel="noopener">
+        Télécharger le programme (PDF) <app-icon name="download" [size]="16" /><span class="visually-hidden">(nouvel onglet)</span>
+      </a>
+    }
+    <div class="photos" aria-hidden="true">
+      <span class="photo photo--a"><app-axis-image [src]="photos()[0]?.url ?? null" alt="" tone="dark" sizes="20vw" /></span>
+      <span class="photo photo--b"><app-axis-image [src]="photos()[1]?.url ?? null" alt="" sizes="20vw" /></span>
+    </div>
+  </div>
+
+  <div class="agenda">
+    @if (days().length > 1) {
+      <div class="tabs" role="tablist" aria-label="Jours du programme">
+        @for (l of labels(); track $index; let i = $index) {
+          <button #tab type="button" role="tab" class="tab" [id]="'day-tab-' + i" [attr.aria-selected]="active() === i"
+                  aria-controls="day-panel" [attr.tabindex]="active() === i ? 0 : -1"
+                  (click)="active.set(i)" (keydown)="onKeydown($event, i)">
+            <strong>{{ l.title }}</strong><span>{{ l.date }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (current(); as d) {
+      <ol class="slots" id="day-panel" [attr.role]="days().length > 1 ? 'tabpanel' : null"
+          [attr.aria-labelledby]="days().length > 1 ? 'day-tab-' + active() : null">
+        @for (s of d.creneaux; track $index) {
+          @let live = isLive(d, s);
+          <li class="slot" [class.slot--live]="live">
+            <span class="slot__time">{{ slotTime(s.debut) }} – {{ slotTime(s.fin) }}</span>
+            <div class="slot__body">
+              <p class="slot__title">
+                {{ s.titre }}
+                @if (live) { <span class="slot__live">En ce moment</span> }
+              </p>
+              @if (s.description) { <p class="slot__text">{{ s.description }}</p> }
+              @if (s.intervenant) { <p class="slot__speaker">{{ s.intervenant }}</p> }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  </div>
+</div>

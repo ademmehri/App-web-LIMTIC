@@ -1,0 +1,99 @@
+<app-navbar />
+
+<main class="detail" id="contenu">
+  <nav class="crumbs" aria-label="Fil d’Ariane">
+    <a routerLink="/publications">Publications</a>
+    @if (pub(); as p) {
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ reference() }}</span>
+    }
+  </nav>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="sk-wrap" role="status">
+        <span class="visually-hidden">Chargement de la publication…</span>
+        <span class="limtic-skeleton sk sk--meta" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk sk--title" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk sk--title sk--short" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk sk--text" aria-hidden="true"></span>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        @if (notFound()) {
+          <h1 class="missing__title">Cette publication est introuvable</h1>
+          <p>Elle a peut-être été retirée, ou le lien est incomplet.</p>
+        } @else {
+          <h1 class="missing__title">La publication n’a pas pu être chargée</h1>
+          <button type="button" class="btn btn--dark" (click)="retry()">Réessayer</button>
+        }
+        <a class="back" routerLink="/publications"><app-icon name="back" [size]="16" /> Retour aux publications</a>
+      </div>
+    }
+    @default {
+      @let p = pub()!;
+      <article class="pub">
+        <p class="pub__meta">@if (typeLabel()) {<span>{{ typeLabel() }} · </span>}{{ p.anneePublication }}@if (p.venue) { · {{ p.venue }}}</p>
+        <h1 class="pub__title">{{ p.titre }}</h1>
+
+        @if (author().name) {
+          <p class="pub__author">
+            <app-researcher-avatar [prenom]="author().prenom" [nom]="author().nom" [size]="32"
+                                   [photoUrl]="author().researcher?.photoUrl ?? null"
+                                   [tone]="author().researcher ? 'brand' : 'muted'" />
+            @if (author().researcher; as r) {
+              <a [routerLink]="['/chercheurs', r.slug]">{{ r.prenom }} {{ r.nom }}</a>
+            } @else {
+              <span>{{ author().name }}</span>
+            }
+          </p>
+        }
+
+        <div class="pub__actions">
+          @if (pdfUrl(); as url) {
+            <a class="btn btn--primary" [href]="url" target="_blank" rel="noopener" [attr.download]="p.nomFichierPdf || null">
+              <app-icon name="file" [size]="16" /> Lire le PDF <span class="visually-hidden">(nouvel onglet)</span>
+            </a>
+          }
+          <button type="button" class="btn" (click)="citing.set(p)"><app-icon name="quote" [size]="16" /> Citer</button>
+          @if (p.doi) {
+            <a class="btn" [href]="'https://doi.org/' + p.doi" target="_blank" rel="noopener">
+              <app-icon name="link" [size]="16" /> DOI <span class="visually-hidden">{{ p.doi }} (nouvel onglet)</span>
+            </a>
+          }
+          <a class="btn" routerLink="/publications" [queryParams]="{ q: p.titre, mode: 'sens' }">
+            <app-icon name="layers" [size]="16" /> Publications similaires
+          </a>
+        </div>
+
+        @if (p.resume) {
+          <section class="pub__section" aria-labelledby="abstract-title">
+            <h2 id="abstract-title" class="pub__h2">Résumé</h2>
+            <p class="pub__abstract">{{ p.resume }}</p>
+          </section>
+        }
+
+        @if (p.motsCles.length) {
+          <section class="pub__section" aria-labelledby="kw-title">
+            <h2 id="kw-title" class="pub__h2">Mots-clés</h2>
+            <ul class="keywords">
+              @for (k of p.motsCles; track k) {
+                <li><a class="keyword" routerLink="/publications" [queryParams]="{ q: k }">{{ k }}</a></li>
+              }
+            </ul>
+          </section>
+        }
+
+        <dl class="facts">
+          <div><dt>Référence</dt><dd>{{ reference() }}</dd></div>
+          <div><dt>Année</dt><dd>{{ p.anneePublication }}</dd></div>
+          @if (p.doi) { <div><dt>DOI</dt><dd>{{ p.doi }}</dd></div> }
+        </dl>
+      </article>
+    }
+  }
+</main>
+
+<app-cite-dialog [publication]="citing()" (closed)="citing.set(null)" />
+<app-footer />

@@ -1,0 +1,36 @@
+<div class="inner">
+  <h2 class="title" id="gallery-title">{{ heading() }}</h2>
+
+  <div class="carousel" aria-roledescription="carrousel" aria-label="Photos de l’axe" (keydown)="onKeydown($event)">
+    <div class="viewport">
+      @for (item of sorted(); track item.id; let i = $index) {
+        <div class="slide" [class.is-active]="i === index()" role="group" aria-roledescription="diapositive"
+             [attr.aria-label]="(i + 1) + ' sur ' + sorted().length" [attr.aria-hidden]="i !== index()" [attr.inert]="i !== index() ? '' : null">
+          <app-axis-image [src]="item.url" [alt]="item.alt" sizes="100vw" />
+        </div>
+      }
+    </div>
+
+    @if (current(); as c) {
+      <div class="caption" aria-live="polite">
+        <p class="caption__title">{{ c.titre }}@if (c.annee) { <span class="caption__year"> · {{ c.annee }}</span> }</p>
+        @if (c.legende) { <p class="caption__text">{{ c.legende }}</p> }
+      </div>
+    }
+
+    @if (sorted().length > 1) {
+      <button type="button" class="arrow arrow--prev" aria-label="Photo précédente" (click)="go(index() - 1)">
+        <app-icon name="back" [size]="20" />
+      </button>
+      <button type="button" class="arrow arrow--next" aria-label="Photo suivante" (click)="go(index() + 1)">
+        <app-icon name="arrow" [size]="20" />
+      </button>
+      <div class="dots" role="group" aria-label="Choisir une photo">
+        @for (item of sorted(); track item.id; let i = $index) {
+          <button type="button" class="dot" [class.is-active]="i === index()" [attr.aria-current]="i === index() ? 'true' : null"
+                  [attr.aria-label]="'Photo ' + (i + 1) + ' : ' + item.titre" (click)="go(i)"></button>
+        }
+      </div>
+    }
+  </div>
+</div>

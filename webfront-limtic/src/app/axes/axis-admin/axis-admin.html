@@ -1,0 +1,205 @@
+<app-navbar />
+
+<main class="admin" id="contenu">
+  <header class="admin__head">
+    <div>
+      <a class="back" routerLink="/admin-dashboard"><app-icon name="back" [size]="16" /> Tableau de bord</a>
+      <h1 class="admin__title">Axes de recherche</h1>
+      <p class="admin__intro">Contenu des pages publiques des axes. Les champs vides ne sont pas affichés.</p>
+    </div>
+    @if (axes().length) {
+      <div class="field picker">
+        <label for="ax-select">Axe</label>
+        <select id="ax-select" [value]="current()?.slug ?? ''" (change)="select(value($event))">
+          @for (a of axes(); track a.id) { <option [value]="a.slug" [selected]="current()?.slug === a.slug">{{ a.nom }}</option> }
+        </select>
+      </div>
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="note" role="status">Chargement…</p>
+  } @else if (loadError()) {
+    <p class="note note--error" role="alert">Les axes n’ont pas pu être chargés. Rechargez la page.</p>
+  } @else if (current()) {
+    <form class="form" novalidate (submit)="$event.preventDefault(); save()">
+      <!-- ── Identité ───────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Identité</legend>
+        <div class="row">
+          <div class="field">
+            <label for="ax-nom">Nom</label>
+            <input id="ax-nom" type="text" maxlength="120" required [value]="nom()" (input)="setNom(value($event))" />
+          </div>
+          <div class="field">
+            <label for="ax-acr">Acronyme <span class="opt">facultatif</span></label>
+            <input id="ax-acr" type="text" maxlength="12" [value]="acronyme()" (input)="acronyme.set(value($event).toUpperCase())" />
+          </div>
+          <div class="field">
+            <label for="ax-slug">Adresse de la page</label>
+            <input id="ax-slug" type="text" maxlength="80" aria-describedby="ax-slug-hint" [value]="slug()" (input)="slug.set(value($event))" />
+            <p class="hint" id="ax-slug-hint">/axes/{{ slug() || '…' }}</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ax-desc">Description courte</label>
+          <textarea id="ax-desc" rows="2" [attr.maxlength]="descriptionMax" aria-describedby="ax-desc-hint" [value]="description()"
+                    (input)="description.set(value($event))"></textarea>
+          <p class="hint" id="ax-desc-hint">{{ descriptionMax - description().length }} caractères restants. Affichée sur les cartes et dans les résultats des moteurs de recherche.</p>
+        </div>
+      </fieldset>
+
+      <!-- ── Présentation ───────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Présentation et phrase forte</legend>
+        <div class="field">
+          <span class="label" id="ax-pres-label">Présentation détaillée</span>
+          <app-rich-text-editor id="ax-pres" labelledBy="ax-pres-label" [value]="initialPresentation()" (changed)="presentation.set($event)" />
+          <p class="hint">Gras, italique, listes et liens uniquement. Le contenu est nettoyé avant publication.</p>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="ax-phrase">Phrase forte <span class="opt">facultative</span></label>
+            <textarea id="ax-phrase" rows="2" maxlength="160" [value]="phrase()" (input)="phrase.set(value($event))"></textarea>
+          </div>
+          <div class="field">
+            <label for="ax-mots">Mots à mettre en valeur</label>
+            <input id="ax-mots" type="text" aria-describedby="ax-mots-hint" [value]="motsForts()" (input)="motsForts.set(value($event))" />
+            <p class="hint" [class.hint--warn]="missingMarks().length" id="ax-mots-hint">
+              @if (missingMarks().length) { Introuvable dans la phrase : {{ missingMarks().join(', ') }} }
+              @else { Extraits exacts de la phrase, séparés par des virgules. }
+            </p>
+          </div>
+        </div>
+        @if (phrasePreview().length) {
+          <p class="statement-preview" aria-label="Aperçu de la phrase forte">
+            @for (p of phrasePreview(); track $index) {@if (p.strong) {<em>{{ p.text }}</em>} @else {<span>{{ p.text }}</span>}}
+          </p>
+        }
+      </fieldset>
+
+      <!-- ── Images ─────────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Images</legend>
+        <div class="images">
+          @for (img of [{ kind: 'main', label: 'Image principale', url: mainUrl() }, { kind: 'second', label: 'Image secondaire', url: secondUrl() }]; track img.kind) {
+            <div class="upload">
+              <span class="label">{{ img.label }}</span>
+              <div class="upload__preview">
+                @if (img.url) { <img [src]="img.url" [alt]="'Aperçu : ' + img.label" /> } @else { Aucune image }
+              </div>
+              <div class="upload__actions">
+                <label class="btn btn--small">
+                  Choisir…
+                  <input #file class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp"
+                         (change)="pickImage($any(img.kind), file)" />
+                </label>
+                @if (img.url) { <button type="button" class="link link--danger" (click)="clearImage($any(img.kind))">Retirer</button> }
+              </div>
+            </div>
+          }
+        </div>
+        <p class="hint">JPEG, PNG ou WebP, 4 Mo au plus. Le serveur produit les versions 800 et 1600 px.</p>
+      </fieldset>
+
+      <!-- ── Galerie ────────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Galerie « En images »</legend>
+        @if (gallery().length) {
+          <ol class="gallery">
+            @for (g of gallery(); track g.key; let i = $index, first = $first, last = $last) {
+              <li class="gallery__item">
+                <span class="gallery__thumb">@if (g.url) { <img [src]="g.url" alt="" /> }</span>
+                <div class="gallery__fields">
+                  <div class="row">
+                    <div class="field"><label [for]="'g-t-' + g.key">Titre</label>
+                      <input [id]="'g-t-' + g.key" type="text" maxlength="80" [value]="g.titre" (input)="updatePhoto(i, { titre: value($event) })" /></div>
+                    <div class="field"><label [for]="'g-a-' + g.key">Année</label>
+                      <input [id]="'g-a-' + g.key" type="number" min="1990" max="2100" [value]="g.annee" (input)="updatePhoto(i, { annee: value($event) })" /></div>
+                  </div>
+                  <div class="field"><label [for]="'g-l-' + g.key">Légende <span class="opt">facultative</span></label>
+                    <input [id]="'g-l-' + g.key" type="text" maxlength="160" [value]="g.legende" (input)="updatePhoto(i, { legende: value($event) })" /></div>
+                  <div class="field"><label [for]="'g-alt-' + g.key">Texte alternatif</label>
+                    <input [id]="'g-alt-' + g.key" type="text" maxlength="160" [value]="g.alt" (input)="updatePhoto(i, { alt: value($event) })" /></div>
+                </div>
+                <div class="order">
+                  <button type="button" class="order__btn" aria-label="Monter" [disabled]="first" (click)="movePhoto(i, -1)">↑</button>
+                  <button type="button" class="order__btn" aria-label="Descendre" [disabled]="last" (click)="movePhoto(i, 1)">↓</button>
+                  <button type="button" class="link link--danger" (click)="removePhoto(i)">Retirer</button>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="hint">Aucune photo : la section « En images » n’est pas affichée.</p>
+        }
+        <label class="btn btn--small">
+          + Ajouter des photos
+          <input #photos class="visually-hidden" type="file" multiple accept="image/jpeg,image/png,image/webp" (change)="addPhotos(photos)" />
+        </label>
+      </fieldset>
+
+      <!-- ── Personnes ──────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Responsables et membres</legend>
+        <p class="hint people__hint">Les doctorants et mastériens sont rattachés à un axe depuis leur propre fiche.</p>
+        <div class="people">
+          <table class="people__table">
+            <thead><tr><th scope="col">Chercheur</th><th scope="col">Membre</th><th scope="col">Responsable</th></tr></thead>
+            <tbody>
+              @for (r of sortedResearchers(); track r.slug) {
+                <tr>
+                  <th scope="row">{{ r.nom }} {{ r.prenom }}</th>
+                  <td><input type="checkbox" [attr.aria-label]="'Membre : ' + r.prenom + ' ' + r.nom" [checked]="membres().includes(r.slug)"
+                             [disabled]="responsables().includes(r.slug)" (change)="toggle('membres', r.slug, $any($event.target).checked)" /></td>
+                  <td><input type="checkbox" [attr.aria-label]="'Responsable : ' + r.prenom + ' ' + r.nom" [checked]="responsables().includes(r.slug)"
+                             (change)="toggle('responsables', r.slug, $any($event.target).checked)" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+
+      <!-- ── Sous-thèmes ────────────────────────────────────────── -->
+      <fieldset class="card">
+        <legend class="card__title">Sous-thèmes</legend>
+        <ol class="themes">
+          @for (t of themes(); track t.key; let i = $index, first = $first, last = $last) {
+            <li class="themes__item">
+              <span class="themes__num" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>
+              <div class="gallery__fields">
+                <div class="field"><label [for]="'t-i-' + t.key">Intitulé</label>
+                  <input [id]="'t-i-' + t.key" type="text" maxlength="80" [value]="t.intitule" (input)="updateTheme(i, { intitule: value($event) })" /></div>
+                <div class="field"><label [for]="'t-d-' + t.key">Description</label>
+                  <textarea [id]="'t-d-' + t.key" rows="2" maxlength="300" [value]="t.description" (input)="updateTheme(i, { description: value($event) })"></textarea></div>
+                <div class="field"><label [for]="'t-m-' + t.key">Mots-clés <span class="opt">séparés par des virgules</span></label>
+                  <input [id]="'t-m-' + t.key" type="text" [value]="t.motsCles" (input)="updateTheme(i, { motsCles: value($event) })" /></div>
+              </div>
+              <div class="order">
+                <button type="button" class="order__btn" aria-label="Monter" [disabled]="first" (click)="moveTheme(i, -1)">↑</button>
+                <button type="button" class="order__btn" aria-label="Descendre" [disabled]="last" (click)="moveTheme(i, 1)">↓</button>
+                <button type="button" class="link link--danger" (click)="removeTheme(i)">Retirer</button>
+              </div>
+            </li>
+          }
+        </ol>
+        <button type="button" class="btn btn--small" (click)="addTheme()">+ Ajouter un sous-thème</button>
+      </fieldset>
+
+      @if (errors().length) {
+        <ul class="errors" aria-label="Erreurs du formulaire">
+          @for (e of errors(); track e) { <li>{{ e }}</li> }
+        </ul>
+      }
+
+      <div class="footer">
+        <p class="status" role="status" [class.status--error]="message()?.kind === 'error'">{{ message()?.text }}</p>
+        <a class="btn" [href]="'/axes/' + current()!.slug" target="_blank" rel="noopener">
+          <app-icon name="external" [size]="16" /> Aperçu <span class="visually-hidden">(nouvel onglet)</span>
+        </a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  }
+</main>

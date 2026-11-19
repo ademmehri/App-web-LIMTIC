@@ -1,0 +1,74 @@
+@let pub = p();
+<article class="result" [attr.aria-labelledby]="'result-' + pub.id">
+  <div class="result__top">
+    <span class="ref">[{{ rank() }}] · {{ reference() }}</span>
+    <span class="result__year">{{ pub.anneePublication }}</span>
+  </div>
+
+  <h3 class="result__title" [id]="'result-' + pub.id">
+    <a [routerLink]="['/publications', pub.id]"><app-highlight-text [segments]="titleSegments()" /></a>
+  </h3>
+
+  <div class="result__authors">
+    <p class="authors">
+      @if (author().researcher; as r) {
+        <a [routerLink]="['/chercheurs', r.slug]">{{ author().name }}</a>
+      } @else {
+        <span>{{ author().name || 'Auteur non renseigné' }}</span>
+      }
+    </p>
+    @if (author().researcher) {
+      <span class="avatars" aria-hidden="true">
+        <app-researcher-avatar [prenom]="author().prenom" [nom]="author().nom" [size]="28"
+                               [photoUrl]="author().researcher?.photoUrl ?? null"
+                               [tone]="author().researcher ? 'brand' : 'muted'" />
+      </span>
+    }
+  </div>
+
+  @if (source()) { <p class="result__source">{{ source() }}</p> }
+
+  @if (hit().extrait) {
+    <p class="result__excerpt">
+      <app-highlight-text [segments]="excerptSegments()" />
+      @if (hit().page) { <span class="result__page">p. {{ hit().page }}</span> }
+    </p>
+  }
+
+  <div class="result__foot">
+    <ul class="chips" aria-label="Caractéristiques">
+      @if (typeLabel()) { <li class="chip chip--type">{{ typeLabel() }}</li> }
+      @for (a of pub.axes ?? []; track a.id) { <li class="chip chip--axis">{{ a.nom }}</li> }
+      @if (ranking(); as r) {
+        <li>
+          <span class="rank limtic-tip limtic-tip--wide" [class]="'rank--' + r.tone" tabindex="0"
+                [attr.data-tip]="r.help" [attr.aria-label]="'Classement ' + r.label + '. ' + r.help">{{ r.label }}</span>
+        </li>
+      }
+      @if (pub.nbPages) { <li class="chip">{{ pub.nbPages }} pages</li> }
+      @for (k of keywords(); track k) { <li class="chip chip--keyword">{{ k }}</li> }
+    </ul>
+
+    <div class="actions">
+      @if (pdfUrl(); as url) {
+        <a class="action action--pdf" [href]="url" target="_blank" rel="noopener" [attr.download]="pub.nomFichierPdf || null">
+          <app-icon name="file" [size]="16" /> PDF
+          <span class="visually-hidden">de « {{ pub.titre }} » (nouvel onglet)</span>
+        </a>
+      }
+      <button type="button" class="action" (click)="cite.emit(pub)">
+        <app-icon name="quote" [size]="16" /> Citer
+      </button>
+      @if (pub.doi) {
+        <a class="action" [href]="'https://doi.org/' + pub.doi" target="_blank" rel="noopener">
+          <app-icon name="link" [size]="16" /> DOI
+          <span class="visually-hidden">{{ pub.doi }} (nouvel onglet)</span>
+        </a>
+      }
+      <button type="button" class="action" (click)="similar.emit(pub)"
+              [attr.aria-label]="'Publications similaires à « ' + pub.titre + ' »'">
+        <app-icon name="layers" [size]="16" /> Similaires
+      </button>
+    </div>
+  </div>
+</article>

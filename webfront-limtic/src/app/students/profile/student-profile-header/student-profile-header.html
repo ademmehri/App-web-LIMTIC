@@ -1,0 +1,79 @@
+@let p = profile();
+<nav class="crumbs" aria-label="Fil d’Ariane">
+  <a [routerLink]="lab.path" [fragment]="lab.fragment">Le laboratoire</a>
+  <span aria-hidden="true">/</span>
+  <a routerLink="/laboratoire/doctorants" [queryParams]="listQuery()">Doctorants et mastériens</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ name() }}</span>
+</nav>
+
+<div class="head">
+  <div class="head__photo">
+    <app-researcher-avatar tone="green" [prenom]="p.prenom" [nom]="p.nom" [photoUrl]="p.photoUrl" [size]="160"
+                           [alt]="p.photoUrl ? 'Portrait de ' + name() : ''" />
+  </div>
+
+  <div class="head__body">
+    <div class="head__title-row">
+      <h1 class="head__name">{{ name() }}</h1>
+      <span class="limtic-status head__status" [class.limtic-status--done]="done()">{{ status() }}</span>
+    </div>
+    <p class="head__sub">{{ subtitle() }}</p>
+
+    <p class="head__subject">
+      <span class="visually-hidden">{{ isThesis() ? 'Sujet de thèse :' : 'Sujet du mémoire :' }}</span>
+      {{ p.sujet }}
+    </p>
+
+    <ul class="head__info">
+      @if (p.axe) {
+        <li>
+          <a class="axis-chip" routerLink="/laboratoire/doctorants" [queryParams]="{ type: isThesis() ? null : 'masteriens', axe: p.axe.slug }">
+            <app-icon name="layers" [size]="14" />{{ p.axe.nom }}
+          </a>
+        </li>
+      }
+      <li><app-icon name="calendar" [size]="16" />{{ enrolled() }}</li>
+      @if (main().length) {
+        <li>
+          <app-icon name="user" [size]="16" />
+          <span>
+            {{ isThesis() ? 'Direction' : 'Encadrement' }} :
+            @for (e of main(); track e.slug ?? e.nom; let last = $last) {
+              @if (e.slug) { <a class="link" [routerLink]="['/chercheurs', e.slug]">{{ personName(e) }}</a> }
+              @else { {{ personName(e) }} }
+              @if (!last) { , }
+            }
+          </span>
+        </li>
+      }
+    </ul>
+
+    <div class="head__foot">
+      <dl class="figures">
+        @for (f of figures(); track f.label) {
+          <div class="figure">
+            <dt>{{ f.label }}</dt>
+            <dd>
+              @if (f.value !== null) { {{ f.value }} }
+              @else { <span aria-hidden="true">—</span><span class="visually-hidden">non communiqué</span> }
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (links().length) {
+        <ul class="links" aria-label="Profils académiques">
+          @for (l of links(); track l.key) {
+            <li>
+              <a class="link-btn limtic-tip" [href]="l.href" target="_blank" rel="noopener" [attr.data-tip]="l.label"
+                 [attr.aria-label]="l.label + ' (nouvel onglet)'">
+                @if (l.icon) { <app-icon [name]="l.icon" [size]="18" /> } @else { <span class="link-btn__mono">{{ l.monogram }}</span> }
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</div>

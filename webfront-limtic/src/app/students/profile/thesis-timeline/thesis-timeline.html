@@ -1,0 +1,47 @@
+<h2 class="limtic-card__title" id="timeline-title">{{ isThesis() ? 'Parcours de la thèse' : 'Parcours du mémoire' }}</h2>
+<p class="limtic-card__sub">Étapes enregistrées par le laboratoire</p>
+
+<ol class="steps">
+  @for (s of steps(); track $index) {
+    <li class="step" [class]="'step--' + s.statut.toLowerCase()">
+      <span class="step__marker" aria-hidden="true">
+        @if (s.statut === 'TERMINEE') { <app-icon name="check" [size]="14" /> }
+      </span>
+      <div class="step__body">
+        <div class="step__head">
+          <h3 class="step__title">{{ s.titre }}<span class="visually-hidden"> — {{ statusText[s.statut] }}</span></h3>
+          <span class="tag" [class]="'tag--' + tags[s.type].tone">{{ tags[s.type].label }}</span>
+        </div>
+        <p class="step__meta">
+          @if (s.date) {
+            <span>{{ datePrefix[s.statut] }}<time [attr.datetime]="s.date">{{ formatDate(s.date) }}</time></span>
+          }
+          @if (s.statut === 'EN_COURS') { <span class="step__state">En cours</span> }
+          @if (s.statut === 'A_VENIR') { <span class="step__state step__state--next">À venir</span> }
+        </p>
+        @if (s.description) { <p class="step__text">{{ s.description }}</p> }
+        @if (s.fichiers?.length) {
+          <p class="files__label">{{ s.type === 'PUBLICATION' ? 'Publications associées' : 'Document' }}</p>
+          <ul class="files">
+            @for (f of s.fichiers; track f.url) {
+              <li>
+                @if (f.type === 'PUBLICATION') {
+                  <a class="file" [routerLink]="internal(f.url)">
+                    <app-icon class="file__icon" name="file" [size]="16" />
+                    <span class="file__name">{{ f.titre }}</span>
+                  </a>
+                } @else {
+                  <a class="file" [href]="f.url" target="_blank" rel="noopener">
+                    <span class="file__badge" aria-hidden="true">PDF</span>
+                    <span class="file__name">{{ f.titre }}</span>
+                    <span class="visually-hidden">(PDF, nouvel onglet)</span>
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </li>
+  }
+</ol>

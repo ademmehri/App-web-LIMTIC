@@ -1,0 +1,84 @@
+<!-- Frise (desktop) : les barres sont focalisables ; la liste ci-dessous en donne l'équivalent textuel -->
+<div class="frise" role="group" aria-label="Frise chronologique des encadrements (liste équivalente ci-dessous)">
+  <div #scroller class="scroller" (scroll)="hideTip()">
+    <div class="canvas" [style.width.px]="width()" [style.height.px]="height()">
+      @for (y of years(); track y) {
+        <span class="year" [style.left.px]="yearX(y)" aria-hidden="true">{{ y }}</span>
+        <span class="grid" [style.left.px]="yearX(y)" aria-hidden="true"></span>
+      }
+      <span class="today" [style.left.px]="todayX()" aria-hidden="true"><span class="today__label">Aujourd’hui</span></span>
+
+      @for (b of bars(); track b.s.id) {
+        <button type="button" class="bar" animate.enter="bar-enter"
+                [class.bar--these]="b.s.type === 'THESE'" [class.bar--mastere]="b.s.type === 'MASTERE'"
+                [class.bar--done]="b.s.statut === 'SOUTENU'" [class.bar--ongoing]="b.ongoing"
+                [class.bar--link]="!!studentLink(b.s)"
+                [style.left.px]="b.left" [style.top.px]="b.top" [style.width.px]="b.width"
+                [attr.aria-label]="describe(b.s)"
+                (mouseenter)="showTip($event, b.s)" (mouseleave)="hideTip()"
+                (focus)="showTip($event, b.s)" (blur)="hideTip()" (click)="open(b.s)">
+          <span class="bar__label">
+          <app-researcher-avatar [prenom]="b.s.etudiant.prenom" [nom]="b.s.etudiant.nom" [photoUrl]="b.s.etudiant.photoUrl" [size]="24" />
+          <span class="bar__text">
+            <span class="bar__name">{{ fullName(b.s.etudiant) }}</span>
+            <span class="bar__meta">
+              {{ typeLabel[b.s.type] }}
+              @if (b.s.statut === 'SOUTENU' && b.s.dateSoutenance) { · soutenance {{ b.s.dateSoutenance.slice(0, 4) }} }
+              @else { · en cours }
+            </span>
+          </span>
+          </span>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (tip(); as t) {
+    <div class="tip" role="tooltip" [style.left.px]="t.x" [style.top.px]="t.y">
+      <p class="tip__subject">{{ t.s.sujet }}</p>
+      <dl class="tip__facts">
+        <div><dt>Inscription</dt><dd>{{ t.s.dateInscription ? formatDateFr(t.s.dateInscription) : t.s.anneePremiereInscription }}</dd></div>
+        @if (t.s.statut === 'SOUTENU' && t.s.dateSoutenance) {
+          <div><dt>Soutenance</dt><dd>{{ formatDateFr(t.s.dateSoutenance) }}@if (t.s.mention) {, mention {{ t.s.mention }}}</dd></div>
+        }
+        <div><dt>Rôle</dt><dd>{{ roleLabel[t.s.role] }}</dd></div>
+        @if (t.s.coEncadrants.length) {
+          <div><dt>Avec</dt><dd>{{ coNames(t.s) }}</dd></div>
+        }
+      </dl>
+    </div>
+  }
+
+  <ul class="legend" aria-hidden="true">
+    <li><span class="swatch swatch--these"></span>Thèse</li>
+    <li><span class="swatch swatch--mastere"></span>Mastère</li>
+    <li><span class="swatch swatch--ongoing"></span>En cours</li>
+    <li><span class="swatch swatch--done"></span>Soutenu</li>
+  </ul>
+</div>
+
+<!-- Liste chronologique : affichée sur mobile, lue par les lecteurs d'écran sur desktop -->
+<div class="list">
+  @for (g of groups(); track g.year) {
+    <section class="list__group" [attr.aria-label]="'Inscriptions ' + g.year">
+      <h3 class="list__year">{{ g.year }}</h3>
+      <ul class="list__items">
+        @for (s of g.items; track s.id) {
+          <li class="row" [class.row--these]="s.type === 'THESE'" [class.row--mastere]="s.type === 'MASTERE'">
+            <app-researcher-avatar [prenom]="s.etudiant.prenom" [nom]="s.etudiant.nom" [photoUrl]="s.etudiant.photoUrl" [size]="32" />
+            <div class="row__text">
+              <p class="row__name">{{ fullName(s.etudiant) }}</p>
+              <p class="row__subject">{{ s.sujet }}</p>
+              <p class="row__meta">
+                {{ typeLabel[s.type] }} · {{ roleLabel[s.role] }} ·
+                @if (s.statut === 'SOUTENU' && s.dateSoutenance) {
+                  soutenance le {{ formatDateFr(s.dateSoutenance) }}@if (s.mention) {, mention {{ s.mention }}}
+                } @else { en cours }
+              </p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

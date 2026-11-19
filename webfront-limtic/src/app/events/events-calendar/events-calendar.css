@@ -1,0 +1,76 @@
+:host { display: block; }
+
+.cal { overflow: hidden; border: 1px solid var(--limtic-border); border-radius: 12px; background: var(--limtic-white); }
+.cal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--limtic-border);
+  background: var(--limtic-bg);
+}
+.cal__title { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.cal__nav {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--limtic-text);
+  cursor: pointer;
+}
+.cal__nav:hover { background: var(--limtic-white); color: var(--limtic-green-ink); }
+
+.grid { width: 100%; padding: 8px 10px 14px; border-collapse: separate; border-spacing: 0 4px; table-layout: fixed; }
+.grid th { padding: 8px 0; color: var(--limtic-text-muted); font-size: 0.75rem; font-weight: 600; text-align: center; }
+.grid td { padding: 0; text-align: center; }
+
+.day, .strip__day {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.day { width: 40px; height: 40px; border-radius: 50%; font-size: 0.875rem; }
+.day:hover { background: var(--limtic-green-soft); }
+.day--out { color: rgb(var(--limtic-dark-rgb) / 0.3); }
+.day--today { box-shadow: inset 0 0 0 1.5px var(--limtic-green); font-weight: 700; }
+.day--has::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--limtic-green);
+}
+.day--selected { background: var(--limtic-green-ink); box-shadow: none; color: var(--limtic-white); font-weight: 700; }
+.day--selected:hover { background: var(--limtic-green-ink); }
+.day--selected::after { background: var(--limtic-white); }
+.day:focus-visible, .strip__day:focus-visible { outline-offset: 1px; }
+
+/* Bande de jours (mobile) */
+.strip { display: none; gap: 6px; margin: 0; padding: 10px; overflow-x: auto; list-style: none; scroll-snap-type: x proximity; scrollbar-width: none; }
+.strip li { scroll-snap-align: start; }
+.strip__day { flex-direction: column; gap: 2px; width: 48px; height: 60px; border-radius: 12px; font-size: 0.9375rem; }
+.strip__wd { color: var(--limtic-text-muted); font-size: 0.6875rem; font-weight: 600; }
+.strip__num { font-weight: 600; }
+.strip__day.day--has::after { bottom: 6px; }
+.strip__day.day--selected .strip__wd { color: rgb(var(--limtic-white-rgb) / 0.85); }
+
+@media (max-width: 1023px) {
+  .grid { display: none; }
+  .strip { display: flex; }
+}

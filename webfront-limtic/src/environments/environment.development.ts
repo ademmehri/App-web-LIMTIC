@@ -1,0 +1,25 @@
+/**
+ * Configuration de développement (ng serve).
+ * `useMocks` : utilise le jeu de données fictif de `src/app/mocks/` pour les
+ * endpoints publics des chercheurs, tant qu'ils n'existent pas côté back.
+ * Passer à `false` pour interroger l'API Spring Boot.
+ */
+export const environment = {
+  production: false,
+  apiUrl: 'http://localhost:8080/api',
+  /** true dès que le back expose GET /api/search et /api/search/suggest. */
+  searchApi: false,
+  /** true dès que le back expose GET /api/publications/export?format=bibtex|csv. */
+  exportApi: false,
+  useMocks: true,
+  /**
+   * Captcha du formulaire de contact (vérifié côté serveur).
+   * `altcha` : sans cookie ni service tiers, défi servi par `challengeUrl`.
+   * `recaptcha` / `hcaptcha` : renseigner `siteKey`. `dev` : case à cocher, développement uniquement.
+   */
+  captcha: {
+    provider: 'dev' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
+    challengeUrl: 'http://localhost:8080/api/captcha/challenge',
+    siteKey: '',
+  },
+};

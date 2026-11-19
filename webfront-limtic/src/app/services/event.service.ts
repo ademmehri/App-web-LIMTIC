@@ -1,0 +1,81 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { Observable, delay, finalize, from, map } from 'rxjs';
+
+import { environment } from '../../environments/environment';
+import { CalendarMonth, EventPage, EventQuery, LabEvent, LabEventSummary } from '../models/event.model';
+
+type MockModule = typeof import('../mocks/events.mock');
+
+/** Agenda du laboratoire. En développement, `environment.useMocks` utilise `src/app/mocks/`. */
+@Injectable({ providedIn: 'root' })
+export class EventService {
+  private readonly http = inject(HttpClient);
+  private readonly pending = inject(PendingTasks);
+  private readonly isServer = isPlatformServer(inject(PLATFORM_ID));
+  private readonly api = `${environment.apiUrl}/evenements`;
+
+  /** Flux iCalendar des événements à venir (abonnement). */
+  readonly feedUrl = environment.useMocks ? null : `${this.api}/agenda.ics`;
+
+  /** GET /api/evenements?statut=&type=&axe=&q=&date=&page= */
+  list(q: EventQuery): Observable<EventPage> {
+    const params: Record<string, string> = { statut: q.statut, page: String(q.page) };
+    if (q.type) params['type'] = q.type;
+    if (q.axe) params['axe'] = q.axe;
+    if (q.q.trim()) params['q'] = q.q.trim();
+    if (q.date) params['date'] = q.date;
+    return this.fromMock(m => m.mockEvents(q)) ?? this.http.get<EventPage>(this.api, { params });
+  }
+
+  /** GET /api/evenements/calendrier?mois=AAAA-MM */
+  calendar(month: string): Observable<CalendarMonth> {
+    return this.fromMock(m => m.mockCalendar(month))
+      ?? this.http.get<CalendarMonth>(`${this.api}/calendrier`, { params: { mois: month } });
+  }
+
+  /** GET /api/evenements/{slug} */
+  get(slug: string): Observable<LabEvent> {
+    return this.fromMock(m => m.mockEvent(slug)) ?? this.http.get<LabEvent>(`${this.api}/${encodeURIComponent(slug)}`);
+  }
+
+  /** GET /api/evenements/{slug}/lies — même axe ou même type. */
+  related(slug: string): Observable<LabEventSummary[]> {
+    return this.fromMock(m => m.mockRelated(slug))
+      ?? this.http.get<LabEventSummary[]>(`${this.api}/${encodeURIComponent(slug)}/lies`);
+  }
+
+  /** GET /api/evenements/a-la-une — prochains événements, complétés par les derniers passés (4 au plus). */
+  featured(): Observable<LabEventSummary[]> {
+    return this.fromMock(m => m.mockFeatured()) ?? this.http.get<LabEventSummary[]>(`${this.api}/a-la-une`);
+  }
+
+  // ── Administration ─────────────────────────────────────────────────
+  /** GET /api/admin/evenements */
+  adminList(): Observable<LabEvent[]> {
+    return this.fromMock(m => m.mockAdminEvents()) ?? this.http.get<LabEvent[]>(`${environment.apiUrl}/admin/evenements`);
+  }
+
+  /**
+   * POST (création) ou PUT /api/admin/evenements/{id} — multipart : `donnees` (JSON LabEvent sans statut),
+   * `image`, `programmePdf` et `galerie[]` (fichiers facultatifs).
+   */
+  save(event: LabEvent, files: { image: File | null; pdf: File | null; gallery: File[] }): Observable<LabEvent> {
+    const mock = this.fromMock(m => m.mockSaveEvent(event));
+    if (mock) return mock;
+    const form = new FormData();
+    form.append('donnees', new Blob([JSON.stringify(event)], { type: 'application/json' }));
+    if (files.image) form.append('image', files.image);
+    if (files.pdf) form.append('programmePdf', files.pdf);
+    for (const f of files.gallery) form.append('galerie', f);
+    const url = `${environment.apiUrl}/admin/evenements`;
+    return event.id ? this.http.put<LabEvent>(`${url}/${event.id}`, form) : this.http.post<LabEvent>(url, form);
+  }
+
+  private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {
+    if (!environment.useMocks) return null;
+    const done = this.pending.add();
+    return from(import('../mocks/events.mock')).pipe(map(pick), delay(this.isServer ? 0 : 250), finalize(done));
+  }
+}

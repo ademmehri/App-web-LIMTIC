@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 import { AuthService } from '../services/auth-service';
+import { DirectorService } from '../services/director.service';
 
 export const authGuard: CanActivateFn = () => {
   const auth   = inject(AuthService);
@@ -46,4 +48,20 @@ export const publicationGuestGuard: CanActivateFn = () => {
   if (!auth.isLogged()) return true;
   router.navigate(['/publications']);
   return false;
+};
+/**
+ * Administration de la direction : super-administrateur, ou directeur
+ * lui-même (adresse e-mail du compte = e-mail de sa fiche chercheur).
+ * Le back doit refaire ce contrôle sur PUT /api/admin/laboratoire/directeur.
+ */
+export const directorAdminGuard: CanActivateFn = () => {
+  const auth   = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isLogged()) return router.createUrlTree(['/auth']);
+  if (auth.isAdmin()) return true;
+  const email = auth.user()?.email?.toLowerCase();
+  return inject(DirectorService).get().pipe(
+    map(d => (!!email && d.chercheur.liens.email?.toLowerCase() === email) || router.createUrlTree(['/dashboardRechercheur'])),
+    catchError(() => of(router.createUrlTree(['/dashboardRechercheur']))),
+  );
 };

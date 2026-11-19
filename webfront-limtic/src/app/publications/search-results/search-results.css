@@ -1,0 +1,138 @@
+:host { display: block; min-width: 0; }
+
+/* ── En-tête ─────────────────────────────────────────────────── */
+.head { padding-bottom: 16px; border-bottom: 1px solid var(--limtic-border); }
+.head__title {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.head__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: 8px;
+}
+.head__count { margin: 0; color: var(--limtic-text-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.head__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.mode {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-bg);
+}
+.mode__opt { position: relative; }
+.mode__opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.mode__opt span {
+  display: block;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  color: var(--limtic-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mode__opt input:checked + span { background: var(--limtic-white); color: var(--limtic-text); box-shadow: 0 1px 3px rgb(var(--limtic-dark-rgb) / 0.12); }
+.mode__opt input:focus-visible + span { outline: 3px solid var(--limtic-teal); outline-offset: 1px; }
+
+.sort { position: relative; display: flex; align-items: center; }
+.sort select {
+  appearance: none;
+  height: 38px;
+  padding: 0 36px 0 16px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sort app-icon { position: absolute; right: 12px; pointer-events: none; }
+
+.filters-btn {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-green-ink);
+  color: var(--limtic-white);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ── Chercheurs correspondants ───────────────────────────────── */
+.people { padding: 20px 0; border-bottom: 1px solid var(--limtic-border); }
+.people__title { margin: 0 0 12px; font-size: 0.9375rem; font-weight: 700; }
+.people__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+}
+.person__text { display: flex; flex-direction: column; min-width: 0; }
+.person__name { color: var(--limtic-text); font-size: 0.9375rem; font-weight: 700; text-decoration: none; }
+.person__name:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
+.person__meta { color: var(--limtic-text-muted); font-size: 0.75rem; line-height: 1.45; }
+
+/* ── Liste ───────────────────────────────────────────────────── */
+.list { margin: 0; padding: 0; list-style: none; }
+.list > li + li { border-top: 1px solid var(--limtic-border); }
+
+@media (max-width: 767px) {
+  .people__list {
+    display: flex;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--page-x, 16px));
+    padding: 0 var(--page-x, 16px) 4px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .person { flex: 0 0 min(260px, 78vw); scroll-snap-align: start; }
+  .filters-btn { display: inline-flex; }
+  .head__tools { width: 100%; }
+  .mode { order: 3; }
+}
+
+/* Intertitres de groupe (tri par type ou par axe) */
+.group + .group { margin-top: 32px; }
+.group__title {
+  margin: 8px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--limtic-green);
+  color: var(--limtic-green-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.export-error { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgb(180 35 24 / 0.06); color: var(--limtic-danger); font-size: 0.875rem; }

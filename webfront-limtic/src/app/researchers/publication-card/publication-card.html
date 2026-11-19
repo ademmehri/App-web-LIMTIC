@@ -1,0 +1,91 @@
+@let p = publication();
+<article class="pub" [attr.aria-labelledby]="'pub-title-' + p.id">
+  <div class="pub__top">
+    <p class="pub__meta">
+      <span>{{ typeLabel() }}</span>
+      @if (p.venue) { <span class="pub__dot" aria-hidden="true">·</span><span>{{ p.venue }}</span> }
+      <span class="pub__dot" aria-hidden="true">·</span>
+      <time [attr.datetime]="p.date">{{ date() }}</time>
+    </p>
+    @if (ranking(); as r) {
+      <span class="rank limtic-tip limtic-tip--wide limtic-tip--end" [class]="'rank--' + r.tone"
+            tabindex="0" [attr.data-tip]="r.help" [attr.aria-label]="'Classement ' + r.label + '. ' + r.help">
+        {{ r.label }}
+      </span>
+    }
+  </div>
+
+  <h3 class="pub__title" [id]="'pub-title-' + p.id">
+    <a routerLink="/publications" [queryParams]="{ q: p.titre }">{{ p.titre }}</a>
+  </h3>
+
+  <ul class="authors" aria-label="Auteurs">
+    @for (a of authors(); track $index) {
+      <li class="author" [class.author--self]="a.slug && a.slug === currentSlug()">
+        <app-researcher-avatar [prenom]="a.prenom" [nom]="a.nom" [photoUrl]="a.photoUrl" [size]="24"
+                               [tone]="a.slug ? 'brand' : 'muted'" />
+        @if (a.slug && a.slug !== currentSlug()) {
+          <a class="author__link" [routerLink]="['/chercheurs', a.slug]">{{ a.prenom }} {{ a.nom }}</a>
+        } @else {
+          <span>{{ a.prenom }} {{ a.nom }}</span>
+        }
+      </li>
+    }
+    @if (hiddenAuthors()) {
+      <li>
+        <button type="button" class="more-btn" (click)="allAuthors.set(true)"
+                [attr.aria-label]="'Afficher les ' + hiddenAuthors() + ' autres auteurs'">+{{ hiddenAuthors() }}</button>
+      </li>
+    }
+  </ul>
+
+  <div class="pub__actions">
+    @if (p.pdfUrl) {
+      <a class="btn btn--primary" [href]="p.pdfUrl" target="_blank" rel="noopener">
+        <app-icon name="file" [size]="16" />
+        Lire le PDF
+        <span class="visually-hidden">(nouvel onglet)</span>
+      </a>
+    }
+    @if (p.doi) {
+      <a class="btn" [href]="'https://doi.org/' + p.doi" target="_blank" rel="noopener">
+        <app-icon name="link" [size]="16" />
+        DOI
+        <span class="visually-hidden">: {{ p.doi }} (nouvel onglet)</span>
+      </a>
+    }
+    <div class="cite">
+      <button type="button" class="btn" [attr.aria-expanded]="citeOpen()" [attr.aria-controls]="'cite-' + p.id"
+              (click)="citeOpen.set(!citeOpen())">
+        <app-icon name="quote" [size]="16" />
+        Citer
+        <app-icon name="chevron" [size]="14" />
+      </button>
+      @if (citeOpen()) {
+        <div class="cite__menu" [id]="'cite-' + p.id">
+          <button type="button" class="cite__item" (click)="copy('bibtex')">
+            <app-icon name="copy" [size]="16" /> Copier au format BibTeX
+          </button>
+          <button type="button" class="cite__item" (click)="copy('apa')">
+            <app-icon name="copy" [size]="16" /> Copier au format APA
+          </button>
+        </div>
+      }
+    </div>
+    <p class="pub__status" role="status">
+      @if (copied()) { <app-icon name="check" [size]="16" /> {{ copied() }} }
+    </p>
+  </div>
+
+  @if (p.motsCles.length) {
+    <ul class="keywords" aria-label="Mots-clés">
+      @for (k of keywords(); track k) { <li class="keyword">{{ k }}</li> }
+      @if (hiddenKeywords()) {
+        <li>
+          <button type="button" class="more-btn" (click)="allKeywords.set(true)"
+                  [attr.aria-label]="'Afficher les ' + hiddenKeywords() + ' autres mots-clés'">+{{ hiddenKeywords() }}</button>
+        </li>
+      }
+    </ul>
+  }
+</article>

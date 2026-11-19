@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, map, catchError, of } from 'rxjs';
@@ -42,8 +43,8 @@ export interface ResumerResponse {
   providedIn: 'root',
 })
 export class PublicationService {
-  private readonly BASE_URL = 'http://localhost:8080/api/publications';
-private base = 'http://localhost:8080/api/ia';
+  private readonly BASE_URL = `${environment.apiUrl}/publications`;
+private base = `${environment.apiUrl}/ia`;
   constructor(private http: HttpClient) {}
 
   // ─── PUBLIC ENDPOINTS ───────────────────────────────────────────────────────
@@ -182,11 +183,11 @@ private base = 'http://localhost:8080/api/ia';
 resumerPdf(fichier: File): Observable<{ resume: string }> {
   const fd = new FormData();
   fd.append('fichier', fichier);
-  return this.http.post<{ resume: string }>('http://localhost:8080/api/ia/resumer-pdf', fd);
+  return this.http.post<{ resume: string }>(`${environment.apiUrl}/ia/resumer-pdf`, fd);
 }
 
 extraireMotsCles(texte: string): Observable<string[]> {
-  return this.http.post<string[]>('http://localhost:8080/api/ia/mots-cles', { texte });
+  return this.http.post<string[]>(`${environment.apiUrl}/ia/mots-cles`, { texte });
 }
   /** Analyse complète : mots-clés + classification + résumé + recommandations */
   analyser(texte: string): Observable<AnalyseResponse> {

@@ -1,0 +1,23 @@
+/* Boutons des pages et fenêtres d'administration des doctorants et mastériens. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:hover { border-color: rgb(var(--limtic-dark-rgb) / 0.3); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn--primary { border-color: var(--limtic-green-ink); background: var(--limtic-green-ink); color: var(--limtic-white); }
+.btn--primary:hover { border-color: var(--limtic-dark); background: var(--limtic-dark); }
+.btn--danger { border-color: var(--limtic-danger); background: var(--limtic-danger); color: var(--limtic-white); }
+.btn--danger:hover { border-color: var(--limtic-dark); background: var(--limtic-dark); }

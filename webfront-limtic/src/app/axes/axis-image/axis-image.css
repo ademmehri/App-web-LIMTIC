@@ -1,0 +1,29 @@
+:host { position: absolute; inset: 0; display: block; overflow: hidden; background: var(--limtic-bg); }
+
+img { object-fit: cover; }
+:host(.is-contain) { background: transparent; }
+:host(.is-contain) img { object-fit: contain; }
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background:
+    repeating-radial-gradient(circle at 70% 80%, transparent 0 22px, rgb(var(--limtic-teal-rgb) / 0.07) 22px 23px),
+    linear-gradient(135deg, var(--limtic-green-soft), var(--limtic-teal-soft) 60%, var(--limtic-petrol-soft));
+  color: rgb(var(--limtic-teal-rgb) / 0.55);
+}
+.placeholder__label { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; }
+
+:host(.is-dark) { background: var(--limtic-dark); }
+:host(.is-dark) .placeholder {
+  background:
+    repeating-radial-gradient(circle at 75% 85%, transparent 0 22px, rgb(var(--limtic-lime-rgb) / 0.08) 22px 23px),
+    linear-gradient(135deg, rgb(var(--limtic-teal-rgb) / 0.3), transparent 70%),
+    var(--limtic-dark);
+  color: rgb(var(--limtic-white-rgb) / 0.35);
+}

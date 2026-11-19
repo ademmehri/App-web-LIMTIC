@@ -1,0 +1,45 @@
+@let d = director();
+<header class="head">
+  <div class="banner">
+    <img class="banner__img" [src]="banner.src" [attr.srcset]="banner.srcset" sizes="(min-width: 1280px) 1232px, 100vw"
+         width="1280" height="720" alt="" fetchpriority="high" decoding="async" />
+    <div class="banner__overlay" aria-hidden="true"></div>
+    <p class="banner__line">
+      Laboratoire de recherche en Informatique, Modélisation et Traitement de l’Information et de la Connaissance
+    </p>
+  </div>
+
+  <div class="identity">
+    <div class="identity__photo">
+      <app-researcher-avatar [prenom]="r().prenom" [nom]="r().nom" [photoUrl]="r().photoUrl" [size]="160"
+                             [alt]="r().photoUrl ? 'Portrait de ' + name() : ''" />
+    </div>
+
+    <div class="identity__body">
+      <div class="identity__text">
+        <h1 class="identity__name">{{ name() }}</h1>
+        <p class="identity__role"><span class="pill">{{ d.fonction }}</span></p>
+        <p class="identity__meta">{{ grade() }} · {{ r().etablissement }}</p>
+      </div>
+
+      <div class="actions">
+        @if (mail(); as email) {
+          <a class="btn btn--primary" [href]="'mailto:' + email">
+            <app-icon name="mail" [size]="16" /> Contacter
+          </a>
+        } @else {
+          <a class="btn btn--primary" [routerLink]="contact.path" [fragment]="contact.fragment">
+            <app-icon name="mail" [size]="16" /> Contacter
+          </a>
+        }
+        <a class="btn" [routerLink]="['/chercheurs', r().slug]">Voir le profil chercheur</a>
+        @for (l of links(); track l.key) {
+          <a class="round limtic-tip" [href]="l.href" target="_blank" rel="noopener"
+             [attr.data-tip]="l.label" [attr.aria-label]="l.label + ' (nouvel onglet)'">
+            @if (l.icon) { <app-icon [name]="l.icon" [size]="17" /> } @else { <span class="round__mono">{{ l.monogram }}</span> }
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+</header>

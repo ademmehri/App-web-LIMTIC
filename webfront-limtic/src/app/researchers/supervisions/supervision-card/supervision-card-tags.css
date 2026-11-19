@@ -1,0 +1,18 @@
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.tag--these { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.tag--mastere { background: #E3EEF6; color: var(--limtic-petrol); }
+.tag--neutral { background: var(--limtic-bg); color: var(--limtic-text-muted); }
+.tag--due { background: #FDF3DF; color: #7A4E00; }
+.tag--late { background: #FBE7CF; }
+.tag--done { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
