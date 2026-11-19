@@ -1,0 +1,57 @@
+<app-data-table id="axes" caption="Axes de recherche" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [primary]="primary" [actions]="actions"
+                addLabel="Ajouter un axe" [canDelete]="true" [itemNames]="['axe', 'axes']"
+                searchPlaceholder="Nom ou description…" emptyTitle="Aucun axe de recherche"
+                emptyText="Les axes structurent les équipes, les publications et les pages publiques du laboratoire."
+                exportName="axes-de-recherche" defaultSort="nom"
+                (add)="openCreate()" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
+  <ng-template dtCell="nom" let-r>
+    <span class="dt-stack">
+      <strong>{{ r.domaine.nom }}</strong>
+      @if (r.extras?.acronyme) { <span>{{ r.extras.acronyme }}</span> }
+    </span>
+  </ng-template>
+  <ng-template dtCell="description" let-r><span class="dt-clamp">{{ r.domaine.description || '—' }}</span></ng-template>
+  <ng-template dtCell="responsables" let-r>
+    @if (r.extras?.responsables?.length) {
+      <span class="dt-faces">
+        @for (p of r.extras.responsables.slice(0, 3); track p.slug) { <app-avatar [name]="p.prenom + ' ' + p.nom" [photo]="p.photoUrl" [size]="24" /> }
+        <span class="dt-faces__more">{{ r.extras.responsables[0].prenom }} {{ r.extras.responsables[0].nom }}@if (r.extras.responsables.length > 1) { +{{ r.extras.responsables.length - 1 }} }</span>
+      </span>
+    } @else {
+      <app-status-pill label="À désigner" tone="warning" />
+    }
+  </ng-template>
+  <ng-template dtCell="page" let-r>
+    <app-status-pill [label]="ready(r) ? 'Complète' : 'À compléter'" [tone]="ready(r) ? 'success' : 'warning'" />
+  </ng-template>
+</app-data-table>
+
+@if (creating()) {
+  <app-side-panel #side heading="Ajouter un axe de recherche" subtitle="Vous compléterez ensuite sa page publique."
+                  [dirty]="!!form.nom || !!form.description" [busy]="busy()" (closed)="creating.set(false)">
+    <form id="axis-form" class="bo-form" novalidate (submit)="create($event)">
+      <div class="bo-field" [class.is-invalid]="submitted() && !form.nom.trim()">
+        <label for="axis-nom">Nom<span class="bo-req">*</span></label>
+        <input id="axis-nom" name="nom" [(ngModel)]="form.nom" maxlength="120" [attr.aria-invalid]="submitted() && !form.nom.trim()" />
+        @if (submitted() && !form.nom.trim()) { <p class="bo-field__error">Indiquez le nom de l’axe.</p> }
+      </div>
+      <div class="bo-field">
+        <label for="axis-desc">Description courte</label>
+        <textarea id="axis-desc" name="description" rows="3" maxlength="240" [(ngModel)]="form.description" aria-describedby="axis-desc-h"></textarea>
+        <p class="bo-field__hint" id="axis-desc-h">{{ 240 - form.description.length }} caractères restants.</p>
+      </div>
+    </form>
+    <div panel-footer>
+      <button type="button" class="bo-btn" (click)="side.requestClose()">Annuler</button>
+      <button type="submit" form="axis-form" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Créer l’axe
+      </button>
+    </div>
+  </app-side-panel>
+}
+
+@if (toDelete(); as r) {
+  <app-confirm-dialog heading="Supprimer cet axe ?" [message]="'L’axe « ' + r.domaine.nom + ' » sera retiré des chercheurs et des publications qui y sont rattachés.'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+}

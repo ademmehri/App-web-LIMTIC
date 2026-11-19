@@ -133,7 +133,7 @@ export class DashboardPage {
       by: [p.comptePrenom, p.compteNom].filter(Boolean).join(' '),
       date: p.dateCreation,
       link: this.staff ? '/admin/publications' : '/admin/mes-publications',
-      query: this.staff ? { statut: 'EN_ATTENTE', q: p.titre } as Record<string, string> : { q: p.titre },
+      query: this.staff ? { vue: 'en-attente', q: p.titre } as Record<string, string> : { q: p.titre },
     }));
     const events: PendingRow[] = this.staff
       ? this.store.proposals().map(e => ({

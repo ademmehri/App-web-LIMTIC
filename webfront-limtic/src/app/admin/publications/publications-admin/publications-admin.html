@@ -1,0 +1,45 @@
+<app-data-table [id]="staff ? 'publications' : 'mes-publications'" [caption]="staff ? 'Publications' : 'Mes publications'"
+                [rows]="rows()" [error]="error()" [columns]="columns" [rowKey]="key" [rowLabel]="label"
+                [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters()" [primary]="primary" [actions]="actions"
+                [addLabel]="staff ? 'Ajouter une publication' : 'Soumettre une publication'" [canDelete]="true"
+                [itemNames]="['publication', 'publications']" searchPlaceholder="Titre, auteur, DOI, mot-clé…"
+                [emptyTitle]="staff ? 'Aucune publication' : 'Vous n’avez encore déposé aucune publication'"
+                [emptyText]="staff ? '' : 'Soumettez votre première publication : elle sera validée par l’administration avant sa mise en ligne.'"
+                [exportName]="staff ? 'publications' : 'mes-publications'" defaultSort="-depot"
+                (add)="add()" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="reload()">
+  <ng-template dtCell="titre" let-p>
+    <span class="dt-stack">
+      <strong class="dt-clamp" [attr.title]="p.titre">{{ p.titre }}</strong>
+      <span>{{ venueOf(p) || kindLabel(p) }}@if (p.doi) { · {{ p.doi }}}</span>
+    </span>
+  </ng-template>
+  <ng-template dtCell="depot" let-p>{{ frDate(p.dateCreation) }}</ng-template>
+  <ng-template dtCell="statut" let-p><app-status-pill [status]="p.statut" /></ng-template>
+</app-data-table>
+
+@if (opened(); as p) {
+  <app-publication-panel [publication]="p" [staff]="staff" [axisNames]="axesOf(p)" (closed)="openId.set(null)"
+                         (accept)="setStatus(p, 'PUBLIEE')" (reject)="askReject(p)"
+                         (edit)="onAction({ key: 'edit', row: p })" />
+}
+
+@if (rejecting(); as p) {
+  @let invalid = motifTouched() && motif.trim().length < 10;
+  <app-confirm-dialog heading="Rejeter la publication" [message]="'« ' + p.titre + ' » sera renvoyée à son auteur avec votre motif.'"
+                      confirmLabel="Rejeter la publication" tone="primary" icon="close" [busy]="busy()"
+                      (confirm)="confirmReject()" (cancel)="rejecting.set(null)">
+    <div class="bo-field reject" [class.is-invalid]="invalid">
+      <label for="reject-motif">Motif du rejet<span class="bo-req">*</span></label>
+      <textarea id="reject-motif" name="motif" rows="4" [(ngModel)]="motif" [attr.aria-invalid]="invalid"
+                aria-describedby="reject-help" placeholder="Expliquez ce qui doit être corrigé"></textarea>
+      <p [class]="invalid ? 'bo-field__error' : 'bo-field__hint'" id="reject-help">
+        {{ invalid ? 'Indiquez un motif d’au moins 10 caractères.' : 'Ce motif sera visible par l’auteur.' }}
+      </p>
+    </div>
+  </app-confirm-dialog>
+}
+
+@if (deleting(); as p) {
+  <app-confirm-dialog heading="Supprimer cette publication ?" [message]="'« ' + p.titre + ' » et son PDF seront définitivement supprimés.'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="deleting.set(null)" />
+}

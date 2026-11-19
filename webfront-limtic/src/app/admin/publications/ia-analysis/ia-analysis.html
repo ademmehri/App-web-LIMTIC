@@ -1,0 +1,50 @@
+<section class="ia" aria-labelledby="ia-title">
+  <header class="ia__head">
+    <h3 id="ia-title">Analyse IA — aide à la décision</h3>
+    <div class="ia__tools">
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy()" (click)="analyser()">
+        @if (busy() === 'analyser') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="search" [size]="15" /> } Analyser
+      </button>
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy()" (click)="classifier()">
+        @if (busy() === 'classifier') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="layers" [size]="15" /> } Classifier
+      </button>
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy()" (click)="resumer()">
+        @if (busy() === 'resumer') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="file" [size]="15" /> } Résumer
+      </button>
+    </div>
+  </header>
+
+  <div aria-live="polite">
+    @if (!result()) {
+      <p class="ia__empty">Lancez une analyse pour obtenir mots-clés, axe suggéré, résumé et recommandation.</p>
+    } @else {
+      @if (recommendation(); as rec) {
+        <div class="ia__rec" [class]="'ia__rec--' + rec.tone">
+          <app-icon [name]="rec.icon" [size]="18" />
+          <div class="ia__rec-text"><strong>{{ rec.label }}</strong><span>{{ rec.sub }}</span></div>
+          @if (canDecide()) {
+            <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="accept.emit()">Valider</button>
+            <button type="button" class="bo-btn bo-btn--sm" (click)="reject.emit()">Rejeter</button>
+          }
+        </div>
+      }
+      <div class="ia__grid">
+        @if (result()!.classification) {
+          <div class="ia__card"><p class="ia__label">Axe suggéré</p><p class="ia__value">{{ result()!.classification }}</p>
+            @if (result()!.explication) { <p class="bo-muted">{{ result()!.explication }}</p> }</div>
+        }
+        @if (result()!.motsCles?.length) {
+          <div class="ia__card"><p class="ia__label">Mots-clés détectés</p>
+            <span class="dt-tags">@for (mc of result()!.motsCles; track mc) { <span class="bo-pill bo-pill--plain">{{ mc }}</span> }</span></div>
+        }
+        @if (result()!.resume) {
+          <div class="ia__card ia__card--full"><p class="ia__label">Résumé automatique</p><p>{{ result()!.resume }}</p></div>
+        }
+        @if (result()!.recommandations?.length) {
+          <div class="ia__card ia__card--full"><p class="ia__label">Recommandations</p>
+            <ul>@for (x of result()!.recommandations; track $index) { <li>{{ x }}</li> }</ul></div>
+        }
+      </div>
+    }
+  </div>
+</section>

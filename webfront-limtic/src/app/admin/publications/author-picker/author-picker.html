@@ -1,0 +1,61 @@
+@if (authors().length) {
+  <ol class="list" [attr.aria-describedby]="id + '-help'">
+    @for (a of authors(); track a.key; let i = $index, first = $first, last = $last) {
+      <li class="author" tabindex="0" [attr.data-author]="a.key" draggable="true"
+          [class.is-dragging]="dragIndex() === i" [class.is-over]="overIndex() === i && dragIndex() !== i"
+          [attr.aria-label]="'Auteur ' + (i + 1) + ' sur ' + authors().length + ' : ' + name(a) + (a.interne ? ', LIMTIC' : '')"
+          (keydown)="onKey($event, i)" (dragstart)="onDragStart($event, i)" (dragover)="onDragOver($event, i)"
+          (drop)="onDrop($event, i)" (dragend)="onDragEnd()">
+        <span class="handle" aria-hidden="true"><app-icon name="menu" [size]="16" /></span>
+        <span class="pos" aria-hidden="true">{{ i + 1 }}</span>
+        <app-avatar [name]="name(a)" [photo]="a.photoUrl" [size]="32" />
+        <span class="who">
+          <strong>{{ name(a) }}</strong>
+          <span>{{ a.interne ? 'Membre du LIMTIC' : (a.etablissement || 'Auteur externe') }}</span>
+        </span>
+        @if (a.interne) { <span class="bo-pill bo-pill--plain bo-pill--success">LIMTIC</span> }
+        <span class="tools">
+          <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="first" (click)="move(i, -1)" [attr.aria-label]="'Monter ' + name(a)">
+            <app-icon name="chevron" [size]="16" class="up" />
+          </button>
+          <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="'Descendre ' + name(a)">
+            <app-icon name="chevron" [size]="16" />
+          </button>
+          <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="remove(i)" [attr.aria-label]="'Retirer ' + name(a)">
+            <app-icon name="close" [size]="16" />
+          </button>
+        </span>
+      </li>
+    }
+  </ol>
+  <p class="bo-field__hint" [id]="id + '-help'">Glissez-déposez pour réordonner, ou utilisez les flèches (Alt + ↑ / ↓ sur un auteur).</p>
+}
+
+<div class="add" [class.is-invalid]="invalid()">
+  <div class="bo-field">
+    <label [for]="id + '-int'">Ajouter un auteur du LIMTIC</label>
+    <app-person-picker [inputId]="id + '-int'" [options]="available()" [selected]="[]" [max]="1"
+                       placeholder="Rechercher un chercheur ou un doctorant…" [describedBy]="describedBy()"
+                       (selectedChange)="addInternal($event)" />
+  </div>
+
+  @if (external()) {
+    <fieldset class="ext">
+      <legend>Auteur externe</legend>
+      <div class="bo-form-grid">
+        <div class="bo-field"><label [for]="id + '-p'">Prénom</label><input [id]="id + '-p'" [value]="ext().prenom" (input)="setExt('prenom', $any($event.target).value)" /></div>
+        <div class="bo-field"><label [for]="id + '-n'">Nom</label><input [id]="id + '-n'" [value]="ext().nom" (input)="setExt('nom', $any($event.target).value)" /></div>
+        <div class="bo-field is-full"><label [for]="id + '-e'">Établissement</label><input [id]="id + '-e'" [value]="ext().etablissement" (input)="setExt('etablissement', $any($event.target).value)" placeholder="Université, entreprise…" /></div>
+      </div>
+      @if (extError()) { <p class="bo-field__error" role="alert">{{ extError() }}</p> }
+      <div class="ext__actions">
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="external.set(false)">Annuler</button>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="addExternal()">Ajouter l’auteur</button>
+      </div>
+    </fieldset>
+  } @else {
+    <button type="button" class="bo-btn bo-btn--sm" (click)="external.set(true)"><app-icon name="plus" [size]="15" /> Ajouter un auteur externe</button>
+  }
+</div>
+
+<p class="visually-hidden" aria-live="polite">{{ announce() }}</p>

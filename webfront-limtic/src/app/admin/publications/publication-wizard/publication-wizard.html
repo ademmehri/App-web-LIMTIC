@@ -1,0 +1,363 @@
+@let f = d();
+@let s = step();
+@if (loading()) {
+  <div class="bo-card sk" aria-hidden="true">@for (i of [1, 2, 3, 4]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
+  <p class="visually-hidden" role="status">Chargement de la publication</p>
+} @else if (loadError()) {
+  <div class="bo-card">
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+      <strong>Publication introuvable</strong>
+      <p>Elle a peut-être été supprimée, ou le serveur est injoignable.</p>
+      <a class="bo-btn" [routerLink]="staff ? '/admin/publications' : '/admin/mes-publications'">Retour à la liste</a>
+    </div>
+  </div>
+} @else {
+<div class="wz">
+  <aside class="rail" aria-label="Étapes">
+    <p class="rail__title">{{ f.id ? 'Modifier la publication' : 'Nouvelle publication' }}</p>
+    <ol class="steps">
+      @for (st of steps; track st.title; let i = $index) {
+        @let done = i < reached() && stepValid()[i] && i !== s;
+        <li class="step" [class.is-active]="i === s" [class.is-done]="done" [class.is-locked]="i > reached()">
+          <button type="button" class="step__btn" [disabled]="i > reached()" (click)="go(i)" [attr.aria-current]="i === s ? 'step' : null">
+            <span class="step__num" aria-hidden="true">
+              @if (done) { <app-icon name="check" [size]="15" /> } @else { {{ i + 1 }} }
+            </span>
+            <span class="step__text">
+              <span class="step__title">{{ st.title }}<span class="visually-hidden">{{ done ? ' (terminée)' : '' }}</span></span>
+              <span class="step__lead">{{ st.lead }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ol>
+    <p class="rail__save" aria-live="polite">
+      @if (savedAt()) { <app-icon name="check" [size]="14" /> Brouillon enregistré le {{ when(savedAt()!) }} }
+    </p>
+  </aside>
+
+  <section class="main">
+    @if (resumeOffer(); as offer) {
+      <div class="offer" role="status">
+        <app-icon name="clock" [size]="18" />
+        <p><strong>Un brouillon du {{ when(offer.savedAt) }} est disponible.</strong> Le PDF éventuel devra être joint à nouveau.</p>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="discardOffer()">Ignorer</button>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="resume()">Reprendre le brouillon</button>
+      </div>
+    }
+
+    <header class="head">
+      <a class="back" [routerLink]="staff ? '/admin/publications' : '/admin/mes-publications'"><app-icon name="back" [size]="16" /> Retour</a>
+      <p class="count">Étape {{ s + 1 }} sur {{ steps.length }}</p>
+      <h2 id="wz-title" tabindex="-1">{{ steps[s].title }}</h2>
+      <p class="lead">{{ steps[s].lead }}</p>
+    </header>
+
+    <div class="body">
+      <aside class="help">
+        <h3>Pourquoi ces informations ?</h3>
+        <p>{{ steps[s].why }}</p>
+        <a routerLink="/contact" target="_blank" class="help__link">Une question ? Écrire à l’administration <span class="visually-hidden">(nouvel onglet)</span></a>
+      </aside>
+
+      <div class="form">
+        @switch (s) {
+          @case (0) {
+            <fieldset class="kinds" [class.is-invalid]="err(0, 'type')">
+              <legend class="visually-hidden">Type de publication</legend>
+              @for (k of kinds; track k) {
+                <label class="kind" [class.is-on]="f.type === k">
+                  <input type="radio" name="wz-type" [value]="k" [checked]="f.type === k" (change)="chooseType(k)" />
+                  <span class="kind__icon"><app-icon [name]="kindIcon[k]" [size]="20" /></span>
+                  <span class="kind__text"><strong>{{ kindLabel[k] }}</strong><span>{{ kindHint[k] }}</span></span>
+                  <span class="kind__check" aria-hidden="true"><app-icon name="check" [size]="14" /></span>
+                </label>
+              }
+            </fieldset>
+            @if (err(0, 'type')) { <p class="bo-field__error" role="alert">{{ err(0, 'type') }}</p> }
+            @if (doiLookup) {
+              <div class="doi">
+                <div class="bo-field">
+                  <label for="wz-doi0">Vous avez un DOI ?</label>
+                  <input id="wz-doi0" [value]="f.doi" (input)="set('doi', text($event))" placeholder="10.1000/xyz123" />
+                </div>
+                <button type="button" class="bo-btn" [disabled]="doiBusy()" (click)="fillFromDoi()">
+                  @if (doiBusy()) { <span class="bo-spinner" aria-hidden="true"></span> } Remplir avec le DOI
+                </button>
+              </div>
+            }
+          }
+
+          @case (1) {
+            @if (duplicates().length) {
+              <div class="dup" role="status">
+                <app-icon name="alert" [size]="18" />
+                <div>
+                  <strong>Doublon probable</strong>
+                  <p>Une publication avec le même {{ duplicateReason() }} existe déjà :</p>
+                  <ul>@for (p of duplicates(); track p.id) { <li>« {{ p.titre }} » ({{ p.anneePublication }})</li> }</ul>
+                </div>
+              </div>
+            }
+            <div class="bo-field" [class.is-invalid]="err(1, 'titre')">
+              <label for="wz-titre">Titre<span class="bo-req">*</span></label>
+              <textarea id="wz-titre" rows="2" [value]="f.titre" (input)="set('titre', text($event))" [attr.aria-invalid]="!!err(1, 'titre')"></textarea>
+              @if (err(1, 'titre')) { <p class="bo-field__error">{{ err(1, 'titre') }}</p> }
+            </div>
+            <div class="bo-form-grid">
+              <div class="bo-field" [class.is-invalid]="err(1, 'annee')">
+                <label for="wz-annee">Année<span class="bo-req">*</span></label>
+                <input id="wz-annee" type="number" inputmode="numeric" [value]="f.annee ?? ''" (input)="set('annee', +text($event) || null)" [attr.aria-invalid]="!!err(1, 'annee')" />
+                @if (err(1, 'annee')) { <p class="bo-field__error">{{ err(1, 'annee') }}</p> }
+              </div>
+              <div class="bo-field" [class.is-invalid]="err(1, 'doi')">
+                <label for="wz-doi">DOI</label>
+                <input id="wz-doi" [value]="f.doi" (input)="set('doi', text($event))" placeholder="10.1000/xyz123" [attr.aria-invalid]="!!err(1, 'doi')" />
+                @if (err(1, 'doi')) { <p class="bo-field__error">{{ err(1, 'doi') }}</p> }
+              </div>
+            </div>
+
+            @if (f.type === 'REVUE') {
+              <div class="bo-field" [class.is-invalid]="err(1, 'journal')">
+                <label for="wz-journal">Revue<span class="bo-req">*</span></label>
+                <input id="wz-journal" [value]="f.journal" (input)="set('journal', text($event))" [attr.aria-invalid]="!!err(1, 'journal')" />
+                @if (err(1, 'journal')) { <p class="bo-field__error">{{ err(1, 'journal') }}</p> }
+              </div>
+              <div class="grid-3">
+                <div class="bo-field"><label for="wz-vol">Volume</label><input id="wz-vol" [value]="f.volume" (input)="set('volume', text($event))" /></div>
+                <div class="bo-field"><label for="wz-num">Numéro</label><input id="wz-num" [value]="f.numero" (input)="set('numero', text($event))" /></div>
+                <div class="bo-field"><label for="wz-pages">Pages</label><input id="wz-pages" [value]="f.pages" (input)="set('pages', text($event))" placeholder="12–28" /></div>
+              </div>
+              <div class="bo-form-grid">
+                <div class="bo-field">
+                  <label for="wz-q">Quartile</label>
+                  <select id="wz-q" (change)="set('quartile', $any(text($event)))">
+                    @for (q of ['', 'Q1', 'Q2', 'Q3', 'Q4']; track q) { <option [value]="q" [selected]="f.quartile === q">{{ q || 'Non classé' }}</option> }
+                  </select>
+                </div>
+                <div class="bo-field"><label for="wz-if">Facteur d’impact</label><input id="wz-if" inputmode="decimal" [value]="f.facteurImpact" (input)="set('facteurImpact', text($event))" placeholder="3,2" /></div>
+              </div>
+            }
+
+            @if (f.type === 'CONFERENCE_INTERNATIONALE' || f.type === 'CONFERENCE_NATIONALE') {
+              <div class="bo-field" [class.is-invalid]="err(1, 'conference')">
+                <label for="wz-conf">Conférence<span class="bo-req">*</span></label>
+                <input id="wz-conf" [value]="f.conference" (input)="set('conference', text($event))" placeholder="Nom et acronyme de la conférence" [attr.aria-invalid]="!!err(1, 'conference')" />
+                @if (err(1, 'conference')) { <p class="bo-field__error">{{ err(1, 'conference') }}</p> }
+              </div>
+              <div class="bo-form-grid">
+                <div class="bo-field"><label for="wz-lieu">Ville</label><input id="wz-lieu" [value]="f.lieu" (input)="set('lieu', text($event))" /></div>
+                <div class="bo-field"><label for="wz-pays">Pays</label><input id="wz-pays" [value]="f.pays" (input)="set('pays', text($event))" /></div>
+                <div class="bo-field"><label for="wz-d1">Début</label><input id="wz-d1" type="date" [value]="f.dateDebut" (input)="set('dateDebut', text($event))" /></div>
+                <div class="bo-field" [class.is-invalid]="err(1, 'dateFin')">
+                  <label for="wz-d2">Fin</label><input id="wz-d2" type="date" [value]="f.dateFin" (input)="set('dateFin', text($event))" [attr.aria-invalid]="!!err(1, 'dateFin')" />
+                  @if (err(1, 'dateFin')) { <p class="bo-field__error">{{ err(1, 'dateFin') }}</p> }
+                </div>
+              </div>
+              <div class="bo-field">
+                <label for="wz-core">Rang CORE</label>
+                <select id="wz-core" (change)="set('rangCore', $any(text($event)))">
+                  @for (c of ['', 'A*', 'A', 'B', 'C']; track c) { <option [value]="c" [selected]="f.rangCore === c">{{ c || 'Non classée' }}</option> }
+                </select>
+              </div>
+            }
+
+            @if (f.type === 'CHAPITRE') {
+              <div class="bo-field" [class.is-invalid]="err(1, 'ouvrage')">
+                <label for="wz-ouv">Titre de l’ouvrage<span class="bo-req">*</span></label>
+                <input id="wz-ouv" [value]="f.ouvrage" (input)="set('ouvrage', text($event))" [attr.aria-invalid]="!!err(1, 'ouvrage')" />
+                @if (err(1, 'ouvrage')) { <p class="bo-field__error">{{ err(1, 'ouvrage') }}</p> }
+              </div>
+              <div class="bo-form-grid">
+                <div class="bo-field" [class.is-invalid]="err(1, 'editeur')">
+                  <label for="wz-ed">Éditeur<span class="bo-req">*</span></label>
+                  <input id="wz-ed" [value]="f.editeur" (input)="set('editeur', text($event))" [attr.aria-invalid]="!!err(1, 'editeur')" />
+                  @if (err(1, 'editeur')) { <p class="bo-field__error">{{ err(1, 'editeur') }}</p> }
+                </div>
+                <div class="bo-field"><label for="wz-isbn">ISBN</label><input id="wz-isbn" [value]="f.isbn" (input)="set('isbn', text($event))" /></div>
+              </div>
+            }
+
+            @if (f.type === 'RAPPORT_TECHNIQUE') {
+              <div class="bo-form-grid">
+                <div class="bo-field" [class.is-invalid]="err(1, 'institution')">
+                  <label for="wz-inst">Institution<span class="bo-req">*</span></label>
+                  <input id="wz-inst" [value]="f.institution" (input)="set('institution', text($event))" [attr.aria-invalid]="!!err(1, 'institution')" />
+                  @if (err(1, 'institution')) { <p class="bo-field__error">{{ err(1, 'institution') }}</p> }
+                </div>
+                <div class="bo-field"><label for="wz-nr">Numéro du rapport</label><input id="wz-nr" [value]="f.numeroRapport" (input)="set('numeroRapport', text($event))" /></div>
+              </div>
+            }
+
+            @if (f.type === 'REVUE' || f.type === 'CONFERENCE_INTERNATIONALE' || f.type === 'CONFERENCE_NATIONALE') {
+              <fieldset class="bo-field">
+                <legend class="bo-label">Indexation</legend>
+                <div class="chips">
+                  @for (ix of indexations; track ix) {
+                    <label class="chip-check" [class.is-on]="f.indexation.includes(ix)">
+                      <input type="checkbox" [checked]="f.indexation.includes(ix)" (change)="toggleIn('indexation', ix, $any($event.target).checked)" /> {{ ix }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            }
+          }
+
+          @case (2) {
+            <app-author-picker [authors]="f.auteurs" [people]="people()" [invalid]="!!err(2, 'auteurs')"
+                               [describedBy]="err(2, 'auteurs') ? 'wz-auteurs-e' : null" (authorsChange)="setAuthors($event)" />
+            @if (err(2, 'auteurs')) { <p class="bo-field__error" id="wz-auteurs-e" role="alert">{{ err(2, 'auteurs') }}</p> }
+          }
+
+          @case (3) {
+            @if (file(); as pdf) {
+              <div class="pdf">
+                <span class="pdf__icon"><app-icon name="file" [size]="20" /></span>
+                <span class="pdf__text"><strong>{{ pdf.name }}</strong><span>{{ formatSize(pdf.size) }} · joint à l’envoi</span></span>
+                <button type="button" class="bo-btn bo-btn--sm" [disabled]="analysing()" (click)="analyse()">Régénérer le résumé</button>
+                <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" [disabled]="analysing()" (click)="removeFile()" aria-label="Retirer le PDF">
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            } @else {
+              @if (f.fichierNom) { <p class="bo-note"><app-icon name="info" [size]="16" /> PDF actuel : {{ f.fichierNom }}. Déposez un nouveau fichier pour le remplacer.</p> }
+              <app-file-dropzone label="Déposez le PDF de la publication" hint="PDF, 20 Mo au plus" icon="file"
+                                 accept="application/pdf" [types]="['application/pdf']" [maxBytes]="20 * 1024 * 1024" (files)="onFile($event)" />
+            }
+
+            @if (analysing() || analysisDone()) {
+              <ol class="analysis" aria-live="polite" aria-label="Analyse du PDF">
+                @for (label of analysisSteps; track label; let i = $index) {
+                  <li [class.is-done]="analysisStep() > i" [class.is-active]="analysisStep() === i && analysing()">
+                    <span class="analysis__dot" aria-hidden="true">
+                      @if (analysisStep() > i) { <app-icon name="check" [size]="12" /> } @else if (analysisStep() === i && analysing()) { <span class="bo-spinner"></span> }
+                    </span>
+                    {{ label }}@if (analysisStep() > i) {<span class="visually-hidden"> : terminé</span>}
+                  </li>
+                }
+              </ol>
+            }
+
+            <div class="bo-field" [class.is-invalid]="err(3, 'resume')">
+              <label for="wz-resume">Résumé</label>
+              <textarea id="wz-resume" rows="7" [value]="f.resume" (input)="set('resume', text($event))" [disabled]="analysing()"
+                        [attr.aria-invalid]="!!err(3, 'resume')" aria-describedby="wz-resume-h"></textarea>
+              <p [class]="err(3, 'resume') ? 'bo-field__error' : 'bo-field__hint'" id="wz-resume-h">
+                {{ err(3, 'resume') ?? (f.resume.length + ' / 2 000 caractères' + (analysisDone() ? ' · généré à partir du PDF, à relire' : '')) }}
+              </p>
+            </div>
+
+            <div class="bo-field">
+              <label for="wz-mc">Mots-clés</label>
+              <div class="tags">
+                @for (mc of f.motsCles; track mc) {
+                  <span class="tag">{{ mc }}<button type="button" (click)="removeKeyword(mc)" [attr.aria-label]="'Retirer ' + mc"><app-icon name="close" [size]="12" /></button></span>
+                }
+                @if (f.motsCles.length < maxKeywords) {
+                  <input id="wz-mc" [value]="keywordInput()" (input)="keywordInput.set(text($event))" (keydown)="onKeyword($event)" (blur)="addKeyword()"
+                         [placeholder]="f.motsCles.length ? '' : 'Tapez un mot-clé puis Entrée'" aria-describedby="wz-mc-h" />
+                }
+              </div>
+              <p class="bo-field__hint" id="wz-mc-h">{{ f.motsCles.length }} / {{ maxKeywords }} · Entrée ou virgule pour ajouter.</p>
+            </div>
+          }
+
+          @case (4) {
+            <fieldset class="bo-field" [class.is-invalid]="err(4, 'axes')" [attr.aria-describedby]="err(4, 'axes') ? 'wz-axes-e' : null">
+              <legend class="bo-label">Axes de recherche<span class="bo-req">*</span></legend>
+              <div class="chips">
+                @for (a of options().domaines; track a.id) {
+                  <label class="chip-check" [class.is-on]="f.axes.includes(a.id)">
+                    <input type="checkbox" [checked]="f.axes.includes(a.id)" (change)="toggleIn('axes', a.id, $any($event.target).checked)" /> {{ a.nom }}
+                  </label>
+                } @empty {
+                  <p class="bo-field__hint">Aucun axe de recherche n’est encore défini.</p>
+                }
+              </div>
+              @if (err(4, 'axes')) { <p class="bo-field__error" id="wz-axes-e">{{ err(4, 'axes') }}</p> }
+            </fieldset>
+
+            <fieldset class="vis">
+              <legend class="bo-label">Visibilité du PDF</legend>
+              @for (v of visibilities; track v[0]) {
+                <label class="vis__opt" [class.is-on]="f.visibilite === v[0]">
+                  <input type="radio" name="wz-vis" [value]="v[0]" [checked]="f.visibilite === v[0]" (change)="set('visibilite', v[0])" />
+                  <span><strong>{{ v[1].label }}</strong><span>{{ v[1].hint }}</span></span>
+                </label>
+              }
+            </fieldset>
+          }
+
+          @case (5) {
+            <div class="review">
+              <section class="review__block">
+                <header><h3>Type</h3><button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="go(0)">Modifier</button></header>
+                <p>{{ f.type ? kindLabel[f.type] : '—' }}</p>
+              </section>
+              <section class="review__block">
+                <header><h3>Informations</h3><button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="go(1)">Modifier</button></header>
+                <dl>
+                  <dt>Titre</dt><dd>{{ f.titre || '—' }}</dd>
+                  <dt>Année</dt><dd>{{ f.annee || '—' }}</dd>
+                  @if (f.doi) { <dt>DOI</dt><dd>{{ f.doi }}</dd> }
+                  @if (f.journal) { <dt>Revue</dt><dd>{{ f.journal }}@if (f.volume) {, vol. {{ f.volume }}}@if (f.numero) {, n° {{ f.numero }}}@if (f.pages) {, p. {{ f.pages }}}</dd> }
+                  @if (f.quartile || f.facteurImpact) { <dt>Classement</dt><dd>{{ f.quartile }}@if (f.facteurImpact) { · IF {{ f.facteurImpact }}}</dd> }
+                  @if (f.conference) { <dt>Conférence</dt><dd>{{ f.conference }}@if (f.lieu) {, {{ f.lieu }}}@if (f.pays) { ({{ f.pays }})}@if (f.rangCore) { · CORE {{ f.rangCore }}}</dd> }
+                  @if (f.ouvrage) { <dt>Ouvrage</dt><dd>{{ f.ouvrage }}@if (f.editeur) {, {{ f.editeur }}}@if (f.isbn) { · ISBN {{ f.isbn }}}</dd> }
+                  @if (f.institution) { <dt>Institution</dt><dd>{{ f.institution }}@if (f.numeroRapport) { · n° {{ f.numeroRapport }}}</dd> }
+                  @if (f.indexation.length) { <dt>Indexation</dt><dd>{{ f.indexation.join(', ') }}</dd> }
+                </dl>
+              </section>
+              <section class="review__block">
+                <header><h3>Auteurs</h3><button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="go(2)">Modifier</button></header>
+                <p>{{ authorNames() || '—' }}</p>
+              </section>
+              <section class="review__block">
+                <header><h3>Fichier et résumé</h3><button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="go(3)">Modifier</button></header>
+                <dl>
+                  <dt>PDF</dt><dd>{{ file()?.name ?? f.fichierNom ?? 'Aucun fichier' }}</dd>
+                  <dt>Résumé</dt><dd class="clamp">{{ f.resume || '—' }}</dd>
+                  <dt>Mots-clés</dt><dd>{{ f.motsCles.join(', ') || '—' }}</dd>
+                </dl>
+              </section>
+              <section class="review__block">
+                <header><h3>Axe et visibilité</h3><button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="go(4)">Modifier</button></header>
+                <dl>
+                  <dt>Axes</dt><dd>{{ axisNames().join(', ') || '—' }}</dd>
+                  <dt>Visibilité</dt><dd>{{ visibilityLabel[f.visibilite].label }}</dd>
+                </dl>
+              </section>
+              @if (!allValid()) {
+                <p class="bo-field__error" role="alert">Certaines étapes sont incomplètes : utilisez « Modifier » pour les compléter.</p>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <footer class="foot">
+      <button type="button" class="bo-btn" [disabled]="s === 0 || submitting()" (click)="prev()"><app-icon name="back" [size]="16" /> Précédent</button>
+      <button type="button" class="bo-btn bo-btn--ghost" [disabled]="submitting()" (click)="saveDraft()">Enregistrer le brouillon</button>
+      <span class="foot__spacer"></span>
+      @if (progress() !== null) {
+        <span class="upload" role="status">
+          <span class="upload__bar"><span class="upload__fill" [class]="'p' + (progress()! - progress()! % 10)"></span></span>
+          Envoi du PDF : {{ progress() }} %
+        </span>
+      }
+      @if (s < steps.length - 1) {
+        <button type="button" class="bo-btn bo-btn--primary" [attr.aria-disabled]="!stepValid()[s]" [class.is-blocked]="!stepValid()[s]" (click)="next()">
+          Suivant <app-icon name="next" [size]="16" />
+        </button>
+      } @else {
+        <button type="button" class="bo-btn bo-btn--primary" [disabled]="submitting() || !allValid()" (click)="submit()">
+          @if (submitting()) { <span class="bo-spinner" aria-hidden="true"></span> }
+          {{ f.id ? 'Enregistrer les modifications' : staff ? 'Enregistrer la publication' : 'Soumettre pour validation' }}
+        </button>
+      }
+    </footer>
+  </section>
+</div>
+}

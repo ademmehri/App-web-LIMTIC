@@ -1,3 +1,5 @@
+import { PublicationDetails } from './publication-draft.model';
+
 export type StatutPublication = 'EN_ATTENTE' | 'PUBLIEE' | 'REJETEE';
 
 export interface PublicationResponse {
@@ -26,6 +28,10 @@ export interface PublicationResponse {
   axes?: { id: number; nom: string }[];
   classement?: { systeme: 'SJR' | 'CORE'; niveau: string } | null;
   nbPages?: number | null;
+
+  // ── Attendus de la refonte du back-office (voir docs/backend-todo.md) ──
+  motifRejet?: string | null;
+  details?: Partial<PublicationDetails> | null;
 }
 
 export type SearchPublicationType =

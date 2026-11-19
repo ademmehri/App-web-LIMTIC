@@ -37,7 +37,7 @@ export class NotificationMenu {
       const pending = pubs.filter(p => p.statut === 'EN_ATTENTE').map<Notice>(p => ({
         key: `p${p.id}`, icon: 'file', text: p.titre,
         detail: `Publication à valider · ${[p.comptePrenom, p.compteNom].filter(Boolean).join(' ')}`,
-        link: '/admin/publications', query: { statut: 'EN_ATTENTE', q: p.titre },
+        link: '/admin/publications', query: { vue: 'en-attente', q: p.titre },
       }));
       const events = this.store.proposals().map<Notice>(e => ({
         key: `e${e.id}`, icon: 'calendar', text: e.titre,

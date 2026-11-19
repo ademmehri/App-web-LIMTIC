@@ -30,7 +30,7 @@
   <app-pending-card [heading]="staff ? 'À valider' : 'Mes publications en attente'"
                     [rows]="pending()" [canValidate]="staff" [busy]="busy()"
                     [moreLink]="staff ? '/admin/publications' : '/admin/mes-publications'"
-                    [moreQuery]="staff ? { statut: 'EN_ATTENTE' } : null"
+                    [moreQuery]="staff ? { vue: 'en-attente' } : null"
                     [emptyText]="staff ? 'Tout est à jour : rien n’attend de validation.' : 'Aucune publication en attente de validation.'"
                     (validate)="validate($event)" />
 </div>

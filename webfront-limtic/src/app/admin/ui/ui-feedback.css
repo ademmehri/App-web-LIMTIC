@@ -97,3 +97,4 @@
   .bo-panel { animation: none; }
 }
 .bo-dialog__icon.is-neutral { background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); }
+.bo-dialog .bo-field { margin-top: 16px; }

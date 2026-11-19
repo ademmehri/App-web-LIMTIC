@@ -1,13 +1,12 @@
-.ia-row td { padding: 0 0 16px; border-bottom: 1px solid var(--bo-line); background: none; }
-.bo-table tbody tr.ia-row:hover td { background: none; }
-
 .ia {
   padding: 16px;
   border: 1px solid var(--bo-line);
   border-radius: 14px;
   background: var(--bo-bg);
 }
-.ia__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.ia__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ia__tools { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ia__empty { margin: 0; color: var(--limtic-text-muted); font-size: 13.5px; }
 .ia__head h3 { margin: 0; font-size: 14px; font-weight: 700; }
 
 .ia__rec {

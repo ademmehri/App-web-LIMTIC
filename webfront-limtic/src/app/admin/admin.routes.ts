@@ -2,9 +2,9 @@ import { Routes } from '@angular/router';
 
 import { adminAreaGuard, adminOnlyGuard, staffGuard } from './core/admin.guards';
 
-const legacy = () => import('../admin-dashboard/admin-dashboard').then(m => m.AdminDashboard);
 const students = () => import('./members/students-admin/students-admin').then(m => m.StudentsAdmin);
-const myPublications = () => import('./pages/my-publications/my-publications-page').then(m => m.MyPublicationsPage);
+const publications = () => import('./publications/publications-admin/publications-admin').then(m => m.PublicationsAdmin);
+const wizard = () => import('./publications/publication-wizard/publication-wizard').then(m => m.PublicationWizard);
 
 /** Espace d'administration : `/admin/...`, un seul layout, menu et accès selon le rôle. */
 export const ADMIN_ROUTES: Routes = [
@@ -27,9 +27,10 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./members/accounts-admin/accounts-admin').then(m => m.AccountsAdmin) },
 
       // ── Production scientifique ────────────────────────────────────
-      { path: 'publications', canActivate: [staffGuard], data: { title: 'Publications', section: 'Production scientifique', legacySection: 'publications' }, loadComponent: legacy },
-      { path: 'axes', canActivate: [staffGuard], data: { title: 'Axes de recherche', section: 'Production scientifique', legacySection: 'axes' }, loadComponent: legacy },
-      { path: 'axes/contenu', canActivate: [staffGuard], data: { title: 'Pages des axes', section: 'Production scientifique' },
+      { path: 'publications', canActivate: [staffGuard], data: { title: 'Publications', section: 'Production scientifique' }, loadComponent: publications },
+      { path: 'axes', canActivate: [staffGuard], data: { title: 'Axes de recherche', section: 'Production scientifique' },
+        loadComponent: () => import('./publications/axes-admin/axes-admin').then(m => m.AxesAdmin) },
+      { path: 'axes/:id', canActivate: [staffGuard], data: { title: 'Modifier un axe', section: 'Axes de recherche' },
         loadComponent: () => import('../axes/axis-admin/axis-admin').then(m => m.AxisAdmin) },
       { path: 'projets', data: { title: 'Projets', section: 'Production scientifique' },
         loadComponent: () => import('../gestion-projets/gestion-projets').then(m => m.GestionProjets) },
@@ -53,8 +54,9 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('../director/director-admin/director-admin').then(m => m.DirectorAdmin) },
 
       // ── Espace du chercheur ────────────────────────────────────────
-      { path: 'mes-publications', data: { title: 'Mes publications', section: 'Mon espace' }, loadComponent: myPublications },
-      { path: 'publications/nouvelle', data: { title: 'Soumettre une publication', section: 'Mon espace', submit: true }, loadComponent: myPublications },
+      { path: 'mes-publications', data: { title: 'Mes publications', section: 'Mon espace' }, loadComponent: publications },
+      { path: 'publications/nouvelle', data: { title: 'Nouvelle publication', section: 'Publications' }, loadComponent: wizard },
+      { path: 'publications/:id/modifier', data: { title: 'Modifier une publication', section: 'Publications' }, loadComponent: wizard },
       { path: 'mes-etudiants', data: { title: 'Mes étudiants', section: 'Mon espace' },
         loadComponent: () => import('./pages/my-students/my-students-page').then(m => m.MyStudentsPage) },
       { path: 'profil', data: { title: 'Mon profil', section: 'Mon espace' },

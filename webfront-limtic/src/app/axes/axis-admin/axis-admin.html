@@ -5,22 +5,15 @@
     <div>
       @if (!inShell) { <a class="back" routerLink="/admin"><app-icon name="back" [size]="16" /> Tableau de bord</a> }
       @if (!inShell) { <h1 class="admin__title">Axes de recherche</h1> }
-      <p class="admin__intro">Contenu des pages publiques des axes. Les champs vides ne sont pas affichés.</p>
+      <p class="admin__intro">Le nom et la description sont enregistrés sur l’axe ; le reste alimente sa page publique. Les champs vides ne sont pas affichés.</p>
     </div>
-    @if (axes().length) {
-      <div class="field picker">
-        <label for="ax-select">Axe</label>
-        <select id="ax-select" [value]="current()?.slug ?? ''" (change)="select(value($event))">
-          @for (a of axes(); track a.id) { <option [value]="a.slug" [selected]="current()?.slug === a.slug">{{ a.nom }}</option> }
-        </select>
-      </div>
-    }
+    <a class="btn" routerLink="/admin/axes"><app-icon name="back" [size]="16" /> Tous les axes</a>
   </header>
 
   @if (loading()) {
     <p class="note" role="status">Chargement…</p>
   } @else if (loadError()) {
-    <p class="note note--error" role="alert">Les axes n’ont pas pu être chargés. Rechargez la page.</p>
+    <p class="note note--error" role="alert">Cet axe n’a pas pu être chargé. Il a peut-être été supprimé.</p>
   } @else if (current()) {
     <form class="form" novalidate (submit)="$event.preventDefault(); save()">
       <!-- ── Identité ───────────────────────────────────────────── -->
@@ -194,7 +187,7 @@
       }
 
       <div class="footer">
-        <p class="status" role="status" [class.status--error]="message()?.kind === 'error'">{{ message()?.text }}</p>
+        <span class="status"></span>
         <a class="btn" [href]="'/axes/' + current()!.slug" target="_blank" rel="noopener">
           <app-icon name="external" [size]="16" /> Aperçu <span class="visually-hidden">(nouvel onglet)</span>
         </a>

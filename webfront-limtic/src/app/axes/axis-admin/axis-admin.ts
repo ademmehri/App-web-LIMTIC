@@ -3,16 +3,17 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
 import { Icon } from '../../shared/icon/icon';
 import { RichTextEditor } from '../../shared/rich-text-editor/rich-text-editor';
-import { AxisService } from '../../services/axis.service';
+import { AxisAdminAdapter } from '../../services/axis-admin-adapter.service';
+import { ToastService } from '../../shared/toast/toast.service';
 import { ResearcherService } from '../../services/researcher.service';
-import { AxisDetail, AxisSummary, AxisUpdate } from '../../models/axis.model';
+import { AxisDetail, AxisUpdate } from '../../models/axis.model';
 import { ResearcherSummary } from '../../models/researcher.model';
 import { collator } from '../../researchers/researcher-labels';
 import { statementParts } from '../axis-ambition/axis-ambition';
@@ -42,7 +43,10 @@ function swap<T>(items: T[], i: number, delta: number): T[] {
 
 const list = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);
 
-/** Administration « Axes de recherche » (/admin/axes) : contenu public de chaque axe. */
+/**
+ * Modification d'un axe de recherche (/admin/axes/:id). Nom et description sont enregistrés
+ * sur le domaine (back réel) ; le reste du contenu public passe par AxisAdminAdapter.
+ */
 @Component({
   selector: 'app-axis-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,12 +60,13 @@ const list = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);
 })
 export class AxisAdmin {
   protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
-  private readonly service = inject(AxisService);
+  private readonly adapter = inject(AxisAdminAdapter);
+  private readonly toast = inject(ToastService);
+  protected readonly domaineId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly descriptionMax = DESCRIPTION_MAX;
-  protected readonly axes = signal<AxisSummary[]>([]);
   protected readonly researchers = toSignal(
     inject(ResearcherService).list().pipe(catchError(() => of([] as ResearcherSummary[]))),
     { initialValue: [] as ResearcherSummary[] },
@@ -72,7 +77,6 @@ export class AxisAdmin {
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
   protected readonly saving = signal(false);
-  protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
   protected readonly current = signal<AxisDetail | null>(null);
 
   // ── Formulaire ─────────────────────────────────────────────────────
@@ -114,27 +118,12 @@ export class AxisAdmin {
   });
 
   constructor() {
-    inject(Title).setTitle('Axes de recherche — Administration LIMTIC');
-    this.service.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: d => {
-        this.axes.set(d.axes);
-        if (d.axes[0]) this.select(d.axes[0].slug);
-        else this.loading.set(false);
-      },
+    inject(Title).setTitle('Axe de recherche — Administration LIMTIC');
+    this.adapter.load(this.domaineId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ detail, members }) => { this.fill(detail, members); this.loading.set(false); },
       error: () => { this.loading.set(false); this.loadError.set(true); },
     });
     this.destroyRef.onDestroy(() => this.revokeAll());
-  }
-
-  protected select(slug: string): void {
-    this.loading.set(true);
-    this.message.set(null);
-    forkJoin({ axis: this.service.get(slug), members: this.service.members(slug, 'chercheurs') })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ axis, members }) => { this.fill(axis, members.map(m => m.slug)); this.loading.set(false); },
-        error: () => { this.loading.set(false); this.loadError.set(true); },
-      });
   }
 
   private fill(a: AxisDetail, members: string[]): void {
@@ -238,11 +227,11 @@ export class AxisAdmin {
 
   private checkImage(file: File): boolean {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      this.message.set({ kind: 'error', text: `${file.name} : formats acceptés JPEG, PNG ou WebP.` });
+      this.toast.error(`${file.name} : formats acceptés JPEG, PNG ou WebP.`);
       return false;
     }
     if (file.size > IMAGE_MAX_BYTES) {
-      this.message.set({ kind: 'error', text: `${file.name} dépasse 4 Mo.` });
+      this.toast.error(`${file.name} dépasse 4 Mo.`);
       return false;
     }
     return true;
@@ -261,7 +250,7 @@ export class AxisAdmin {
     const axis = this.current();
     if (!axis || this.saving()) return;
     if (this.errors().length) {
-      this.message.set({ kind: 'error', text: 'Corrigez les points signalés avant d’enregistrer.' });
+      this.toast.error('Corrigez les points signalés avant d’enregistrer.');
       return;
     }
     const update: AxisUpdate = {
@@ -285,19 +274,22 @@ export class AxisAdmin {
       supprimerImageSecondaire: this.removeSecond,
     };
     this.saving.set(true);
-    this.service.save(axis, update, {
+    this.adapter.save(this.domaineId, axis, update, {
       main: this.mainFile(), second: this.secondFile(),
       gallery: this.gallery().flatMap(g => (g.file ? [g.file] : [])),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: saved => {
+      next: ({ detail }) => {
         this.saving.set(false);
-        this.current.set(saved);
-        this.axes.update(l => l.map(a => (a.id === saved.id ? { ...a, nom: saved.nom, slug: saved.slug } : a)));
-        this.message.set({ kind: 'ok', text: 'Axe enregistré.' });
+        if (detail) {
+          this.current.set(detail);
+          this.toast.success(`Axe « ${update.nom} » enregistré.`);
+        } else {
+          this.toast.error('Le nom et la description sont enregistrés, mais pas le contenu de la page (service indisponible).');
+        }
       },
       error: () => {
         this.saving.set(false);
-        this.message.set({ kind: 'error', text: 'L’enregistrement a échoué. Réessayez dans un instant.' });
+        this.toast.error('L’enregistrement a échoué. Réessayez dans un instant.');
       },
     });
   }

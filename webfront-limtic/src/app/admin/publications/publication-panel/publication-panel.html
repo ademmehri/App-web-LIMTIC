@@ -1,0 +1,46 @@
+@let p = publication();
+@let i = info();
+<app-side-panel [heading]="p.titre" [subtitle]="i.kind + ' · ' + p.anneePublication" [wide]="true" (closed)="closed.emit()">
+  <div class="status">
+    <app-status-pill [status]="p.statut" />
+    <span class="bo-muted">Déposée le {{ i.deposited }}@if (i.depositor) { par {{ i.depositor }}}</span>
+  </div>
+
+  @if (p.statut === 'REJETEE' && p.motifRejet) {
+    <p class="motif"><app-icon name="alert" [size]="16" /><span><strong>Motif du rejet :</strong> {{ p.motifRejet }}</span></p>
+  }
+
+  <dl class="meta">
+    <dt>Auteurs</dt><dd>{{ i.authors || '—' }}</dd>
+    @if (i.venue) { <dt>Support</dt><dd>{{ i.venue }}</dd> }
+    @if (p.doi) { <dt>DOI</dt><dd><a [href]="'https://doi.org/' + p.doi" target="_blank" rel="noopener">{{ p.doi }}<span class="visually-hidden"> (nouvel onglet)</span></a></dd> }
+    @if (axisNames().length) { <dt>Axes</dt><dd>{{ axisNames().join(', ') }}</dd> }
+    @if (i.visibility) { <dt>Visibilité</dt><dd>{{ i.visibility }}</dd> }
+    <dt>PDF</dt>
+    <dd>
+      @if (i.pdf) {
+        <a [href]="i.pdf" target="_blank" rel="noopener"><app-icon name="download" [size]="15" /> {{ p.nomFichierPdf || 'Télécharger' }}<span class="visually-hidden"> (nouvel onglet)</span></a>
+      } @else { Aucun fichier }
+    </dd>
+  </dl>
+
+  <h3 class="sub">Résumé</h3>
+  <p class="resume">{{ p.resume || 'Aucun résumé.' }}</p>
+
+  @if (p.motsCles.length) {
+    <h3 class="sub">Mots-clés</h3>
+    <p class="dt-tags">@for (mc of p.motsCles; track mc) { <span class="bo-pill bo-pill--plain bo-pill--teal">{{ mc }}</span> }</p>
+  }
+
+  @if (staff()) {
+    <app-ia-analysis [publication]="p" [canDecide]="p.statut === 'EN_ATTENTE'" (accept)="accept.emit()" (reject)="reject.emit()" />
+  }
+
+  <div panel-footer>
+    <button type="button" class="bo-btn" (click)="edit.emit()"><app-icon name="edit" [size]="16" /> Modifier</button>
+    @if (staff() && p.statut === 'EN_ATTENTE') {
+      <button type="button" class="bo-btn" (click)="reject.emit()"><app-icon name="close" [size]="16" /> Rejeter</button>
+      <button type="button" class="bo-btn bo-btn--primary" (click)="accept.emit()"><app-icon name="check" [size]="16" /> Valider</button>
+    }
+  </div>
+</app-side-panel>

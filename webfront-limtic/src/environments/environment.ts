@@ -13,6 +13,8 @@ export const environment = {
   searchApi: false,
   /** true dès que le back expose GET /api/publications/export?format=bibtex|csv. */
   exportApi: false,
+  /** true dès que le back expose GET /api/publications/doi?valeur= (pré-remplissage de l'assistant). */
+  doiApi: false,
   useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).
