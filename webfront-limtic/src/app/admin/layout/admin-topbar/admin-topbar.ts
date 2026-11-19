@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith, tap } from 'rxjs';
 
 import { AuthService } from '../../../services/auth-service';
@@ -23,7 +23,6 @@ import { NotificationMenu } from '../notification-menu/notification-menu';
 })
 export class AdminTopbar {
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly titleService = inject(Title);
@@ -72,11 +71,11 @@ export class AdminTopbar {
   }
 
   private deepest(): AdminRouteData {
-    let r = this.route;
+    let r: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
     let data: Partial<AdminRouteData> = {};
-    while (r.firstChild) {
+    while (r) {
+      data = { ...data, ...(r.data as Partial<AdminRouteData>) };
       r = r.firstChild;
-      data = { ...data, ...(r.snapshot.data as Partial<AdminRouteData>) };
     }
     return { title: data.title ?? 'Tableau de bord', section: data.section };
   }

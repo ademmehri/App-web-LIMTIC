@@ -24,11 +24,11 @@
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 10px; height: 10px; border-radius: 3px; }
 
-.tone-1 { background: var(--bo-chart-1); fill: var(--bo-chart-1); }
-.tone-2 { background: var(--bo-chart-2); fill: var(--bo-chart-2); }
-.tone-3 { background: var(--bo-chart-3); fill: var(--bo-chart-3); }
-.tone-4 { background: var(--bo-chart-4); fill: var(--bo-chart-4); }
-.tone-other { background: var(--bo-chart-other); fill: var(--bo-chart-other); }
+.tone-1 { background: var(--chart-1); fill: var(--chart-1); }
+.tone-2 { background: var(--chart-2); fill: var(--chart-2); }
+.tone-3 { background: var(--chart-3); fill: var(--chart-3); }
+.tone-4 { background: var(--chart-4); fill: var(--chart-4); }
+.tone-other { background: var(--chart-other); fill: var(--chart-other); }
 
 .skeleton {
   display: flex;

@@ -16,11 +16,11 @@
 .track { fill: none; stroke: var(--bo-hover); stroke-width: 18; }
 .arc { fill: none; stroke-width: 18; transition: opacity 120ms; }
 .arc.is-dim { opacity: 0.35; }
-.tone-1 { stroke: var(--bo-chart-1); }
-.tone-2 { stroke: var(--bo-chart-2); }
-.tone-3 { stroke: var(--bo-chart-3); }
-.tone-4 { stroke: var(--bo-chart-4); }
-.tone-other { stroke: var(--bo-chart-other); }
+.tone-1 { stroke: var(--chart-1); }
+.tone-2 { stroke: var(--chart-2); }
+.tone-3 { stroke: var(--chart-3); }
+.tone-4 { stroke: var(--chart-4); }
+.tone-other { stroke: var(--chart-other); }
 
 .center { position: absolute; display: grid; justify-items: center; line-height: 1.15; pointer-events: none; }
 .center strong { font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -45,11 +45,11 @@
 }
 .legend li.is-active { background: var(--bo-hover); }
 .swatch { width: 10px; height: 10px; border-radius: 3px; }
-.bg-1 { background: var(--bo-chart-1); }
-.bg-2 { background: var(--bo-chart-2); }
-.bg-3 { background: var(--bo-chart-3); }
-.bg-4 { background: var(--bo-chart-4); }
-.bg-other { background: var(--bo-chart-other); }
+.bg-1 { background: var(--chart-1); }
+.bg-2 { background: var(--chart-2); }
+.bg-3 { background: var(--chart-3); }
+.bg-4 { background: var(--chart-4); }
+.bg-other { background: var(--chart-other); }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .value { color: var(--limtic-text-muted); font-variant-numeric: tabular-nums; }
 .pct { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }

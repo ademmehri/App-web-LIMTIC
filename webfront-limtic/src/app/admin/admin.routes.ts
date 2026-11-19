@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import { adminAreaGuard, adminOnlyGuard, staffGuard } from './core/admin.guards';
 
 const legacy = () => import('../admin-dashboard/admin-dashboard').then(m => m.AdminDashboard);
-const students = () => import('../students/students-page/students-page').then(m => m.StudentsPage);
+const students = () => import('./members/students-admin/students-admin').then(m => m.StudentsAdmin);
 const myPublications = () => import('./pages/my-publications/my-publications-page').then(m => m.MyPublicationsPage);
 
 /** Espace d'administration : `/admin/...`, un seul layout, menu et accès selon le rôle. */
@@ -17,13 +17,14 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./pages/dashboard/dashboard-page').then(m => m.DashboardPage) },
 
       // ── Membres ────────────────────────────────────────────────────
-      { path: 'chercheurs', canActivate: [staffGuard], data: { title: 'Chercheurs', section: 'Membres', legacySection: 'chercheurs' }, loadComponent: legacy },
-      { path: 'doctorants', canActivate: [staffGuard], data: { title: 'Doctorants', section: 'Membres', mode: 'admin' }, loadComponent: students },
-      { path: 'masteriens', canActivate: [staffGuard], data: { title: 'Mastériens', section: 'Membres', mode: 'admin', type: 'masteriens' }, loadComponent: students },
-      { path: 'cadres', canActivate: [staffGuard],
-        data: { title: 'Cadres', section: 'Membres', upcoming: 'La gestion des cadres équivalents assistant arrive avec les écrans des membres.' },
-        loadComponent: () => import('./pages/upcoming/upcoming-page').then(m => m.UpcomingPage) },
-      { path: 'comptes', canActivate: [staffGuard], data: { title: 'Comptes', section: 'Membres', legacySection: 'comptes' }, loadComponent: legacy },
+      { path: 'chercheurs', canActivate: [staffGuard], data: { title: 'Chercheurs', section: 'Membres' },
+        loadComponent: () => import('./members/researchers-admin/researchers-admin').then(m => m.ResearchersAdmin) },
+      { path: 'doctorants', canActivate: [staffGuard], data: { title: 'Doctorants', section: 'Membres', type: 'doctorants' }, loadComponent: students },
+      { path: 'masteriens', canActivate: [staffGuard], data: { title: 'Mastériens', section: 'Membres', type: 'masteriens' }, loadComponent: students },
+      { path: 'cadres', canActivate: [staffGuard], data: { title: 'Cadres équivalents assistant', section: 'Membres' },
+        loadComponent: () => import('./members/cadres-admin/cadres-admin').then(m => m.CadresAdmin) },
+      { path: 'comptes', canActivate: [staffGuard], data: { title: 'Comptes', section: 'Membres' },
+        loadComponent: () => import('./members/accounts-admin/accounts-admin').then(m => m.AccountsAdmin) },
 
       // ── Production scientifique ────────────────────────────────────
       { path: 'publications', canActivate: [staffGuard], data: { title: 'Publications', section: 'Production scientifique', legacySection: 'publications' }, loadComponent: legacy },
@@ -41,7 +42,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'accueil', canActivate: [adminOnlyGuard], data: { title: 'Page d’accueil', section: 'Vie du laboratoire' },
         loadComponent: () => import('../gestion-home/gestion-home').then(m => m.GestionHome) },
       { path: 'messages', canActivate: [staffGuard], data: { title: 'Messages de contact', section: 'Vie du laboratoire' },
-        loadComponent: () => import('../contact/admin/messages-admin/messages-admin').then(m => m.MessagesAdmin) },
+        loadComponent: () => import('./members/messages-admin/messages-admin').then(m => m.MessagesAdminPage) },
 
       // ── Système ────────────────────────────────────────────────────
       { path: 'audit', canActivate: [staffGuard], data: { title: 'Journal d’audit', section: 'Système' },

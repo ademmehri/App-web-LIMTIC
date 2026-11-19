@@ -1,0 +1,78 @@
+.form { display: grid; gap: 28px; }
+
+.group { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.group legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--bo-faint);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.summary-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bo-danger-soft);
+  color: var(--limtic-danger);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.photo { display: flex; align-items: center; gap: 16px; }
+.photo__img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.photo__actions { display: grid; gap: 4px; }
+.photo__pick { justify-self: start; }
+.photo__pick:focus-within { outline: 3px solid var(--limtic-teal); outline-offset: 2px; }
+
+.synth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--bo-hover); justify-self: start; }
+.seg__opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--limtic-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg__opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg__opt.is-on { background: var(--limtic-white); color: var(--limtic-text); box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.08); }
+.seg__opt:focus-within { outline: 3px solid var(--limtic-teal); outline-offset: 1px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--bo-line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip-check input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip-check.is-on { border-color: var(--limtic-green-ink); background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.chip-check:focus-within { outline: 3px solid var(--limtic-teal); outline-offset: 2px; }

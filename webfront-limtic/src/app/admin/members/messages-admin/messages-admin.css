@@ -1,0 +1,16 @@
+.sender { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.sender__text { display: grid; flex: 1; min-width: 0; line-height: 1.4; font-size: 13.5px; }
+.sender__text strong { font-size: 15px; }
+.sender__text a { color: var(--limtic-green-ink); text-decoration: none; }
+.sender__text a:hover { text-decoration: underline; }
+
+.meta { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; color: var(--limtic-text-muted); font-size: 13.5px; }
+
+.body {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bo-bg);
+  font-size: 14.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}

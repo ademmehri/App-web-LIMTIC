@@ -32,3 +32,9 @@
 }
 .gp-spin-sm { width: 16px; height: 16px; border-width: 2px; border-color: currentColor; border-right-color: transparent; }
 @keyframes gp-spin { to { transform: rotate(360deg); } }
+
+.gp-notice {
+  display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px;
+  background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); font-size: 13.5px; line-height: 1.5;
+}
+.gp-notice app-icon { margin-top: 1px; }

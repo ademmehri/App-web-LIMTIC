@@ -1,7 +1,7 @@
 import {
   Component, OnInit, OnDestroy,
   ViewEncapsulation, ChangeDetectionStrategy, ChangeDetectorRef,
-  Output, EventEmitter,
+  Output, EventEmitter, inject,
 } from '@angular/core';
 import { CommonModule }       from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -10,6 +10,7 @@ import { Project, ProjectDto } from '../models/moderator.model';
 import { ModeratorService } from '../services/moderator';
 import { ToastService, httpErrorMessage } from '../shared/toast/toast.service';
 import { Icon } from '../shared/icon/icon';
+import { AdminAccess } from '../admin/core/admin-access.service';
 
 
 @Component({
@@ -31,6 +32,9 @@ previewError = false;
   @Output() fermer = new EventEmitter<void>();
 
   private destroy$ = new Subject<void>();
+  private readonly isStaff = inject(AdminAccess).isStaff();
+  /** Le back refuse encore l'administrateur sur /api/moderateur/* (voir docs/backend-todo.md). */
+  serverRestricted = false;
 
   projects: Project[] = [];
   isLoading  = true;
@@ -119,7 +123,7 @@ previewError = false;
         this.editingId = null;
         this.cdr.markForCheck();
       },
-      error: (err) => { this.saving = false; this.toast.error(httpErrorMessage(err, 'L’enregistrement a échoué.')); this.cdr.markForCheck(); },
+      error: (err) => { this.saving = false; this.reportError(err, 'L’enregistrement a échoué.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -137,13 +141,23 @@ previewError = false;
         this.flash('success', 'Projet supprimé.');
         this.cdr.markForCheck();
       },
-      error: (err) => { this.deleting = false; this.cancelDelete(); this.toast.error(httpErrorMessage(err, 'La suppression a échoué.')); this.cdr.markForCheck(); },
+      error: (err) => { this.deleting = false; this.cancelDelete(); this.reportError(err, 'La suppression a échoué.'); this.cdr.markForCheck(); },
     });
   }
 
   isInvalid(f: string): boolean {
     const c = this.form.get(f)!;
     return c.invalid && (c.dirty || c.touched);
+  }
+
+  private reportError(err: unknown, fallback: string): void {
+    if ((err as { status?: number })?.status === 403 && this.isStaff) {
+      this.serverRestricted = true;
+      this.toast.error('Action temporairement réservée aux chercheurs : correction en cours côté serveur.');
+    } else {
+      this.toast.error(httpErrorMessage(err, fallback));
+    }
+    this.cdr.markForCheck();
   }
 
   private flash(type: 'success' | 'error', msg: string): void {

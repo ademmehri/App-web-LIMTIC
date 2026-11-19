@@ -218,10 +218,6 @@ export class StudentsPage {
   });
 
   constructor() {
-    const defaultType = this.route.snapshot.data['type'];
-    if (defaultType === 'masteriens' && !this.route.snapshot.queryParamMap.has('type')) {
-      this.router.navigate([], { relativeTo: this.route, queryParams: { type: defaultType }, replaceUrl: true });
-    }
     inject(Title).setTitle(this.mode === 'admin' ? 'Doctorants et mastériens — Administration LIMTIC' : 'Doctorants et mastériens — LIMTIC');
     inject(Meta).updateTag({
       name: 'description',

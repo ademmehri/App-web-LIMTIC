@@ -1,0 +1,76 @@
+:host { position: relative; display: block; }
+
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--bo-field);
+}
+.box:focus-within { border-color: var(--limtic-green-ink); background: var(--limtic-white); box-shadow: 0 0 0 3px rgb(var(--limtic-green-rgb) / 0.16); }
+.box.is-invalid { border-color: var(--limtic-danger); background: var(--limtic-white); }
+.box input {
+  flex: 1;
+  min-width: 140px;
+  height: 30px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 4px 0 4px;
+  border: 1px solid var(--bo-line);
+  border-radius: 999px;
+  background: var(--limtic-white);
+  font-size: 13px;
+  font-weight: 600;
+}
+.chip__name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip__remove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--limtic-text-muted);
+  cursor: pointer;
+}
+.chip__remove:hover { background: var(--bo-danger-soft); color: var(--limtic-danger); }
+
+.list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 280px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  box-shadow: var(--shadow-soft);
+}
+.list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.list li.is-active { background: var(--limtic-green-soft); }
+.list .empty { color: var(--limtic-text-muted); font-size: 13px; cursor: default; }
+.opt { display: grid; min-width: 0; }
+.opt__name { font-size: 14px; font-weight: 600; }
+.opt__detail { color: var(--limtic-text-muted); font-size: 12.5px; }

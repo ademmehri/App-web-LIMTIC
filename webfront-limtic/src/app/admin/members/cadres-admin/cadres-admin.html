@@ -1,0 +1,42 @@
+<app-data-table id="cadres" caption="Cadres équivalents assistant" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters()"
+                [primary]="primary" [actions]="actions" addLabel="Ajouter un cadre" [canDelete]="true"
+                [itemNames]="['fiche', 'fiches']" searchPlaceholder="Nom, grade, axe…"
+                emptyTitle="Aucun cadre" emptyText="Ajoutez les ingénieurs et techniciens rattachés au laboratoire."
+                exportName="cadres" defaultSort="nom"
+                (add)="open(null)" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
+  <ng-template dtCell="nom" let-c>
+    <span class="dt-person">
+      <app-avatar [name]="label(c)" [photo]="c.photoUrl" [size]="36" />
+      <span class="dt-person__text"><strong>{{ label(c) }}</strong><span>{{ c.email || 'E-mail non renseigné' }}</span></span>
+    </span>
+  </ng-template>
+  <ng-template dtCell="cin" let-c><app-cin-mask [cin]="c.cin" /></ng-template>
+  <ng-template dtCell="axe" let-c>
+    @if (c.axe) { {{ c.axe.nom }} } @else { <span class="bo-muted">Non rattaché</span> }
+  </ng-template>
+  <ng-template dtCell="recrutement" let-c>{{ frDate(c.dateRecrutement) }}</ng-template>
+  <ng-template dtCell="anciennete" let-c>{{ c.statut === 'ACTIF' ? seniority(c) : '—' }}</ng-template>
+  <ng-template dtCell="statut" let-c>
+    <app-status-pill [status]="c.statut" [label]="c.statut === 'ACTIF' ? 'En poste' : 'Archivé'" />
+  </ng-template>
+</app-data-table>
+
+@if (panel(); as p) {
+  <app-side-panel #side [heading]="p.item ? 'Modifier la fiche' : 'Ajouter un cadre'" [subtitle]="p.item ? label(p.item) : 'Cadre équivalent assistant'"
+                  [dirty]="dirty()" [busy]="busy()" (closed)="panel.set(null)">
+    <app-member-form formId="cadre-form" kind="cadres" [cadre]="p.item" [axes]="options().axes" [showCin]="showCin"
+                     (dirtyChange)="dirty.set($event)" (save)="onSave($event)" />
+    <div panel-footer>
+      <button type="button" class="bo-btn" (click)="side.requestClose()">Annuler</button>
+      <button type="submit" form="cadre-form" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+      </button>
+    </div>
+  </app-side-panel>
+}
+
+@if (toDelete(); as c) {
+  <app-confirm-dialog heading="Supprimer cette fiche ?" [message]="'La fiche de ' + label(c) + ' sera définitivement supprimée. Pour la conserver dans l’historique, préférez « Archiver ».'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+}

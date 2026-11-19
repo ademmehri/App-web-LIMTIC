@@ -25,6 +25,11 @@
     </div>
   </div>
 
+  <p class="gp-notice" *ngIf="serverRestricted" role="status">
+    <app-icon name="info" [size]="18" />
+    <span><strong>Action temporairement réservée aux chercheurs : correction en cours côté serveur.</strong> La consultation reste possible ; la création, la modification et la suppression seront ouvertes à l’administration dès la mise à jour du serveur.</span>
+  </p>
+
   <!-- LOADING -->
   <div class="gp-loading" *ngIf="isLoading">
     <div class="gp-spinner"></div><p>Chargement…</p>

@@ -1,0 +1,78 @@
+:host { display: grid; gap: 20px; min-width: 0; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+.stat {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--bo-line);
+  border-radius: var(--bo-radius);
+  background: var(--bo-card);
+  box-shadow: var(--bo-shadow);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms;
+}
+.stat:hover:not(:disabled) { border-color: var(--limtic-green-ink); }
+.stat.is-static { cursor: default; }
+.stat:disabled { opacity: 1; }
+.stat__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  flex: none;
+}
+.stat__body { display: grid; gap: 2px; min-width: 0; }
+.stat__label { color: var(--limtic-text-muted); font-size: 13px; font-weight: 500; }
+.stat__value { font-size: 24px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat__value.is-na { color: var(--bo-faint); }
+.stat__hint { color: var(--limtic-text-muted); font-size: 12px; }
+.stat__sk { width: 48px; height: 22px; margin-top: 4px; }
+
+.card {
+  border: 1px solid var(--bo-line);
+  border-radius: var(--bo-radius);
+  background: var(--bo-card);
+  box-shadow: var(--bo-shadow);
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid var(--bo-line);
+  overflow-x: auto;
+}
+.tab {
+  position: relative;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--limtic-text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab:hover { color: var(--limtic-text); }
+.tab[aria-pressed='true'] { color: var(--limtic-green-ink); }
+.tab[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--limtic-green-ink);
+}

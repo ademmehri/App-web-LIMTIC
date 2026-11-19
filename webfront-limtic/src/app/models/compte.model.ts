@@ -6,6 +6,7 @@ export interface Compte {
   role: Role;
   /** Compte actif (le back expose `actif`, pas `verified`). */
   actif: boolean;
+  dateCreation: string | null;
 }
 
 export type Role = 'ROLE_UTILISATEUR' | 'ROLE_MODERATEUR' | 'ROLE_ADMIN';

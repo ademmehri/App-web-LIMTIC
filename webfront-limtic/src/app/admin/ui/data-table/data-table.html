@@ -1,0 +1,284 @@
+@if (stats().length) {
+  <section class="stats" aria-label="Indicateurs">
+    @for (s of stats(); track s.label) {
+      <button type="button" class="stat" [class.is-static]="!s.apply" [disabled]="!s.apply" (click)="applyStat(s)">
+        @if (s.icon) { <span class="stat__icon"><app-icon [name]="s.icon" [size]="18" /></span> }
+        <span class="stat__body">
+          <span class="stat__label">{{ s.label }}</span>
+          @if (error() || s.value === null) {
+            <span class="stat__value is-na" title="Donnée indisponible">—<span class="visually-hidden"> donnée indisponible</span></span>
+          } @else if (s.value === undefined) {
+            <span class="bo-skeleton stat__sk" aria-hidden="true"></span>
+          } @else {
+            <span class="stat__value">{{ s.value }}</span>
+          }
+          @if (s.hint) { <span class="stat__hint">{{ s.hint }}</span> }
+        </span>
+      </button>
+    }
+  </section>
+}
+
+<section class="card" [attr.aria-label]="caption()">
+  @if (tabs().length) {
+    <div class="tabs" role="group" aria-label="Vues">
+      <button type="button" class="tab" [attr.aria-pressed]="!tab()" (click)="setTab('')">Tous</button>
+      @for (t of tabs(); track t.key) {
+        <button type="button" class="tab" [attr.aria-pressed]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
+      }
+    </div>
+  }
+
+  <div class="toolbar">
+    <div class="toolbar__left">
+      @if (canExport()) {
+        <button type="button" class="bo-btn bo-btn--sm" (click)="exportCsv()" [disabled]="!processed().length">
+          <app-icon name="download" [size]="16" /> Exporter
+          @if (selectedRows().length) { <span class="visually-hidden">la sélection</span> }
+        </button>
+      }
+      @if (canImport()) {
+        <button type="button" class="bo-btn bo-btn--sm" (click)="importClick.emit()"><app-icon name="upload" [size]="16" /> Importer</button>
+      }
+      @if (canDelete() && selectedRows().length) {
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--danger" (click)="confirmDelete.set(true)">
+          <app-icon [name]="deleteLabel() === 'Supprimer' ? 'trash' : 'archive'" [size]="16" /> {{ deleteLabel() }} ({{ selectedRows().length }})
+        </button>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="clearSelection()">Désélectionner</button>
+      }
+    </div>
+
+    <div class="toolbar__right">
+      <div class="anchor">
+        <button type="button" class="bo-btn bo-btn--sm" data-popover-trigger (click)="togglePopover('sort')"
+                [attr.aria-expanded]="popover()?.kind === 'sort'" aria-haspopup="true">
+          <app-icon name="sort" [size]="16" /> {{ sortKey() ? sortLabel() : 'Trier par' }}
+          <app-icon name="chevron" [size]="14" />
+        </button>
+        @if (popover()?.kind === 'sort') {
+          <div class="popover" role="group" aria-label="Trier par" (keydown)="onMenuKey($event)">
+            @for (c of sortableColumns(); track c.key) {
+              <button type="button" class="popover__item" [class.is-on]="sortKey() === c.key && !sortDesc()" (click)="setSort(c.key, false)">
+                {{ c.label }} <span class="popover__hint">croissant</span>
+              </button>
+              <button type="button" class="popover__item" [class.is-on]="sortKey() === c.key && sortDesc()" (click)="setSort(c.key, true)">
+                {{ c.label }} <span class="popover__hint">décroissant</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <label class="search">
+        <app-icon name="search" [size]="16" />
+        <span class="visually-hidden">Rechercher</span>
+        <input type="search" [value]="q()" [placeholder]="searchPlaceholder()" (input)="onSearch($any($event.target).value)" />
+      </label>
+
+      @if (filters().length) {
+        <button type="button" class="bo-btn bo-btn--sm" [attr.aria-expanded]="filtersOpen()" aria-controls="dt-filters"
+                [class.is-on]="activeFilterCount() > 0" (click)="filtersOpen.set(!filtersOpen())">
+          <app-icon name="filters" [size]="16" /> Filtres
+          @if (activeFilterCount()) { <span class="badge">{{ activeFilterCount() }}</span> }
+        </button>
+      }
+
+      <div class="anchor">
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--icon" data-popover-trigger (click)="togglePopover('columns')"
+                [attr.aria-expanded]="popover()?.kind === 'columns'" aria-label="Choisir les colonnes affichées">
+          <app-icon name="columns" [size]="16" />
+        </button>
+        @if (popover()?.kind === 'columns') {
+          <div class="popover popover--checks" role="group" aria-label="Colonnes affichées">
+            @for (c of hideableColumns(); track c.key) {
+              <label class="popover__check">
+                <input type="checkbox" [checked]="!hidden().has(c.key)" (change)="toggleColumn(c.key)" /> {{ c.label }}
+              </label>
+            }
+          </div>
+        }
+      </div>
+
+      @if (addLabel()) {
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="add.emit()">
+          <app-icon name="plus" [size]="16" /> {{ addLabel() }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (filtersOpen() && filters().length) {
+    <div class="filters" id="dt-filters">
+      @for (f of filters(); track f.key) {
+        <label class="filter">
+          <span>{{ f.label }}</span>
+          <select [value]="filterValues()[f.key] || ''" (change)="setFilter(f.key, $any($event.target).value)">
+            <option value="">Tous</option>
+            @for (o of f.options; track o.value) {
+              <option [value]="o.value" [selected]="filterValues()[f.key] === o.value">{{ o.label }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (isFiltered()) {
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="resetFilters()">Réinitialiser</button>
+      }
+    </div>
+  }
+
+  <p class="visually-hidden" aria-live="polite">
+    @if (rows() !== null) { {{ count() }} {{ count() > 1 ? itemNames()[1] : itemNames()[0] }}. }
+    @if (selectedRows().length) { {{ selectedRows().length }} sélectionné{{ selectedRows().length > 1 ? 's' : '' }}. }
+  </p>
+
+  @if (error()) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+      <strong>Chargement impossible</strong>
+      <p>Les données n’ont pas pu être récupérées. Vérifiez la connexion au serveur.</p>
+      <button type="button" class="bo-btn" (click)="retry.emit()">Réessayer</button>
+    </div>
+  } @else if (rows() !== null && noData()) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="inbox" [size]="22" /></span>
+      <strong>{{ emptyTitle() }}</strong>
+      @if (emptyText()) { <p>{{ emptyText() }}</p> }
+      @if (addLabel()) {
+        <button type="button" class="bo-btn bo-btn--primary" (click)="add.emit()"><app-icon name="plus" [size]="16" /> {{ addLabel() }}</button>
+      }
+    </div>
+  } @else if (rows() !== null && !pageRows().length) {
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="search" [size]="22" /></span>
+      <strong>Aucun résultat</strong>
+      <p>Aucun élément ne correspond à la recherche ou aux filtres.</p>
+      <button type="button" class="bo-btn" (click)="resetFilters()">Réinitialiser les filtres</button>
+    </div>
+  } @else {
+    <div class="grid-wrap" tabindex="0" [attr.aria-label]="caption() + ' (défilement)'">
+      <table class="grid">
+        <caption class="visually-hidden">{{ caption() }}</caption>
+        <thead>
+          <tr>
+            @if (selectable()) {
+              <th scope="col" class="col-check">
+                <input type="checkbox" [checked]="allOnPageSelected()" [indeterminate]="someOnPageSelected()"
+                       [disabled]="rows() === null" (change)="togglePage()" aria-label="Sélectionner les lignes de la page" />
+              </th>
+            }
+            @for (c of visibleColumns(); track c.key) {
+              <th scope="col" [class]="'w-' + (c.width ?? 'md')" [class.is-end]="c.align === 'end'" [attr.aria-sort]="c.sortable !== false ? ariaSort(c.key) : null">
+                @if (c.sortable !== false) {
+                  <button type="button" class="th-sort" (click)="toggleSort(c.key)">
+                    {{ c.label }}
+                    <app-icon [name]="sortKey() === c.key ? 'chevron' : 'sort'" [size]="14"
+                              [class.is-up]="sortKey() === c.key && !sortDesc()" [class.is-active]="sortKey() === c.key" />
+                  </button>
+                } @else {
+                  {{ c.label }}
+                }
+              </th>
+            }
+            @if (hasRowActions()) { <th scope="col" class="col-actions"><span class="visually-hidden">Actions</span></th> }
+          </tr>
+        </thead>
+        <tbody>
+          @if (rows() === null) {
+            @for (i of skeletonRows; track i) {
+              <tr class="is-skeleton" aria-hidden="true">
+                @if (selectable()) { <td class="col-check"></td> }
+                @for (c of visibleColumns(); track c.key) { <td><span class="bo-skeleton"></span></td> }
+                @if (hasRowActions()) { <td></td> }
+              </tr>
+            }
+          } @else {
+            @for (row of pageRows(); track keyOf(row)) {
+              @let key = keyOf(row);
+              @let isSel = selected().has(key);
+              <tr [class.is-selected]="isSel">
+                @if (selectable()) {
+                  <td class="col-check">
+                    <input type="checkbox" [checked]="isSel" (change)="toggleRow(row)" [attr.aria-label]="'Sélectionner ' + rowLabel()(row)" />
+                  </td>
+                }
+                @for (c of visibleColumns(); track c.key) {
+                  <td [attr.data-label]="c.label" [class.is-end]="c.align === 'end'" [class.is-primary]="c.primary">
+                    @if (templates().get(c.key); as tpl) {
+                      <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row }" />
+                    } @else {
+                      {{ display(c, row) }}
+                    }
+                  </td>
+                }
+                @if (hasRowActions()) {
+                  <td class="col-actions">
+                    <span class="row-actions">
+                      @if (primary()?.(row); as p) {
+                        <button type="button" class="bo-btn bo-btn--sm" [class.bo-btn--primary]="p.emphasis" (click)="run(p.key, row)">
+                          {{ p.label }}<span class="visually-hidden"> {{ rowLabel()(row) }}</span>
+                        </button>
+                      }
+                      @if (actionsFor(row).length) {
+                        <button #trigger type="button" class="bo-btn bo-btn--icon bo-btn--ghost" data-popover-trigger [attr.data-menu-for]="key"
+                                [attr.aria-expanded]="isRowMenu(row)" aria-haspopup="true" [attr.aria-label]="'Autres actions : ' + rowLabel()(row)"
+                                (click)="openRowMenu(row, trigger)">
+                          <app-icon name="more" [size]="18" />
+                        </button>
+                      }
+                    </span>
+                    @if (isRowMenu(row)) {
+                      <div class="row-menu" role="group" [attr.aria-label]="'Actions : ' + rowLabel()(row)"
+                           [style.top.px]="rowMenuPos().top" [style.right.px]="rowMenuPos().right" (keydown)="onMenuKey($event)">
+                        @for (a of actionsFor(row); track a.key) {
+                          <button type="button" class="popover__item" [class.is-danger]="a.danger" (click)="run(a.key, row)">
+                            @if (a.icon) { <app-icon [name]="a.icon" [size]="16" /> }
+                            {{ a.label }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (rows() !== null) {
+      <nav class="pager" aria-label="Pagination">
+        <span class="pager__range">{{ range() }}</span>
+        <label class="pager__size">
+          Lignes par page
+          <select [value]="size()" (change)="setSize($any($event.target).value)">
+            @for (n of pageSizes; track n) { <option [value]="n" [selected]="n === size()">{{ n }}</option> }
+          </select>
+        </label>
+        <span class="pager__pages">
+          <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="page() === 0" (click)="goTo(page() - 1)" aria-label="Page précédente">
+            <app-icon name="back" [size]="16" />
+          </button>
+          @for (p of pages(); track $index) {
+            @if (p === null) {
+              <span class="pager__gap" aria-hidden="true">…</span>
+            } @else {
+              <button type="button" class="pager__num" [attr.aria-current]="p === page() ? 'page' : null" (click)="goTo(p)">
+                <span class="visually-hidden">Page </span>{{ p + 1 }}
+              </button>
+            }
+          }
+          <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="page() >= pageCount() - 1" (click)="goTo(page() + 1)" aria-label="Page suivante">
+            <app-icon name="next" [size]="16" />
+          </button>
+        </span>
+      </nav>
+    }
+  }
+</section>
+
+@if (confirmDelete()) {
+  <app-confirm-dialog [heading]="deleteLabel() + ' ' + selectedRows().length + ' ' + (selectedRows().length > 1 ? itemNames()[1] : itemNames()[0]) + ' ?'"
+                      [message]="deleteMessage()" [confirmLabel]="deleteLabel()"
+                      (confirm)="confirmBulkDelete()" (cancel)="confirmDelete.set(false)" />
+}

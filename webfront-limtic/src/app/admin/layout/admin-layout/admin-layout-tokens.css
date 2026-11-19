@@ -18,11 +18,11 @@
   --bo-amber: var(--limtic-amber-ink);
   --bo-amber-soft: var(--limtic-amber-soft);
   /* Palette catégorielle validée (luminance, chroma, daltonisme, contraste) — ordre fixe. */
-  --bo-chart-1: #3E9B2F;
-  --bo-chart-2: #1D64A0;
-  --bo-chart-3: #22A48C;
-  --bo-chart-4: #B7791F;
-  --bo-chart-other: #A3ADAD;
+  --chart-1: #3E9B2F;
+  --chart-2: #1D64A0;
+  --chart-3: #22A48C;
+  --chart-4: #B7791F;
+  --chart-other: #A3ADAD;
 }
 
 @media (max-width: 1023px) {

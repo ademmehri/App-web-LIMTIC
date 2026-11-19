@@ -80,3 +80,16 @@
 @media (max-width: 640px) {
   .bo-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.bo-note {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--limtic-petrol-soft);
+  color: var(--limtic-petrol);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.bo-note app-icon { margin-top: 1px; }

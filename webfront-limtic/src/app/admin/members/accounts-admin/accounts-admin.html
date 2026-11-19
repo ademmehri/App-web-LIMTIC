@@ -1,0 +1,80 @@
+<app-data-table id="comptes" caption="Comptes" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [filters]="filters"
+                [primary]="primary" [actions]="actions" addLabel="Créer un compte" [canDelete]="true"
+                [itemNames]="['compte', 'comptes']" searchPlaceholder="Nom ou e-mail…"
+                emptyTitle="Aucun compte" exportName="comptes" defaultSort="nom"
+                (add)="open(null)" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
+  <ng-template dtCell="nom" let-c>
+    <span class="dt-person">
+      <app-avatar [name]="label(c)" [size]="36" />
+      <span class="dt-person__text"><strong>{{ label(c) }}@if (isMe(c)) { <span class="bo-muted"> (vous)</span> }</strong><span>{{ c.email }}</span></span>
+    </span>
+  </ng-template>
+  <ng-template dtCell="role" let-c>
+    <app-status-pill [label]="roleName(c)" [tone]="c.role === 'ROLE_ADMIN' ? 'info' : c.role === 'ROLE_MODERATEUR' ? 'teal' : 'neutral'" />
+  </ng-template>
+  <ng-template dtCell="etat" let-c>
+    <app-status-pill [status]="c.actif ? 'ACTIF' : 'INACTIF'" />
+  </ng-template>
+</app-data-table>
+
+@if (panel(); as p) {
+  @let e = submitted() ? errors() : {};
+  <app-side-panel #side [heading]="p.item ? 'Modifier le compte' : 'Créer un compte'" [subtitle]="p.item ? p.item.email : ''"
+                  [dirty]="dirty()" [busy]="busy()" (closed)="panel.set(null)">
+    <form id="account-form" class="bo-form" novalidate (submit)="save($event)">
+      <div class="bo-form-grid">
+        <div class="bo-field" [class.is-invalid]="e.prenom">
+          <label for="acc-prenom">Prénom<span class="bo-req">*</span></label>
+          <input id="acc-prenom" name="prenom" [(ngModel)]="f.prenom" (ngModelChange)="changed()" [readonly]="!!p.item"
+                 [attr.title]="p.item ? 'Bientôt disponible' : null" [attr.aria-invalid]="!!e.prenom" />
+          @if (e.prenom) { <p class="bo-field__error">{{ e.prenom }}</p> }
+        </div>
+        <div class="bo-field" [class.is-invalid]="e.nom">
+          <label for="acc-nom">Nom<span class="bo-req">*</span></label>
+          <input id="acc-nom" name="nom" [(ngModel)]="f.nom" (ngModelChange)="changed()" [readonly]="!!p.item"
+                 [attr.title]="p.item ? 'Bientôt disponible' : null" [attr.aria-invalid]="!!e.nom" />
+          @if (e.nom) { <p class="bo-field__error">{{ e.nom }}</p> }
+        </div>
+        <div class="bo-field is-full" [class.is-invalid]="e.email">
+          <label for="acc-email">E-mail<span class="bo-req">*</span></label>
+          <input id="acc-email" type="email" name="email" [(ngModel)]="f.email" (ngModelChange)="changed()" [readonly]="!!p.item"
+                 [attr.title]="p.item ? 'Bientôt disponible' : null" [attr.aria-invalid]="!!e.email" />
+          @if (e.email) { <p class="bo-field__error">{{ e.email }}</p> }
+        </div>
+        @if (!p.item) {
+          <div class="bo-field is-full" [class.is-invalid]="e.motDePasse">
+            <label for="acc-mdp">Mot de passe provisoire<span class="bo-req">*</span></label>
+            <input id="acc-mdp" type="password" name="motDePasse" autocomplete="new-password" [(ngModel)]="f.motDePasse"
+                   (ngModelChange)="changed()" [attr.aria-invalid]="!!e.motDePasse" aria-describedby="acc-mdp-h" />
+            <p [class]="e.motDePasse ? 'bo-field__error' : 'bo-field__hint'" id="acc-mdp-h">{{ e.motDePasse ?? '8 caractères minimum.' }}</p>
+          </div>
+        }
+      </div>
+      @if (p.item) {
+        <p class="bo-note"><app-icon name="info" [size]="16" /> Bientôt disponible : la modification du nom et de l’e-mail. Le rôle et l’activation sont modifiables dès maintenant.</p>
+      }
+      <div class="bo-field">
+        <label for="acc-role">Rôle</label>
+        <select id="acc-role" name="role" [(ngModel)]="f.role" (ngModelChange)="changed()" [disabled]="!!p.item && isMe(p.item)">
+          @for (r of roles; track r) { <option [value]="r">{{ roleLabel[r] }}</option> }
+        </select>
+        @if (p.item && isMe(p.item)) { <p class="bo-field__hint">Vous ne pouvez pas modifier votre propre rôle.</p> }
+      </div>
+      @if (p.item && !isMe(p.item)) {
+        <label class="bo-switch"><input type="checkbox" name="actif" [(ngModel)]="f.actif" (ngModelChange)="changed()" /> Compte actif</label>
+      }
+    </form>
+    <div panel-footer>
+      <button type="button" class="bo-btn" (click)="side.requestClose()">Annuler</button>
+      <button type="submit" form="account-form" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+      </button>
+    </div>
+  </app-side-panel>
+}
+
+@if (toDelete(); as c) {
+  <app-confirm-dialog heading="Supprimer ce compte ?" [message]="c.email + ' ne pourra plus se connecter. Cette action est définitive.'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+}

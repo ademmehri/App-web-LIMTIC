@@ -1,73 +1,96 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { forkJoin } from 'rxjs';
 
 import { Student, StudentSupervisor, isDoctorant } from '../../../models/student.model';
 import { AuthService } from '../../../services/auth-service';
 import { StudentService } from '../../../services/student.service';
-import { Icon } from '../../../shared/icon/icon';
+import { WORDING, supervisorsOf } from '../../../students/student-labels';
 import { normalize } from '../../core/admin-search.service';
-
-const YEAR = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric' });
+import { frDate, fullName } from '../../members/format';
+import { Avatar } from '../../ui/avatar/avatar';
+import { DataTable } from '../../ui/data-table/data-table';
+import { DtActionEvent, DtColumn, DtFilter, DtPrimary, DtStat, DtTab } from '../../ui/data-table/data-table.types';
+import { DtCell } from '../../ui/data-table/dt-cell.directive';
+import { StatusPill } from '../../ui/status-pill/status-pill';
 
 interface Row {
   key: string;
-  name: string;
-  initials: string;
-  type: string;
-  sujet: string;
-  since: string;
-  done: boolean;
-  status: string;
-  link: string[];
+  student: Student;
+  doc: boolean;
+  role: 'Directeur' | 'Encadrant' | 'Co-encadrant';
 }
 
-/** « Mes étudiants » : doctorants et mastériens que le chercheur connecté encadre (filtre front). */
+/** « Mes étudiants » : doctorants et mastériens que le chercheur connecté encadre (filtre côté front). */
 @Component({
   selector: 'app-my-students-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [DataTable, DtCell, Avatar, StatusPill],
   templateUrl: './my-students-page.html',
-  styleUrl: './my-students-page.css',
 })
 export class MyStudentsPage {
   private readonly auth = inject(AuthService);
+  private readonly service = inject(StudentService);
 
-  protected readonly rows = signal<Row[] | null | undefined>(undefined);
-  protected readonly ongoing = computed(() => (this.rows() ?? []).filter(r => !r.done).length);
+  protected readonly rows = signal<Row[] | null>(null);
+  protected readonly error = signal(false);
+
+  protected readonly columns: DtColumn<Row>[] = [
+    { key: 'nom', label: 'Étudiant', primary: true, hideable: false, width: 'lg', value: r => fullName(r.student) },
+    { key: 'type', label: 'Parcours', width: 'sm', value: r => (r.doc ? 'Doctorat' : 'Mastère') },
+    { key: 'role', label: 'Mon rôle', width: 'sm', value: r => r.role },
+    { key: 'sujet', label: 'Sujet', width: 'lg', value: r => r.student.sujet },
+    { key: 'inscription', label: 'Inscription', width: 'sm', value: r => r.student.dateInscription },
+    { key: 'statut', label: 'Statut', width: 'sm', value: r => (r.student.statut === 'EN_COURS' ? 'En cours' : 'Terminé') },
+  ];
+  protected readonly tabs: DtTab[] = [{ key: 'doctorants', label: 'Doctorants' }, { key: 'masteriens', label: 'Mastériens' }];
+  protected readonly tabMatch = (r: Row, tab: string) => r.doc === (tab === 'doctorants');
+  protected readonly filters: DtFilter<Row>[] = [
+    { key: 'statut', label: 'Statut', options: [{ value: 'en-cours', label: 'En cours' }, { value: 'termines', label: 'Terminés' }],
+      match: (r, v) => (v === 'en-cours') === (r.student.statut === 'EN_COURS') },
+  ];
+  protected readonly stats = computed<DtStat[]>(() => {
+    const rows = this.rows();
+    const n = (f: (r: Row) => boolean) => (rows ? rows.filter(f).length : undefined);
+    return [
+      { label: 'Étudiants encadrés', icon: 'users', value: rows?.length, apply: {} },
+      { label: 'Doctorants en cours', icon: 'cap', value: n(r => r.doc && r.student.statut === 'EN_COURS'), apply: { tab: 'doctorants', filters: { statut: 'en-cours' } } },
+      { label: 'Mastériens en cours', icon: 'book', value: n(r => !r.doc && r.student.statut === 'EN_COURS'), apply: { tab: 'masteriens', filters: { statut: 'en-cours' } } },
+      { label: 'Parcours terminés', icon: 'award', value: n(r => r.student.statut !== 'EN_COURS'), apply: { filters: { statut: 'termines' } } },
+    ];
+  });
+  protected readonly primary = (): DtPrimary => ({ key: 'view', label: 'Voir la fiche' });
+  protected readonly key = (r: Row) => r.key;
+  protected readonly label = (r: Row) => fullName(r.student);
+  protected readonly frDate = frDate;
+  protected readonly subtitle = (r: Row) => (isDoctorant(r.student)
+    ? (r.student.statut === 'EN_COURS' ? `${r.student.anneeThese}e année` : `Soutenue${r.student.dateSoutenance ? ` en ${r.student.dateSoutenance.slice(0, 4)}` : ''}`)
+    : `Promotion ${r.student.promotion}`);
 
   constructor() {
-    const service = inject(StudentService);
-    forkJoin({
-      doctorants: service.list('doctorants'),
-      masteriens: service.list('masteriens'),
-    }).pipe(catchError(() => of(null))).subscribe(r => {
-      this.rows.set(r ? [...r.doctorants, ...r.masteriens].filter(s => this.supervises(s)).map(s => this.toRow(s)) : null);
+    this.load();
+  }
+
+  protected load(): void {
+    this.rows.set(null);
+    this.error.set(false);
+    forkJoin({ d: this.service.list('doctorants'), m: this.service.list('masteriens') }).subscribe({
+      next: ({ d, m }) => this.rows.set([...d, ...m].flatMap(s => this.toRow(s))),
+      error: () => { this.rows.set([]); this.error.set(true); },
     });
   }
 
-  private supervises(s: Student): boolean {
-    const u = this.auth.user();
-    if (!u) return false;
-    const me = normalize(`${u.prenom} ${u.nom}`);
-    const isMe = (p: StudentSupervisor) => normalize(`${p.prenom} ${p.nom}`) === me;
-    const main = isDoctorant(s) ? s.directeurs : [s.encadrant];
-    return main.some(isMe) || s.coEncadrants.some(isMe);
+  protected onAction(e: DtActionEvent<Row>): void {
+    const w = WORDING[e.row.doc ? 'doctorants' : 'masteriens'];
+    window.open(`${w.path}/${e.row.student.slug}`, '_blank', 'noopener');
   }
 
-  private toRow(s: Student): Row {
+  private toRow(s: Student): Row[] {
+    const u = this.auth.user();
+    if (!u) return [];
+    const me = normalize(`${u.prenom} ${u.nom}`);
+    const isMe = (p: StudentSupervisor) => normalize(fullName(p)) === me;
     const doc = isDoctorant(s);
-    const done = s.statut !== 'EN_COURS';
-    return {
-      key: `${doc ? 'd' : 'm'}${s.id}`,
-      name: `${s.prenom} ${s.nom}`,
-      initials: `${s.prenom[0] ?? ''}${s.nom[0] ?? ''}`.toUpperCase(),
-      type: doc ? `Doctorant · ${s.anneeThese}e année` : `Mastérien · ${s.promotion}`,
-      sujet: s.sujet,
-      since: YEAR.format(new Date(s.dateInscription)),
-      done,
-      status: done ? (doc ? 'Soutenu' : 'Diplômé') : 'En cours',
-      link: ['/laboratoire', doc ? 'doctorants' : 'masteriens', s.slug],
-    };
+    const role = supervisorsOf(s).some(isMe) ? (doc ? 'Directeur' : 'Encadrant') : s.coEncadrants.some(isMe) ? 'Co-encadrant' : null;
+    return role ? [{ key: `${doc ? 'd' : 'm'}${s.id}`, student: s, doc, role }] : [];
   }
 }

@@ -1,0 +1,213 @@
+@let f = v();
+@let k = kind();
+<form class="form" [id]="formId()" novalidate (submit)="submit($event)">
+  @if (submitted() && errorCount()) {
+    <p class="summary-error" role="alert">
+      <app-icon name="alert" [size]="16" />
+      {{ errorCount() }} champ{{ errorCount() > 1 ? 's' : '' }} à corriger avant d’enregistrer.
+    </p>
+  }
+
+  <fieldset class="group">
+    <legend>Identité</legend>
+    @if (k !== 'chercheurs') {
+      <div class="photo">
+        @if (photoUrl()) {
+          <img [src]="photoUrl()" alt="" width="64" height="64" class="photo__img" />
+        } @else {
+          <app-avatar [name]="(f.prenom + ' ' + f.nom).trim() || '?'" [size]="64" />
+        }
+        <div class="photo__actions">
+          <label class="bo-btn bo-btn--sm photo__pick">
+            <app-icon name="upload" [size]="15" /> {{ photoUrl() ? 'Changer la photo' : 'Ajouter une photo' }}
+            <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" (change)="onPhoto(photoInput)" />
+          </label>
+          <p class="bo-field__hint">JPEG, PNG ou WebP, 2 Mo au plus.</p>
+          @if (photoError()) { <p class="bo-field__error" role="alert">{{ photoError() }}</p> }
+        </div>
+      </div>
+    }
+    <div class="bo-form-grid">
+      <div class="bo-field" [class.is-invalid]="err('prenom')">
+        <label [for]="formId() + '-prenom'">Prénom<span class="bo-req">*</span></label>
+        <input [id]="formId() + '-prenom'" [value]="f.prenom" (input)="set('prenom', $any($event.target).value)" (blur)="touch('prenom')"
+               autocomplete="off" [attr.aria-invalid]="!!err('prenom')" [attr.aria-describedby]="err('prenom') ? formId() + '-prenom-e' : null" />
+        @if (err('prenom')) { <p class="bo-field__error" [id]="formId() + '-prenom-e'">{{ err('prenom') }}</p> }
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('nom')">
+        <label [for]="formId() + '-nom'">Nom<span class="bo-req">*</span></label>
+        <input [id]="formId() + '-nom'" [value]="f.nom" (input)="set('nom', $any($event.target).value)" (blur)="touch('nom')"
+               autocomplete="off" [attr.aria-invalid]="!!err('nom')" [attr.aria-describedby]="err('nom') ? formId() + '-nom-e' : null" />
+        @if (err('nom')) { <p class="bo-field__error" [id]="formId() + '-nom-e'">{{ err('nom') }}</p> }
+      </div>
+      <div class="bo-field" [class.is-full]="!showCin() || k === 'chercheurs'" [class.is-invalid]="err('email')">
+        <label [for]="formId() + '-email'">E-mail@if (k === 'chercheurs' && isNew()) {<span class="bo-req">*</span>}</label>
+        <input [id]="formId() + '-email'" type="email" [value]="f.email" (input)="set('email', $any($event.target).value)" (blur)="touch('email')"
+               [readonly]="k === 'chercheurs' && !isNew()" [attr.title]="k === 'chercheurs' && !isNew() ? 'Modifiable depuis l’écran Comptes' : null"
+               autocomplete="off" [attr.aria-invalid]="!!err('email')" [attr.aria-describedby]="err('email') ? formId() + '-email-e' : null" />
+        @if (err('email')) { <p class="bo-field__error" [id]="formId() + '-email-e'">{{ err('email') }}</p> }
+      </div>
+      @if (showCin() && k !== 'chercheurs') {
+        <div class="bo-field" [class.is-invalid]="err('cin')">
+          <label [for]="formId() + '-cin'">CIN</label>
+          <input [id]="formId() + '-cin'" inputmode="numeric" maxlength="8" [value]="f.cin" (input)="set('cin', $any($event.target).value)" (blur)="touch('cin')"
+                 autocomplete="off" [attr.aria-invalid]="!!err('cin')" [attr.aria-describedby]="formId() + '-cin-h'" />
+          @if (err('cin')) { <p class="bo-field__error" [id]="formId() + '-cin-h'">{{ err('cin') }}</p> }
+          @else { <p class="bo-field__hint" [id]="formId() + '-cin-h'">Visible uniquement par l’administration.</p> }
+        </div>
+      }
+      @if (k === 'chercheurs' && isNew()) {
+        <div class="bo-field is-full" [class.is-invalid]="err('motDePasse')">
+          <label [for]="formId() + '-mdp'">Mot de passe provisoire<span class="bo-req">*</span></label>
+          <input [id]="formId() + '-mdp'" type="password" autocomplete="new-password" [value]="f.motDePasse"
+                 (input)="set('motDePasse', $any($event.target).value)" (blur)="touch('motDePasse')"
+                 [attr.aria-invalid]="!!err('motDePasse')" [attr.aria-describedby]="formId() + '-mdp-h'" />
+          <p [class]="err('motDePasse') ? 'bo-field__error' : 'bo-field__hint'" [id]="formId() + '-mdp-h'">
+            {{ err('motDePasse') ?? '8 caractères minimum. Le chercheur pourra le changer depuis « Mon profil ».' }}
+          </p>
+        </div>
+      }
+    </div>
+  </fieldset>
+
+  @if (isStudent()) {
+    <fieldset class="group">
+      <legend>Parcours</legend>
+      <div class="bo-field" [class.is-invalid]="err('sujet')">
+        <label [for]="formId() + '-sujet'">Sujet {{ k === 'doctorants' ? 'de thèse' : 'du mémoire' }}<span class="bo-req">*</span></label>
+        <textarea [id]="formId() + '-sujet'" rows="3" [value]="f.sujet" (input)="set('sujet', $any($event.target).value)" (blur)="touch('sujet')"
+                  [attr.aria-invalid]="!!err('sujet')" [attr.aria-describedby]="err('sujet') ? formId() + '-sujet-e' : null"></textarea>
+        @if (err('sujet')) { <p class="bo-field__error" [id]="formId() + '-sujet-e'">{{ err('sujet') }}</p> }
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('directeurs')">
+        <label [for]="formId() + '-dir'">{{ supervisorLabel() }}<span class="bo-req">*</span></label>
+        <app-person-picker [inputId]="formId() + '-dir'" [options]="people()" [selected]="f.directeurs" [max]="k === 'doctorants' ? 3 : 1"
+                           [invalid]="!!err('directeurs')" [describedBy]="err('directeurs') ? formId() + '-dir-e' : null"
+                           (selectedChange)="set('directeurs', $event); touch('directeurs')" />
+        @if (err('directeurs')) { <p class="bo-field__error" [id]="formId() + '-dir-e'">{{ err('directeurs') }}</p> }
+      </div>
+      <div class="bo-field">
+        <label [for]="formId() + '-co'">Co-encadrants</label>
+        <app-person-picker [inputId]="formId() + '-co'" [options]="people()" [selected]="f.coEncadrants" [max]="3"
+                           (selectedChange)="set('coEncadrants', $event)" />
+      </div>
+      <div class="bo-form-grid">
+        <div class="bo-field">
+          <label [for]="formId() + '-etab'">Établissement</label>
+          <input [id]="formId() + '-etab'" [value]="f.etablissement" (input)="set('etablissement', $any($event.target).value)" />
+        </div>
+        <div class="bo-field">
+          <label [for]="formId() + '-axe'">Axe de recherche</label>
+          <select [id]="formId() + '-axe'" (change)="set('axe', $any($event.target).value)">
+            <option value="" [selected]="!f.axe">Non rattaché</option>
+            @for (a of axes(); track a.slug) { <option [value]="a.slug" [selected]="a.slug === f.axe">{{ a.nom }}</option> }
+          </select>
+        </div>
+        <div class="bo-field" [class.is-invalid]="err('dateInscription')">
+          <label [for]="formId() + '-date'">Date d’inscription<span class="bo-req">*</span></label>
+          <input [id]="formId() + '-date'" type="date" [max]="today" [value]="f.dateInscription"
+                 (input)="set('dateInscription', $any($event.target).value)" (blur)="touch('dateInscription')"
+                 [attr.aria-invalid]="!!err('dateInscription')" [attr.aria-describedby]="err('dateInscription') ? formId() + '-date-e' : null" />
+          @if (err('dateInscription')) { <p class="bo-field__error" [id]="formId() + '-date-e'">{{ err('dateInscription') }}</p> }
+        </div>
+        @if (k === 'masteriens') {
+          <div class="bo-field" [class.is-invalid]="err('promotion')">
+            <label [for]="formId() + '-promo'">Promotion</label>
+            <input [id]="formId() + '-promo'" placeholder="2025-2026" [value]="f.promotion" (input)="set('promotion', $any($event.target).value)"
+                   (blur)="touch('promotion')" [attr.aria-invalid]="!!err('promotion')" [attr.aria-describedby]="formId() + '-promo-h'" />
+            <p [class]="err('promotion') ? 'bo-field__error' : 'bo-field__hint'" [id]="formId() + '-promo-h'">{{ err('promotion') ?? 'Déduite de la date si vide.' }}</p>
+          </div>
+        }
+      </div>
+      @if (summary()) { <p class="synth" aria-live="polite"><app-icon name="calendar" [size]="16" /> {{ summary() }}</p> }
+    </fieldset>
+
+    <fieldset class="group">
+      <legend>Statut de la fiche</legend>
+      <div class="seg" role="radiogroup" aria-label="Statut de la fiche">
+        @for (o of [['BROUILLON', 'Brouillon'], ['SOUMIS', 'À valider'], ['VALIDE', 'Validée']]; track o[0]) {
+          <label class="seg__opt" [class.is-on]="f.validation === o[0]">
+            <input type="radio" [name]="formId() + '-val'" [value]="o[0]" [checked]="f.validation === o[0]" (change)="set('validation', $any(o[0]))" />
+            {{ o[1] }}
+          </label>
+        }
+      </div>
+      <p class="bo-field__hint">Seules les fiches validées apparaissent sur le site public.</p>
+    </fieldset>
+  }
+
+  @if (k === 'cadres') {
+    <fieldset class="group">
+      <legend>Poste</legend>
+      <div class="bo-form-grid">
+        <div class="bo-field" [class.is-invalid]="err('grade')">
+          <label [for]="formId() + '-grade'">Grade<span class="bo-req">*</span></label>
+          <select [id]="formId() + '-grade'" (change)="set('grade', $any($event.target).value); touch('grade')"
+                  [attr.aria-invalid]="!!err('grade')" [attr.aria-describedby]="err('grade') ? formId() + '-grade-e' : null">
+            <option value="" [selected]="!f.grade" disabled>Choisir</option>
+            @for (g of grades; track g) { <option [value]="g" [selected]="g === f.grade">{{ g }}</option> }
+          </select>
+          @if (err('grade')) { <p class="bo-field__error" [id]="formId() + '-grade-e'">{{ err('grade') }}</p> }
+        </div>
+        <div class="bo-field" [class.is-invalid]="err('dateRecrutement')">
+          <label [for]="formId() + '-rec'">Date de recrutement<span class="bo-req">*</span></label>
+          <input [id]="formId() + '-rec'" type="date" [max]="today" [value]="f.dateRecrutement"
+                 (input)="set('dateRecrutement', $any($event.target).value)" (blur)="touch('dateRecrutement')"
+                 [attr.aria-invalid]="!!err('dateRecrutement')" [attr.aria-describedby]="err('dateRecrutement') ? formId() + '-rec-e' : null" />
+          @if (err('dateRecrutement')) { <p class="bo-field__error" [id]="formId() + '-rec-e'">{{ err('dateRecrutement') }}</p> }
+        </div>
+        <div class="bo-field">
+          <label [for]="formId() + '-etab'">Établissement</label>
+          <input [id]="formId() + '-etab'" [value]="f.etablissement" (input)="set('etablissement', $any($event.target).value)" />
+        </div>
+        <div class="bo-field">
+          <label [for]="formId() + '-axe'">Axe de recherche</label>
+          <select [id]="formId() + '-axe'" (change)="set('axe', $any($event.target).value)">
+            <option value="" [selected]="!f.axe">Non rattaché</option>
+            @for (a of axes(); track a.slug) { <option [value]="a.slug" [selected]="a.slug === f.axe">{{ a.nom }}</option> }
+          </select>
+        </div>
+      </div>
+      @if (summary()) { <p class="synth" aria-live="polite"><app-icon name="calendar" [size]="16" /> {{ summary() }}</p> }
+      <label class="bo-switch">
+        <input type="checkbox" [checked]="f.statut === 'ACTIF'" (change)="set('statut', $any($event.target).checked ? 'ACTIF' : 'ARCHIVE')" />
+        En poste au laboratoire
+      </label>
+    </fieldset>
+  }
+
+  @if (k === 'chercheurs') {
+    <fieldset class="group">
+      <legend>Rattachement</legend>
+      <div class="bo-form-grid">
+        <div class="bo-field" [class.is-invalid]="err('telephone')">
+          <label [for]="formId() + '-tel'">Téléphone<span class="bo-req">*</span></label>
+          <input [id]="formId() + '-tel'" type="tel" [value]="f.telephone" (input)="set('telephone', $any($event.target).value)" (blur)="touch('telephone')"
+                 [attr.aria-invalid]="!!err('telephone')" [attr.aria-describedby]="err('telephone') ? formId() + '-tel-e' : null" />
+          @if (err('telephone')) { <p class="bo-field__error" [id]="formId() + '-tel-e'">{{ err('telephone') }}</p> }
+        </div>
+        <div class="bo-field" [class.is-invalid]="err('institution')">
+          <label [for]="formId() + '-inst'">Institution<span class="bo-req">*</span></label>
+          <input [id]="formId() + '-inst'" [value]="f.institution" (input)="set('institution', $any($event.target).value)" (blur)="touch('institution')"
+                 [attr.aria-invalid]="!!err('institution')" [attr.aria-describedby]="err('institution') ? formId() + '-inst-e' : null" />
+          @if (err('institution')) { <p class="bo-field__error" [id]="formId() + '-inst-e'">{{ err('institution') }}</p> }
+        </div>
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('domaines')" role="group" [attr.aria-labelledby]="formId() + '-axes-l'"
+           [attr.aria-describedby]="err('domaines') ? formId() + '-axes-e' : null">
+        <span class="bo-label" [id]="formId() + '-axes-l'">Axes de recherche<span class="bo-req">*</span></span>
+        <div class="chips">
+          @for (d of domaines(); track d.id) {
+            <label class="chip-check" [class.is-on]="f.domaines.includes(d.id)">
+              <input type="checkbox" [checked]="f.domaines.includes(d.id)" (change)="toggleDomaine(d.id, $any($event.target).checked)" />
+              {{ d.nom }}
+            </label>
+          } @empty {
+            <p class="bo-field__hint">Aucun axe de recherche n’est encore défini.</p>
+          }
+        </div>
+        @if (err('domaines')) { <p class="bo-field__error" [id]="formId() + '-axes-e'">{{ err('domaines') }}</p> }
+      </div>
+    </fieldset>
+  }
+</form>

@@ -1,48 +1,18 @@
-<div class="bo-page-head">
-  <div class="bo-page-head__text">
-    <p>Doctorants et mastériens dont vous êtes directeur, encadrant ou co-encadrant.
-      @if (rows()?.length) { {{ ongoing() }} en cours. }</p>
-  </div>
-</div>
-
-<section class="bo-card" aria-label="Mes étudiants">
-  @if (rows() === undefined) {
-    <div class="sk" aria-hidden="true">@for (i of [1, 2, 3, 4]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
-    <p class="visually-hidden" role="status">Chargement</p>
-  } @else if (rows() === null) {
-    <div class="bo-empty">
-      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
-      <strong>Chargement impossible</strong>
-      <p>La liste des étudiants n’a pas pu être récupérée.</p>
-    </div>
-  } @else if (rows()!.length === 0) {
-    <div class="bo-empty">
-      <span class="bo-empty__icon"><app-icon name="cap" [size]="22" /></span>
-      <strong>Aucun étudiant encadré</strong>
-      <p>Les doctorants et mastériens qui vous sont rattachés apparaîtront ici.</p>
-    </div>
-  } @else {
-    <div class="bo-table-wrap wrap">
-      <table class="bo-table">
-        <caption class="visually-hidden">Mes étudiants</caption>
-        <thead><tr><th scope="col">Étudiant</th><th scope="col">Sujet</th><th scope="col">Inscription</th><th scope="col">Statut</th><th scope="col" class="is-end"><span class="visually-hidden">Fiche</span></th></tr></thead>
-        <tbody>
-          @for (r of rows(); track r.key) {
-            <tr>
-              <td>
-                <span class="who">
-                  <span class="avatar" aria-hidden="true">{{ r.initials }}</span>
-                  <span class="who__text"><strong>{{ r.name }}</strong><span class="bo-muted">{{ r.type }}</span></span>
-                </span>
-              </td>
-              <td class="sujet">{{ r.sujet }}</td>
-              <td class="bo-muted nowrap">{{ r.since }}</td>
-              <td><span class="bo-pill" [class]="r.done ? 'bo-pill--info' : 'bo-pill--success'">{{ r.status }}</span></td>
-              <td class="is-end"><a class="bo-btn bo-btn--sm" [routerLink]="r.link" target="_blank">Voir la fiche<span class="visually-hidden"> de {{ r.name }} (nouvel onglet)</span></a></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-</section>
+<app-data-table id="mes-etudiants" caption="Mes étudiants" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters"
+                [primary]="primary" [selectable]="false" [itemNames]="['étudiant', 'étudiants']"
+                searchPlaceholder="Nom ou sujet…" emptyTitle="Aucun étudiant encadré"
+                emptyText="Les doctorants et mastériens dont vous êtes directeur, encadrant ou co-encadrant apparaîtront ici."
+                exportName="mes-etudiants" defaultSort="nom" (action)="onAction($event)" (retry)="load()">
+  <ng-template dtCell="nom" let-r>
+    <span class="dt-person">
+      <app-avatar [name]="label(r)" [photo]="r.student.photoUrl" [size]="36" />
+      <span class="dt-person__text"><strong>{{ label(r) }}</strong><span>{{ subtitle(r) }}</span></span>
+    </span>
+  </ng-template>
+  <ng-template dtCell="sujet" let-r><span class="dt-clamp" [attr.title]="r.student.sujet">{{ r.student.sujet }}</span></ng-template>
+  <ng-template dtCell="inscription" let-r>{{ frDate(r.student.dateInscription) }}</ng-template>
+  <ng-template dtCell="statut" let-r>
+    <app-status-pill [status]="r.student.statut" [label]="r.student.statut === 'EN_COURS' ? 'En cours' : (r.doc ? 'Soutenu' : 'Diplômé')" />
+  </ng-template>
+</app-data-table>

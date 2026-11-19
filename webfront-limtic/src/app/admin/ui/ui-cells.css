@@ -1,0 +1,30 @@
+/* Cellules de data-table partagées par les écrans (gabarits dtCell). */
+.dt-person { display: inline-flex; align-items: center; gap: 12px; min-width: 0; text-align: left; }
+.dt-person__text { display: grid; min-width: 0; line-height: 1.35; }
+.dt-person__text strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-person__text span { color: var(--limtic-text-muted); font-size: 12.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.dt-clamp {
+  display: -webkit-box;
+  max-width: 42ch;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+}
+.dt-stack { display: grid; gap: 2px; line-height: 1.35; }
+.dt-stack span { color: var(--limtic-text-muted); font-size: 12.5px; }
+.dt-faces { display: inline-flex; align-items: center; }
+.dt-faces app-avatar { box-shadow: 0 0 0 2px var(--limtic-white); }
+.dt-faces app-avatar + app-avatar { margin-left: -8px; }
+.dt-faces__more { margin-left: 6px; color: var(--limtic-text-muted); font-size: 12.5px; font-weight: 600; }
+.dt-person.is-unread strong::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--limtic-green-ink);
+  vertical-align: middle;
+}

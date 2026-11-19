@@ -1,0 +1,43 @@
+<app-data-table id="messages" caption="Messages de contact" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters"
+                [primary]="primary" [actions]="actions" [selectable]="false"
+                [itemNames]="['message', 'messages']" searchPlaceholder="Nom, e-mail, contenu…"
+                emptyTitle="Aucun message" emptyText="Les messages envoyés depuis la page Contact apparaîtront ici."
+                exportName="messages-contact" defaultSort="-recu"
+                (action)="onAction($event)" (retry)="load()">
+  <ng-template dtCell="nom" let-m>
+    <span class="dt-person" [class.is-unread]="!m.lu">
+      <app-avatar [name]="m.nom" [size]="36" />
+      <span class="dt-person__text"><strong>{{ m.nom }}</strong><span>{{ m.email }}</span></span>
+    </span>
+  </ng-template>
+  <ng-template dtCell="message" let-m><span class="dt-clamp">{{ m.message }}</span></ng-template>
+  <ng-template dtCell="recu" let-m><time [attr.datetime]="m.recuLe">{{ when(m.recuLe) }}</time></ng-template>
+  <ng-template dtCell="etat" let-m><app-status-pill [status]="state(m)" /></ng-template>
+</app-data-table>
+
+@if (opened(); as m) {
+  <app-side-panel [heading]="subject(m.objet)" [subtitle]="'Reçu le ' + when(m.recuLe)" (closed)="openId.set(null)">
+    <div class="sender">
+      <app-avatar [name]="m.nom" [size]="40" />
+      <div class="sender__text">
+        <strong>{{ m.nom }}</strong>
+        <a [href]="'mailto:' + m.email">{{ m.email }}</a>
+        @if (m.telephone) { <a [href]="'tel:' + m.telephone">{{ m.telephone }}</a> }
+      </div>
+      <app-status-pill [status]="state(m)" />
+    </div>
+    @if (m.axe) { <p class="meta"><app-icon name="layers" [size]="16" /> Axe concerné : {{ m.axe }}</p> }
+    <div class="body">{{ m.message }}</div>
+    <div panel-footer>
+      @if (m.traite) {
+        <button type="button" class="bo-btn" (click)="update(m, { traite: false }, 'Message remis à traiter.')">Remettre à traiter</button>
+      } @else {
+        <button type="button" class="bo-btn" (click)="update(m, { traite: true, lu: true }, 'Message marqué comme traité.')">
+          <app-icon name="check" [size]="16" /> Marquer comme traité
+        </button>
+      }
+      <a class="bo-btn bo-btn--primary" [href]="replyHref(m)"><app-icon name="mail" [size]="16" /> Répondre</a>
+    </div>
+  </app-side-panel>
+}

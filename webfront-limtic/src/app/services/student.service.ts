@@ -99,6 +99,15 @@ export class StudentService {
     return this.http.post<ImportReport>(`${this.api}/admin/${type}/import`, form);
   }
 
+  /** POST /api/admin/{type}/{id}/photo (multipart `photo`). */
+  uploadPhoto(type: StudentType, id: number, photo: File): Observable<{ photoUrl: string }> {
+    const mock = this.fromMock(() => ({ photoUrl: URL.createObjectURL(photo) }));
+    if (mock) return mock;
+    const form = new FormData();
+    form.append('photo', photo);
+    return this.http.post<{ photoUrl: string }>(`${this.api}/admin/${type}/${id}/photo`, form);
+  }
+
   /** GET /api/admin/{type}/export — CSV UTF-8. */
   export(type: StudentType): Observable<Blob> {
     return this.fromMock(m => m.mockExport(type))

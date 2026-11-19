@@ -1,0 +1,32 @@
+<div class="box" [class.is-invalid]="invalid()">
+  @for (p of chosen(); track p.key) {
+    <span class="chip">
+      <app-avatar [name]="p.name" [photo]="p.photo" [size]="24" />
+      <span class="chip__name">{{ p.name }}</span>
+      <button type="button" class="chip__remove" (click)="remove(p.key)" [attr.aria-label]="'Retirer ' + p.name">
+        <app-icon name="close" [size]="12" />
+      </button>
+    </span>
+  }
+  @if (!full()) {
+    <input [id]="fieldId()" type="text" role="combobox" autocomplete="off"
+           [attr.aria-expanded]="open() && matches().length > 0" [attr.aria-controls]="id + '-list'"
+           [attr.aria-activedescendant]="open() && matches().length ? id + '-o' + active() : null"
+           [attr.aria-invalid]="invalid()" [attr.aria-describedby]="describedBy()"
+           [placeholder]="chosen().length ? '' : placeholder()" [value]="query()"
+           (input)="onInput($any($event.target).value)" (focus)="open.set(true)" (blur)="blur()" (keydown)="onKey($event)" />
+  }
+</div>
+@if (open() && !full()) {
+  <ul class="list" [id]="id + '-list'" role="listbox" aria-label="Suggestions">
+    @for (o of matches(); track o.key; let i = $index) {
+      <li role="option" [id]="id + '-o' + i" [attr.aria-selected]="i === active()" [class.is-active]="i === active()"
+          (mousedown)="$event.preventDefault(); pick(o)" (mouseenter)="active.set(i)">
+        <app-avatar [name]="o.name" [photo]="o.photo" [size]="32" />
+        <span class="opt"><span class="opt__name">{{ o.name }}</span>@if (o.detail) {<span class="opt__detail">{{ o.detail }}</span>}</span>
+      </li>
+    } @empty {
+      <li class="empty" role="presentation">Aucune personne ne correspond.</li>
+    }
+  </ul>
+}

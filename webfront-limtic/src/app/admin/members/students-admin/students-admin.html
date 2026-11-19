@@ -1,0 +1,58 @@
+<input #importInput class="visually-hidden" type="file" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="importCsv(importInput)" />
+
+<app-data-table [id]="type" [caption]="w.title" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters()"
+                [primary]="primary" [actions]="actions" [addLabel]="w.add" [canImport]="true" [canDelete]="true" deleteLabel="Archiver"
+                [itemNames]="['fiche', 'fiches']" searchPlaceholder="Nom, sujet, encadrant…"
+                [emptyTitle]="'Aucun ' + w.one" [emptyText]="'Ajoutez une fiche ou importez un fichier CSV.'"
+                [exportName]="type" defaultSort="nom"
+                (add)="open(null)" (importClick)="chooseImport()" (action)="onAction($event)" (deleteRows)="archiveMany($event)" (retry)="load()">
+  <ng-template dtCell="nom" let-s>
+    <span class="dt-person">
+      <app-avatar [name]="label(s)" [photo]="s.photoUrl" [size]="36" />
+      <span class="dt-person__text"><strong>{{ label(s) }}</strong><span>{{ s.email || s.etablissement }}</span></span>
+    </span>
+  </ng-template>
+  <ng-template dtCell="cin" let-s><app-cin-mask [cin]="s.cin" /></ng-template>
+  <ng-template dtCell="sujet" let-s><span class="dt-clamp" [attr.title]="s.sujet">{{ s.sujet }}</span></ng-template>
+  <ng-template dtCell="encadrants" let-s>
+    @let list = supervisors(s);
+    @if (list.length) {
+      <span class="dt-faces" [attr.title]="names(list)">
+        @for (p of list.slice(0, 3); track $index) { <app-avatar [name]="name(p)" [size]="24" /> }
+        <span class="dt-faces__more">{{ name(list[0]) }}@if (list.length > 1) { +{{ list.length - 1 }} }</span>
+      </span>
+    } @else {
+      <app-status-pill label="À désigner" tone="warning" />
+    }
+  </ng-template>
+  <ng-template dtCell="inscription" let-s>{{ frDate(s.dateInscription) }}</ng-template>
+  <ng-template dtCell="statut" let-s>
+    <app-status-pill [status]="s.statut" [label]="s.statut === 'EN_COURS' ? 'En cours' : w.done" />
+  </ng-template>
+  <ng-template dtCell="validation" let-s><app-status-pill [status]="s.validation" /></ng-template>
+</app-data-table>
+
+@if (panel(); as p) {
+  <app-side-panel #side [heading]="p.item ? 'Modifier la fiche' : w.add" [subtitle]="p.item ? label(p.item) : ''"
+                  [dirty]="dirty()" [busy]="busy()" (closed)="panel.set(null)">
+    <app-member-form formId="student-form" [kind]="type" [student]="p.item" [people]="options().people" [axes]="options().axes"
+                     [showCin]="showCin" (dirtyChange)="dirty.set($event)" (save)="onSave($event)" />
+    <div panel-footer>
+      <button type="button" class="bo-btn" (click)="side.requestClose()">Annuler</button>
+      <button type="submit" form="student-form" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+      </button>
+    </div>
+  </app-side-panel>
+}
+
+@if (defense(); as row) {
+  <app-defense-dialog [row]="row" [busy]="busy()" (confirm)="confirmDefense($event)" (closed)="defense.set(null)" />
+}
+
+@if (toArchive(); as s) {
+  <app-confirm-dialog heading="Archiver cette fiche ?" icon="archive"
+                      [message]="'La fiche de ' + label(s) + ' sera retirée des listes et du site public.'"
+                      confirmLabel="Archiver" [busy]="busy()" (confirm)="confirmArchive()" (cancel)="toArchive.set(null)" />
+}

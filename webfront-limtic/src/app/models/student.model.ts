@@ -62,6 +62,7 @@ export type ValidationStatus = 'BROUILLON' | 'SOUMIS' | 'VALIDE';
 /** Champs réservés à l'administration (GET /api/admin/doctorants…). */
 export interface AdminFields {
   cin: string | null;
+  email?: string | null;
   validation: ValidationStatus;
 }
 
@@ -75,6 +76,8 @@ export function isAdminStudent(s: Student): s is AdminStudent {
 export interface StudentInput {
   nom: string;
   prenom: string;
+  /** Adresse de contact (champ attendu côté back, voir docs/backend-todo.md). */
+  email?: string | null;
   sujet: string;
   /** Slugs des chercheurs : directeurs (doctorant) ou encadrant (mastérien, un seul). */
   encadrants: string[];

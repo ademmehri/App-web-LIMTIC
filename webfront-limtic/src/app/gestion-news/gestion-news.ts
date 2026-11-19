@@ -30,9 +30,12 @@ export class GestionNews implements OnInit, OnDestroy {
   @Output() fermer = new EventEmitter<void>();
 
   private destroy$ = new Subject<void>();
+  private readonly isStaff = inject(AdminAccess).isStaff();
+  /** Le back refuse encore l'administrateur sur /api/moderateur/* (voir docs/backend-todo.md). */
+  serverRestricted = false;
   private readonly auth = inject(AuthService);
   /** Un chercheur ne voit que ses propres actualités (filtre front ; contrôle de propriété à ajouter côté back). */
-  readonly mineOnly = !inject(AdminAccess).isStaff();
+  readonly mineOnly = !this.isStaff;
 
   newsList: News[] = [];
   filtered: News[] = [];
@@ -134,7 +137,7 @@ export class GestionNews implements OnInit, OnDestroy {
         this.editingId = null;
         this.cdr.markForCheck();
       },
-      error: (err) => { this.saving = false; this.toast.error(httpErrorMessage(err, 'L’enregistrement a échoué.')); this.cdr.markForCheck(); },
+      error: (err) => { this.saving = false; this.reportError(err, 'L’enregistrement a échoué.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -153,7 +156,7 @@ export class GestionNews implements OnInit, OnDestroy {
         this.flash('success', 'Actualité supprimée.');
         this.cdr.markForCheck();
       },
-      error: (err) => { this.deleting = false; this.cancelDelete(); this.toast.error(httpErrorMessage(err, 'La suppression a échoué.')); this.cdr.markForCheck(); },
+      error: (err) => { this.deleting = false; this.cancelDelete(); this.reportError(err, 'La suppression a échoué.'); this.cdr.markForCheck(); },
     });
   }
 
@@ -165,6 +168,16 @@ export class GestionNews implements OnInit, OnDestroy {
 
   typeLabel(t: NewsType): string { return t === 'ACTUALITY' ? 'Actualité' : 'Annonce'; }
   isInvalid(f: string): boolean { const c = this.form.get(f)!; return c.invalid && (c.dirty || c.touched); }
+
+  private reportError(err: unknown, fallback: string): void {
+    if ((err as { status?: number })?.status === 403 && this.isStaff) {
+      this.serverRestricted = true;
+      this.toast.error('Action temporairement réservée aux chercheurs : correction en cours côté serveur.');
+    } else {
+      this.toast.error(httpErrorMessage(err, fallback));
+    }
+    this.cdr.markForCheck();
+  }
 
   private flash(type: 'success' | 'error', msg: string): void {
     if (type === 'success') this.toast.success(msg); else this.toast.error(msg);

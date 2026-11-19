@@ -96,3 +96,4 @@
 @media (prefers-reduced-motion: reduce) {
   .bo-panel { animation: none; }
 }
+.bo-dialog__icon.is-neutral { background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); }
