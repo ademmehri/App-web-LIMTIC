@@ -52,16 +52,6 @@ fieldset.bo-field { margin: 0; padding: 0; border: 0; }
 .analysis li.is-done .analysis__dot { background: var(--limtic-green-ink); border-color: var(--limtic-green-ink); color: var(--limtic-white); }
 .analysis .bo-spinner { width: 10px; height: 10px; border-width: 1.5px; }
 
-.tags {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px;
-  border: 1px solid transparent; border-radius: 12px; background: var(--bo-field);
-}
-.tags:focus-within { border-color: var(--limtic-green-ink); background: var(--limtic-white); box-shadow: 0 0 0 3px rgb(var(--limtic-green-rgb) / 0.16); }
-.tags input { flex: 1; min-width: 160px; height: 30px; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; }
-.tag { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border-radius: 999px; background: var(--limtic-teal-soft); color: var(--limtic-teal-ink); font-size: 13px; font-weight: 600; }
-.tag button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.tag button:hover { background: rgb(var(--limtic-dark-rgb) / 0.08); }
-
 @media (max-width: 640px) {
   .grid-3 { grid-template-columns: minmax(0, 1fr); }
 }

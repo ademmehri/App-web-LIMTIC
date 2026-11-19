@@ -67,7 +67,7 @@ type Errors = Record<string, string>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Icon, FileDropzone, AuthorPicker],
   templateUrl: './publication-wizard.html',
-  styleUrls: ['./publication-wizard.css', './publication-wizard-steps.css', './publication-wizard-fields.css', './publication-wizard-review.css'],
+  styleUrls: ['./publication-wizard.css', './publication-wizard-steps.css', './publication-wizard-fields.css', './publication-wizard-review.css', './publication-wizard-tags.css'],
 })
 export class PublicationWizard {
   private readonly route = inject(ActivatedRoute);
