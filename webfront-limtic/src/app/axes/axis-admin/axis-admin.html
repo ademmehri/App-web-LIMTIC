@@ -13,7 +13,12 @@
   @if (loading()) {
     <p class="note" role="status">Chargement…</p>
   } @else if (loadError()) {
-    <p class="note note--error" role="alert">Cet axe n’a pas pu être chargé. Il a peut-être été supprimé.</p>
+    <div class="bo-card"><div class="bo-empty" role="alert">
+      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+      <strong>Axe introuvable</strong>
+      <p>Il a peut-être été supprimé, ou le serveur est injoignable.</p>
+      <a class="bo-btn" routerLink="/admin/axes">Retour aux axes</a>
+    </div></div>
   } @else if (current()) {
     <form class="form" novalidate (submit)="$event.preventDefault(); save()">
       <!-- ── Identité ───────────────────────────────────────────── -->

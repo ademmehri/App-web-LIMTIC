@@ -7,6 +7,7 @@
 
 .bo-card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   min-height: 64px;
@@ -103,3 +104,9 @@
 div.in-shell.admin,
 div.in-shell.page { max-width: 1100px; margin: 0; padding: 0; }
 div.in-shell.admin--wide, div.in-shell.page { max-width: none; }
+div.in-shell .admin__head { align-items: center; margin-bottom: 20px; }
+div.in-shell .admin__intro { margin: 0; font-size: 14px; }
+div.in-shell .card { border-color: var(--bo-line); border-radius: var(--bo-radius); box-shadow: var(--bo-shadow); }
+div.in-shell .btn { height: 40px; border-radius: 12px; font-size: 14px; }
+div.in-shell .btn--small { height: 32px; border-radius: 10px; font-size: 13px; }
+div.in-shell .btn--primary:hover { background: #24661A; border-color: #24661A; }

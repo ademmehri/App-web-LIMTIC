@@ -115,7 +115,7 @@ export class DashboardPage {
 
   protected readonly activity = computed<{ items: ActivityItem[] | null; note: string }>(() => {
     const pubs = this.pubs();
-    if (!this.staff) return { items: pubs === undefined ? null : derivedActivity(pubs ?? [], []), note: '' };
+    if (!this.staff) return { items: pubs === undefined ? null : derivedActivity(pubs ?? [], []), note: pubs === null ? 'Indisponible : vos publications n’ont pas pu être chargées.' : '' };
     const audit = this.audit();
     if (audit === undefined) return { items: null, note: '' };
     if (audit) return { items: fromAudit(audit), note: '' };
@@ -125,6 +125,8 @@ export class DashboardPage {
       note: 'Reconstituée à partir des dépôts : le journal d’audit n’est pas encore disponible.',
     };
   });
+
+  protected readonly pubsFailed = computed(() => this.pubs() === null);
 
   protected readonly pending = computed<PendingRow[] | null>(() => {
     if (this.pubs() === undefined) return null;

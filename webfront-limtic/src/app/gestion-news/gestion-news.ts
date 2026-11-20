@@ -33,6 +33,7 @@ export class GestionNews implements OnInit, OnDestroy {
   private readonly isStaff = inject(AdminAccess).isStaff();
   /** Le back refuse encore l'administrateur sur /api/moderateur/* (voir docs/backend-todo.md). */
   serverRestricted = false;
+  loadError = false;
   private readonly auth = inject(AuthService);
   /** Un chercheur ne voit que ses propres actualités (filtre front ; contrôle de propriété à ajouter côté back). */
   readonly mineOnly = !this.isStaff;
@@ -79,6 +80,7 @@ export class GestionNews implements OnInit, OnDestroy {
 
   load(): void {
     this.isLoading = true;
+    this.loadError = false;
     this.svc.getAllNews().pipe(takeUntil(this.destroy$)).subscribe({
       next: (data) => {
         this.newsList = this.mineOnly ? data.filter(n => this.isMine(n)) : data;
@@ -86,7 +88,7 @@ export class GestionNews implements OnInit, OnDestroy {
         this.isLoading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => { this.isLoading = false; this.toast.error(httpErrorMessage(err, 'Le chargement a échoué.')); this.cdr.markForCheck(); },
+      error: () => { this.isLoading = false; this.loadError = true; this.cdr.markForCheck(); },
     });
   }
 

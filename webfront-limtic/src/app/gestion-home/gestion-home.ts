@@ -31,6 +31,7 @@ export class GestionHome implements OnInit, OnDestroy {
 
   sections: HomeContent[] = [];
   isLoading  = true;
+  loadError = false;
 
   // Form
   showForm   = false;
@@ -66,13 +67,14 @@ export class GestionHome implements OnInit, OnDestroy {
 
   load(): void {
     this.isLoading = true;
+    this.loadError = false;
     this.svc.getHomeContents().pipe(takeUntil(this.destroy$)).subscribe({
       next: (data) => {
         this.sections  = data.sort((a, b) => a.displayOrder - b.displayOrder);
         this.isLoading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => { this.isLoading = false; this.toast.error(httpErrorMessage(err, 'Le chargement a échoué.')); this.cdr.markForCheck(); },
+      error: () => { this.isLoading = false; this.loadError = true; this.cdr.markForCheck(); },
     });
   }
 

@@ -1,77 +1,223 @@
 # Back-office : besoins côté back
 
-Ce fichier liste ce que le front de l'espace d'administration (`/admin`) attend du back.
-Le front ne modifie pas `backendweb-limtic/`.
+Ce document liste ce que le front de l'espace d'administration (`/admin`) attend du back. Le front ne
+modifie pas `backendweb-limtic/`.
 
-En attendant ces endpoints, le front utilise des données fictives (`src/app/mocks/`). Elles ne
-sont actives qu'en développement, avec `useMocks` dans `environment.development.ts`. En
-production, un écran sans endpoint affiche un état « indisponible » et jamais de chiffre inventé.
+En attendant ces endpoints, le front fonctionne avec des données fictives (`src/app/mocks/`). Elles
+ne sont actives qu'en développement (`useMocks` dans `environment.development.ts`). En production,
+un écran sans endpoint affiche « Chargement impossible » ou « indisponible », jamais un chiffre
+inventé.
 
-Statut : **À faire** · **Partiel** (le front contourne) · **Fait**.
+**Priorités**
+- **P1** : bloquant ou sécurité.
+- **P2** : écran ou fonction sur données fictives.
+- **P3** : confort ou performance.
+
+Chaque entrée indique l'endpoint, le besoin, le format JSON attendu et la priorité.
 
 ---
 
-## Yassine — comptes, rôles, sécurité, statistiques, audit
+## Iheb : membres
 
-### 1. `PUT /api/admin/comptes/{id}` manquant — À faire
-Le front appelait cet endpoint, mais il n'existe pas : la modification d'un compte échouait toujours.
-Côté front, le rôle et l'activation passent maintenant par les deux PATCH existants. Le nom, le
-prénom et l'e-mail sont en lecture seule, avec la mention « Bientôt disponible ».
+### I-1. Doctorants et mastériens (administration) · P2
+Ces endpoints sont déjà appelés par les écrans Doctorants et Mastériens, qui utilisent des données
+fictives en développement :
+- `GET|POST /api/admin/{doctorants|masteriens}` et `PUT|DELETE …/{id}` (le `DELETE` archive la fiche) ;
+- `PATCH …/{id}/soutenance` : `{ "dateSoutenance": "2026-06-30", "mention": "Très honorable" }` ;
+- `POST …/import` (CSV) : `{ "importes": 12, "erreurs": [ { "ligne": 4, "message": "…" } ] }` ;
+- `GET …/export` (CSV).
+
+Le format complet est décrit dans `src/app/models/student.model.ts`. Deux champs sont nouveaux :
 ```json
-// requête
-{ "nom": "Haddad", "prenom": "Leïla", "email": "l.haddad@isi.utm.tn" }
-// réponse 200 : le compte, sans mot de passe (voir 2)
+// StudentInput (création / modification)
+{ "nom": "Gharbi", "prenom": "Yasmine", "email": "y.gharbi@isi.utm.tn",
+  "sujet": "…", "encadrants": ["leila-haddad"], "coEncadrants": [], "axe": "science-des-donnees",
+  "etablissement": "ISI, Université de Tunis El Manar", "dateInscription": "2023-10-12",
+  "anneeThese": 4, "promotion": null, "cin": "01234567", "validation": "SOUMIS" }
 ```
+- `email` doit être enregistré et renvoyé dans la fiche admin ;
+- `POST …/{id}/photo` (multipart `photo`) doit renvoyer `{ "photoUrl": "…" }`.
+- Le `cin` ne doit être renvoyé qu'à l'administrateur et au directeur.
 
-### 2. `GET /api/admin/comptes` expose le hash du mot de passe — À faire (sécurité)
-Le contrôleur renvoie l'entité `Compte` telle quelle. `motDePasse` n'a pas de `@JsonIgnore`,
-donc les hashes partent dans la réponse. Il faut renvoyer un DTO :
+### I-2. Cadres équivalents assistant · P2
+L'écran est livré et utilise des données fictives. Endpoints attendus :
+`GET|POST /api/admin/cadres`, `PUT|DELETE /api/admin/cadres/{id}` et `POST /api/admin/cadres/{id}/photo`.
+```json
+{ "id": 3, "nom": "Ben Salem", "prenom": "Amine", "email": "a.bensalem@isi.utm.tn", "cin": "01234567",
+  "photoUrl": null, "grade": "Ingénieur principal", "etablissement": "ISI, Université de Tunis El Manar",
+  "axe": { "slug": "science-des-donnees", "nom": "Science des données" },
+  "dateRecrutement": "2021-09-01", "statut": "ACTIF" }
+// requête : mêmes champs, "axe" = slug (ou null), sans id ni photoUrl
+```
+`statut` vaut `ACTIF` ou `ARCHIVE` (l'archivage passe par le `PUT`).
+
+### I-3. Axes de recherche enrichis · P2
+Un « domaine » côté back est un « axe de recherche » côté interface.
+- Le nom et la description passent déjà par le vrai CRUD (`/domaines`, `/admin/domaines`).
+- Les autres champs de la page publique restent fictifs : responsables, membres, sous-thèmes, images,
+  galerie, phrase forte. C'est `AxisAdminAdapter` qui combine les deux sources.
+
+Il faut enrichir l'entité, puis fournir `GET /api/axes/{slug}` et `PUT /api/admin/axes/{id}` (multipart
+`donnees` + `imagePrincipale`, `imageSecondaire`, `galerie[]`). Le format est `AxisUpdate`, dans
+`src/app/models/axis.model.ts` :
+```json
+{ "nom": "…", "acronyme": "DSI", "slug": "donnees-systemes-intelligents", "description": "…",
+  "presentation": "<p>…</p>", "phraseForte": { "texte": "…", "motsEnValeur": ["…"] },
+  "responsables": ["leila-haddad"], "membres": ["…"],
+  "sousThemes": [ { "slug": "…", "intitule": "…", "description": "…", "motsCles": ["…"], "ordre": 1 } ],
+  "galerie": [ { "id": null, "titre": "…", "annee": 2025, "legende": "…", "alt": "…", "ordre": 1 } ],
+  "supprimerImagePrincipale": false, "supprimerImageSecondaire": false }
+```
+Il faut aussi que l'`id` d'un axe soit celui du domaine, pour faire le lien.
+
+---
+
+## Ahmed : publications
+
+### A-1. Motif de rejet · P1
+L'interface rend le motif obligatoire et envoie `{ "statut": "REJETEE", "motif": "…" }` à
+`PATCH /api/admin/publications/{id}/statut`. Pour l'instant, le back ignore `motif`. Il faut :
+- ajouter `motif` à `ChangerStatutRequest` (obligatoire si `REJETEE`, 10 caractères minimum) ;
+- renvoyer le motif dans `PublicationResponse.motifRejet` : il est affiché à l'auteur dans « Mes
+  publications ».
+
+### A-2. Détails de publication (assistant en 6 étapes) · P1
+`POST /api/publications` et `PUT /api/publications/{id}` reçoivent toujours les champs habituels
+(`titre`, `resume`, `doi`, `anneePublication`, `motsCles`, `compteId`, `fichierPdf`). Ils reçoivent en plus
+une partie JSON `details`. Le back doit la lire, l'enregistrer et la renvoyer dans
+`PublicationResponse.details` :
+```json
+{ "type": "REVUE",
+  "journal": "IEEE Transactions on Medical Imaging", "volume": "42", "numero": "3", "pages": "512–528",
+  "quartile": "Q1", "facteurImpact": "10,6", "indexation": ["Scopus", "Web of Science"],
+  "conference": "", "lieu": "", "pays": "", "dateDebut": "", "dateFin": "", "rangCore": "",
+  "ouvrage": "", "editeur": "", "isbn": "", "institution": "", "numeroRapport": "",
+  "auteurs": [
+    { "key": "i-leila-haddad", "interne": true, "ref": "leila-haddad", "prenom": "Leïla", "nom": "Haddad", "etablissement": "LIMTIC", "photoUrl": null },
+    { "key": "e-1731", "interne": false, "ref": null, "prenom": "Jean", "nom": "Martin", "etablissement": "Université de Lyon", "photoUrl": null } ],
+  "axes": [1, 3],
+  "visibilite": "PUBLIC" }
+```
+- `type` : `REVUE | CONFERENCE_INTERNATIONALE | CONFERENCE_NATIONALE | CHAPITRE | RAPPORT_TECHNIQUE` ;
+- `visibilite` : `PUBLIC | RESUME | INTERNE | PRIVE` ;
+- l'ordre de `auteurs` est l'ordre de signature, et un auteur interne au moins est obligatoire.
+
+Tant que le back ignore `details`, le graphique « Publications par année » classe tout en « Autre ou
+non renseigné » et les filtres Type et Axe restent vides.
+
+### A-3. Pré-remplissage par DOI · P3
+Le bouton « Remplir avec le DOI » est masqué tant que `doiApi` vaut `false` dans les environnements.
+```json
+// GET /api/publications/doi?valeur=10.1109/TMI.2025.123456
+{ "titre": "…", "annee": 2025, "type": "REVUE", "journal": "…", "volume": "42", "numero": "3", "pages": "512–528" }
+```
+L'appel peut passer par Crossref côté serveur.
+
+### A-4. Contrôle de propriété · P1
+`PUT` et `DELETE /api/publications/{id}` doivent refuser (403) un chercheur qui n'est pas l'auteur.
+L'administrateur et le directeur restent autorisés. Côté front, « Mes publications » ne montre déjà que
+les publications du compte connecté.
+
+---
+
+## Brahim : événements
+
+### B-1. Administration des événements · P2
+Ces endpoints sont déjà appelés par l'écran Événements et l'éditeur, qui utilisent des données
+fictives en développement :
+- `GET /api/admin/evenements` ;
+- `POST /api/admin/evenements` et `PUT /api/admin/evenements/{id}`, en multipart :
+  - `donnees` (JSON `LabEvent`),
+  - `image` (photo de couverture si elle vient d'être ajoutée),
+  - `programmePdf`, `galerie[]`, `piecesJointes[]`.
+  La progression est suivie côté front : ces envois doivent accepter des fichiers de 20 Mo.
+- `DELETE /api/admin/evenements/{id}`.
+
+Champs nouveaux de `LabEvent` :
+```json
+{ "publie": false, "aLaUne": false,
+  "piecesJointes": [ { "id": 4, "nom": "programme-detaille.pdf", "url": "…", "taille": 482133 } ],
+  "imageUrl": "url de la photo de couverture (choisie dans la galerie)",
+  "galerie": [ { "id": 0, "url": "", "alt": "…", "titre": "…", "annee": 2026, "legende": "…", "ordre": 1 } ] }
+```
+- Une entrée de galerie avec `id: 0` et `url` vide correspond à un fichier `galerie[]` du même envoi, dans
+  le même ordre.
+- Le statut à venir / en cours / passé est calculé à partir des dates : il ne doit pas être stocké.
+- Le texte riche (`description`) est nettoyé côté front par liste blanche (`p`, `h3`, `strong`, `em`,
+  `ul`, `ol`, `li`, `a`). Le back doit refaire ce nettoyage.
+
+### B-2. Propositions d'événements · P2
+Elles s'affichent dans « À valider » (tableau de bord et écran Événements) et dans la cloche.
+```json
+// GET /api/admin/evenements/propositions
+[ { "id": 1, "titre": "…", "type": "ATELIER", "debut": "2026-12-01T09:30:00+01:00", "fin": "2026-12-01T12:30:00+01:00",
+    "lieu": null, "proposePar": "Leïla Haddad", "soumisLe": "2026-11-18T16:02:00+01:00" } ]
+// PATCH /api/admin/evenements/propositions/{id}   { "statut": "VALIDEE" | "REJETEE" | "EN_ATTENTE" }
+```
+`EN_ATTENTE` sert à annuler une décision (bouton « Annuler » du toast). Une proposition validée doit
+créer l'événement correspondant (en brouillon).
+
+---
+
+## Yassine : comptes, rôles, sécurité, statistiques, audit
+
+### Y-1. Hash des mots de passe renvoyé par `GET /api/admin/comptes` · P1 (sécurité)
+L'entité `Compte` est sérialisée telle quelle, y compris `motDePasse`, et c'est aussi le cas dans
+`GET /api/admin/chercheurs` (`chercheur.compte`). Le front écarte déjà ce champ à la réception
+(`toCompte`), mais il traverse toujours le réseau. Il faut renvoyer un DTO :
 ```json
 { "id": 4, "nom": "Haddad", "prenom": "Leïla", "email": "l.haddad@isi.utm.tn",
   "role": "ROLE_MODERATEUR", "actif": true, "dateCreation": "2025-10-02T09:14:00" }
 ```
-Le front lit `actif` (le champ `verified` qu'il lisait avant n'a jamais existé).
 
-### 3. `POST/DELETE /api/moderateur/home/content` sans `@PreAuthorize` — À faire (sécurité)
-N'importe quel compte connecté peut modifier ou supprimer les sections de la page d'accueil.
-Il faut ajouter `@PreAuthorize("hasRole('ADMIN')")`. Côté front, l'écran « Page d'accueil »
-est déjà réservé à l'administrateur.
+### Y-2. `POST/DELETE /api/moderateur/home/content` sans `@PreAuthorize` · P1 (sécurité)
+N'importe quel compte connecté peut modifier la page d'accueil. Il faut ajouter
+`@PreAuthorize("hasRole('ADMIN')")`. Côté front, l'écran est déjà réservé à l'administrateur.
 
-### 4. Rôle administrateur refusé sur les endpoints modérateur — À faire
+### Y-3. Administrateur refusé sur Actualités et Projets · P1
 `/api/moderateur/news` et `/api/moderateur/projects` (POST, PUT, DELETE) exigent
-`hasRole('MODERATEUR')` : l'administrateur reçoit un 403 sur les écrans Actualités et Projets.
-Il faut passer à `hasAnyRole('ADMIN','MODERATEUR')`.
+`hasRole('MODERATEUR')`. Il faut passer à `hasAnyRole('ADMIN','MODERATEUR')`. En attendant, ces écrans
+affichent : « Action temporairement réservée aux chercheurs : correction en cours côté serveur. »
 
-### 5. Contrôle de propriété des contenus — À faire
-Un chercheur (`ROLE_MODERATEUR`) ne doit modifier ou supprimer que ses propres actualités,
-projets et publications. Le front filtre déjà à l'affichage ; le back doit refuser le reste
-(403 si l'auteur n'est pas le compte connecté, sauf pour l'administrateur).
-- `Project` n'a pas d'auteur : il faut ajouter `auteurId` pour que « Mes projets » puisse filtrer.
+### Y-4. `PUT /api/admin/comptes/{id}` manquant · P2
+Aujourd'hui, le rôle et l'activation passent par `PATCH …/role` et `PATCH …/activer`. Le nom, le prénom
+et l'e-mail sont en lecture seule (« Bientôt disponible »).
+```json
+{ "nom": "Haddad", "prenom": "Leïla", "email": "l.haddad@isi.utm.tn" }
+```
 
-### 6. `ROLE_DIRECTEUR` — À faire
+### Y-5. Contrôle de propriété des contenus · P1
+Un chercheur ne doit modifier ou supprimer que ses propres actualités, projets et propositions
+d'événements. Le front filtre à l'affichage, mais c'est au back de refuser (403).
+`Project` n'a pas d'auteur : il faut ajouter `auteurId` pour que « Mes projets » puisse filtrer.
+
+### Y-6. `ROLE_DIRECTEUR` · P2
 Aujourd'hui, le directeur est reconnu en comparant l'e-mail de son compte à celui de sa fiche
-(`AdminAccess.isDirector()` côté front, seul endroit à changer). Ce qu'il faut :
-- ajouter `ROLE_DIRECTEUR` à l'enum `Role` ;
-- autoriser ce rôle partout où `ADMIN` est autorisé, sauf sur la page d'accueil et la gestion des
-  comptes administrateurs.
+(`AdminAccess.isDirector()`, seul endroit à changer). Il faut ajouter `ROLE_DIRECTEUR` à l'enum `Role` et
+l'autoriser partout où `ADMIN` l'est, sauf sur la page d'accueil et la gestion des comptes
+administrateurs.
 
-### 7. Journal d'audit — À faire
-Le tableau de bord et la page « Journal d'audit » en dépendent. Sans lui, le tableau de bord
-reconstitue l'activité à partir des dépôts réels et le signale.
+### Y-7. Journal d'audit · P2
 ```json
 // GET /api/admin/audit/recent?limite=5  → AuditEntry[]
-// GET /api/admin/audit?page=0&taille=20 → AuditPage
-{ "items": [
-    { "id": 12, "action": "VALIDATION", "entite": "PUBLICATION",
-      "libelle": "Explainable graph neural networks for clinical triage",
-      "auteur": "Administration", "date": "2026-11-19T10:12:00+01:00" } ],
-  "total": 128, "page": 0, "taille": 20 }
+// GET /api/admin/audit?page=0&taille=20 → { "items": [AuditEntry], "total": 128, "page": 0, "taille": 20 }
+{ "id": 12, "action": "VALIDATION", "entite": "PUBLICATION",
+  "libelle": "Explainable graph neural networks for clinical triage", "auteur": "Administration",
+  "date": "2026-11-19T10:12:00+01:00" }
 ```
 - `action` : `CREATION | MODIFICATION | SUPPRESSION | VALIDATION | REJET | CONNEXION` ;
 - `entite` : `PUBLICATION | CHERCHEUR | DOCTORANT | MASTERIEN | CADRE | COMPTE | EVENEMENT | ACTUALITE | AXE | PROJET | PARAMETRES`.
 
-### 8. Recherche globale (Ctrl+K) — Partiel
-Le front filtre aujourd'hui les listes déjà chargées. Pour passer à l'échelle :
+### Y-8. Pagination `?page=&size=` · P3
+Le `data-table` gère déjà le mode serveur (`[total]`) : il suffira de brancher ce format, sans changer
+les écrans.
+```json
+// GET /api/admin/chercheurs?page=0&size=25&sort=nom,asc&q=…
+{ "content": [ … ], "totalElements": 132, "page": 0, "size": 25 }
+```
+
+### Y-9. Recherche globale (Ctrl+K) · P3
+La recherche filtre aujourd'hui côté front les listes déjà chargées.
 ```json
 // GET /api/admin/recherche?q=haddad&limite=5
 { "membres": [ { "id": 4, "type": "CHERCHEUR", "libelle": "Leïla Haddad", "detail": "ISI" } ],
@@ -79,117 +225,25 @@ Le front filtre aujourd'hui les listes déjà chargées. Pour passer à l'échel
   "evenements": [ { "id": 7, "libelle": "…", "detail": "2026-12-03" } ] }
 ```
 
-### 9. Notifications — Partiel
-La cloche agrège aujourd'hui les publications en attente, les propositions d'événements et les
-messages non lus. Un endpoint dédié éviterait trois appels :
+### Y-10. Notifications · P3
 ```json
 // GET /api/admin/notifications
 { "publicationsEnAttente": 3, "propositionsEvenements": 2, "messagesNonLus": 5 }
 ```
 
-### 10. Pagination `?page=&size=` — À faire
-Toutes les listes admin renvoient des tableaux complets. Le `data-table` gère les deux modes ;
-dès que ce format existe, il pagine côté serveur sans changer les écrans :
+### Y-11. Statistiques du tableau de bord · P3
+Aujourd'hui, ces chiffres sont calculés côté front à partir des listes complètes.
 ```json
-// GET /api/admin/chercheurs?page=0&size=25&sort=nom,asc&q=…
-{ "content": [ … ], "totalElements": 132, "page": 0, "size": 25 }
-```
-C'est le format `Page` de Spring, aplati en `content`, `totalElements`, `page` et `size`.
-
-### 11. Statistiques du tableau de bord — Partiel (facultatif)
-Le front calcule les tuiles à partir des listes. Un endpoint éviterait de charger toutes les
-publications :
-```json
-// GET /api/admin/statistiques
+// GET /api/admin/statistiques   (pour un chercheur : GET /api/compte/moi/statistiques)
 { "publicationsValidees": 214, "publicationsEnAttente": 3, "chercheursActifs": 41, "doctorantsEnCours": 37,
   "parAnnee": [ { "annee": 2025, "REVUE": 22, "CONFERENCE": 31, "CHAPITRE": 4, "AUTRE": 2 } ],
-  "parAxe":   [ { "axeId": 1, "nom": "Données et systèmes intelligents", "publications": 64 } ] }
+  "parAxe": [ { "axeId": 1, "nom": "Données et systèmes intelligents", "publications": 64 } ] }
 ```
-Pour un chercheur, il faudrait le même format, limité à ses propres données, sur
-`GET /api/compte/moi/statistiques`.
 
----
+### Y-12. Messages de contact · P2
+Ces endpoints sont déjà appelés par l'écran Messages de contact, qui utilise des données fictives en
+développement :
+- `GET /api/admin/messages` ;
+- `PATCH /api/admin/messages/{id}` : `{ "lu": true, "traite": false }`.
 
-## Ahmed — publications
-
-### 1. Motif de rejet — À faire
-L'interface rend le motif obligatoire et envoie `{ "statut": "REJETEE", "motif": "…" }`. Le back
-l'ignore tant que `ChangerStatutRequest` ne déclare pas ce champ. Il faut :
-- ajouter le champ :
-  ```java
-  private String motif; // obligatoire si statut = REJETEE (10 caractères min.)
-  ```
-- l'exposer dans `PublicationResponse`, sous le nom `motifRejet`, pour que l'auteur le voie dans
-  « Mes publications ».
-
-### 2. Type et axes de la publication — À faire
-Le graphique « Publications par année » empile par type, et l'anneau répartit par axe. Sans ces
-champs, tout tombe dans « Autre ou non renseigné » et l'anneau affiche les chercheurs par axe.
-Il faut ajouter à `PublicationResponse` :
-```json
-{ "type": "REVUE", "axes": [ { "id": 1, "nom": "Données et systèmes intelligents" } ] }
-```
-`type` prend les valeurs `REVUE | CONFERENCE_INTERNATIONALE | CONFERENCE_NATIONALE | CHAPITRE | RAPPORT_TECHNIQUE | THESE`.
-Les champs détaillés par type (journal, volume, quartile, CORE, ISBN…) et les auteurs ordonnés
-seront précisés avec l'assistant de saisie (partie 2).
-
----
-
-## Iheb — membres
-
-### 1. Cadres équivalents assistant — À faire
-Le menu « Cadres » affiche « Écran en préparation » en attendant. Il faut un CRUD sur le modèle
-des doctorants :
-```json
-// GET|POST /api/admin/cadres · GET|PUT|DELETE /api/admin/cadres/{id}
-{ "id": 3, "nom": "Ben Salem", "prenom": "Amine", "cin": "01234567", "email": "…",
-  "photoUrl": null, "grade": "Ingénieur principal", "etablissement": "ISI",
-  "axeId": 2, "dateRecrutement": "2021-09-01", "statut": "ACTIF" }
-```
-`statut` vaut `ACTIF` ou `ARCHIVE`. Le CIN ne doit être renvoyé qu'à l'administrateur et au
-directeur.
-
-### 2. Axes de recherche enrichis — À faire
-Un « domaine » côté back est un « axe de recherche » côté interface. L'écran utilise déjà le vrai
-CRUD (`/domaines`, `/admin/domaines`) pour le nom et la description. Les champs suivants restent
-fictifs jusqu'à l'enrichissement de l'entité `Domaine` :
-```json
-{ "id": 1, "nom": "…", "description": "…", "slug": "donnees-systemes-intelligents",
-  "phraseForte": "…", "responsables": [ 4, 9 ], "sousThemes": [ "…" ],
-  "imagePrincipale": "…", "imageSecondaire": "…", "galerie": [ { "url": "…", "legende": "…" } ] }
-```
-Le multipart passe par `PUT /api/admin/domaines/{id}` : partie `donnees` en JSON, plus
-`imagePrincipale`, `imageSecondaire` et `galerie[]`.
-
-### 3. Doctorants et mastériens (administration) — À faire
-Ces endpoints sont déjà appelés par le front, avec les données fictives en développement :
-- `GET|POST /api/admin/{doctorants|masteriens}`, `PUT|DELETE …/{id}` ;
-- `PATCH …/{id}/soutenance` `{ "dateSoutenance": "2026-06-30", "mention": "Très honorable" }` ;
-- `POST …/import` (CSV) → `{ "importes": 12, "erreurs": [ { "ligne": 4, "message": "…" } ] }` ;
-- `GET …/export` (CSV).
-
-Le format complet est dans `src/app/models/student.model.ts`.
-
----
-
-## Brahim — événements
-
-### 1. Propositions d'événements des chercheurs — À faire
-Elles s'affichent dans « À valider » (tableau de bord) et dans la cloche.
-```json
-// GET /api/admin/evenements/propositions
-[ { "id": 1, "titre": "…", "type": "ATELIER", "debut": "2026-12-01T09:30:00+01:00",
-    "fin": "2026-12-01T12:30:00+01:00", "lieu": null, "proposePar": "Leïla Haddad",
-    "soumisLe": "2026-11-18T16:02:00+01:00" } ]
-// PATCH /api/admin/evenements/propositions/{id}   { "statut": "VALIDEE" | "REJETEE" | "EN_ATTENTE" }
-```
-`EN_ATTENTE` sert à annuler une décision (bouton « Annuler » du toast).
-
-### 2. Administration des événements — À faire
-Ces endpoints sont déjà appelés par le front, avec les données fictives en développement :
-- `GET /api/admin/evenements` ;
-- `POST` et `PUT /api/admin/evenements/{id}`, en multipart : partie `donnees` en JSON, plus
-  `image`, `programmePdf` et `galerie[]`.
-
-Le format est dans `src/app/models/event.model.ts`. Le programme, la galerie (légendes, ordre,
-couverture) et les pièces jointes seront précisés avec la partie 3.
+Le format est `ContactMessage`, dans `src/app/models/event.model.ts`.

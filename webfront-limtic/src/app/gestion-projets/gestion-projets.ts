@@ -35,6 +35,7 @@ previewError = false;
   private readonly isStaff = inject(AdminAccess).isStaff();
   /** Le back refuse encore l'administrateur sur /api/moderateur/* (voir docs/backend-todo.md). */
   serverRestricted = false;
+  loadError = false;
 
   projects: Project[] = [];
   isLoading  = true;
@@ -74,9 +75,10 @@ previewError = false;
 
   load(): void {
     this.isLoading = true;
+    this.loadError = false;
     this.svc.getAllProjects().pipe(takeUntil(this.destroy$)).subscribe({
       next: (data) => { this.projects = data; this.isLoading = false; this.cdr.markForCheck(); },
-      error: (err) => { this.isLoading = false; this.toast.error(httpErrorMessage(err, 'Le chargement a échoué.')); this.cdr.markForCheck(); },
+      error: () => { this.isLoading = false; this.loadError = true; this.cdr.markForCheck(); },
     });
   }
 

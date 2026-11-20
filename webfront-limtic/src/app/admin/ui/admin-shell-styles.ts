@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
 
 /**
  * Primitives visuelles communes aux écrans du back-office (`.bo-btn`, `.bo-card`,
- * `.bo-field`, `.bo-pill`…). Chargées une fois par `AdminLayout` ; toutes les classes
- * sont préfixées `bo-` pour ne jamais toucher le site public.
+ * `.bo-field`, `.bo-pill`…) et cellules de data-table (`.dt-*`). Chargées une fois par `AdminLayout` ; toutes les classes
+ * sont préfixées `bo-` ou `dt-` pour ne jamais toucher le site public.
  */
 @Component({
   selector: 'app-admin-shell-styles',

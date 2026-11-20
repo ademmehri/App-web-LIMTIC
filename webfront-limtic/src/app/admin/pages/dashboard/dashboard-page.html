@@ -25,12 +25,13 @@
 <div class="row row--lists">
   <app-activity-feed [heading]="staff ? 'Activité récente' : 'Mon activité récente'"
                      [items]="activity().items" [note]="activity().note"
-                     [moreLink]="staff ? '/admin/audit' : null" />
+                     [moreLink]="staff ? '/admin/audit' : null"
+                     [emptyText]="pubsFailed() && !staff ? 'Votre activité s’affichera dès que vos publications pourront être chargées.' : 'Aucune activité récente.'" />
 
   <app-pending-card [heading]="staff ? 'À valider' : 'Mes publications en attente'"
                     [rows]="pending()" [canValidate]="staff" [busy]="busy()"
                     [moreLink]="staff ? '/admin/publications' : '/admin/mes-publications'"
                     [moreQuery]="staff ? { vue: 'en-attente' } : null"
-                    [emptyText]="staff ? 'Tout est à jour : rien n’attend de validation.' : 'Aucune publication en attente de validation.'"
+                    [emptyText]="pubsFailed() ? 'Les publications n’ont pas pu être chargées : la liste sera disponible dès le retour du serveur.' : staff ? 'Tout est à jour : rien n’attend de validation.' : 'Aucune publication en attente de validation.'"
                     (validate)="validate($event)" />
 </div>

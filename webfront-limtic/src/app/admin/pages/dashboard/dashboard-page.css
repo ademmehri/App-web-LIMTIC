@@ -16,5 +16,5 @@
 }
 
 @media (max-width: 560px) {
-  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tiles { gap: 10px; }
 }

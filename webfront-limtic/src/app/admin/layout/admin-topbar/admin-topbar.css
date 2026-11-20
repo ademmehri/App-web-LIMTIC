@@ -95,7 +95,7 @@
 @media (max-width: 767px) {
   :host { gap: 8px; }
   .menu-btn { display: inline-flex; }
-  .crumbs, .search__label, .search__kbd, .profile__name { display: none; }
+  .crumbs, .search__label, .search__kbd, .profile__name, .site-link { display: none; }
   .search { width: 40px; justify-content: center; padding: 0; }
   .title { font-size: 17px; }
 }

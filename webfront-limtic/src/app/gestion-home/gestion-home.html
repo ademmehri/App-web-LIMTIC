@@ -18,7 +18,12 @@
 
   <!-- TABLE -->
   <div class="gp-table-wrap" *ngIf="!isLoading">
-    <div class="gp-empty" *ngIf="sections.length === 0">
+    <div class="gp-empty" *ngIf="loadError">
+      <span class="gp-empty-icon"><app-icon name="alert" [size]="22" /></span><h3>Chargement impossible</h3>
+      <p>Les données n’ont pas pu être récupérées. Vérifiez la connexion au serveur.</p>
+      <button type="button" class="gp-btn-cancel" (click)="load()">Réessayer</button>
+    </div>
+    <div class="gp-empty" *ngIf="!loadError && sections.length === 0">
       <span class="gp-empty-icon"><app-icon name="inbox" [size]="22" /></span><h3>Aucune section</h3><p>Ajoutez du contenu à la page d'accueil.</p>
     </div>
 
