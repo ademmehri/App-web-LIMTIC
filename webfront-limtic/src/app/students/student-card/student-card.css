@@ -78,19 +78,6 @@
 .fact__link { color: var(--limtic-text); text-decoration: underline; text-decoration-color: var(--limtic-border); text-underline-offset: 3px; }
 .fact__link:hover { color: var(--limtic-green-ink); text-decoration-color: currentColor; }
 .fact__co { margin-left: 4px; color: var(--limtic-text-muted); white-space: nowrap; cursor: help; }
-.fact--admin { align-items: center; }
-.fact--admin > app-icon { margin-top: 0; }
-
-.validation {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--limtic-petrol-soft);
-  color: var(--limtic-petrol);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.validation--draft { background: var(--limtic-bg); color: var(--limtic-text-muted); }
 
 /* ── Pied ────────────────────────────────────────────────────── */
 .card__foot {

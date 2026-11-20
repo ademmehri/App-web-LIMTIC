@@ -4,15 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 
 import { Icon } from '../../shared/icon/icon';
 import { ResearcherAvatar } from '../../researchers/researcher-avatar/researcher-avatar';
-import { CinMask } from '../cin-mask/cin-mask';
-import { StudentAction, StudentActions } from '../student-actions/student-actions';
 import { StudentRow, personName } from '../student-labels';
 import { SortKey, StudentSort } from '../student-filter-state';
-
-export interface RowAction {
-  row: StudentRow;
-  action: StudentAction;
-}
 
 /** Les dates se lisent d'abord de la plus récente ; les textes de A à Z. */
 const DESC_FIRST: SortKey[] = ['inscription', 'soutenance'];
@@ -20,7 +13,7 @@ const DESC_FIRST: SortKey[] = ['inscription', 'soutenance'];
 @Component({
   selector: 'app-students-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, Icon, ResearcherAvatar, CinMask, StudentActions],
+  imports: [NgTemplateOutlet, RouterLink, Icon, ResearcherAvatar],
   templateUrl: './students-table.html',
   styleUrl: './students-table.css',
 })
@@ -28,9 +21,7 @@ export class StudentsTable {
   readonly rows = input.required<StudentRow[]>();
   readonly supervisorRole = input.required<string>();
   readonly sort = input.required<StudentSort>();
-  readonly mode = input<'public' | 'admin'>('public');
   readonly sortChange = output<StudentSort>();
-  readonly action = output<RowAction>();
 
   private readonly router = inject(Router);
   protected readonly personName = personName;
@@ -47,7 +38,6 @@ export class StudentsTable {
 
   protected onRowClick(row: StudentRow, event: MouseEvent): void {
     if ((event.target as HTMLElement).closest('a, button') || document.getSelection()?.toString()) return;
-    if (this.mode() === 'admin') this.action.emit({ row, action: 'edit' });
-    else this.router.navigate(row.link);
+    this.router.navigate(row.link);
   }
 }

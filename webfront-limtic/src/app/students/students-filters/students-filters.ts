@@ -7,12 +7,11 @@ import { isPlatformBrowser } from '@angular/common';
 import { Icon } from '../../shared/icon/icon';
 import { isEditable } from '../../researchers/researcher-filters/researcher-filters';
 import { FilterMenu, MenuOption } from '../filter-menu/filter-menu';
-import { VALIDATION_LABEL, WORDING, countLabel, yearLabel } from '../student-labels';
+import { WORDING, countLabel, yearLabel } from '../student-labels';
 import {
   LevelFilter, SORT_CHOICES, SortKey, StatusFilter, StudentFilterState, panelFilterCount, sortLabel, sortToParam,
   statusOptions,
 } from '../student-filter-state';
-import { ValidationStatus } from '../../models/student.model';
 
 interface Chip {
   id: string;
@@ -42,7 +41,6 @@ const MOBILE_QUERY = '(max-width: 767px)';
 })
 export class StudentsFilters {
   readonly filters = input.required<StudentFilterState>();
-  readonly mode = input<'public' | 'admin'>('public');
   readonly supervisors = input.required<MenuOption[]>();
   readonly axes = input.required<MenuOption[]>();
   readonly promotions = input<string[]>([]);
@@ -63,8 +61,6 @@ export class StudentsFilters {
   protected readonly wording = computed(() => WORDING[this.filters().type]);
   protected readonly panelCount = computed(() => panelFilterCount(this.filters()));
   protected readonly statusMenu = computed<MenuOption[]>(() => statusOptions(this.filters().type));
-  protected readonly validationMenu: MenuOption[] = (Object.keys(VALIDATION_LABEL) as ValidationStatus[])
-    .map(v => ({ value: v, label: VALIDATION_LABEL[v] }));
   protected readonly sortMenu = computed<MenuOption[]>(() => {
     const { tri, type } = this.filters();
     const choices = SORT_CHOICES.some(c => c.key === tri.key && c.desc === tri.desc) ? SORT_CHOICES : [...SORT_CHOICES, tri];
@@ -160,10 +156,6 @@ export class StudentsFilters {
 
   protected setStatus(value: string): void {
     this.changed.emit({ statut: value as StatusFilter, ...(value === 'en-cours' ? { soutenance: null } : {}) });
-  }
-
-  protected setValidation(value: string): void {
-    this.changed.emit({ validation: value as ValidationStatus | '' });
   }
 
   // ── Panneau mobile ─────────────────────────────────────────────────

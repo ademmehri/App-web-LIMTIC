@@ -1,4 +1,3 @@
-@let admin = mode() === 'admin';
 <ng-template #sortable let-key="key" let-label="label">
   <button type="button" class="sort" (click)="sortBy(key)">
     {{ label }}
@@ -25,25 +24,17 @@
           <ng-container *ngTemplateOutlet="sortable; context: { key: 'inscription', label: 'Inscription' }" />
         </th>
         <th scope="col">Statut</th>
-        @if (admin) {
-          <th scope="col">CIN</th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
-        }
       </tr>
     </thead>
     <tbody>
-      @for (r of rows(); track r.student.id; let i = $index, n = $count) {
+      @for (r of rows(); track r.student.id) {
         <tr (click)="onRowClick(r, $event)">
           <th scope="row">
             <div class="cell-name">
             <app-researcher-avatar tone="soft" [prenom]="r.student.prenom" [nom]="r.student.nom"
                                    [photoUrl]="r.student.photoUrl" [size]="32" />
             <span class="cell-name__text">
-              @if (admin) {
-                <button type="button" class="row-link" (click)="action.emit({ row: r, action: 'edit' })">{{ r.name }}</button>
-              } @else {
-                <a class="row-link" [routerLink]="r.link">{{ r.name }}</a>
-              }
+              <a class="row-link" [routerLink]="r.link">{{ r.name }}</a>
               <span class="cell-name__sub">{{ r.subtitle }}</span>
             </span>
             </div>
@@ -65,12 +56,6 @@
           <td>{{ r.student.axe?.nom ?? '—' }}</td>
           <td class="num">{{ r.inscriptionYear }}</td>
           <td><span class="limtic-status" [class.limtic-status--done]="r.done">{{ r.status }}</span></td>
-          @if (admin) {
-            <td><app-cin-mask [cin]="r.admin?.cin ?? null" /></td>
-            <td class="cell-actions">
-              <app-student-actions [name]="r.name" [placement]="n > 3 && n - i <= 2 ? 'up' : 'down'" [defendLabel]="r.defendLabel" (action)="action.emit({ row: r, action: $event })" />
-            </td>
-          }
         </tr>
       }
     </tbody>

@@ -1,5 +1,5 @@
 import { ParamMap, Params } from '@angular/router';
-import { Student, StudentType, ValidationStatus, isAdminStudent, isDoctorant } from '../models/student.model';
+import { Student, StudentType, isDoctorant } from '../models/student.model';
 import { collator, normalize } from '../researchers/researcher-labels';
 import { WORDING, personName, supervisorsOf } from './student-labels';
 
@@ -16,7 +16,7 @@ export interface StudentSort {
 
 /**
  * État de l'annuaire, entièrement porté par l'URL :
- * ?type=&q=&niveau=&promotion=&directeur|encadrant=&axe=&statut=&soutenance=&validation=&tri=&vue=
+ * ?type=&q=&niveau=&promotion=&directeur|encadrant=&axe=&statut=&soutenance=&tri=&vue=
  */
 export interface StudentFilterState {
   type: StudentType;
@@ -28,7 +28,6 @@ export interface StudentFilterState {
   statut: StatusFilter;
   /** Année civile de soutenance (accès depuis les indicateurs). */
   soutenance: number | null;
-  validation: ValidationStatus | '';
   tri: StudentSort;
   vue: StudentView;
 }
@@ -37,7 +36,7 @@ export const DEFAULT_SORT: StudentSort = { key: 'nom', desc: false };
 
 export const DEFAULT_FILTERS: StudentFilterState = {
   type: 'doctorants', q: '', niveau: '', promotion: '', encadrant: '', axe: '', statut: 'en-cours',
-  soutenance: null, validation: '', tri: DEFAULT_SORT, vue: 'grille',
+  soutenance: null, tri: DEFAULT_SORT, vue: 'grille',
 };
 
 /** Choix du menu « Tri » ; les en-têtes du tableau permettent les autres combinaisons. */
@@ -50,7 +49,6 @@ export const SORT_CHOICES: StudentSort[] = [
 ];
 
 const SORT_KEYS: SortKey[] = ['nom', 'directeur', 'axe', 'inscription', 'soutenance'];
-const VALIDATIONS: ValidationStatus[] = ['BROUILLON', 'SOUMIS', 'VALIDE'];
 
 export function sortLabel(s: StudentSort, type: StudentType): string {
   switch (s.key) {
@@ -79,7 +77,6 @@ export function parseFilters(p: ParamMap): StudentFilterState {
   const statut = p.get('statut');
   const niveau = p.get('niveau') ?? '';
   const soutenance = Number(p.get('soutenance'));
-  const validation = p.get('validation') ?? '';
   const tri = p.get('tri') ?? '';
   const triKey = tri.replace(/^-/, '') as SortKey;
   return {
@@ -91,7 +88,6 @@ export function parseFilters(p: ParamMap): StudentFilterState {
     axe: p.get('axe') ?? '',
     statut: statut === 'termines' || statut === 'tous' ? statut : 'en-cours',
     soutenance: Number.isInteger(soutenance) && soutenance > 1990 ? soutenance : null,
-    validation: VALIDATIONS.includes(validation as ValidationStatus) ? (validation as ValidationStatus) : '',
     tri: SORT_KEYS.includes(triKey) ? { key: triKey, desc: tri.startsWith('-') } : DEFAULT_SORT,
     vue: p.get('vue') === 'liste' ? 'liste' : 'grille',
   };
@@ -110,7 +106,6 @@ export function toQueryParams(f: StudentFilterState): Params {
     axe: f.axe || null,
     statut: f.statut === 'en-cours' ? null : f.statut,
     soutenance: f.soutenance,
-    validation: f.validation || null,
     tri: f.tri.key === 'nom' && !f.tri.desc ? null : sortToParam(f.tri),
     vue: f.vue === 'grille' ? null : f.vue,
   };
@@ -118,11 +113,11 @@ export function toQueryParams(f: StudentFilterState): Params {
 
 /** Nombre de filtres actifs hors recherche (badge du bouton « Filtres » sur mobile). */
 export function panelFilterCount(f: StudentFilterState): number {
-  return [f.niveau, f.promotion, f.encadrant, f.axe, f.validation, f.soutenance, f.statut !== 'en-cours']
+  return [f.niveau, f.promotion, f.encadrant, f.axe, f.soutenance, f.statut !== 'en-cours']
     .filter(Boolean).length;
 }
 
-type Criterion = 'niveau' | 'promotion' | 'encadrant' | 'axe' | 'statut' | 'validation';
+type Criterion = 'niveau' | 'promotion' | 'encadrant' | 'axe' | 'statut';
 
 function matchesText(s: Student, q: string): boolean {
   if (!q) return true;
@@ -145,7 +140,6 @@ export function filterStudents<T extends Student>(list: T[], f: StudentFilterSta
     && (ignore === 'promotion' || !f.promotion || (!isDoctorant(s) && s.promotion === f.promotion))
     && (ignore === 'encadrant' || !f.encadrant || supervisorsOf(s).some(p => p.slug === f.encadrant))
     && (ignore === 'axe' || !f.axe || s.axe?.slug === f.axe)
-    && (ignore === 'validation' || !f.validation || (isAdminStudent(s) && s.validation === f.validation))
     && (!f.soutenance || s.dateSoutenance?.startsWith(String(f.soutenance)))
     && matchesText(s, q));
 }

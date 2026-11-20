@@ -1,12 +1,10 @@
 /* Complète researchers-page.css (barre de résultats, étiquettes) et ses états. */
-:host(.is-admin) { background: var(--limtic-bg); }
 
 .page {
   max-width: calc(var(--content-max) + 2 * var(--page-x));
   margin: 0 auto;
   padding: clamp(40px, 6vw, 72px) var(--page-x) 96px;
 }
-:host(.is-admin) .page { padding-top: 32px; }
 
 /* ── En-tête ─────────────────────────────────────────────────── */
 .head {
@@ -44,35 +42,6 @@
   line-height: 1.5;
 }
 .head__skeleton { width: 320px; max-width: 100%; height: 1em; margin-top: 4px; }
-.head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.notice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: -12px 0 24px;
-  padding: 10px 8px 10px 16px;
-  border-radius: 12px;
-  background: var(--limtic-green-soft);
-  color: var(--limtic-green-ink);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.notice span { flex: 1; }
-.notice--error { background: rgb(180 35 24 / 0.06); color: var(--limtic-danger); }
-.notice__close {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.notice__close:hover { background: rgb(var(--limtic-white-rgb) / 0.7); }
 
 .stats { margin-bottom: 32px; }
 
@@ -217,9 +186,6 @@
 /* ── Petits écrans ───────────────────────────────────────────── */
 @media (max-width: 767px) {
   .head { margin-bottom: 24px; }
-  .head__actions { width: 100%; }
-  .head__actions .btn--primary { flex: 1 0 100%; }
-  .head__actions .btn:not(.btn--primary) { flex: 1; }
   .stats { margin-bottom: 24px; }
   .switch__track { display: flex; }
   .switch__option { flex: 1; text-align: center; }

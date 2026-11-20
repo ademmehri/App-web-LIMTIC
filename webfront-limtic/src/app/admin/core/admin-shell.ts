@@ -1,7 +1,7 @@
 import { InjectionToken } from '@angular/core';
 
 /**
- * Fourni par `AdminLayout` : les écrans existants (événements, doctorants, axes…)
+ * Fourni par `AdminLayout` : les écrans repris du site (axes, paramètres, direction)
  * masquent leur navbar publique et leur lien « Retour » quand ils sont affichés
  * dans l'espace d'administration.
  */

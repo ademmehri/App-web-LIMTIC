@@ -68,10 +68,6 @@ export interface AdminFields {
 
 export type AdminStudent = Student & AdminFields;
 
-export function isAdminStudent(s: Student): s is AdminStudent {
-  return 'validation' in s;
-}
-
 /** POST / PUT /api/admin/{type} */
 export interface StudentInput {
   nom: string;

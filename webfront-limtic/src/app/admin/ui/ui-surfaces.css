@@ -101,9 +101,7 @@
 }
 
 /* Écrans existants affichés dans le layout : le layout fournit déjà marges et largeur. */
-div.in-shell.admin,
-div.in-shell.page { max-width: 1100px; margin: 0; padding: 0; }
-div.in-shell.admin--wide, div.in-shell.page { max-width: none; }
+div.in-shell.admin { max-width: 1100px; margin: 0; padding: 0; }
 div.in-shell .admin__head { align-items: center; margin-bottom: 20px; }
 div.in-shell .admin__intro { margin: 0; font-size: 14px; }
 div.in-shell .card { border-color: var(--bo-line); border-radius: var(--bo-radius); box-shadow: var(--bo-shadow); }

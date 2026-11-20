@@ -1,39 +1,16 @@
 @let f = filters();
-@let admin = mode === 'admin';
-@if (!inShell) { <app-navbar /> }
+<app-navbar />
 
-<div class="page" [class.in-shell]="inShell" id="contenu" [attr.role]="inShell ? null : 'main'">
+<main class="page" id="contenu">
   <header class="head">
     <div class="head__text">
-      @if (admin) {
-        @if (!inShell) { <a class="back" routerLink="/admin"><app-icon name="back" [size]="16" /> Tableau de bord</a> }
-      }
-      @if (!inShell) { <h1 class="head__title">Doctorants et mastériens</h1> }
+      <h1 class="head__title">Doctorants et mastériens</h1>
       <p class="head__summary">
         @if (summary(); as text) { {{ text }} }
         @else if (status() === 'loading') { <span class="limtic-skeleton head__skeleton" aria-hidden="true"></span> }
       </p>
     </div>
-    @if (admin) {
-      <div class="head__actions">
-        <input #importInput class="visually-hidden" type="file" accept=".csv,text/csv" tabindex="-1" aria-hidden="true"
-               (change)="importCsv(importInput)" />
-        <button type="button" class="btn" (click)="chooseImport()"><app-icon name="upload" [size]="16" /> Importer (CSV)</button>
-        <button type="button" class="btn" (click)="exportCsv()"><app-icon name="download" [size]="16" /> Exporter (CSV)</button>
-        <button type="button" class="btn btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="16" /> {{ wording().add }}</button>
-      </div>
-    }
   </header>
-
-  @if (notice(); as n) {
-    <p class="notice" [class.notice--error]="n.kind === 'error'" role="status">
-      <app-icon [name]="n.kind === 'ok' ? 'check' : 'close'" [size]="16" />
-      <span>{{ n.text }}</span>
-      <button type="button" class="notice__close" aria-label="Fermer le message" (click)="notice.set(null)">
-        <app-icon name="close" [size]="16" />
-      </button>
-    </p>
-  }
 
   <app-students-stats class="stats" [tiles]="tiles()" (picked)="switchTo($event)" />
 
@@ -70,7 +47,7 @@
       </fieldset>
     </header>
 
-    <app-students-filters [filters]="f" [mode]="mode" [supervisors]="supervisorOptions()" [axes]="axisOptions()"
+    <app-students-filters [filters]="f" [supervisors]="supervisorOptions()" [axes]="axisOptions()"
                           [promotions]="promotions()" [resultCount]="status() === 'ok' ? results().length : null"
                           (changed)="update($event)" (reset)="resetFilters()" />
 
@@ -143,12 +120,12 @@
               @if (f.vue === 'grille') {
                 <ul class="grid">
                   @for (r of rows(); track r.student.id) {
-                    <li><app-student-card [row]="r" [mode]="mode" (action)="onAction(r, $event)" /></li>
+                    <li><app-student-card [row]="r" /></li>
                   }
                 </ul>
               } @else {
-                <app-students-table [rows]="rows()" [mode]="mode" [sort]="f.tri" [supervisorRole]="wording().supervisor"
-                                    (sortChange)="setSort($event)" (action)="onRowAction($event)" />
+                <app-students-table [rows]="rows()" [sort]="f.tri" [supervisorRole]="wording().supervisor"
+                                    (sortChange)="setSort($event)" />
               }
               @if (remaining() > 0) {
                 <div class="more">
@@ -168,27 +145,6 @@
       }
     }
   </section>
-</div>
+</main>
 
-@if (!admin) { <app-footer /> }
-
-@if (dialog(); as d) {
-  <!-- Fenêtres d'administration : chargées seulement au premier usage -->
-  @defer (on immediate) {
-  @switch (d.kind) {
-    @case ('form') {
-      <app-student-form-dialog [type]="f.type" [student]="adminStudent(d.row)" [researchers]="researchers()" [axes]="axes()"
-                               [busy]="busy()" [serverError]="dialogError()" (save)="saveStudent($event)" (closed)="closeDialog()" />
-    }
-    @case ('defend') {
-      <app-defense-dialog [row]="d.row!" [busy]="busy()" [serverError]="dialogError()"
-                          (confirm)="confirmDefense($event)" (closed)="closeDialog()" />
-    }
-    @case ('archive') {
-      <app-confirm-dialog heading="Archiver la fiche" confirmLabel="Archiver" [busy]="busy()" [serverError]="dialogError()"
-                          [message]="d.row!.name + ' n’apparaîtra plus dans l’annuaire public ni dans cette liste. La fiche est conservée par le serveur.'"
-                          (confirm)="confirmArchive()" (closed)="closeDialog()" />
-    }
-  }
-  }
-}
+<app-footer />

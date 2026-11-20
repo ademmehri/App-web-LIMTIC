@@ -1,5 +1,5 @@
 import {
-  AdminFields, Student, StudentSupervisor, StudentType, ValidationStatus, isAdminStudent, isDoctorant,
+  Student, StudentSupervisor, StudentType, ValidationStatus, isDoctorant,
 } from '../models/student.model';
 import { formatDateFr } from '../researchers/supervisions/supervision-utils';
 
@@ -119,9 +119,6 @@ export interface StudentRow {
   /** Fiche publique. */
   link: string[];
   inscriptionYear: string;
-  /** Action « Marquer comme soutenu / diplômé », absente si le parcours est terminé. */
-  defendLabel: string | null;
-  admin: AdminFields | null;
 }
 
 export function toRow(s: Student): StudentRow {
@@ -140,7 +137,5 @@ export function toRow(s: Student): StudentRow {
     coEncadrants: s.coEncadrants,
     link: [WORDING[type].path, s.slug],
     inscriptionYear: s.dateInscription.slice(0, 4),
-    defendLabel: done ? null : type === 'doctorants' ? 'Marquer comme soutenu' : 'Marquer comme diplômé',
-    admin: isAdminStudent(s) ? { cin: s.cin, validation: s.validation } : null,
   };
 }

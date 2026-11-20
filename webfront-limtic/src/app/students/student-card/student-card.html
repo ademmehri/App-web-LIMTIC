@@ -5,19 +5,12 @@
     <app-researcher-avatar tone="soft" [prenom]="s.prenom" [nom]="s.nom" [photoUrl]="s.photoUrl" [size]="48" />
     <div class="card__who">
       <h3 class="card__name">
-        @if (mode() === 'admin') {
-          <button type="button" class="card__link" (click)="action.emit('edit')">{{ r.name }}</button>
-        } @else {
-          <a class="card__link" [routerLink]="r.link">{{ r.name }}</a>
-        }
+        <a class="card__link" [routerLink]="r.link">{{ r.name }}</a>
       </h3>
       <p class="card__sub">{{ r.subtitle }}</p>
     </div>
     <div class="card__aside">
       <span class="limtic-status" [class.limtic-status--done]="r.done">{{ r.status }}</span>
-      @if (mode() === 'admin') {
-        <app-student-actions [name]="r.name" [defendLabel]="r.defendLabel" (action)="action.emit($event)" />
-      }
     </div>
   </header>
 
@@ -58,22 +51,12 @@
       <span class="visually-hidden">Établissement :</span>
       <span class="fact__text">{{ s.etablissement }}</span>
     </li>
-    @if (r.admin; as a) {
-      <li class="fact fact--admin">
-        <app-icon name="file" [size]="16" />
-        <span class="visually-hidden">CIN :</span>
-        <app-cin-mask [cin]="a.cin" />
-        @if (a.validation !== 'VALIDE') {
-          <span class="validation" [class.validation--draft]="a.validation === 'BROUILLON'">{{ validationLabel[a.validation] }}</span>
-        }
-      </li>
-    }
   </ul>
 
   <footer class="card__foot">
     <span class="card__milestone">{{ r.milestone }}</span>
     <span class="card__more" aria-hidden="true">
-      {{ mode() === 'admin' ? 'Modifier' : 'Voir la fiche' }}
+      Voir la fiche
       <app-icon name="next" [size]="16" />
     </span>
   </footer>

@@ -60,10 +60,6 @@
         <app-filter-menu label="Axe" [value]="f.axe" [options]="axes()" (selected)="changed.emit({ axe: $event })" />
         <app-filter-menu label="Statut" [value]="f.statut" [options]="statusMenu()" [allLabel]="null" defaultValue="en-cours"
                          (selected)="setStatus($event)" />
-        @if (mode() === 'admin') {
-          <app-filter-menu label="Validation" [value]="f.validation" [options]="validationMenu"
-                           (selected)="setValidation($event)" />
-        }
         <app-filter-menu class="menus__sort" label="Tri" align="end" [value]="sortValue()" [options]="sortMenu()"
                          [allLabel]="null" defaultValue="nom" (selected)="setSort($event)" />
       </div>
