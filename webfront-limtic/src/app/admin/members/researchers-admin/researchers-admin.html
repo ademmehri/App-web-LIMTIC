@@ -4,6 +4,7 @@
                 [itemNames]="['chercheur', 'chercheurs']" searchPlaceholder="Nom, e-mail, institution…"
                 emptyTitle="Aucun chercheur" emptyText="Ajoutez les chercheurs permanents du laboratoire."
                 exportName="chercheurs" defaultSort="nom"
+                [canImport]="true" [importOf]="lot" (importClick)="openImport()"
                 (add)="open(null)" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
   <ng-template dtCell="nom" let-c>
     <span class="dt-person">

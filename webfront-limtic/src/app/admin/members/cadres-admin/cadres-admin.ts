@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, forkJoin, of, switchMap } from 'rxjs';
 
@@ -17,6 +18,7 @@ import { SidePanel } from '../../ui/side-panel/side-panel';
 import { StatusPill } from '../../ui/status-pill/status-pill';
 import { MemberForm, MemberSave, yearsSince } from '../member-form/member-form';
 import { frDate, fullName, plural } from '../format';
+import { importLot, openImport } from '../../import/import-link';
 
 const inputOf = (c: Cadre, patch: Partial<CadreInput> = {}): CadreInput => ({
   nom: c.nom, prenom: c.prenom, email: c.email, cin: c.cin, grade: c.grade, etablissement: c.etablissement,
@@ -31,6 +33,7 @@ const inputOf = (c: Cadre, patch: Partial<CadreInput> = {}): CadreInput => ({
   templateUrl: './cadres-admin.html',
 })
 export class CadresAdmin {
+  private readonly router = inject(Router);
   private readonly service = inject(CadreService);
   private readonly toast = inject(ToastService);
   private readonly form = viewChild(MemberForm);
@@ -82,6 +85,7 @@ export class CadresAdmin {
     { key: 'delete', label: 'Supprimer', icon: 'trash', danger: true },
   ];
   protected readonly key = (c: Cadre) => c.id;
+  protected readonly lot = importLot;
   protected readonly label = (c: Cadre) => fullName(c);
   protected readonly frDate = frDate;
   protected readonly seniority = (c: Cadre) => {
@@ -176,5 +180,9 @@ export class CadresAdmin {
 
   private replace(saved: Cadre): void {
     this.rows.update(r => r?.map(x => (x.id === saved.id ? saved : x)) ?? null);
+  }
+
+  protected openImport(): void {
+    openImport(this.router, 'cadres', '/admin/cadres');
   }
 }

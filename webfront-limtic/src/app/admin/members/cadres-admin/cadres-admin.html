@@ -4,6 +4,7 @@
                 [itemNames]="['fiche', 'fiches']" searchPlaceholder="Nom, grade, axe…"
                 emptyTitle="Aucun cadre" emptyText="Ajoutez les ingénieurs et techniciens rattachés au laboratoire."
                 exportName="cadres" defaultSort="nom"
+                [canImport]="true" [importOf]="lot" (importClick)="openImport()"
                 (add)="open(null)" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
   <ng-template dtCell="nom" let-c>
     <span class="dt-person">

@@ -24,7 +24,7 @@ Ces endpoints sont déjà appelés par les écrans Doctorants et Mastériens, qu
 fictives en développement :
 - `GET|POST /api/admin/{doctorants|masteriens}` et `PUT|DELETE …/{id}` (le `DELETE` archive la fiche) ;
 - `PATCH …/{id}/soutenance` : `{ "dateSoutenance": "2026-06-30", "mention": "Très honorable" }` ;
-- `POST …/import` (CSV) : `{ "importes": 12, "erreurs": [ { "ligne": 4, "message": "…" } ] }` ;
+- import : remplacé par l'assistant d'import, voir Y-13 (les règles des membres sont à écrire avec Iheb) ;
 - `GET …/export` (CSV).
 
 Le format complet est décrit dans `src/app/models/student.model.ts`. Deux champs sont nouveaux :
@@ -197,16 +197,38 @@ Aujourd'hui, le directeur est reconnu en comparant l'e-mail de son compte à cel
 l'autoriser partout où `ADMIN` l'est, sauf sur la page d'accueil et la gestion des comptes
 administrateurs.
 
-### Y-7. Journal d'audit · P2
+### Y-7. Journal d'audit (lecture seule) · P2
+L'écran `/admin/journal` est livré et utilise des données fictives (`src/app/mocks/audit.mock.ts`). Format
+complet : `src/app/models/audit.model.ts`.
 ```json
-// GET /api/admin/audit/recent?limite=5  → AuditEntry[]
-// GET /api/admin/audit?page=0&taille=20 → { "items": [AuditEntry], "total": 128, "page": 0, "taille": 20 }
-{ "id": 12, "action": "VALIDATION", "entite": "PUBLICATION",
-  "libelle": "Explainable graph neural networks for clinical triage", "auteur": "Administration",
-  "date": "2026-11-19T10:12:00+01:00" }
+// GET /api/admin/audit?q=&action=&type=&utilisateur=&role=&element=&du=&au=&tri=-date&page=0&taille=10
+{ "items": [AuditEntry], "total": 128, "page": 0, "taille": 10 }
+
+// AuditEntry
+{ "id": 4012, "uid": "2fd472f9-dc97-48cc-aaf5-021fe22794fe", "action": "MODIFICATION", "entite": "DOCTORANT",
+  "libelle": "Meriem Toumi", "entiteId": 31, "auteur": "Salma Riahi", "email": "s.riahi@isi.utm.tn",
+  "photoUrl": null, "role": "ADMIN", "origine": "BACK_OFFICE", "date": "2026-11-19T10:12:00+01:00",
+  "motif": null, "fichier": null, "lignes": null,
+  "ip": "196.203.12.4", "navigateur": "Firefox 132", "systeme": "Windows 11" }
+
+// GET /api/admin/audit/{id} → AuditEntry + état avant / après (clés = noms des champs des formulaires)
+{ "...": "…", "dateAvant": "2026-10-14T10:22:00+01:00",
+  "avant": { "email": "m.toumi@exemple.tn", "cin": "•••• 0412", "anneeThese": 2, "manuscrit": { "nom": "v1.pdf", "taille": 2340000 } },
+  "apres": { "email": "m.toumi@etu.exemple.tn", "cin": "•••• 0418", "anneeThese": 3, "manuscrit": { "nom": "v2.pdf", "taille": 2910000 } } }
+
+// GET /api/admin/audit/utilisateurs → [ { "email": "…", "nom": "Salma Riahi", "role": "ADMIN" } ]
+// GET /api/admin/audit/export?(mêmes filtres) → text/csv
+// GET /api/admin/audit/recent?limite=5 → AuditEntry[] (déjà utilisé par le tableau de bord)
 ```
-- `action` : `CREATION | MODIFICATION | SUPPRESSION | VALIDATION | REJET | CONNEXION` ;
-- `entite` : `PUBLICATION | CHERCHEUR | DOCTORANT | MASTERIEN | CADRE | COMPTE | EVENEMENT | ACTUALITE | AXE | PROJET | PARAMETRES`.
+- `action` : `CREATION | MODIFICATION | SUPPRESSION | VALIDATION | REJET | CONNEXION | EXPORT | TELECHARGEMENT | IMPORT | RAPPORT` ;
+- `entite` : `CHERCHEUR | DOCTORANT | MASTERIEN | CADRE | PUBLICATION | EVENEMENT | PROJET | AXE | COMPTE | RAPPORT | PARAMETRES | ACTUALITE` ;
+- `origine` : `BACK_OFFICE | IMPORT | SYSTEME` ; `role` : `ADMIN | DIRECTEUR | CHERCHEUR | SYSTEME` ;
+- `du` / `au` : bornes incluses, date `AAAA-MM-JJ` (jour à Tunis) ou date-heure ISO (raccourcis « Dernières 24 h »…) ;
+  `element` : `TYPE:id` (ou `TYPE:libellé` pour un élément supprimé) ; `utilisateur` : e-mail, `systeme` pour les tâches planifiées ;
+- **sécurité** : lecture seule (aucun `PUT`/`DELETE`), accès `ADMIN` et directeur ; `ip`, `navigateur` et
+  `systeme` envoyés **uniquement** à l'administrateur ; CIN masqué côté serveur (« •••• 1234 ») dans `avant`/`apres` ;
+  aucun mot de passe ni jeton journalisé (le front filtre aussi toute clé `motDePasse`/`password`) ;
+- `entiteId` à `null` quand l'élément n'existe plus (le nom n'est alors plus cliquable).
 
 ### Y-8. Pagination `?page=&size=` · P3
 Le `data-table` gère déjà le mode serveur (`[total]`) : il suffira de brancher ce format, sans changer
@@ -247,3 +269,43 @@ développement :
 - `PATCH /api/admin/messages/{id}` : `{ "lu": true, "traite": false }`.
 
 Le format est `ContactMessage`, dans `src/app/models/event.model.ts`.
+
+### Y-13. Import de données (assistant `/admin/import`) · P2
+Yassine : socle, tâches, journal et import du rapport d'activité. Iheb : règles des membres (doctorants,
+mastériens, chercheurs, cadres). Format complet : `src/app/models/import.model.ts`. Ces endpoints remplacent
+`POST /api/admin/{doctorants|masteriens}/import` (I-1), qui n'est plus appelé.
+
+Le fichier est lu dans le navigateur (aperçu) ; le serveur reçoit des lignes déjà associées et normalisées
+(dates `AAAA-MM-JJ`, listes séparées par « | », CIN sans espace) et fait la validation finale.
+```json
+// POST /api/import/{type}/verification  (type : chercheurs | doctorants | masteriens | cadres | publications | evenements | projets | rapport)
+{ "fichier": "doctorants-2025.csv", "mettreAJour": false,
+  "tableaux": [ { "type": "doctorants", "feuille": null,
+                  "associations": { "nomComplet": "Nom et prénom", "email": "Email", "dateInscription": "Date d'inscription" },
+                  "lignes": [ { "ligne": 2, "valeurs": { "prenom": "Meriem", "nom": "Toumi", "email": "m.toumi@exemple.tn",
+                                "cin": "01234567", "directeurs": "Leïla Haddad", "dateInscription": "2024-10-15" } } ] } ] }
+// → réponse
+{ "lignesLues": 12, "pretes": 6, "avertissements": 1, "erreurs": 5,
+  "problemes": [ { "type": "doctorants", "ligne": 6, "champ": "directeurs", "valeur": "Mohamed Inconnu", "niveau": "ERREUR",
+                   "message": "Directeur introuvable : vérifiez le nom, « Mohamed Inconnu » ne correspond à aucun chercheur du laboratoire." } ] }
+
+// POST /api/import/{type}  (même corps + "lignesIgnorees": [ { "type": "doctorants", "ligne": 4 } ]) → { "tacheId": "t-8f2c" }
+// GET /api/import/taches/{id}
+{ "id": "t-8f2c", "statut": "EN_COURS", "progression": 40, "traitees": 12, "total": 30, "compteRendu": null }
+// … puis "statut": "TERMINEE", "compteRendu":
+{ "importId": 310, "creees": 25, "misesAJour": 3, "rejetees": 2,
+  "rejets": [ { "type": "doctorants", "ligne": 4, "message": "CIN invalide : 8 chiffres attendus." } ],
+  "statutFiches": "VALIDE", "annulableJusqua": "2026-11-21T10:23:00+01:00" }
+
+// DELETE /api/import/{importId} → 204 (supprime les fiches créées par cet import, possible pendant 24 h)
+```
+- contrôles serveur attendus : champs obligatoires, CIN à 8 chiffres, e-mail, dates réelles, doublons dans le
+  fichier et avec la base (même CIN ou même e-mail ; même DOI pour une publication), encadrants et auteurs
+  retrouvés parmi les chercheurs, date de soutenance postérieure à l'inscription ;
+- statut des fiches créées : `VALIDE` pour l'administration et le directeur, `BROUILLON` pour un chercheur
+  (qui ne peut importer que des publications) ;
+- chaque fiche créée garde son `importId`, renvoyé dans les listes d'administration : le bouton « Voir les fiches
+  importées » ouvre le tableau avec `?import=310` et filtre sur ce champ ;
+- chaque import, et chaque annulation, crée une entrée du journal (`action: IMPORT`, `origine: IMPORT`, `fichier`, `lignes`) ;
+- `GET /api/import/{type}/modele` n'est pas nécessaire : les modèles sont générés par le front à partir des champs
+  déclarés dans `src/app/admin/core/entity-fields.ts`. `POST …/analyse` n'est pas utilisé non plus (lecture côté navigateur).

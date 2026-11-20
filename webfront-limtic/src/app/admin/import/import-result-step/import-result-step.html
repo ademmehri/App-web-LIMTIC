@@ -1,0 +1,104 @@
+@let t = task();
+@let s = summary();
+<section class="card" aria-labelledby="irs-title">
+  <p class="visually-hidden" aria-live="polite">{{ announce() }}</p>
+
+  @if (t?.statut === 'ECHEC') {
+    <header class="head">
+      <h2 id="irs-title" tabindex="-1">L’import n’a pas abouti</h2>
+      <p>{{ t?.message || 'Le serveur a interrompu l’import. Aucune fiche n’a été enregistrée.' }} Revenez à la vérification pour relancer l’import.</p>
+    </header>
+    <footer class="foot">
+      <span class="foot__start"></span>
+      <button type="button" class="bo-btn bo-btn--primary" (click)="back.emit()">Revenir à la vérification</button>
+    </footer>
+  } @else if (!s) {
+    <header class="head">
+      <h2 id="irs-title" tabindex="-1">Import en cours</h2>
+      <p>Les lignes valides sont enregistrées par le serveur. Restez sur cette page jusqu’au compte rendu.</p>
+    </header>
+    <div class="body">
+      <div class="run">
+        <div class="run__meta">
+          <strong class="pct">{{ percent() }} %</strong>
+          <span>{{ t ? t.traitees + ' ligne' + (t.traitees > 1 ? 's' : '') + ' sur ' + t.total : 'Lancement…' }}</span>
+          <span class="run__file">{{ fileName() }}</span>
+        </div>
+        <div class="bar" role="progressbar" aria-label="Progression de l’import" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()">
+          <span class="bar__fill" [style.width.%]="percent()"></span>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <header class="head head--done">
+      <span class="done-icon" [class.done-icon--muted]="cancelled()"><app-icon [name]="cancelled() ? 'undo' : 'check'" [size]="22" /></span>
+      <div>
+        <h2 id="irs-title" tabindex="-1">{{ cancelled() ? 'Import annulé' : 'Import terminé' }}</h2>
+        <p>{{ cancelled() ? 'Les fiches créées par cet import ont été supprimées. Les fiches mises à jour gardent leurs nouvelles informations.' : sentence() }}</p>
+      </div>
+    </header>
+
+    <div class="body">
+      <div class="tiles">
+        <div class="tile tile--ok"><span class="tile__value">{{ s.creees }}</span><span class="tile__label">{{ s.creees > 1 ? 'fiches créées' : 'fiche créée' }}</span></div>
+        <div class="tile tile--info"><span class="tile__value">{{ s.misesAJour }}</span><span class="tile__label">{{ s.misesAJour > 1 ? 'mises à jour' : 'mise à jour' }}</span></div>
+        <div class="tile tile--bad"><span class="tile__value">{{ s.rejetees }}</span><span class="tile__label">{{ s.rejetees > 1 ? 'lignes rejetées' : 'ligne rejetée' }}</span></div>
+      </div>
+
+      @if (!cancelled()) {
+        <p class="note">
+          <app-icon name="info" [size]="16" />
+          @if (s.statutFiches === 'VALIDE') {
+            <span>Les fiches créées sont en statut « Validé » et visibles sur le site.</span>
+          } @else {
+            <span>Les fiches créées sont en statut « Brouillon » : elles seront visibles sur le site après validation par l’administration.</span>
+          }
+          @if (staff()) { <a routerLink="/admin/journal" [queryParams]="{ action: 'IMPORT', periode: '24h' }">Voir dans le journal d’audit</a> }
+        </p>
+      }
+
+      @if (s.rejets.length) {
+        <div class="rejects">
+          <p class="section-title">Lignes rejetées</p>
+          <div class="rejects__wrap" tabindex="0" aria-label="Lignes rejetées (défilement)">
+            <table class="rejects__table">
+              <caption class="visually-hidden">Lignes rejetées et motif</caption>
+              <thead><tr><th scope="col">Ligne</th><th scope="col">Type</th><th scope="col">Motif</th></tr></thead>
+              <tbody>
+                @for (r of s.rejets; track r.type + r.ligne) {
+                  <tr><td class="num">{{ r.ligne }}</td><td>{{ typeLabel(r.type) }}</td><td>{{ r.message }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @if (canCancel()) {
+        <div class="undo">
+          <span><strong>Une erreur dans le fichier ?</strong> Vous pouvez annuler cet import jusqu’au {{ until() }} : les {{ s.creees }} fiches créées seront supprimées.</span>
+          <button type="button" class="bo-btn bo-btn--sm undo__btn" [disabled]="cancelling()" (click)="confirm.set(true)">
+            @if (cancelling()) { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="undo" [size]="15" /> }
+            Annuler cet import
+          </button>
+        </div>
+      }
+    </div>
+
+    <footer class="foot">
+      <span class="foot__start">
+        <button type="button" class="bo-btn bo-btn--ghost" (click)="downloadReport()"><app-icon name="download" [size]="16" /> Télécharger le compte rendu (CSV)</button>
+      </span>
+      <button type="button" class="bo-btn" (click)="newImport.emit()">Nouvel import</button>
+      @if (canView() && !cancelled() && s.creees + s.misesAJour > 0) {
+        <button type="button" class="bo-btn bo-btn--primary" (click)="viewImported.emit()">Voir les fiches importées <app-icon name="arrow" [size]="16" /></button>
+      }
+    </footer>
+  }
+</section>
+
+@if (confirm() && s) {
+  <app-confirm-dialog heading="Annuler cet import ?" icon="undo"
+                      [message]="'Les ' + s.creees + ' fiches créées par cet import seront supprimées. Les fiches mises à jour gardent leurs nouvelles informations. L’annulation est enregistrée dans le journal d’audit.'"
+                      confirmLabel="Annuler l’import" cancelLabel="Garder l’import" (confirm)="confirmCancel()" (cancel)="confirm.set(false)" />
+}

@@ -1,0 +1,71 @@
+.dlg {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 901;
+  display: flex;
+  flex-direction: column;
+  width: min(900px, calc(100vw - 32px));
+  max-height: min(88vh, 920px);
+  border-radius: 20px;
+  background: var(--limtic-white);
+  box-shadow: var(--shadow-card);
+  transform: translate(-50%, -50%);
+  animation: rise 180ms ease-out;
+}
+
+.dlg__head { display: flex; align-items: flex-start; gap: 12px; padding: 22px 24px 4px; }
+.dlg__titles { flex: 1; min-width: 0; }
+.dlg__titles h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.dlg__titles p { margin: 4px 0 0; color: var(--limtic-text-muted); font-size: 14px; }
+.dlg__titles strong { color: var(--limtic-text); font-weight: 650; }
+
+.version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 24px 16px;
+  border-bottom: 1px solid var(--bo-line);
+  font-size: 13.5px;
+}
+.version__label { color: var(--limtic-text-muted); }
+.version__dates { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.version__dates app-icon { color: var(--limtic-text-muted); }
+.version__total { display: inline-flex; gap: 6px; margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.del { color: var(--limtic-danger); }
+.ins { color: var(--limtic-green-ink); }
+
+.dlg__body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 16px 24px;
+  background: var(--bo-bg);
+}
+.dlg__body:focus-visible { outline: 3px solid var(--limtic-teal); outline-offset: -3px; }
+
+.dlg__foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--bo-line);
+}
+.dlg__note { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 0 0; color: var(--limtic-text-muted); font-size: 12.5px; }
+
+.sk { display: grid; gap: 10px; }
+.sk .bo-skeleton { height: 56px; border-radius: 12px; }
+
+@keyframes rise { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } }
+@media (prefers-reduced-motion: reduce) { .dlg { animation: none; } }
+
+@media (max-width: 640px) {
+  .dlg { top: auto; bottom: 0; left: 0; width: 100vw; max-height: 92vh; border-radius: 20px 20px 0 0; transform: none; animation: none; }
+  .dlg__head, .version, .dlg__body, .dlg__foot { padding-left: 16px; padding-right: 16px; }
+  .dlg__note { display: none; }
+  .dlg__foot .bo-btn { flex: 1; }
+}

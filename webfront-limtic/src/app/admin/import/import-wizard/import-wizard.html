@@ -1,0 +1,70 @@
+<div class="wizard">
+  <div class="wizard__top">
+    <app-import-stepper [steps]="steps" [current]="step()" [locked]="step() === 3" (go)="go($event)" />
+    <a class="back" [routerLink]="returnTo ?? '/admin'"><app-icon name="back" [size]="15" /> {{ backLabel() }}</a>
+  </div>
+
+  <div class="wizard__step">
+    @switch (step()) {
+      @case (0) {
+        <app-import-file-step [type]="type()" [preset]="preset" [allowed]="allowed()" [initial]="choice()"
+                              (typeChange)="setType($event)" (ready)="onFile($event)" (cancel)="leave()" (help)="helpOpen.set(true)" />
+      }
+      @case (1) {
+        <app-column-mapping-step [(tables)]="tables" [(updateExisting)]="updateExisting" [report]="isReport()"
+                                 (back)="goTo(0)" (next)="onMapped()" />
+      }
+      @case (2) {
+        <app-import-validation-step [(tables)]="tables" [verification]="verification()" [server]="server()" [checkedAt]="checkedAt()"
+                                    [statusLabel]="statusLabel()" [report]="isReport()"
+                                    (corrected)="checkNow(800)" (recheck)="checkNow(0)" (back)="goTo(1)" (redeposit)="redeposit()" (start)="startImport()" />
+      }
+      @case (3) {
+        <app-import-result-step [task]="task()" [fileName]="choice()?.file?.name ?? ''" [staff]="staff()"
+                                [cancelled]="cancelled()" [cancelling]="cancelling()"
+                                (viewImported)="viewImported()" (newImport)="newImport()" (cancelImport)="cancelImport()" (back)="goTo(2)" />
+      }
+    }
+  </div>
+</div>
+
+@if (helpOpen()) {
+  <app-side-panel heading="Aide à l’import" subtitle="Préparer son fichier et comprendre chaque étape" (closed)="helpOpen.set(false)">
+    <div class="help">
+      <section>
+        <h3>Préparer le fichier</h3>
+        <ul>
+          <li>Partez du modèle : il contient les colonnes attendues et une ligne d’exemple à remplacer.</li>
+          <li>Une ligne par fiche, les intitulés des colonnes sur la première ligne.</li>
+          <li>Les colonnes marquées * sont obligatoires ; les autres peuvent rester vides.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Formats acceptés</h3>
+        <ul>
+          <li>CSV (séparateur « ; » ou « , », encodage UTF-8 ou Windows-1252) ou classeur Excel .xlsx, 10 Mo maximum.</li>
+          <li>Rapport d’activité : un classeur avec une feuille par type de données (Doctorants, Publications…).</li>
+          <li>Dates : JJ/MM/AAAA de préférence ; le format se règle colonne par colonne à l’étape suivante.</li>
+          <li>Plusieurs noms dans une cellule (auteurs, encadrants) : séparez-les par « | ».</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Données personnelles</h3>
+        <ul>
+          <li>Le CIN (8 chiffres) n’est jamais affiché en clair : l’aperçu et les comptes rendus le masquent.</li>
+          <li>Ne mettez aucun mot de passe dans le fichier : les comptes reçoivent une invitation par e-mail.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Après l’import</h3>
+        <ul>
+          <li>Chaque import est enregistré dans le journal d’audit, avec le nom du fichier et le nombre de lignes.</li>
+          <li>Un import peut être annulé pendant 24 heures : les fiches qu’il a créées sont supprimées.</li>
+        </ul>
+      </section>
+    </div>
+    <div panel-footer>
+      <button type="button" class="bo-btn" (click)="helpOpen.set(false)">Fermer</button>
+    </div>
+  </app-side-panel>
+}

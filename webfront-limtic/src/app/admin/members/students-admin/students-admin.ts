@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import {
@@ -10,9 +10,10 @@ import { StudentService } from '../../../services/student.service';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { CinMask } from '../../../students/cin-mask/cin-mask';
 import { DefenseDialog } from '../../../students/defense-dialog/defense-dialog';
-import { StudentRow, VALIDATION_LABEL, WORDING, countLabel, supervisorsOf, toRow } from '../../../students/student-labels';
+import { StudentRow, VALIDATION_LABEL, WORDING, supervisorsOf, toRow } from '../../../students/student-labels';
 import { AdminAccess } from '../../core/admin-access.service';
 import { MemberOptions, MemberOptionsService } from '../../core/member-options.service';
+import { importLot, openImport } from '../../import/import-link';
 import { Avatar } from '../../ui/avatar/avatar';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { DataTable } from '../../ui/data-table/data-table';
@@ -36,7 +37,7 @@ export class StudentsAdmin {
   private readonly service = inject(StudentService);
   private readonly toast = inject(ToastService);
   private readonly form = viewChild(MemberForm);
-  private readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importInput');
+  private readonly router = inject(Router);
 
   protected readonly type: StudentType = inject(ActivatedRoute).snapshot.data['type'] === 'masteriens' ? 'masteriens' : 'doctorants';
   protected readonly w = WORDING[this.type];
@@ -117,6 +118,7 @@ export class StudentsAdmin {
     { key: 'archive', label: 'Archiver', icon: 'archive', danger: true },
   ];
   protected readonly key = (s: AdminStudent) => s.id;
+  protected readonly lot = importLot;
   protected readonly label = (s: AdminStudent) => fullName(s);
   protected readonly frDate = frDate;
   protected readonly supervisors = (s: Student) => supervisorsOf(s);
@@ -237,27 +239,8 @@ export class StudentsAdmin {
     });
   }
 
-  protected chooseImport(): void {
-    this.importInput()?.nativeElement.click();
-  }
-
-  protected importCsv(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    this.service.import(this.type, file).subscribe({
-      next: report => {
-        const imported = `${countLabel(report.importes, 'fiche importée', 'fiches importées')}.`;
-        if (report.erreurs.length) {
-          const first = report.erreurs[0];
-          this.toast.error(`${imported} ${countLabel(report.erreurs.length, 'ligne refusée', 'lignes refusées')} (ligne ${first.ligne} : ${first.message})`);
-        } else {
-          this.toast.success(imported);
-        }
-        if (report.importes) this.load();
-      },
-      error: () => this.toast.error('Le fichier n’a pas pu être importé. Vérifiez son format (CSV UTF-8, séparateur « ; »).'),
-    });
+  protected openImport(): void {
+    openImport(this.router, this.type, `/admin/${this.type}`);
   }
 
   private replace(saved: AdminStudent): void {

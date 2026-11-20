@@ -6,7 +6,7 @@ import { Observable, delay, finalize, from, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ResearcherPublication } from '../models/researcher.model';
 import {
-  AdminStudent, DefenseInput, ImportReport, Student, StudentDocument, StudentInput, StudentProfile, StudentType,
+  AdminStudent, DefenseInput, Student, StudentDocument, StudentInput, StudentProfile, StudentType,
 } from '../models/student.model';
 
 type MockModule = typeof import('../mocks/students.mock');
@@ -83,20 +83,6 @@ export class StudentService {
   archive(type: StudentType, id: number): Observable<void> {
     return this.fromMock(m => m.mockArchive(type, id))
       ?? this.http.delete<void>(`${this.api}/admin/${type}/${id}`);
-  }
-
-  /** POST /api/admin/{type}/import — multipart, champ `fichier` (CSV UTF-8, séparateur « ; »). */
-  import(type: StudentType, file: File): Observable<ImportReport> {
-    if (environment.useMocks) {
-      const done = this.pending.add();
-      return from(Promise.all([import('../mocks/students.mock'), file.text()])).pipe(
-        map(([m, text]) => m.mockImport(text)),
-        finalize(done),
-      );
-    }
-    const form = new FormData();
-    form.append('fichier', file);
-    return this.http.post<ImportReport>(`${this.api}/admin/${type}/import`, form);
   }
 
   /** POST /api/admin/{type}/{id}/photo (multipart `photo`). */

@@ -1,0 +1,96 @@
+@let e = entry();
+<div class="bo-dialog-scrim" (click)="closed.emit()"></div>
+<section class="dlg" role="dialog" aria-modal="true" [attr.aria-labelledby]="id + '-t'" [attr.aria-describedby]="id + '-s'">
+  <header class="dlg__head">
+    <div class="dlg__titles">
+      <h2 [id]="id + '-t'">Détail de la modification</h2>
+      <p [id]="id + '-s'"><strong>{{ e.auteur }}</strong> a modifié <strong>{{ e.libelle }}</strong></p>
+    </div>
+    <button type="button" class="dlg__close bo-btn bo-btn--icon bo-btn--ghost" (click)="closed.emit()" aria-label="Fermer la fenêtre">
+      <app-icon name="close" [size]="18" />
+    </button>
+  </header>
+
+  <div class="version">
+    <span class="version__label">Version</span>
+    <span class="version__dates">
+      <time>{{ before() }}</time>
+      <app-icon name="arrow" [size]="14" />
+      <span class="visually-hidden">à</span>
+      <time>{{ after() }}</time>
+    </span>
+    @if (detail()) {
+      <span class="version__total">
+        <span class="del">−{{ totals().removed }}</span> <span class="ins">+{{ totals().added }}</span>
+        <span class="visually-hidden">: {{ totals().removed }} retraits et {{ totals().added }} ajouts au total</span>
+      </span>
+    }
+  </div>
+
+  <div class="dlg__body" tabindex="0" aria-label="Comparaison des versions">
+    @if (detail() === undefined) {
+      <div class="sk" aria-hidden="true">@for (i of [1, 2, 3]; track i) { <span class="bo-skeleton"></span> }</div>
+      <p class="visually-hidden" role="status">Chargement de la comparaison</p>
+    } @else if (detail() === null) {
+      <div class="bo-empty">
+        <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+        <strong>Comparaison indisponible</strong>
+        <p>Le détail de cette modification n’a pas pu être chargé. Vérifiez la connexion au serveur, puis réessayez.</p>
+        <button type="button" class="bo-btn" (click)="load()">Réessayer</button>
+      </div>
+    } @else if (!groups().length) {
+      <div class="bo-empty">
+        <span class="bo-empty__icon"><app-icon name="info" [size]="22" /></span>
+        <p>Cette action n’a modifié aucun champ enregistré dans le journal.</p>
+      </div>
+    } @else {
+      @for (g of groups(); track g.label) {
+        @let open = !closedGroups().has(g.label);
+        <section class="group" [class.is-open]="open">
+          <h3 class="group__head">
+            <button type="button" class="group__btn" [attr.aria-expanded]="open" [attr.aria-controls]="id + '-g' + $index"
+                    (click)="toggle('closedGroups', g.label)">
+              <app-icon [name]="icon(g.label)" [size]="16" class="group__icon" />
+              <span class="group__title">{{ g.label }}</span>
+              <span class="group__count">
+                @if (g.changed.length) {
+                  <span class="del" aria-hidden="true">−{{ g.removed }}</span> <span class="ins" aria-hidden="true">+{{ g.added }}</span>
+                } @else {
+                  <span class="zero" aria-hidden="true">0 changement</span>
+                }
+                <span class="visually-hidden">, {{ countLabel(g) }}</span>
+              </span>
+              <app-icon name="chevron" [size]="16" class="group__chev" />
+            </button>
+          </h3>
+          @if (open) {
+            <div class="group__body" [id]="id + '-g' + $index">
+              @if (g.changed.length) {
+                <div class="heads" aria-hidden="true"><span>Avant · {{ before() }}</span><span>Après · {{ after() }}</span></div>
+                @for (f of g.changed; track f.key) {
+                  <app-diff-viewer [field]="f" [beforeLabel]="'Avant, ' + before()" [afterLabel]="'Après, ' + after()" />
+                }
+              }
+              @if (g.unchanged.length) {
+                @let shown = showSame().has(g.label);
+                @let n = g.unchanged.length;
+                <button type="button" class="same-toggle" [attr.aria-expanded]="shown" (click)="toggle('showSame', g.label)">
+                  <app-icon name="list" [size]="15" />
+                  {{ shown ? 'Masquer' : 'Afficher' }} {{ n }} champ{{ n > 1 ? 's' : '' }} non modifié{{ n > 1 ? 's' : '' }}
+                </button>
+                @if (shown) {
+                  @for (f of g.unchanged; track f.key) { <app-diff-viewer [field]="f" /> }
+                }
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  </div>
+
+  <footer class="dlg__foot">
+    <p class="dlg__note"><app-icon name="shield" [size]="15" /> Le journal est en lecture seule : aucune modification n’est possible ici.</p>
+    <button type="button" class="bo-btn" (click)="closed.emit()">Fermer</button>
+  </footer>
+</section>

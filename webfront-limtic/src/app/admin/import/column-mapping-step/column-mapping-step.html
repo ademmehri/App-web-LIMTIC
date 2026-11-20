@@ -1,0 +1,141 @@
+@let t = table();
+<section class="card" aria-labelledby="cms-title">
+  <header class="head">
+    <h2 id="cms-title" tabindex="-1">Associer les colonnes</h2>
+    <p>Vérifiez la correspondance entre les colonnes de votre fichier et les champs du site.</p>
+  </header>
+
+  <div class="body">
+    @if (report()) {
+      <div class="tabs" role="tablist" aria-label="Feuilles du classeur" (keydown)="onTabKey($event)">
+        @for (x of tables(); track x.sheet; let i = $index) {
+          <button type="button" role="tab" class="tab" [attr.aria-selected]="i === active()" [attr.tabindex]="i === active() ? 0 : -1"
+                  aria-controls="cms-panel" (click)="active.set(i)">
+            <span class="dot" [class.dot--ok]="x.target && !missingIn(x)" [class.dot--warn]="x.target && missingIn(x)" aria-hidden="true"></span>
+            {{ x.sheet }}
+            <span class="tab__count">{{ x.target ? x.rows.length : 'ignorée' }}</span>
+            <span class="visually-hidden">{{ x.target ? (missingIn(x) ? ', champs obligatoires à associer' : ', prête') : '' }}</span>
+          </button>
+        }
+      </div>
+      <label class="bo-field sheet-type">
+        <span class="bo-label">Type de données de la feuille « {{ t.sheet }} »</span>
+        <select [value]="t.target ?? ''" (change)="setTarget($any($event.target).value)">
+          <option value="">Ne pas importer cette feuille</option>
+          @for (x of targets; track x.key) { <option [value]="x.key" [selected]="x.key === t.target">{{ x.label }}</option> }
+        </select>
+      </label>
+    }
+
+    <div id="cms-panel" [attr.role]="report() ? 'tabpanel' : null" class="panel">
+      @if (t.target) {
+        <div class="map" role="table" aria-label="Correspondance des colonnes">
+          <div class="map__head" role="row">
+            <span role="columnheader">Colonnes de votre fichier</span>
+            <span aria-hidden="true"></span>
+            <span role="columnheader">Champs du site</span>
+          </div>
+          @for (f of fields(); track f.key) {
+            @let col = t.mapping[f.key];
+            @let req = required(f);
+            <div class="map__row" role="row" [class.is-missing]="req && col == null">
+              <span class="map__file" role="cell">
+                <select class="sel" [attr.aria-label]="'Colonne du fichier pour « ' + f.label + ' »'" [value]="col ?? ''"
+                        (change)="setColumn(f, $any($event.target).value)">
+                  <option value="">— Ne pas importer —</option>
+                  @for (h of t.headers; track $index) {
+                    <option [value]="$index" [selected]="col === $index">{{ h || 'Colonne ' + ($index + 1) }}</option>
+                  }
+                </select>
+                @if (f.kind === 'date' && col != null) {
+                  <select class="sel sel--format" [attr.aria-label]="'Format de date pour « ' + f.label + ' »'" [value]="t.dateFormats[f.key]"
+                          (change)="setFormat(f, $any($event.target).value)">
+                    @for (d of formats; track d) { <option [value]="d" [selected]="d === t.dateFormats[f.key]">{{ d }}</option> }
+                  </select>
+                }
+              </span>
+              <app-icon name="arrow" [size]="16" class="map__arrow" />
+              <span class="map__field" role="cell">
+                <span class="field">{{ f.label }}@if (req) {<span class="bo-req" aria-hidden="true">*</span><span class="visually-hidden"> (obligatoire)</span>}@if (col == null && f.unless && t.mapping[f.unless] != null) {<span class="derived">déduit du nom complet</span>}</span>
+                <span class="state" [class.state--ok]="col != null" [class.state--warn]="req && col == null">
+                  @if (col != null) {
+                    <app-icon name="check" [size]="14" /><span class="visually-hidden">associé</span>
+                  } @else if (req) {
+                    <app-icon name="alert" [size]="14" /><span class="visually-hidden">à associer</span>
+                  }
+                </span>
+              </span>
+            </div>
+          }
+        </div>
+
+        @if (missing()) {
+          <p class="warn" role="status">
+            <app-icon name="alert" [size]="16" />
+            <span>Associez une colonne à chaque champ obligatoire : {{ missing() }}. Si la colonne manque, ajoutez-la au fichier puis déposez-le à nouveau.</span>
+          </p>
+        }
+        @if (unused().length) {
+          <p class="unused"><strong>Colonnes non importées :</strong> {{ unused().join(', ') }}</p>
+        }
+
+        <div class="preview">
+          <div class="preview__head">
+            <p class="section-title">Aperçu</p>
+            <span>{{ t.rows.length > 10 ? 'Les 10 premières lignes sur ' + t.rows.length : t.rows.length + ' ligne' + (t.rows.length > 1 ? 's' : '') }}</span>
+          </div>
+          @if (previewFields().length) {
+            <div class="preview__wrap" tabindex="0" aria-label="Aperçu des lignes importées (défilement)">
+              <table class="preview__table">
+                <caption class="visually-hidden">Aperçu des premières lignes telles qu’elles seront importées</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="num">Ligne</th>
+                    @for (f of previewFields(); track f.key) { <th scope="col">{{ f.label }}</th> }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of preview(); track r.line) {
+                    <tr>
+                      <td class="num">{{ r.line }}</td>
+                      @for (f of previewFields(); track f.key) {
+                        <td [class.is-empty]="!r.values[f.key]">{{ display(f, r.values[f.key]) || '—' }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="unused">Associez au moins une colonne pour voir l’aperçu.</p>
+          }
+        </div>
+      } @else {
+        <p class="unused">Cette feuille ne sera pas importée. Choisissez un type de données ci-dessus pour l’importer.</p>
+      }
+    </div>
+
+    <label class="option">
+      <span class="option__text">
+        <strong>Mettre à jour les fiches existantes</strong>
+        <span>{{ updateText() }}</span>
+      </span>
+      <span class="bo-switch">
+        <input type="checkbox" role="switch" [checked]="updateExisting()" (change)="updateExisting.set($any($event.target).checked)" />
+      </span>
+    </label>
+  </div>
+
+  <footer class="foot">
+    <span class="foot__start">
+      <button type="button" class="bo-btn bo-btn--ghost" (click)="back.emit()"><app-icon name="back" [size]="16" /> Retour</button>
+    </span>
+    <button type="button" class="bo-btn bo-btn--primary" [attr.aria-disabled]="blockers().length > 0 || nothing()" aria-describedby="cms-why" (click)="submit()">
+      Vérifier les données <app-icon name="arrow" [size]="16" />
+    </button>
+    <p id="cms-why" class="foot__why">
+      @if (nothing()) { Choisissez au moins une feuille à importer. }
+      @else if (blockers().length) { Champs obligatoires à associer · {{ blockers().join(' · ') }} }
+    </p>
+  </footer>
+</section>

@@ -19,12 +19,17 @@ export function formatSize(bytes: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <label class="zone" [class.is-over]="over()" [class.is-compact]="compact()"
+    <label class="zone" [class.is-over]="over()" [class.is-compact]="compact()" [class.is-large]="large()"
            (dragenter)="onDrag($event, true)" (dragover)="onDrag($event, true)" (dragleave)="onDrag($event, false)" (drop)="onDrop($event)">
       <span class="zone__icon"><app-icon [name]="icon()" [size]="22" /></span>
       <span class="zone__text">
         <strong>{{ label() }}</strong>
-        <span>ou <span class="zone__link">parcourir</span> · {{ hint() }}</span>
+        @if (lead()) {
+          <span>{{ lead() }}</span>
+          @if (hint()) { <span class="zone__hint">{{ hint() }}</span> }
+        } @else {
+          <span>ou <span class="zone__link">parcourir</span> · {{ hint() }}</span>
+        }
       </span>
       <input #input type="file" class="visually-hidden" [id]="inputId" [accept]="accept()" [multiple]="multiple()"
              (change)="pick(input)" />
@@ -47,6 +52,12 @@ export class FileDropzone {
   readonly hint = input('');
   readonly icon = input<IconName>('upload');
   readonly compact = input(false);
+  /** Zone haute, contenu centré (dépôt principal d'un écran). */
+  readonly large = input(false);
+  /** Seconde ligne à la place de « ou parcourir · {hint} » ; `hint` passe alors en dessous. */
+  readonly lead = input<string | null>(null);
+  /** Extensions acceptées (« .csv »), vérifiées sur le nom : le type MIME d'un CSV varie selon le système. */
+  readonly extensions = input<string[]>([]);
 
   readonly files = output<File[]>();
 
@@ -76,6 +87,11 @@ export class FileDropzone {
       const types = this.types();
       if (types.length && !types.some(t => (t.endsWith('/') ? f.type.startsWith(t) : f.type === t))) {
         errors.push(`${f.name} : format non accepté.`);
+        return false;
+      }
+      const ext = this.extensions();
+      if (ext.length && !ext.some(e => f.name.toLowerCase().endsWith(e))) {
+        errors.push(`${f.name} : format non accepté. Formats acceptés : ${ext.join(', ')}.`);
         return false;
       }
       if (f.size > this.maxBytes()) {

@@ -104,6 +104,7 @@
                   [primary]="primary" [actions]="actions" addLabel="Ajouter un événement" [canDelete]="true"
                   [itemNames]="['événement', 'événements']" searchPlaceholder="Titre, lieu, intervenant…"
                   emptyTitle="Aucun événement" exportName="evenements" defaultSort="-dates"
+                  [canImport]="true" [importOf]="lot" (importClick)="openImport()"
                   (add)="openCreate()" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
     <ng-template dtCell="titre" let-e>
       <span class="dt-stack"><strong class="dt-clamp">{{ e.titre }}</strong>@if (e.axe) {<span>{{ e.axe.nom }}</span>}</span>

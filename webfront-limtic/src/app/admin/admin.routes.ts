@@ -48,8 +48,10 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./members/messages-admin/messages-admin').then(m => m.MessagesAdminPage) },
 
       // ── Système ────────────────────────────────────────────────────
-      { path: 'audit', canActivate: [staffGuard], data: { title: 'Journal d’audit', section: 'Système' },
-        loadComponent: () => import('./pages/audit/audit-page').then(m => m.AuditPage) },
+      { path: 'journal', canActivate: [staffGuard], data: { title: 'Journal d’audit', section: 'Système' },
+        loadComponent: () => import('./audit/audit-log-page/audit-log-page').then(m => m.AuditLogPage) },
+      { path: 'import', data: { title: 'Import de données', section: 'Système' },
+        loadComponent: () => import('./import/import-wizard/import-wizard').then(m => m.ImportWizard) },
       { path: 'parametres', canActivate: [staffGuard], data: { title: 'Paramètres', section: 'Système' },
         loadComponent: () => import('../contact/admin/settings-admin/settings-admin').then(m => m.SettingsAdmin) },
       { path: 'parametres/direction', canActivate: [staffGuard], data: { title: 'Direction du laboratoire', section: 'Système' },
@@ -65,6 +67,7 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./pages/profile/profile-page').then(m => m.ProfilePage) },
 
       { path: 'direction', redirectTo: 'parametres/direction', pathMatch: 'full' },
+      { path: 'audit', redirectTo: 'journal', pathMatch: 'full' },
       { path: '**', redirectTo: '' },
     ],
   },

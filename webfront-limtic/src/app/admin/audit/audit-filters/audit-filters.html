@@ -1,0 +1,46 @@
+<div class="anchor">
+  <button type="button" class="trigger bo-btn bo-btn--sm" [class.is-on]="period().preset !== 'tout'" (click)="toggle()"
+          [attr.aria-expanded]="open()" aria-haspopup="true" aria-controls="audit-period">
+    <app-icon name="calendar" [size]="16" />
+    <span class="visually-hidden">Période : </span>{{ label() }}
+    <app-icon name="chevron" [size]="14" class="chev" />
+  </button>
+
+  @if (open()) {
+    <div class="menu" id="audit-period" role="group" aria-label="Période">
+      <div class="menu__list" (keydown)="onMenuKey($event)">
+        @for (p of presets; track p.key) {
+          @let on = p.key === 'perso' ? custom() : !custom() && period().preset === p.key;
+          <button type="button" class="menu__item" [attr.aria-pressed]="on" (click)="choose(p.key)">
+            {{ p.label }}
+            @if (on) { <app-icon name="check" [size]="16" /> }
+          </button>
+        }
+      </div>
+      @if (custom()) {
+        <form class="custom" (submit)="$event.preventDefault(); apply()" novalidate>
+          <label class="custom__field">
+            <span>Du</span>
+            <input type="date" [value]="du()" (input)="du.set($any($event.target).value); error.set('')" />
+          </label>
+          <label class="custom__field">
+            <span>Au</span>
+            <input type="date" [value]="au()" [min]="du()" (input)="au.set($any($event.target).value); error.set('')" />
+          </label>
+          <p class="custom__error" aria-live="polite">{{ error() }}</p>
+          <button type="submit" class="bo-btn bo-btn--sm bo-btn--primary">Appliquer</button>
+        </form>
+      }
+    </div>
+  }
+</div>
+
+@if (element()) {
+  <span class="chip">
+    <span class="chip__label">Élément</span>
+    <span class="chip__value">{{ element() }}</span>
+    <button type="button" class="chip__clear" (click)="clearElement.emit()" [attr.aria-label]="'Retirer le filtre sur l’élément ' + element()">
+      <app-icon name="close" [size]="14" />
+    </button>
+  </span>
+}

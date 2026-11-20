@@ -7,7 +7,7 @@
  */
 import { GradeCode, ResearchAxis, ResearcherPublication } from '../models/researcher.model';
 import {
-  AdminStudent, DefenseInput, ImportReport, Masterien, ProfileSupervisor, Student, StudentDocument, StudentInput,
+  AdminStudent, DefenseInput, Masterien, ProfileSupervisor, Student, StudentDocument, StudentInput,
   StudentProfile, StudentStep, StudentSupervisor, StudentType, ValidationStatus,
 } from '../models/student.model';
 import { AXES, PEOPLE, slugify } from './researchers.mock';
@@ -125,7 +125,7 @@ for (const list of Object.values(STORE)) {
 
 /** Retire les champs réservés à l'administration. */
 function toPublic(s: AdminStudent): Student {
-  const { cin: _cin, validation: _validation, ...pub } = s as AdminStudent & { archive?: boolean };
+  const { cin: _cin, validation: _validation, importId: _importId, ...pub } = s as AdminStudent & { archive?: boolean };
   delete (pub as { archive?: boolean }).archive;
   return pub as Student;
 }
@@ -177,6 +177,21 @@ export function mockCreate(type: StudentType, input: StudentInput): AdminStudent
   return { ...created };
 }
 
+/** Fiche créée par un import (assistant d'import, données fictives). */
+export function mockCreateFromImport(type: StudentType, input: StudentInput, importId: number): void {
+  const blank = { id: nextId++, statut: 'EN_COURS', dateSoutenance: null, mention: null, photoUrl: null, importId };
+  STORE[type].unshift(apply(type, blank as unknown as AdminStudent, input));
+}
+
+/** Annulation d'un import : les fiches qu'il a créées sont retirées. */
+export function mockUndoImport(importId: number): number {
+  let n = 0;
+  for (const list of Object.values(STORE)) {
+    for (const s of list) if (s.importId === importId && !s.archive) { s.archive = true; n++; }
+  }
+  return n;
+}
+
 export function mockUpdate(type: StudentType, id: number, input: StudentInput): AdminStudent {
   return { ...apply(type, find(type, id), input) };
 }
@@ -189,11 +204,6 @@ export function mockDefend(type: StudentType, id: number, d: DefenseInput): Admi
 
 export function mockArchive(type: StudentType, id: number): void {
   find(type, id).archive = true;
-}
-
-export function mockImport(text: string): ImportReport {
-  const rows = text.split(/\r?\n/).slice(1).filter(l => l.trim());
-  return { importes: 0, erreurs: rows.length ? [{ ligne: 2, message: 'Import non disponible avec les données fictives.' }] : [] };
 }
 
 export function mockExport(type: StudentType): Blob {

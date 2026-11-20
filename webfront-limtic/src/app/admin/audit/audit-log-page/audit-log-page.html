@@ -1,0 +1,71 @@
+<div class="bo-page-head">
+  <div class="bo-page-head__text">
+    <p>Historique des actions effectuées dans l’espace d’administration.</p>
+  </div>
+  <span class="readonly"><app-icon name="shield" [size]="15" /> Lecture seule</span>
+</div>
+
+<app-data-table id="journal" caption="Journal d’audit" [rows]="rows()" [error]="error()" [total]="total()"
+                [columns]="columns" [rowKey]="key" [rowLabel]="label" [filters]="filters()" [actions]="actions"
+                [selectable]="false" [canExport]="false" [sortMenu]="false" [filtered]="!!elementLabel()"
+                defaultSort="-date" [itemNames]="['action', 'actions']" searchPlaceholder="Nom, e-mail ou élément"
+                [emptyTitle]="emptyTitle()" [emptyText]="emptyText()"
+                (action)="onAction($event)" (retry)="refresh()">
+  <app-audit-filters dtToolsStart [period]="period()" [element]="elementLabel()"
+                     (periodChange)="setPeriod($event)" (clearElement)="clearElement()" />
+
+  <span dtToolsEnd class="tools">
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--icon" (click)="exportCsv()" [disabled]="exporting() || !total()"
+            aria-label="Exporter le journal filtré au format CSV" data-tip="Exporter (CSV)">
+      @if (exporting()) { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="download" [size]="16" /> }
+    </button>
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--icon" (click)="refresh()" [disabled]="rows() === null"
+            aria-label="Actualiser le journal" data-tip="Actualiser">
+      <app-icon name="refresh" [size]="16" />
+    </button>
+  </span>
+
+  <ng-template dtCell="date" let-r>
+    @let w = when(r);
+    <time class="when" [attr.datetime]="r.date"><span>{{ w[0] }}</span><span>{{ w[1] }}</span></time>
+  </ng-template>
+
+  <ng-template dtCell="action" let-r>
+    <app-status-pill [label]="actionOf(r).label" [tone]="actionOf(r).tone" />
+  </ng-template>
+
+  <ng-template dtCell="utilisateur" let-r>
+    <span class="dt-person">
+      <app-avatar [name]="r.auteur" [photo]="r.photoUrl" [size]="32" />
+      <span class="dt-person__text">
+        <strong>{{ r.auteur }}</strong>
+        @if (r.email) { <span>{{ r.email }}</span> }
+      </span>
+    </span>
+  </ng-template>
+
+  <ng-template dtCell="type" let-r>
+    <span class="type"><app-icon [name]="entityOf(r).icon" [size]="15" />{{ entityOf(r).label }}</span>
+  </ng-template>
+
+  <ng-template dtCell="element" let-r>
+    @if (linkOf(r); as l) {
+      <a class="element" [routerLink]="l.link" [queryParams]="l.params">{{ r.libelle }}</a>
+    } @else {
+      <span class="element is-gone" [title]="r.action === 'SUPPRESSION' ? 'Élément supprimé' : ''">{{ r.libelle }}</span>
+    }
+  </ng-template>
+
+  <ng-template dtDetail let-r>
+    <app-audit-row-details [entry]="r" [sensitive]="isAdmin()" />
+    @if (r.action === 'MODIFICATION') {
+      <button type="button" class="bo-btn bo-btn--sm see-diff" (click)="diff.set(r)">
+        <app-icon name="eye" [size]="15" /> Voir les modifications
+      </button>
+    }
+  </ng-template>
+</app-data-table>
+
+@if (diff(); as d) {
+  <app-audit-diff-dialog [entry]="d" (closed)="diff.set(null)" />
+}

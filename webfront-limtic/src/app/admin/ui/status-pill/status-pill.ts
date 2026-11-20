@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type PillTone = 'success' | 'info' | 'teal' | 'warning' | 'danger' | 'neutral';
+export type PillTone = 'success' | 'forest' | 'info' | 'teal' | 'warning' | 'danger' | 'neutral';
 
 /** Statuts connus du back-office : libellé et teinte. */
 const KNOWN: Record<string, [string, PillTone]> = {

@@ -25,7 +25,7 @@
 <div class="row row--lists">
   <app-activity-feed [heading]="staff ? 'Activité récente' : 'Mon activité récente'"
                      [items]="activity().items" [note]="activity().note"
-                     [moreLink]="staff ? '/admin/audit' : null"
+                     [moreLink]="staff ? '/admin/journal' : null"
                      [emptyText]="pubsFailed() && !staff ? 'Votre activité s’affichera dès que vos publications pourront être chargées.' : 'Aucune activité récente.'" />
 
   <app-pending-card [heading]="staff ? 'À valider' : 'Mes publications en attente'"

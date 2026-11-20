@@ -51,7 +51,8 @@ const STAFF_MENU: NavSection[] = [
   {
     label: 'Système',
     items: [
-      { label: 'Journal d’audit', icon: 'shield', link: '/admin/audit' },
+      { label: 'Import de données', icon: 'upload', link: '/admin/import' },
+      { label: 'Journal d’audit', icon: 'shield', link: '/admin/journal' },
       { label: 'Paramètres', icon: 'settings', link: '/admin/parametres' },
     ],
   },

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, of } from 'rxjs';
 
@@ -15,6 +16,7 @@ import { DtCell } from '../../ui/data-table/dt-cell.directive';
 import { SidePanel } from '../../ui/side-panel/side-panel';
 import { MemberForm, MemberSave } from '../member-form/member-form';
 import { frDate, fullName, plural } from '../format';
+import { importLot, openImport } from '../../import/import-link';
 
 const incomplete = (c: Chercheur) => !c.domaines?.length || !c.telephone || !c.institution;
 
@@ -26,6 +28,7 @@ const incomplete = (c: Chercheur) => !c.domaines?.length || !c.telephone || !c.i
   templateUrl: './researchers-admin.html',
 })
 export class ResearchersAdmin {
+  private readonly router = inject(Router);
   private readonly admin = inject(AdminService);
   private readonly store = inject(AdminStore);
   private readonly toast = inject(ToastService);
@@ -82,6 +85,7 @@ export class ResearchersAdmin {
     { key: 'delete', label: 'Supprimer', icon: 'trash', danger: true },
   ];
   protected readonly key = (c: Chercheur) => c.id;
+  protected readonly lot = importLot;
   protected readonly label = (c: Chercheur) => fullName(c.compte);
 
   constructor() {
@@ -147,5 +151,9 @@ export class ResearchersAdmin {
       if (failed) this.toast.error(`${plural(failed, 'suppression a échoué', 'suppressions ont échoué')}.`);
       this.load();
     });
+  }
+
+  protected openImport(): void {
+    openImport(this.router, 'chercheurs', '/admin/chercheurs');
   }
 }

@@ -24,6 +24,30 @@
 .bo-pill--teal { background: var(--limtic-teal-soft); color: var(--limtic-teal-ink); }
 .bo-pill--warning { background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); }
 .bo-pill--danger { background: var(--bo-danger-soft); color: var(--limtic-danger); }
+.bo-pill--forest { background: #DCEBD5; color: #1E5416; }
+
+/* Infobulle des boutons icônes : `data-tip="Libellé"` (le bouton garde son aria-label). */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 120ms 300ms, transform 120ms 300ms;
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: none; }
 
 .bo-dialog-scrim {
   position: fixed;

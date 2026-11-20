@@ -1,12 +1,11 @@
-<input #importInput class="visually-hidden" type="file" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="importCsv(importInput)" />
 
 <app-data-table [id]="type" [caption]="w.title" [rows]="rows()" [error]="error()" [columns]="columns"
                 [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters()"
-                [primary]="primary" [actions]="actions" [addLabel]="w.add" [canImport]="true" [canDelete]="true" deleteLabel="Archiver"
+                [primary]="primary" [actions]="actions" [addLabel]="w.add" [canImport]="true" [importOf]="lot" [canDelete]="true" deleteLabel="Archiver"
                 [itemNames]="['fiche', 'fiches']" searchPlaceholder="Nom, sujet, encadrant…"
                 [emptyTitle]="'Aucun ' + w.one" [emptyText]="'Ajoutez une fiche ou importez un fichier CSV.'"
                 [exportName]="type" defaultSort="nom"
-                (add)="open(null)" (importClick)="chooseImport()" (action)="onAction($event)" (deleteRows)="archiveMany($event)" (retry)="load()">
+                (add)="open(null)" (importClick)="openImport()" (action)="onAction($event)" (deleteRows)="archiveMany($event)" (retry)="load()">
   <ng-template dtCell="nom" let-s>
     <span class="dt-person">
       <app-avatar [name]="label(s)" [photo]="s.photoUrl" [size]="36" />

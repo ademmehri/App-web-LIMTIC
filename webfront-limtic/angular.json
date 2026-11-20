@@ -39,6 +39,7 @@
               "src/styles.css",
               { "input": "node_modules/leaflet/dist/leaflet.css", "bundleName": "leaflet", "inject": false }
             ],
+            "allowedCommonJsDependencies": ["papaparse"],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {

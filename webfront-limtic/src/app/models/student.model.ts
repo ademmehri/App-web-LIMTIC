@@ -64,6 +64,8 @@ export interface AdminFields {
   cin: string | null;
   email?: string | null;
   validation: ValidationStatus;
+  /** Import qui a créé la fiche (`?import=` dans le tableau), `null` sinon. */
+  importId?: number | null;
 }
 
 export type AdminStudent = Student & AdminFields;
@@ -91,12 +93,6 @@ export interface StudentInput {
 export interface DefenseInput {
   dateSoutenance: string;
   mention: string;
-}
-
-/** POST /api/admin/{type}/import */
-export interface ImportReport {
-  importes: number;
-  erreurs: { ligne: number; message: string }[];
 }
 
 // ── Fiche publique : GET /api/{type}/{slug} ─────────────────────────

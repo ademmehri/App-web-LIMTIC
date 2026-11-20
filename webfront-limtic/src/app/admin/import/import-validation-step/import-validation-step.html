@@ -1,0 +1,83 @@
+@let v = verification();
+<section class="card" aria-labelledby="ivs-title">
+  <header class="head">
+    <h2 id="ivs-title" tabindex="-1">Vérification des données</h2>
+    <p>Chaque ligne est contrôlée avant l’import. Les lignes en erreur ne seront pas importées tant qu’elles ne sont pas corrigées.</p>
+  </header>
+
+  <div class="body">
+    <p class="server" [class.server--ok]="server() === 'ok'" [class.server--error]="server() === 'error'" aria-live="polite">
+      @switch (server()) {
+        @case ('checking') { <span class="bo-spinner" aria-hidden="true"></span> Vérification par le serveur… }
+        @case ('ok') {
+          <app-icon name="shield" [size]="16" />
+          Vérifié par le serveur à {{ checkedAt() }}. Les fiches importées seront enregistrées en statut « {{ statusLabel() }} ».
+        }
+        @case ('error') {
+          <app-icon name="alert" [size]="16" />
+          <span>Le serveur n’a pas pu vérifier les données. Les résultats ci-dessous viennent du contrôle du navigateur ; l’import reste bloqué tant que le serveur ne les a pas confirmés.</span>
+          <button type="button" class="bo-btn bo-btn--sm" (click)="recheck.emit()">Réessayer</button>
+        }
+      }
+    </p>
+
+    <div class="actions">
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!v?.erreurs" (click)="downloadErrors()">
+        <app-icon name="download" [size]="15" /> Télécharger le fichier des erreurs
+      </button>
+      <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="redeposit.emit()">
+        <app-icon name="upload" [size]="15" /> Déposer un fichier corrigé
+      </button>
+    </div>
+
+    <app-data-table id="import-problemes" caption="Lignes à vérifier" [rows]="v ? rows() : null" [columns]="columns()"
+                    [rowKey]="rowKey" [rowLabel]="rowLabel" [stats]="stats()" [filters]="filters" defaultSort="ligne"
+                    [syncUrl]="false" [selectable]="false" [canExport]="false" [sortMenu]="false"
+                    [itemNames]="['problème', 'problèmes']" searchPlaceholder="Champ, valeur, message…"
+                    emptyTitle="Aucun problème détecté" emptyText="Toutes les lignes sont prêtes à être importées.">
+      <ng-template dtCell="valeur" let-r>
+        @if (editing() === r.key) {
+          <form class="fix" (submit)="$event.preventDefault(); save(r)">
+            <input type="text" [value]="draft()" (input)="draft.set($any($event.target).value)" (keydown.escape)="editing.set(null)"
+                   [attr.aria-label]="'Nouvelle valeur pour ' + r.label + ', ligne ' + r.issue.ligne"
+                   [placeholder]="r.field?.kind === 'cin' ? '8 chiffres' : ''" [attr.inputmode]="r.field?.kind === 'cin' ? 'numeric' : null" />
+            <button type="submit" class="bo-btn bo-btn--sm bo-btn--primary">Appliquer</button>
+            <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="editing.set(null)">Annuler</button>
+          </form>
+        } @else {
+          <span class="value">
+            <span [class.is-empty]="!r.shown">{{ r.shown || 'vide' }}</span>
+            @if (r.col !== null) {
+              <button type="button" class="fix-btn" (click)="edit(r)" [attr.aria-label]="'Corriger ' + r.label + ', ligne ' + r.issue.ligne">
+                <app-icon name="edit" [size]="14" /> Corriger
+              </button>
+            }
+          </span>
+        }
+      </ng-template>
+      <ng-template dtCell="niveau" let-r>
+        <app-status-pill [label]="r.issue.niveau === 'ERREUR' ? 'Erreur' : 'Avertissement'" [tone]="r.issue.niveau === 'ERREUR' ? 'danger' : 'warning'" />
+      </ng-template>
+    </app-data-table>
+
+    @if (hint()) { <p class="hint" role="status">{{ hint() }}</p> }
+  </div>
+
+  <footer class="foot">
+    <span class="foot__start">
+      <button type="button" class="bo-btn bo-btn--ghost" (click)="back.emit()"><app-icon name="back" [size]="16" /> Retour</button>
+    </span>
+    @if (v?.erreurs) {
+      <button type="button" class="bo-btn" (click)="fixFirst()">Corriger d’abord</button>
+    }
+    <button type="button" class="bo-btn bo-btn--primary" [attr.aria-disabled]="server() !== 'ok' || !valid()" aria-describedby="ivs-why"
+            (click)="server() === 'ok' && valid() && start.emit()">
+      @if (v?.erreurs) { Importer seulement les {{ valid() }} ligne{{ valid() > 1 ? 's' : '' }} valide{{ valid() > 1 ? 's' : '' }} }
+      @else { Importer {{ valid() }} ligne{{ valid() > 1 ? 's' : '' }} }
+    </button>
+    <p id="ivs-why" class="foot__why">
+      @if (server() === 'checking') { Patientez pendant la vérification par le serveur. }
+      @else if (server() === 'ok' && !valid()) { Aucune ligne valide : corrigez les erreurs avant d’importer. }
+    </p>
+  </footer>
+</section>

@@ -23,6 +23,7 @@ import { StatusPill } from '../../ui/status-pill/status-pill';
 import { EventQuickForm, UploadState } from '../event-quick-form/event-quick-form';
 import { EventsCalendarAdmin } from '../events-calendar-admin/events-calendar-admin';
 import { TYPE_TONE, blankEvent, partsOf } from '../event-time';
+import { importLot, openImport } from '../../import/import-link';
 
 const WHEN = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Tunis', weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -114,6 +115,7 @@ export class EventsAdminPage {
     { key: 'delete', label: 'Supprimer', icon: 'trash', danger: true },
   ];
   protected readonly key = (e: LabEvent) => e.id;
+  protected readonly lot = importLot;
   protected readonly label = (e: LabEvent) => e.titre;
   protected readonly status = (e: LabEvent) => statusOf(e, new Date());
   protected readonly toneOf = (e: LabEvent) => TYPE_TONE[e.type];
@@ -243,5 +245,9 @@ export class EventsAdminPage {
       },
       error: err => this.toast.error(httpErrorMessage(err, 'La décision n’a pas pu être enregistrée.')),
     });
+  }
+
+  protected openImport(): void {
+    openImport(this.router, 'evenements', '/admin/evenements');
   }
 }

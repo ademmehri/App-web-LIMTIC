@@ -20,6 +20,7 @@ import { DtCell } from '../../ui/data-table/dt-cell.directive';
 import { StatusPill } from '../../ui/status-pill/status-pill';
 import { PublicationPanel } from '../publication-panel/publication-panel';
 import { authorsOf, depositor, kindLabel, kindOf, venueOf } from '../publication-format';
+import { importLot, openImport } from '../../import/import-link';
 
 const year = new Date().getFullYear();
 const TAB_STATUS: Record<string, StatutPublication> = { 'en-attente': 'EN_ATTENTE', validees: 'PUBLIEE', rejetees: 'REJETEE' };
@@ -122,6 +123,7 @@ export class PublicationsAdmin {
     { key: 'delete', label: 'Supprimer', icon: 'trash', danger: true },
   ];
   protected readonly key = (p: PublicationResponse) => p.id;
+  protected readonly lot = importLot;
   protected readonly label = (p: PublicationResponse) => p.titre;
   protected readonly frDate = frDate;
   protected readonly kindLabel = kindLabel;
@@ -210,5 +212,9 @@ export class PublicationsAdmin {
       if (failed) this.toast.error(`${plural(failed, 'suppression a échoué', 'suppressions ont échoué')}.`);
       this.store.loadPublications().subscribe();
     });
+  }
+
+  protected openImport(): void {
+    openImport(this.router, 'publications', this.staff ? '/admin/publications' : '/admin/mes-publications');
   }
 }

@@ -1,7 +1,7 @@
-import { AuditAction, AuditEntity, AuditEntry } from '../../../models/audit.model';
+import { AuditEntry } from '../../../models/audit.model';
 import { Chercheur } from '../../../models/moderator.model';
 import { PublicationResponse } from '../../../models/publication.model';
-import { IconName } from '../../../shared/icon/icon';
+import { AUDIT_ACTIONS, AUDIT_ENTITIES } from '../../audit/audit-labels';
 import { ActivityItem, ActivityTone } from '../../widgets/activity-feed/activity-feed';
 import { ChartBucket, ChartSeries, DonutSlice, toSlices } from '../../widgets/chart.types';
 
@@ -96,39 +96,20 @@ export function activeResearchers(chercheurs: Chercheur[], pubs: PublicationResp
   return chercheurs.filter(c => authors.has(c.compte?.id)).length;
 }
 
-const ACTION: Record<AuditAction, { label: string; tone: ActivityTone }> = {
-  CREATION: { label: 'Création', tone: 'teal' },
-  MODIFICATION: { label: 'Modification', tone: 'info' },
-  SUPPRESSION: { label: 'Suppression', tone: 'danger' },
-  VALIDATION: { label: 'Validation', tone: 'success' },
-  REJET: { label: 'Rejet', tone: 'warning' },
-  CONNEXION: { label: 'Connexion', tone: 'neutral' },
-};
-
-const ENTITY: Record<AuditEntity, { icon: IconName; noun: string }> = {
-  PUBLICATION: { icon: 'file', noun: 'Publication' },
-  CHERCHEUR: { icon: 'user', noun: 'Chercheur' },
-  DOCTORANT: { icon: 'cap', noun: 'Doctorant' },
-  MASTERIEN: { icon: 'book', noun: 'Mastérien' },
-  CADRE: { icon: 'briefcase', noun: 'Cadre' },
-  COMPTE: { icon: 'idCard', noun: 'Compte' },
-  EVENEMENT: { icon: 'calendar', noun: 'Événement' },
-  ACTUALITE: { icon: 'news', noun: 'Actualité' },
-  AXE: { icon: 'layers', noun: 'Axe de recherche' },
-  PROJET: { icon: 'flask', noun: 'Projet' },
-  PARAMETRES: { icon: 'settings', noun: 'Paramètres' },
-};
-
 export function fromAudit(entries: AuditEntry[]): ActivityItem[] {
-  return entries.map(e => ({
-    key: `a${e.id}`,
-    icon: ENTITY[e.entite]?.icon ?? 'info',
-    label: `${ENTITY[e.entite]?.noun ?? e.entite} · ${e.libelle}`,
-    author: e.auteur,
-    date: e.date,
-    kind: ACTION[e.action]?.label ?? e.action,
-    tone: ACTION[e.action]?.tone ?? 'neutral',
-  }));
+  return entries.map(e => {
+    const action = AUDIT_ACTIONS[e.action];
+    const tone = action?.tone ?? 'neutral';
+    return {
+      key: `a${e.id}`,
+      icon: AUDIT_ENTITIES[e.entite]?.icon ?? 'info',
+      label: `${AUDIT_ENTITIES[e.entite]?.label ?? e.entite} · ${e.libelle}`,
+      author: e.auteur,
+      date: e.date,
+      kind: action?.label ?? e.action,
+      tone: tone === 'forest' ? 'success' : tone,
+    };
+  });
 }
 
 const STATUS: Record<string, { label: string; tone: ActivityTone }> = {

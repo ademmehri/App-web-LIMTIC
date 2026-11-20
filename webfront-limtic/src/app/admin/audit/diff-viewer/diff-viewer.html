@@ -1,0 +1,47 @@
+@let f = field();
+<p class="label">{{ f.label }}</p>
+<div class="cols">
+  @for (side of [f.before, f.after]; track $index) {
+    @let after = $index === 1;
+    <div class="side" [class.side--after]="after" [class.is-empty]="isEmpty(side)">
+      @if (f.changed) {
+        <span class="sign" [class.sign--ins]="after" aria-hidden="true">{{ after ? '+' : '−' }}</span>
+      }
+      <span class="visually-hidden">{{ after ? afterLabel() : beforeLabel() }} : </span>
+      <div class="value">
+        @if (isEmpty(side)) {
+          <span class="none">{{ after && f.changed ? 'Valeur retirée' : 'Non renseigné' }}</span>
+        } @else {
+          @switch (side.type) {
+            @case ('text') {
+              <p class="text">@for (t of side.tokens; track $index) {@if (t.op === 'del') {<del>{{ t.text }}</del>} @else if (t.op === 'ins') {<ins>{{ t.text }}</ins>} @else {<span>{{ t.text }}</span>}}</p>
+            }
+            @case ('list') {
+              <ul class="chips">
+                @for (t of side.items; track $index) {
+                  <li class="chip" [class.chip--del]="t.op === 'del'" [class.chip--ins]="t.op === 'ins'">
+                    @if (t.op !== 'same') { <span class="visually-hidden">{{ t.op === 'del' ? 'retiré : ' : 'ajouté : ' }}</span> }
+                    {{ t.text }}
+                  </li>
+                }
+              </ul>
+            }
+            @case ('file') {
+              @if (side.file; as file) {
+                <span class="file" [class.file--del]="side.op === 'del'" [class.file--ins]="side.op === 'ins'">
+                  <span class="file__thumb" aria-hidden="true"><app-icon name="file" [size]="18" /><span>{{ ext(file.nom) }}</span></span>
+                  <span class="file__text">
+                    <span class="file__name">{{ file.nom }}</span>
+                    <span class="file__meta">
+                      {{ side.op === 'del' ? 'Remplacé' : side.op === 'ins' ? 'Nouveau fichier' : 'Inchangé' }}@if (file.taille) { · {{ size(file.taille) }} }
+                    </span>
+                  </span>
+                </span>
+              }
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

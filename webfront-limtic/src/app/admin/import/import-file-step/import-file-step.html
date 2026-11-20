@@ -1,0 +1,145 @@
+<section class="card" aria-labelledby="ifs-title">
+  <header class="head">
+    <h2 id="ifs-title" tabindex="-1">Fichier à importer</h2>
+    <p>Déposez un fichier CSV ou Excel. Le modèle contient les bonnes colonnes et une ligne d’exemple à remplacer.</p>
+  </header>
+
+  <div class="body">
+    @if (showPicker()) {
+      <fieldset class="types">
+        <legend class="section-title">Type de données à importer</legend>
+        <div class="types__grid">
+          @for (t of types(); track t.key) {
+            <label class="type" [class.is-on]="type() === t.key">
+              <input type="radio" name="import-type" class="visually-hidden" [value]="t.key" [checked]="type() === t.key" (change)="pickType(t.key)" />
+              <span class="type__icon"><app-icon [name]="t.icon" [size]="18" /></span>
+              <span class="type__text">
+                <strong>{{ t.label }}</strong>
+                <span>{{ t.description }}</span>
+              </span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    } @else if (current(); as c) {
+      <div class="chosen">
+        <span class="type__icon"><app-icon [name]="c.icon" [size]="18" /></span>
+        <span class="chosen__text">
+          <span class="chosen__label">Type de données</span>
+          <strong>{{ c.label }}</strong>
+        </span>
+        <button type="button" class="link-btn" (click)="editingType.set(true)">Changer de type</button>
+      </div>
+    }
+
+    <div class="template">
+      <app-icon name="table" [size]="18" />
+      <p>
+        @if (current(); as c) {
+          Modèle « {{ c.label }} » : {{ isReport() ? 'classeur Excel, une feuille par type de données' : 'fichier CSV avec les colonnes attendues' }}.
+        } @else {
+          Choisissez un type pour obtenir le modèle correspondant.
+        }
+      </p>
+      <button type="button" class="link-btn" [disabled]="!type() || downloading()" (click)="template()">
+        <app-icon name="download" [size]="15" /> Télécharger le modèle
+      </button>
+    </div>
+
+    @if (reading(); as r) {
+      <div class="progress" role="group" aria-label="Lecture du fichier">
+        <div class="progress__top">
+          <strong>{{ r.pausedAt ? 'Lecture en pause' : 'Lecture du fichier…' }}</strong>
+          <span class="progress__actions">
+            @if (r.pausable) {
+              <button type="button" class="round" (click)="togglePause()" [attr.aria-label]="r.pausedAt ? 'Reprendre la lecture' : 'Mettre la lecture en pause'" [attr.data-tip]="r.pausedAt ? 'Reprendre' : 'Pause'">
+                <app-icon [name]="r.pausedAt ? 'play' : 'pause'" [size]="14" />
+              </button>
+            }
+            <button type="button" class="round round--stop" (click)="abort()" aria-label="Annuler la lecture du fichier" data-tip="Annuler">
+              <app-icon name="close" [size]="14" />
+            </button>
+          </span>
+        </div>
+        <div class="progress__meta">
+          <span><span class="pct">{{ percent() }} %</span> · {{ remaining() }}</span>
+          <span class="progress__name">{{ r.name }}</span>
+        </div>
+        <div class="bar" role="progressbar" aria-label="Progression de la lecture" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()">
+          <span class="bar__fill" [style.width.%]="percent()"></span>
+        </div>
+        <p class="visually-hidden" aria-live="polite">{{ announce() }}</p>
+      </div>
+    } @else if (parsed(); as f) {
+      <div class="file">
+        <span class="file__icon"><app-icon name="file" [size]="20" /></span>
+        <span class="file__text">
+          <strong>{{ f.name }}</strong>
+          <span>
+            {{ size(f.size) }}
+            @if (f.format === 'csv') { · séparateur « {{ f.delimiter === '\t' ? 'tabulation' : f.delimiter }} » · {{ f.encoding }} }
+            @else { · {{ f.sheets.length }} feuille{{ f.sheets.length > 1 ? 's' : '' }} }
+            @if (!isReport()) { · {{ dataRows() }} ligne{{ dataRows() > 1 ? 's' : '' }} de données }
+          </span>
+        </span>
+        <button type="button" class="bo-btn bo-btn--sm" (click)="replace()">Remplacer</button>
+      </div>
+
+      @if (isReport()) {
+        @if (f.format === 'xlsx') {
+          <div class="sheets">
+            <p class="section-title">Feuilles détectées</p>
+            <ul>
+              @for (s of f.sheets; track s.name) {
+                <li [class.is-empty]="s.rows.length < 2">
+                  <app-icon name="table" [size]="15" /> {{ s.name }}
+                  <span>{{ s.rows.length < 2 ? 'vide, ignorée' : (s.rows.length - 1) + ' lignes' }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      } @else {
+        <div class="options">
+          @if (f.format === 'xlsx' && f.sheets.length > 1) {
+            <label class="bo-field">
+              <span class="bo-label">Feuille à importer</span>
+              <select [value]="sheet()" (change)="setSheet($any($event.target).value)">
+                @for (s of f.sheets; track s.name) {
+                  <option [value]="s.name" [selected]="s.name === sheet()">{{ s.name }} ({{ s.rows.length }} lignes)</option>
+                }
+              </select>
+            </label>
+          }
+          <label class="bo-field">
+            <span class="bo-label">Ligne d’en-tête</span>
+            <select [value]="headerRow()" (change)="headerRow.set(+$any($event.target).value)">
+              @for (o of headerOptions(); track o.index) {
+                <option [value]="o.index" [selected]="o.index === headerRow()">{{ o.label }}</option>
+              }
+            </select>
+            <span class="bo-field__hint">Détectée automatiquement : la ligne qui contient les intitulés des colonnes.</span>
+          </label>
+        </div>
+      }
+    } @else {
+      <app-file-dropzone [large]="true" icon="fileUp" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                         [extensions]="['.csv', '.xlsx']" [maxBytes]="maxBytes"
+                         label="Sélectionnez un fichier CSV ou Excel à importer" lead="ou glissez-le ici"
+                         hint="Formats acceptés : .csv et .xlsx · 10 Mo maximum" (files)="read($event)" />
+    }
+
+    @if (error()) { <p class="bo-field__error" role="alert">{{ error() }}</p> }
+  </div>
+
+  <footer class="foot">
+    <span class="foot__start">
+      <button type="button" class="link-btn" (click)="help.emit()"><app-icon name="help" [size]="16" /> Aide</button>
+    </span>
+    <button type="button" class="bo-btn" (click)="cancel.emit()">Annuler</button>
+    <button type="button" class="bo-btn bo-btn--primary" [attr.aria-disabled]="!!blocker()" aria-describedby="ifs-why" (click)="next()">
+      Continuer <app-icon name="arrow" [size]="16" />
+    </button>
+    <p id="ifs-why" class="foot__why">{{ parsed() || type() ? blocker() : '' }}</p>
+  </footer>
+</section>

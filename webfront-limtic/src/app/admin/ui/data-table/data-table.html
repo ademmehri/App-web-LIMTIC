@@ -31,6 +31,7 @@
 
   <div class="toolbar">
     <div class="toolbar__left">
+      <ng-content select="[dtToolsStart]" />
       @if (canExport()) {
         <button type="button" class="bo-btn bo-btn--sm" (click)="exportCsv()" [disabled]="!processed().length">
           <app-icon name="download" [size]="16" /> Exporter
@@ -49,25 +50,27 @@
     </div>
 
     <div class="toolbar__right">
-      <div class="anchor">
-        <button type="button" class="bo-btn bo-btn--sm" data-popover-trigger (click)="togglePopover('sort')"
-                [attr.aria-expanded]="popover()?.kind === 'sort'" aria-haspopup="true">
-          <app-icon name="sort" [size]="16" /> {{ sortKey() ? sortLabel() : 'Trier par' }}
-          <app-icon name="chevron" [size]="14" />
-        </button>
-        @if (popover()?.kind === 'sort') {
-          <div class="popover" role="group" aria-label="Trier par" (keydown)="onMenuKey($event)">
-            @for (c of sortableColumns(); track c.key) {
-              <button type="button" class="popover__item" [class.is-on]="sortKey() === c.key && !sortDesc()" (click)="setSort(c.key, false)">
-                {{ c.label }} <span class="popover__hint">croissant</span>
-              </button>
-              <button type="button" class="popover__item" [class.is-on]="sortKey() === c.key && sortDesc()" (click)="setSort(c.key, true)">
-                {{ c.label }} <span class="popover__hint">décroissant</span>
-              </button>
-            }
-          </div>
-        }
-      </div>
+      @if (sortMenu()) {
+        <div class="anchor">
+          <button type="button" class="bo-btn bo-btn--sm" data-popover-trigger (click)="togglePopover('sort')"
+                  [attr.aria-expanded]="popover()?.kind === 'sort'" aria-haspopup="true">
+            <app-icon name="sort" [size]="16" /> {{ sortKey() ? sortLabel() : 'Trier par' }}
+            <app-icon name="chevron" [size]="14" />
+          </button>
+          @if (popover()?.kind === 'sort') {
+            <div class="popover" role="group" aria-label="Trier par" (keydown)="onMenuKey($event)">
+              @for (c of sortableColumns(); track c.key) {
+                <button type="button" class="popover__item" [class.is-on]="sortKey() === c.key && !sortDesc()" (click)="setSort(c.key, false)">
+                  {{ c.label }} <span class="popover__hint">croissant</span>
+                </button>
+                <button type="button" class="popover__item" [class.is-on]="sortKey() === c.key && sortDesc()" (click)="setSort(c.key, true)">
+                  {{ c.label }} <span class="popover__hint">décroissant</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
 
       <label class="search">
         <app-icon name="search" [size]="16" />
@@ -83,9 +86,11 @@
         </button>
       }
 
+      <ng-content select="[dtToolsEnd]" />
+
       <div class="anchor">
         <button type="button" class="bo-btn bo-btn--sm bo-btn--icon" data-popover-trigger (click)="togglePopover('columns')"
-                [attr.aria-expanded]="popover()?.kind === 'columns'" aria-label="Choisir les colonnes affichées">
+                [attr.aria-expanded]="popover()?.kind === 'columns'" aria-label="Choisir les colonnes affichées" data-tip="Colonnes affichées">
           <app-icon name="columns" [size]="16" />
         </button>
         @if (popover()?.kind === 'columns') {
@@ -126,6 +131,14 @@
     </div>
   }
 
+  @if (importScope() && importOf()) {
+    <p class="scope">
+      <app-icon name="upload" [size]="15" />
+      Fiches ajoutées par l’import n° {{ importScope() }}
+      <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="clearImportScope()">Afficher toutes les fiches</button>
+    </p>
+  }
+
   <p class="visually-hidden" aria-live="polite">
     @if (rows() !== null) { {{ count() }} {{ count() > 1 ? itemNames()[1] : itemNames()[0] }}. }
     @if (selectedRows().length) { {{ selectedRows().length }} sélectionné{{ selectedRows().length > 1 ? 's' : '' }}. }
@@ -160,6 +173,7 @@
         <caption class="visually-hidden">{{ caption() }}</caption>
         <thead>
           <tr>
+            @if (detailTemplate()) { <th scope="col" class="col-expand"><span class="visually-hidden">Détails</span></th> }
             @if (selectable()) {
               <th scope="col" class="col-check">
                 <input type="checkbox" [checked]="allOnPageSelected()" [indeterminate]="someOnPageSelected()"
@@ -186,6 +200,7 @@
           @if (rows() === null) {
             @for (i of skeletonRows; track i) {
               <tr class="is-skeleton" aria-hidden="true">
+                @if (detailTemplate()) { <td class="col-expand"></td> }
                 @if (selectable()) { <td class="col-check"></td> }
                 @for (c of visibleColumns(); track c.key) { <td><span class="bo-skeleton"></span></td> }
                 @if (hasRowActions()) { <td></td> }
@@ -195,7 +210,17 @@
             @for (row of pageRows(); track keyOf(row)) {
               @let key = keyOf(row);
               @let isSel = selected().has(key);
-              <tr [class.is-selected]="isSel">
+              @let isOpen = expanded().has(key);
+              <tr [class.is-selected]="isSel" [class.is-open]="isOpen">
+                @if (detailTemplate()) {
+                  <td class="col-expand">
+                    <button type="button" class="expand" [attr.aria-expanded]="isOpen" [attr.aria-controls]="detailId(key)"
+                            [attr.aria-label]="(isOpen ? 'Masquer les détails : ' : 'Afficher les détails : ') + rowLabel()(row)"
+                            (click)="toggleDetail(row)">
+                      <app-icon name="next" [size]="16" />
+                    </button>
+                  </td>
+                }
                 @if (selectable()) {
                   <td class="col-check">
                     <input type="checkbox" [checked]="isSel" (change)="toggleRow(row)" [attr.aria-label]="'Sélectionner ' + rowLabel()(row)" />
@@ -240,6 +265,13 @@
                   </td>
                 }
               </tr>
+              @if (isOpen && detailTemplate(); as tpl) {
+                <tr class="detail-row" [id]="detailId(key)">
+                  <td [attr.colspan]="columnCount()">
+                    <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row }" />
+                  </td>
+                </tr>
+              }
             }
           }
         </tbody>

@@ -6,6 +6,7 @@
                 [emptyTitle]="staff ? 'Aucune publication' : 'Vous n’avez encore déposé aucune publication'"
                 [emptyText]="staff ? '' : 'Soumettez votre première publication : elle sera validée par l’administration avant sa mise en ligne.'"
                 [exportName]="staff ? 'publications' : 'mes-publications'" defaultSort="-depot"
+                [canImport]="true" [importOf]="lot" (importClick)="openImport()"
                 (add)="add()" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="reload()">
   <ng-template dtCell="titre" let-p>
     <span class="dt-stack">
