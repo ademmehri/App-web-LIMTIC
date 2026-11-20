@@ -1,0 +1,186 @@
+@let e = event();
+@let id = formId();
+<form class="form" [id]="id" novalidate (submit)="onSubmit($event)">
+  <div class="bo-field" [class.is-invalid]="err('titre')">
+    <label [for]="id + '-titre'">Nom de l’événement<span class="bo-req">*</span></label>
+    <input [id]="id + '-titre'" [value]="e.titre" (input)="setTitle(text($event))" maxlength="160" placeholder="Séminaire : apprentissage fédéré…"
+           [attr.aria-invalid]="!!err('titre')" />
+    @if (err('titre')) { <p class="bo-field__error">{{ err('titre') }}</p> }
+  </div>
+
+  @if (descriptionOpen()) {
+    <div class="bo-field">
+      <span class="bo-label" [id]="id + '-desc-l'">Description</span>
+      <app-rich-text-editor [id]="id + '-desc'" [labelledBy]="id + '-desc-l'" [value]="e.description ?? ''" (changed)="patch({ description: $event })" />
+    </div>
+  } @else {
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost add-desc" (click)="showDescription.set(true)">
+      <app-icon name="plus" [size]="15" /> Ajouter une description
+    </button>
+  }
+
+  @if (full()) {
+    <div class="bo-field" [class.is-invalid]="err('resume')">
+      <label [for]="id + '-resume'">Résumé<span class="bo-req">*</span></label>
+      <textarea [id]="id + '-resume'" rows="2" maxlength="280" [value]="e.resume" (input)="patch({ resume: text($event) })"
+                [attr.aria-invalid]="!!err('resume')" [attr.aria-describedby]="id + '-resume-h'"></textarea>
+      <p [class]="err('resume') ? 'bo-field__error' : 'bo-field__hint'" [id]="id + '-resume-h'">{{ err('resume') ?? (280 - e.resume.length) + ' caractères restants · affiché dans les listes et sur l’accueil.' }}</p>
+    </div>
+  }
+
+  <div class="when">
+    <div class="bo-field" [class.is-invalid]="err('date')">
+      <label [for]="id + '-date'">Date<span class="bo-req">*</span></label>
+      <input [id]="id + '-date'" type="date" [value]="start().date" (input)="setStart(text($event), start().time)" [attr.aria-invalid]="!!err('date')" />
+    </div>
+    <div class="bo-field">
+      <label [for]="id + '-heure'">Heure</label>
+      <input [id]="id + '-heure'" type="time" step="900" [value]="start().time" (input)="setStart(start().date, text($event))" [disabled]="!start().date" />
+    </div>
+    <div class="bo-field">
+      <label [for]="id + '-duree'">Durée</label>
+      <select [id]="id + '-duree'" (change)="setDuration(text($event))" [disabled]="!start().date">
+        @for (m of durations; track m) {
+          <option [value]="m" [selected]="!multiDay() && duration() === m">{{ durationLabel(m) }}</option>
+        }
+        <option value="multi" [selected]="multiDay()">Autre (date de fin)</option>
+      </select>
+    </div>
+  </div>
+  @if (multiDay()) {
+    <div class="when when--end">
+      <div class="bo-field" [class.is-invalid]="err('fin')">
+        <label [for]="id + '-fin'">Date de fin</label>
+        <input [id]="id + '-fin'" type="date" [min]="start().date" [value]="end().date" (input)="setEnd(text($event), end().time)" [attr.aria-invalid]="!!err('fin')" />
+      </div>
+      <div class="bo-field">
+        <label [for]="id + '-hfin'">Heure de fin</label>
+        <input [id]="id + '-hfin'" type="time" step="900" [value]="end().time" (input)="setEnd(end().date, text($event))" />
+      </div>
+    </div>
+  }
+  @if (err('date') || err('fin')) { <p class="bo-field__error" role="alert">{{ err('date') ?? err('fin') }}</p> }
+  @if (summary()) { <p class="synth" aria-live="polite"><app-icon name="calendar" [size]="16" /> {{ summary() }}</p> }
+
+  <div class="bo-form-grid">
+    <div class="bo-field">
+      <label [for]="id + '-type'">Type</label>
+      <select [id]="id + '-type'" (change)="setType(text($event))">
+        @for (t of types; track t) { <option [value]="t" [selected]="e.type === t">{{ typeLabel[t] }}</option> }
+      </select>
+    </div>
+    <div class="bo-field">
+      <label [for]="id + '-axe'">Axe lié</label>
+      <select [id]="id + '-axe'" (change)="setAxis(text($event))">
+        <option value="" [selected]="!e.axe">Aucun</option>
+        @for (a of axes(); track a.slug) { <option [value]="a.slug" [selected]="e.axe?.slug === a.slug">{{ a.nom }}</option> }
+      </select>
+    </div>
+  </div>
+
+  <div class="bo-field room">
+    <label [for]="id + '-lieu'">Lieu</label>
+    <div class="room__row">
+      <input [id]="id + '-lieu'" [value]="e.lieu ?? ''" (input)="patch({ lieu: text($event) || null })" placeholder="Amphithéâtre, salle, ville…" />
+      @if (rooms().length) {
+        <button type="button" class="bo-btn" [attr.aria-expanded]="showRooms()" [attr.aria-controls]="id + '-rooms'" (click)="showRooms.set(!showRooms())">
+          <app-icon name="door" [size]="16" /> Choisir une salle
+        </button>
+      }
+    </div>
+    @if (showRooms()) {
+      <ul class="rooms" [id]="id + '-rooms'" aria-label="Lieux enregistrés">
+        @for (r of rooms(); track r) { <li><button type="button" (click)="pickRoom(r)"><app-icon name="pin" [size]="15" /> {{ r }}</button></li> }
+      </ul>
+    }
+  </div>
+
+  <label class="bo-switch">
+    <input type="checkbox" [checked]="e.organiseParLabo" (change)="patch({ organiseParLabo: $any($event.target).checked })" />
+    Organisé par le laboratoire <span class="bo-muted">(compté dans le rapport d’activité)</span>
+  </label>
+
+  <div class="bo-field">
+    <label [for]="id + '-int'">Intervenants</label>
+    @if (speakers().length) {
+      <ul class="speakers">
+        @for (s of shownSpeakers(); track $index) {
+          <li class="speaker">
+            <app-avatar [name]="speakerName(s)" [photo]="s.photoUrl" [size]="24" />
+            <span class="speaker__name">{{ speakerName(s) }}@if (s.etablissement && !s.slug) { <span class="bo-muted"> · {{ s.etablissement }}</span> }</span>
+            <button type="button" (click)="removeSpeaker(s)" [attr.aria-label]="'Retirer ' + speakerName(s)"><app-icon name="close" [size]="12" /></button>
+          </li>
+        }
+        @if (hiddenCount() && !allSpeakers()) {
+          <li><button type="button" class="more" (click)="allSpeakers.set(true)">+{{ hiddenCount() }}<span class="visually-hidden"> intervenants : tout afficher</span></button></li>
+        }
+      </ul>
+    }
+    <app-person-picker [inputId]="id + '-int'" [options]="availablePeople()" [selected]="[]" [max]="1"
+                       placeholder="Ajouter un chercheur du laboratoire…" (selectedChange)="addInternal($event)" />
+    @if (external()) {
+      <div class="ext">
+        <input [value]="ext().prenom" (input)="setExt('prenom', text($event))" placeholder="Prénom" aria-label="Prénom de l’intervenant externe" />
+        <input [value]="ext().nom" (input)="setExt('nom', text($event))" placeholder="Nom" aria-label="Nom de l’intervenant externe" />
+        <input [value]="ext().etablissement" (input)="setExt('etablissement', text($event))" placeholder="Établissement" aria-label="Établissement" />
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="addExternal()" [disabled]="!ext().prenom.trim() || !ext().nom.trim()">Ajouter</button>
+      </div>
+    } @else {
+      <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost add-ext" (click)="external.set(true)"><app-icon name="plus" [size]="15" /> Intervenant externe</button>
+    }
+  </div>
+
+  @if (full()) {
+    <div class="bo-form-grid">
+      <div class="bo-field" [class.is-invalid]="err('slug')">
+        <label [for]="id + '-slug'">Adresse de la page</label>
+        <input [id]="id + '-slug'" [value]="e.slug" (input)="patch({ slug: text($event) })" [attr.aria-describedby]="id + '-slug-h'" [attr.aria-invalid]="!!err('slug')" />
+        <p [class]="err('slug') ? 'bo-field__error' : 'bo-field__hint'" [id]="id + '-slug-h'">{{ err('slug') ?? '/evenements/' + (e.slug || '…') }}</p>
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('lien')">
+        <label [for]="id + '-lien'">Lien d’inscription</label>
+        <input [id]="id + '-lien'" type="url" [value]="e.lienInscription ?? ''" (input)="patch({ lienInscription: text($event) || null })" placeholder="https://…" [attr.aria-invalid]="!!err('lien')" />
+        @if (err('lien')) { <p class="bo-field__error">{{ err('lien') }}</p> }
+      </div>
+    </div>
+  }
+
+  <div class="bo-field">
+    <span class="bo-label">Pièces jointes</span>
+    <app-file-dropzone label="Déposez des fichiers" hint="PDF, images ou présentations, 20 Mo par fichier" icon="upload"
+                       [multiple]="true" [compact]="true" (files)="addFiles($event)" />
+    @if (e.piecesJointes?.length || files().length) {
+      <ul class="files" aria-live="polite">
+        @for (a of e.piecesJointes ?? []; track a.id) {
+          <li class="file">
+            <span class="file__icon is-done"><app-icon name="check" [size]="14" /></span>
+            <span class="file__body"><span class="file__name">{{ a.nom }}</span><span class="file__meta">{{ formatSize(a.taille) }} · envoyé</span></span>
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="removeStored(a.id)" [attr.aria-label]="'Retirer ' + a.nom"><app-icon name="trash" [size]="15" /></button>
+          </li>
+        }
+        @for (s of fileStates(); track s.file.name + s.file.size) {
+          <li class="file">
+            <span class="file__icon" [class.is-done]="s.done">
+              @if (s.done) { <app-icon name="check" [size]="14" /> } @else { <app-icon name="file" [size]="14" /> }
+            </span>
+            <span class="file__body">
+              <span class="file__name">{{ s.file.name }}</span>
+              <span class="file__meta">
+                {{ formatSize(s.file.size) }}
+                @if (s.done) { · envoyé } @else if (s.pct !== null) { · {{ s.pct }} %@if (remaining()) { · {{ remaining() }} } } @else { · à envoyer }
+              </span>
+              @if (s.pct !== null && !s.done) {
+                <span class="file__bar" role="progressbar" [attr.aria-valuenow]="s.pct" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Envoi de ' + s.file.name">
+                  <span class="file__fill" [class]="'w' + (s.pct - s.pct % 10)"></span>
+                </span>
+              }
+            </span>
+            @if (!upload()) {
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="removeFile(s.file)" [attr.aria-label]="'Retirer ' + s.file.name"><app-icon name="trash" [size]="15" /></button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</form>

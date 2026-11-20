@@ -4,10 +4,10 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { sanitizeRichText } from '../../director/rich-text';
 
-type Command = 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList' | 'createLink' | 'removeFormat';
+type Command = 'bold' | 'italic' | 'heading' | 'insertUnorderedList' | 'insertOrderedList' | 'createLink' | 'removeFormat';
 
 /**
- * Éditeur de texte riche minimal (gras, italique, listes, liens). Le HTML émis
+ * Éditeur de texte riche minimal (gras, italique, intertitres, listes, liens). Le HTML émis
  * est toujours nettoyé par liste blanche ; le serveur doit refaire ce nettoyage.
  */
 @Component({
@@ -41,6 +41,7 @@ export class RichTextEditor {
   protected readonly toolbar: { cmd: Command; label: string; text: string }[] = [
     { cmd: 'bold', label: 'Gras', text: 'G' },
     { cmd: 'italic', label: 'Italique', text: 'I' },
+    { cmd: 'heading', label: 'Intertitre', text: 'Titre' },
     { cmd: 'insertUnorderedList', label: 'Liste à puces', text: '•' },
     { cmd: 'insertOrderedList', label: 'Liste numérotée', text: '1.' },
     { cmd: 'createLink', label: 'Insérer un lien', text: 'Lien' },
@@ -65,6 +66,9 @@ export class RichTextEditor {
       const url = prompt('Adresse du lien (https://…)');
       if (!url || !/^(https?:\/\/|mailto:)/i.test(url.trim())) return;
       document.execCommand('createLink', false, url.trim());
+    } else if (cmd === 'heading') {
+      const current = String(document.queryCommandValue('formatBlock')).toLowerCase();
+      document.execCommand('formatBlock', false, current === 'h3' ? 'p' : 'h3');
     } else {
       document.execCommand(cmd);
     }

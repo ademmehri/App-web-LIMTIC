@@ -1,0 +1,31 @@
+:host { display: block; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.cal { padding: 20px; min-width: 0; }
+.cal__sk { display: grid; gap: 10px; }
+.cal__sk .bo-skeleton { height: 96px; border-radius: 12px; }
+
+.type-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.type-pill--petrol { background: var(--limtic-petrol-soft); color: var(--limtic-petrol); }
+.type-pill--teal { background: var(--limtic-teal-soft); color: var(--limtic-teal-ink); }
+.type-pill--green { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.type-pill--amber { background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); }
+.type-pill--gold { background: var(--limtic-gold-soft); color: var(--limtic-gold-ink); }
+
+.bo-segmented button { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 1199px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .cal { padding: 12px; }
+}

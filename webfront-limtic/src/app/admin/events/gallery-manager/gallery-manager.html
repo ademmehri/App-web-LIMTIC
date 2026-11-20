@@ -1,0 +1,40 @@
+<app-file-dropzone label="Déposez les photos de l’événement" hint="JPEG, PNG ou WebP, 8 Mo par photo, plusieurs à la fois" icon="upload"
+                   accept="image/jpeg,image/png,image/webp" [types]="['image/jpeg', 'image/png', 'image/webp']"
+                   [maxBytes]="8 * 1024 * 1024" [multiple]="true" (files)="add($event)" />
+
+@if (photos().length) {
+  <p class="help">Glissez-déposez les photos pour les réordonner (ou Alt + flèches sur une photo). La photo de couverture illustre l’événement dans les listes et sur l’accueil.</p>
+  <ol class="grid">
+    @for (p of photos(); track p.key; let i = $index, first = $first, last = $last) {
+      @let missingAlt = submitted() && !p.alt.trim();
+      <li class="photo" tabindex="0" draggable="true" [class.is-dragging]="drag() === i" [class.is-cover]="cover() === p.url"
+          [attr.aria-label]="'Photo ' + (i + 1) + ' sur ' + photos().length + (cover() === p.url ? ', couverture' : '') + '. Alt + flèches pour déplacer.'"
+          (keydown)="onKey($event, i)" (dragstart)="drag.set(i)" (dragover)="$event.preventDefault()" (drop)="onDrop(i, $event)" (dragend)="drag.set(null)">
+        <div class="photo__img">
+          <img [src]="p.url" [alt]="p.alt || ''" loading="lazy" />
+          <span class="photo__pos">{{ i + 1 }}</span>
+          @if (cover() === p.url) { <span class="photo__cover"><app-icon name="check" [size]="12" /> Couverture</span> }
+          @if (p.file) { <span class="photo__new">Nouvelle</span> }
+        </div>
+        <div class="photo__fields">
+          <input [value]="p.legende" placeholder="Légende" (input)="update(i, { legende: $any($event.target).value })" [attr.aria-label]="'Légende de la photo ' + (i + 1)" />
+          <input [value]="p.alt" placeholder="Texte alternatif *" [class.is-invalid]="missingAlt" [attr.aria-invalid]="missingAlt"
+                 (input)="update(i, { alt: $any($event.target).value })" [attr.aria-label]="'Texte alternatif de la photo ' + (i + 1) + ' (obligatoire)'" />
+        </div>
+        <div class="photo__tools">
+          <label class="cover-radio">
+            <input type="radio" name="gm-cover" [checked]="cover() === p.url" (change)="coverChange.emit(p.url)" /> Couverture
+          </label>
+          <span class="photo__btns">
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="first" (click)="move(i, -1)" aria-label="Déplacer vers la gauche"><app-icon name="back" [size]="15" /></button>
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="last" (click)="move(i, 1)" aria-label="Déplacer vers la droite"><app-icon name="next" [size]="15" /></button>
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="remove(i)" aria-label="Retirer la photo"><app-icon name="trash" [size]="15" /></button>
+          </span>
+        </div>
+      </li>
+    }
+  </ol>
+} @else {
+  <p class="help">Aucune photo pour le moment.</p>
+}
+<p class="visually-hidden" aria-live="polite">{{ announce() }}</p>

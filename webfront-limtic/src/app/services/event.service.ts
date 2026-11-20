@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
-import { Observable, delay, finalize, from, map } from 'rxjs';
+import { Observable, concat, delay, finalize, from, map, take, timer } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { CalendarMonth, EventPage, EventProposal, EventQuery, LabEvent, LabEventSummary } from '../models/event.model';
@@ -74,6 +74,36 @@ export class EventService {
     for (const f of files.gallery) form.append('galerie', f);
     const url = `${environment.apiUrl}/admin/evenements`;
     return event.id ? this.http.put<LabEvent>(`${url}/${event.id}`, form) : this.http.post<LabEvent>(url, form);
+  }
+
+  /**
+   * Comme `save`, avec les pièces jointes (`piecesJointes[]`) et les événements de progression
+   * de l'envoi (barre et temps restant). Les données fictives simulent la progression.
+   */
+  saveWithProgress(event: LabEvent, files: { image: File | null; pdf: File | null; gallery: File[]; attachments: File[] }): Observable<HttpEvent<LabEvent>> {
+    if (environment.useMocks) {
+      const total = [files.image, files.pdf, ...files.gallery, ...files.attachments].reduce((n, f) => n + (f?.size ?? 0), 0);
+      const steps = total ? 8 : 0;
+      const progress$ = timer(0, 180).pipe(
+        take(steps),
+        map(i => ({ type: HttpEventType.UploadProgress, loaded: Math.round(((i + 1) / steps) * total), total }) as HttpEvent<LabEvent>),
+      );
+      const saved$ = from(import('../mocks/events.mock')).pipe(map(m => new HttpResponse({ body: m.mockSaveEvent(event), status: 200 })));
+      return concat(progress$, saved$);
+    }
+    const form = new FormData();
+    form.append('donnees', new Blob([JSON.stringify(event)], { type: 'application/json' }));
+    if (files.image) form.append('image', files.image);
+    if (files.pdf) form.append('programmePdf', files.pdf);
+    for (const f of files.gallery) form.append('galerie', f);
+    for (const f of files.attachments) form.append('piecesJointes', f);
+    const url = `${environment.apiUrl}/admin/evenements`;
+    return this.http.request<LabEvent>(event.id ? 'PUT' : 'POST', event.id ? `${url}/${event.id}` : url, { body: form, reportProgress: true, observe: 'events' });
+  }
+
+  /** DELETE /api/admin/evenements/{id} */
+  remove(id: number): Observable<void> {
+    return this.fromMock(m => m.mockDeleteEvent(id)) ?? this.http.delete<void>(`${environment.apiUrl}/admin/evenements/${id}`);
   }
 
   /** GET /api/admin/evenements/propositions — propositions des chercheurs en attente. */

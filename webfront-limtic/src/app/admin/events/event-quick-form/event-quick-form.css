@@ -1,0 +1,93 @@
+.form { display: grid; gap: 18px; }
+
+.add-desc, .add-ext { justify-self: start; }
+
+.when { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 12px; }
+.when--end { grid-template-columns: 1.3fr 1fr 1fr; }
+.when--end .bo-field:last-child { grid-column: span 1; }
+
+.synth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.room__row { display: flex; gap: 8px; }
+.room__row input { flex: 1; }
+.rooms {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+}
+.rooms button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.rooms button:hover, .rooms button:focus-visible { background: var(--bo-hover); }
+
+.speakers { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 4px;
+  border: 1px solid var(--bo-line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.speaker__name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.speaker button, .more {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--limtic-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.speaker button:hover { background: var(--bo-danger-soft); color: var(--limtic-danger); }
+.more { height: 32px; padding: 0 12px; border: 1px solid var(--bo-line); font-size: 13px; font-weight: 700; }
+
+.ext { display: grid; grid-template-columns: 1fr 1fr 1.3fr auto; gap: 8px; margin-top: 8px; }
+.ext input {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bo-field);
+  font: inherit;
+  font-size: 13.5px;
+}
+.ext input:focus { outline: none; border-color: var(--limtic-green-ink); background: var(--limtic-white); }
+
+@media (max-width: 600px) {
+  .when, .when--end, .ext { grid-template-columns: minmax(0, 1fr); }
+}

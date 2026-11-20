@@ -1,0 +1,114 @@
+@if (loading()) {
+  <div class="bo-card sk" aria-hidden="true">@for (i of [1, 2, 3, 4]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
+  <p class="visually-hidden" role="status">Chargement de l’événement</p>
+} @else if (notFound()) {
+  <div class="bo-card">
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+      <strong>Événement introuvable</strong>
+      <p>Il a peut-être été supprimé, ou le serveur est injoignable.</p>
+      <a class="bo-btn" routerLink="/admin/evenements">Retour aux événements</a>
+    </div>
+  </div>
+} @else if (event(); as e) {
+  <header class="head">
+    <button type="button" class="back" (click)="back()"><app-icon name="back" [size]="16" /> Événements</button>
+    <div class="head__row">
+      <div class="head__text">
+        <h2>{{ e.titre || 'Événement sans titre' }}</h2>
+        <p>
+          <span>{{ typeLabel[e.type] }}</span>
+          @if (status()) { <app-status-pill [status]="status()!" [label]="statusLabel()" /> }
+          <app-status-pill [status]="e.publie ? 'VALIDE' : 'BROUILLON'" [label]="e.publie ? 'Publié' : 'Brouillon'" />
+        </p>
+      </div>
+      @if (e.slug) {
+        <a class="bo-btn" [href]="'/evenements/' + e.slug" target="_blank" rel="noopener"><app-icon name="external" [size]="16" /> Voir la page<span class="visually-hidden"> (nouvel onglet)</span></a>
+      }
+    </div>
+  </header>
+
+  <div class="bo-card editor">
+    <div class="tabs" role="tablist" aria-label="Sections de l’événement">
+      @for (t of tabs; track t.key; let i = $index) {
+        <button type="button" role="tab" class="tab" [id]="'tab-' + t.key" [attr.aria-selected]="tab() === t.key"
+                [attr.aria-controls]="'panel-' + t.key" [attr.tabindex]="tab() === t.key ? 0 : -1"
+                (click)="selectTab(t.key)" (keydown)="onTabKey($event, i)">
+          {{ t.label }}
+          @if (t.key === 'galerie' && photos().length) { <span class="tab__count">{{ photos().length }}</span> }
+          @if (tabErrors()[t.key]) { <span class="tab__err" [attr.aria-label]="tabErrors()[t.key] + ' erreur(s)'">{{ tabErrors()[t.key] }}</span> }
+        </button>
+      }
+    </div>
+
+    <section class="panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()" tabindex="0">
+      @switch (tab()) {
+        @case ('informations') {
+          <app-event-quick-form formId="event-editor" [event]="e" [full]="true" [axes]="options().axes" [people]="options().people"
+                                [rooms]="rooms()" [files]="attachments()" [upload]="upload()" [submitted]="submitted()"
+                                (changed)="event.set($event)" (filesChange)="attachments.set($event)" (submitForm)="save()" />
+        }
+        @case ('programme') {
+          <app-schedule-builder [days]="e.programme" [firstDate]="e.debut.slice(0, 10)" [speakers]="speakerNames()" [submitted]="submitted()"
+                                (daysChange)="patch({ programme: $event })" />
+          <div class="pdf">
+            <h3>Programme en PDF <span class="bo-muted">(facultatif)</span></h3>
+            @if (programmePdf(); as f) {
+              <p class="pdf__file"><app-icon name="file" [size]="16" /> {{ f.name }} · {{ formatSize(f.size) }}
+                <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="programmePdf.set(null)">Retirer</button></p>
+            } @else {
+              @if (e.programmePdf) { <p class="pdf__file"><app-icon name="file" [size]="16" /> PDF actuel en ligne. Déposez un fichier pour le remplacer.</p> }
+              <app-file-dropzone label="Déposez le programme" hint="PDF, 10 Mo au plus" icon="file" accept="application/pdf"
+                                 [types]="['application/pdf']" [maxBytes]="10 * 1024 * 1024" [compact]="true" (files)="setProgrammePdf($event)" />
+            }
+          </div>
+        }
+        @case ('galerie') {
+          <app-gallery-manager [photos]="photos()" [cover]="e.imageUrl" [submitted]="submitted()"
+                               (photosChange)="photos.set($event)" (coverChange)="patch({ imageUrl: $event })" />
+        }
+        @case ('publication') {
+          <fieldset class="pub">
+            <legend class="bo-label">Statut de publication</legend>
+            <label class="pub__opt" [class.is-on]="!e.publie">
+              <input type="radio" name="ev-pub" [checked]="!e.publie" (change)="patch({ publie: false })" />
+              <span><strong>Brouillon</strong><span>Visible uniquement dans l’espace d’administration.</span></span>
+            </label>
+            <label class="pub__opt" [class.is-on]="e.publie">
+              <input type="radio" name="ev-pub" [checked]="e.publie" (change)="patch({ publie: true })" />
+              <span><strong>Publié</strong><span>Affiché dans l’agenda public et dans les axes concernés.</span></span>
+            </label>
+          </fieldset>
+          <label class="bo-switch feat">
+            <input type="checkbox" [checked]="e.aLaUne" [disabled]="!e.publie" (change)="patch({ aLaUne: $any($event.target).checked })" />
+            Mettre en avant sur la page d’accueil
+          </label>
+          <dl class="facts">
+            <dt>Statut</dt><dd>{{ statusLabel() || '—' }} <span class="bo-muted">(calculé à partir des dates)</span></dd>
+            <dt>Organisé par le labo</dt><dd>{{ e.organiseParLabo ? 'Oui : compté dans le rapport d’activité' : 'Non' }}</dd>
+            <dt>Photos</dt><dd>{{ photos().length }}</dd>
+            <dt>Adresse</dt><dd>/evenements/{{ e.slug || '…' }}</dd>
+          </dl>
+        }
+      }
+    </section>
+
+    <footer class="foot">
+      @if (upload(); as up) {
+        <span class="foot__progress" role="status">Envoi des fichiers : {{ (up.loaded / (up.total || 1) * 100).toFixed(0) }} %</span>
+      } @else if (dirty()) {
+        <span class="foot__dirty"><app-icon name="info" [size]="15" /> Modifications non enregistrées</span>
+      }
+      <span class="foot__spacer"></span>
+      <button type="button" class="bo-btn" [disabled]="saving()" (click)="back()">Fermer</button>
+      <button type="button" class="bo-btn bo-btn--primary" [disabled]="saving()" (click)="save()">
+        @if (saving()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+      </button>
+    </footer>
+  </div>
+
+  @if (confirmLeave()) {
+    <app-confirm-dialog heading="Quitter sans enregistrer ?" message="Les modifications de cet événement seront perdues." icon="alert"
+                        confirmLabel="Quitter" cancelLabel="Rester sur la page" (confirm)="leave()" (cancel)="confirmLeave.set(false)" />
+  }
+}

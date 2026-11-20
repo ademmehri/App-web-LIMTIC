@@ -1,0 +1,78 @@
+:host { display: block; }
+
+.head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.head__title { flex: 1; margin: 0; font-size: 18px; font-weight: 750; letter-spacing: -0.01em; }
+.head__nav { display: inline-flex; align-items: center; gap: 4px; }
+
+.grid { display: grid; gap: 6px; }
+.row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wd { padding: 0 8px 4px; color: var(--limtic-text-muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; }
+.wd abbr { text-decoration: none; }
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 112px;
+  padding: 6px;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+  background: var(--limtic-white);
+}
+.day.is-weekend { background: #FAFBFA; }
+.day.is-out { background: var(--bo-bg); }
+.day.is-out .day__num { color: var(--bo-faint); }
+.day:hover { border-color: #C9D0CF; }
+
+.day__num {
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.day__num:hover { background: var(--bo-hover); }
+.day.is-today .day__num { box-shadow: inset 0 0 0 2px var(--limtic-green-ink); color: var(--limtic-green-ink); }
+
+.day__events { display: grid; gap: 3px; min-width: 0; }
+
+.day__all {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 20;
+  display: grid;
+  gap: 4px;
+  width: max(220px, calc(100% - 8px));
+  padding: 10px;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  box-shadow: var(--shadow-soft);
+}
+.day__all-title { margin: 0 0 4px; font-size: 12.5px; font-weight: 700; }
+.day__all-title::first-letter { text-transform: uppercase; }
+
+@media (max-width: 900px) {
+  .day { min-height: 76px; }
+  .chip__time { display: none; }
+}
+
+@media (max-width: 600px) {
+  .row { gap: 3px; }
+  .grid { gap: 3px; }
+  .day { min-height: 56px; padding: 3px; border-radius: 8px; }
+  .chip__title { display: none; }
+  .chip { height: 6px; padding: 0; }
+}

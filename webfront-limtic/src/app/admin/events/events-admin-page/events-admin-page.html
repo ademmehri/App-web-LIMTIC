@@ -1,0 +1,139 @@
+<div class="bo-page-head">
+  <div class="bo-page-head__text">
+    <p>Agenda du laboratoire : séminaires, conférences, journées scientifiques et soutenances.</p>
+  </div>
+  <div class="bo-segmented" role="group" aria-label="Affichage">
+    <button type="button" [attr.aria-pressed]="view() === 'calendrier'" (click)="setView('calendrier')"><app-icon name="calendar" [size]="15" /> Calendrier</button>
+    <button type="button" [attr.aria-pressed]="view() === 'liste'" (click)="setView('liste')"><app-icon name="list" [size]="15" /> Liste</button>
+  </div>
+  <button type="button" class="bo-btn bo-btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> Ajouter un événement</button>
+</div>
+
+@if (view() === 'calendrier') {
+  <div class="layout">
+    <section class="bo-card cal" aria-label="Calendrier des événements">
+      @if (rows() === null) {
+        <div class="cal__sk" aria-hidden="true">@for (i of [1, 2, 3, 4, 5]; track i) { <span class="bo-skeleton"></span> }</div>
+        <p class="visually-hidden" role="status">Chargement du calendrier</p>
+      } @else if (error()) {
+        <div class="bo-empty">
+          <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+          <strong>Chargement impossible</strong>
+          <p>Les événements n’ont pas pu être récupérés.</p>
+          <button type="button" class="bo-btn" (click)="load()">Réessayer</button>
+        </div>
+      } @else {
+        <app-events-calendar-admin [events]="rows()!" [month]="month()" [hiddenTypes]="hidden()"
+                                   (monthChange)="month.set($event)" (createAt)="openCreate($event)" (open)="openEvent($event)" />
+      }
+    </section>
+
+    <aside class="side">
+      <section class="bo-card side__card" aria-labelledby="next-title">
+        <h2 class="side__title" id="next-title">Aujourd’hui et à venir</h2>
+        @if (rows() === null) {
+          <span class="bo-skeleton side__sk"></span><span class="bo-skeleton side__sk"></span>
+        } @else if (!upcoming().length) {
+          <p class="side__empty">Aucun événement programmé.</p>
+        } @else {
+          <ul class="next">
+            @for (e of upcoming(); track e.id) {
+              @let w = when(e);
+              <li>
+                <button type="button" class="next__item" (click)="openEvent(e)">
+                  <span class="next__when" [class]="'next__when next__when--' + tone[e.type]">
+                    <span>{{ w.day }}</span><strong>{{ w.time }}</strong>
+                  </span>
+                  <span class="next__body">
+                    <span class="next__title">{{ e.titre }}</span>
+                    @if (e.lieu) { <span class="next__place"><app-icon name="pin" [size]="13" /> {{ e.lieu }}</span> }
+                    @if (e.intervenants.length) {
+                      <span class="dt-faces">
+                        @for (s of e.intervenants.slice(0, 3); track $index) { <app-avatar [name]="speakerName(s)" [photo]="s.photoUrl" [size]="24" /> }
+                        @if (e.intervenants.length > 3) { <span class="dt-faces__more">+{{ e.intervenants.length - 3 }}</span> }
+                      </span>
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="bo-card side__card" aria-labelledby="types-title">
+        <h2 class="side__title" id="types-title">Types d’événements</h2>
+        <p class="side__hint">Cliquez pour afficher ou masquer un type dans le calendrier.</p>
+        <ul class="types">
+          @for (t of types; track t) {
+            <li>
+              <button type="button" class="type" [class.is-off]="hidden().has(t)" [attr.aria-pressed]="!hidden().has(t)" (click)="toggleType(t)">
+                <span class="type__dot" [class]="'type__dot type__dot--' + tone[t]" aria-hidden="true"></span>
+                <span class="type__label">{{ typeLabel[t] }}</span>
+                <span class="type__count">{{ typeCounts().get(t) ?? 0 }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="bo-card side__card" aria-labelledby="todo-title">
+        <h2 class="side__title" id="todo-title">À valider @if (proposals().length) { <span class="count">{{ proposals().length }}</span> }</h2>
+        @if (!proposals().length) {
+          <p class="side__empty">Aucune proposition en attente.</p>
+        } @else {
+          <ul class="todo">
+            @for (p of proposals(); track p.id) {
+              <li class="todo__item">
+                <span class="todo__title">{{ p.titre }}</span>
+                <span class="todo__meta">{{ typeLabel[p.type] }} · {{ when($any(p)).day }} · {{ p.proposePar }}</span>
+                <span class="todo__actions">
+                  <button type="button" class="bo-btn bo-btn--sm" (click)="decide(p, false)">Refuser</button>
+                  <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="decide(p, true)">Valider</button>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </aside>
+  </div>
+} @else {
+  <app-data-table id="evenements" caption="Événements" [rows]="rows()" [error]="error()" [columns]="columns"
+                  [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters()"
+                  [primary]="primary" [actions]="actions" addLabel="Ajouter un événement" [canDelete]="true"
+                  [itemNames]="['événement', 'événements']" searchPlaceholder="Titre, lieu, intervenant…"
+                  emptyTitle="Aucun événement" exportName="evenements" defaultSort="-dates"
+                  (add)="openCreate()" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
+    <ng-template dtCell="titre" let-e>
+      <span class="dt-stack"><strong class="dt-clamp">{{ e.titre }}</strong>@if (e.axe) {<span>{{ e.axe.nom }}</span>}</span>
+    </ng-template>
+    <ng-template dtCell="type" let-e>
+      <span class="type-pill" [class]="'type-pill--' + toneOf(e)">{{ typeOf(e) }}</span>
+    </ng-template>
+    <ng-template dtCell="dates" let-e>{{ dates(e) }}</ng-template>
+    <ng-template dtCell="statut" let-e><app-status-pill [status]="status(e)" /></ng-template>
+    <ng-template dtCell="labo" let-e>{{ e.organiseParLabo ? 'Oui' : 'Non' }}</ng-template>
+    <ng-template dtCell="publication" let-e><app-status-pill [status]="e.publie === false ? 'BROUILLON' : 'VALIDE'" [label]="e.publie === false ? 'Brouillon' : 'Publié'" /></ng-template>
+  </app-data-table>
+}
+
+@if (creating(); as draft) {
+  <app-side-panel #side heading="Créer un événement" subtitle="Vous compléterez ensuite le programme et la galerie."
+                  [dirty]="!!draft.titre || files().length > 0" [busy]="busy()" (closed)="creating.set(null)">
+    <app-event-quick-form #form formId="event-quick" [event]="draft" [axes]="options().axes" [people]="options().people"
+                          [rooms]="rooms()" [files]="files()" [upload]="upload()" [submitted]="submitted()"
+                          (changed)="creating.set($event)" (filesChange)="files.set($event)" (submitForm)="create(form)" />
+    <div panel-footer>
+      <button type="button" class="bo-btn" [disabled]="busy()" (click)="side.requestClose()">Annuler</button>
+      <button type="submit" form="event-quick" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Créer l’événement
+      </button>
+    </div>
+  </app-side-panel>
+}
+
+@if (toDelete(); as e) {
+  <app-confirm-dialog heading="Supprimer cet événement ?" [message]="'« ' + e.titre + ' », son programme et sa galerie seront définitivement supprimés.'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+}

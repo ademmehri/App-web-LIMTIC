@@ -4,8 +4,8 @@
  * tous les attributs sont retirés sauf `href` (http, https, mailto) sur les
  * liens. Angular nettoie encore le résultat lors de la liaison [innerHTML].
  */
-const ALLOWED = new Set(['p', 'br', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'a']);
-const RENAME: Record<string, string> = { b: 'strong', i: 'em' };
+const ALLOWED = new Set(['p', 'br', 'h3', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'a']);
+const RENAME: Record<string, string> = { b: 'strong', i: 'em', h1: 'h3', h2: 'h3', h4: 'h3' };
 
 function safeHref(raw: string): string | null {
   const href = raw.trim().replace(/&amp;/g, '&');
@@ -22,7 +22,7 @@ export function sanitizeRichText(html: string | null | undefined): string {
     .replace(/<\s*(\/?)\s*([a-z0-9]+)([^>]*)>/gi, (_m, slash: string, rawName: string, attrs: string) => {
       const name = rawName.toLowerCase();
       if (name === 'div') return slash ? '</p>' : '<p>';
-      if (!ALLOWED.has(name)) return '';
+      if (!ALLOWED.has(RENAME[name] ?? name)) return '';
       const tag = RENAME[name] ?? name;
       if (slash) return tag === 'br' ? '' : `</${tag}>`;
       if (tag === 'a') {

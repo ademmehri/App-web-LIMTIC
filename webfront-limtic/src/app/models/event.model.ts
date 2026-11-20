@@ -72,6 +72,18 @@ export interface LabEvent extends LabEventSummary {
   organisateurs: string[];
   contact: { nom: string | null; email: string | null } | null;
   coordonnees: GeoPoint | null;
+  /** Attendus de la refonte du back-office (voir docs/backend-todo.md). */
+  publie?: boolean;
+  aLaUne?: boolean;
+  piecesJointes?: EventAttachment[];
+}
+
+export interface EventAttachment {
+  id: number;
+  nom: string;
+  url: string;
+  /** Octets. */
+  taille: number;
 }
 
 export type EventPeriod = 'a-venir' | 'passes' | 'tous';

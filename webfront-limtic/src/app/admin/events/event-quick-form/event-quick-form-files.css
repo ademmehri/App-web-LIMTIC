@@ -1,0 +1,27 @@
+.files { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+}
+.file__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bo-bg);
+  color: var(--limtic-text-muted);
+  flex: none;
+}
+.file__icon.is-done { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.file__body { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.file__name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file__meta { color: var(--limtic-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.file__bar { display: block; height: 4px; border-radius: 2px; background: var(--bo-hover); overflow: hidden; }
+.file__fill { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--limtic-green-ink); transition: width 180ms; }
+.w10 { width: 10%; } .w20 { width: 20%; } .w30 { width: 30%; } .w40 { width: 40%; } .w50 { width: 50%; }
+.w60 { width: 60%; } .w70 { width: 70%; } .w80 { width: 80%; } .w90 { width: 90%; } .w100 { width: 100%; }

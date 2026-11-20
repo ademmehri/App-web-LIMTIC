@@ -1,0 +1,60 @@
+<datalist id="sb-speakers">@for (s of speakers(); track s) { <option [value]="s"></option> }</datalist>
+
+@for (d of days(); track $index; let di = $index) {
+  <section class="day" [attr.data-day]="di" [attr.aria-label]="dayLabel(d.date)">
+    <header class="day__head">
+      <span class="day__badge">Jour {{ di + 1 }}</span>
+      <label class="visually-hidden" [for]="'sb-date-' + di">Date du jour {{ di + 1 }}</label>
+      <input class="day__date" type="date" [id]="'sb-date-' + di" [value]="d.date" (input)="updateDay(di, $any($event.target).value)" />
+      <span class="day__label">{{ dayLabel(d.date) }}</span>
+      <span class="day__tools">
+        @if (d.creneaux.length > 1) {
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="sortDay(di)"><app-icon name="sort" [size]="15" /> Trier par horaire</button>
+        }
+        <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="removeDay(di)" [attr.aria-label]="'Supprimer le jour ' + (di + 1)">
+          <app-icon name="trash" [size]="16" />
+        </button>
+      </span>
+    </header>
+
+    @if (d.creneaux.length) {
+      <ol class="slots">
+        @for (s of d.creneaux; track $index; let si = $index, first = $first, last = $last) {
+          <li class="slot" tabindex="0" draggable="true" [class.is-invalid]="slotInvalid(s)"
+              [attr.aria-label]="'Créneau ' + (si + 1) + ' : ' + (s.titre || 'sans titre') + '. Alt + flèches pour déplacer.'"
+              (keydown)="onKey($event, di, si)" (dragstart)="onDragStart(di, si, $event)" (dragover)="$event.preventDefault()" (drop)="onDrop(di, si, $event)">
+            <span class="slot__grip" aria-hidden="true"><app-icon name="menu" [size]="16" /></span>
+            <span class="slot__time">
+              <input type="time" step="300" [value]="s.debut" (input)="updateSlot(di, si, { debut: $any($event.target).value })" [attr.aria-label]="'Début du créneau ' + (si + 1)" />
+              <span aria-hidden="true">–</span>
+              <input type="time" step="300" [value]="s.fin" (input)="updateSlot(di, si, { fin: $any($event.target).value })" [attr.aria-label]="'Fin du créneau ' + (si + 1)" />
+            </span>
+            <span class="slot__main">
+              <input class="slot__title" [value]="s.titre" placeholder="Titre du créneau" (input)="updateSlot(di, si, { titre: $any($event.target).value })" [attr.aria-label]="'Titre du créneau ' + (si + 1)" />
+              <input class="slot__desc" [value]="s.description ?? ''" placeholder="Description (facultatif)" (input)="updateSlot(di, si, { description: $any($event.target).value || null })" [attr.aria-label]="'Description du créneau ' + (si + 1)" />
+            </span>
+            <input class="slot__who" list="sb-speakers" [value]="s.intervenant ?? ''" placeholder="Intervenant" (input)="updateSlot(di, si, { intervenant: $any($event.target).value || null })" [attr.aria-label]="'Intervenant du créneau ' + (si + 1)" />
+            <span class="slot__tools">
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="first" (click)="move(di, si, -1)" aria-label="Monter"><app-icon name="chevron" [size]="15" class="up" /></button>
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="last" (click)="move(di, si, 1)" aria-label="Descendre"><app-icon name="chevron" [size]="15" /></button>
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" (click)="removeSlot(di, si)" aria-label="Supprimer le créneau"><app-icon name="trash" [size]="15" /></button>
+            </span>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="day__empty">Aucun créneau pour ce jour.</p>
+    }
+    <button type="button" class="bo-btn bo-btn--sm add" (click)="addSlot(di)"><app-icon name="plus" [size]="15" /> Ajouter un créneau</button>
+  </section>
+} @empty {
+  <div class="bo-empty">
+    <span class="bo-empty__icon"><app-icon name="timeline" [size]="22" /></span>
+    <strong>Pas encore de programme</strong>
+    <p>Ajoutez un jour puis ses créneaux : horaires, titre, intervenant.</p>
+  </div>
+}
+
+<button type="button" class="bo-btn" (click)="addDay()"><app-icon name="plus" [size]="16" /> Ajouter un jour</button>
+@if (submitted()) { <p class="hint">Chaque créneau doit avoir un horaire (fin après le début) et un titre.</p> }
+<p class="visually-hidden" aria-live="polite">{{ announce() }}</p>

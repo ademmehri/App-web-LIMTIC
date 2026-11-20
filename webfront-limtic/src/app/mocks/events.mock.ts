@@ -214,3 +214,8 @@ export function mockSendContact(req: ContactRequest): { ok: true } {
   });
   return { ok: true };
 }
+
+export function mockDeleteEvent(id: number): void {
+  const i = EVENTS.findIndex(e => e.id === id);
+  if (i >= 0) EVENTS.splice(i, 1);
+}
