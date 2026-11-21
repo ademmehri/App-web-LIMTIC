@@ -1,7 +1,7 @@
 /**
  * Contenu d'une actualité : nettoyage par liste blanche, utilisable côté serveur (sans DOM).
  * Plus large que `sanitizeRichText` (mot du directeur) : intertitres h2 / h3 pour le sommaire,
- * citations et images. Tous les attributs sont retirés, sauf `href` (http, https, mailto) sur
+ * citations et images. Tous les attributs sont retirés, sauf `href` (http, https, mailto, chemin du site) sur
  * les liens et `src` (https ou chemin du site) et `alt` sur les images. Le serveur doit refaire ce
  * nettoyage ; Angular nettoie encore le résultat lors de la liaison [innerHTML].
  */
@@ -17,7 +17,7 @@ const escapeAttr = (s: string) => s.replace(/&(?!amp;|lt;|gt;|quot;|#\d+;)/g, '&
 
 function safeHref(raw: string): string | null {
   const href = raw.trim().replace(/&amp;/g, '&');
-  return /^(https?:\/\/|mailto:)/i.test(href) ? href.replace(/"/g, '%22') : null;
+  return /^(https?:\/\/|mailto:|\/(?!\/))/i.test(href) ? href.replace(/"/g, '%22') : null;
 }
 
 function safeSrc(raw: string): string | null {
@@ -38,7 +38,8 @@ export function sanitizeArticle(html: string | null | undefined): string {
       if (slash) return tag === 'br' || tag === 'img' ? '' : `</${tag}>`;
       if (tag === 'a') {
         const href = safeHref(attr(attrs, 'href') ?? '');
-        return href ? `<a href="${href}" rel="noopener noreferrer" target="_blank">` : '<a>';
+        if (!href) return '<a>';
+        return href.startsWith('/') ? `<a href="${href}">` : `<a href="${href}" rel="noopener noreferrer" target="_blank">`;
       }
       if (tag === 'img') {
         const src = safeSrc(attr(attrs, 'src') ?? '');

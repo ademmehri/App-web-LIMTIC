@@ -1,0 +1,44 @@
+app-data-table-legal { display: block; margin: 24px 0 28px; }
+
+.legal-data { overflow: hidden; border: 1px solid var(--limtic-border); border-radius: var(--radius-md); background: var(--limtic-white); }
+.legal-data__table { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.5; text-align: left; }
+.legal-data__table thead th {
+  padding: 12px 16px;
+  background: var(--limtic-bg);
+  color: var(--limtic-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+.legal-data__table tbody th, .legal-data__table td { padding: 16px; border-top: 1px solid var(--limtic-border); vertical-align: top; }
+.legal-data__table tbody th { width: 28%; font-weight: 400; }
+.legal-data__table tbody th strong { display: block; color: var(--limtic-text); font-weight: 600; }
+.legal-data__table tbody th span { display: block; margin-top: 4px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.legal-data__table td { color: var(--limtic-text); }
+
+@media (max-width: 1199px) {
+  .legal-data { border: 0; background: none; }
+  .legal-data__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .legal-data__table, .legal-data__table tbody, .legal-data__table tr, .legal-data__table th, .legal-data__table td { display: block; width: auto; }
+  .legal-data__table tr { margin-bottom: 12px; padding: 4px 16px; border: 1px solid var(--limtic-border); border-radius: var(--radius-md); background: var(--limtic-white); }
+  .legal-data__table tbody th, .legal-data__table td { padding: 12px 0; }
+  .legal-data__table tbody th { width: auto; border-top: 0; }
+  .legal-data__table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--limtic-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+
+@media print {
+  .legal-data { border-radius: 0; }
+  .legal-data__table { font-size: 9pt; }
+  .legal-data__table tr { break-inside: avoid; }
+}

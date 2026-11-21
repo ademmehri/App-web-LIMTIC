@@ -1,0 +1,87 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  <header class="head">
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <ol>
+        <li><a routerLink="/home">Accueil</a></li>
+        <li><a routerLink="/mentions-legales">Mentions légales</a></li>
+        <li><span aria-current="page">Crédits</span></li>
+      </ol>
+    </nav>
+    <h1 class="head__title">Crédits</h1>
+    <p class="head__lead">Les photographes, la cartographie et les logiciels libres qui font ce site. Merci à eux.</p>
+  </header>
+
+  <section class="block" aria-labelledby="credits-photos">
+    <div class="block__head">
+      <div>
+        <h2 class="block__title" id="credits-photos">Photographies</h2>
+        <p class="block__lead">Les photos des projets, des événements et du laboratoire appartiennent au {{ site.identity().acronyme }} ou à leurs auteurs. Les illustrations ci-dessous sont publiées sous la licence de leur plateforme.</p>
+      </div>
+      @if (pages.length > 1) {
+        <div class="filters" role="group" aria-label="Filtrer par page du site">
+          <button type="button" class="chip" [attr.aria-pressed]="!page()" (click)="page.set('')">Toutes les pages</button>
+          @for (p of pages; track p) {
+            <button type="button" class="chip" [attr.aria-pressed]="page() === p" (click)="page.set(p)">{{ p }}</button>
+          }
+        </div>
+      }
+    </div>
+    <p class="visually-hidden" aria-live="polite">{{ shown().length }} photographie(s)</p>
+    <ul class="photos">
+      @for (ph of shown(); track ph.fichier) {
+        <li class="photo">
+          <a class="photo__frame" [href]="ph.source" target="_blank" rel="noopener noreferrer">
+            <img [src]="ph.fichier" alt="" width="480" height="270" loading="lazy" decoding="async" />
+            <span class="visually-hidden">Voir la photo « {{ ph.titre }} » sur {{ ph.plateforme }} (nouvel onglet)</span>
+          </a>
+          <div class="photo__body">
+            <p class="photo__author"><a [href]="ph.lienAuteur" target="_blank" rel="noopener noreferrer">{{ ph.auteur }}</a> sur {{ ph.plateforme }}</p>
+            <p class="photo__meta"><a [href]="ph.lienLicence" target="_blank" rel="noopener noreferrer">{{ ph.licence }}</a> · {{ ph.pages.join(', ') }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="block block--split" aria-labelledby="credits-map">
+    <div class="note">
+      <span class="note__icon"><app-icon name="pin" [size]="20" /></span>
+      <div>
+        <h2 class="block__title" id="credits-map">Cartographie</h2>
+        <p>Fonds de carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">les contributeurs d’OpenStreetMap</a>, sous licence ODbL. L’attribution figure aussi en bas de chaque carte du site.</p>
+      </div>
+    </div>
+    <div class="note">
+      <span class="note__icon"><app-icon name="building" [size]="20" /></span>
+      <div>
+        <h2 class="block__title">Logos</h2>
+        <p>Les logos des établissements partenaires et des tutelles, ceux des programmes de financement (dont PRIMA) et l’emblème de l’Union européenne sont la propriété de leurs détenteurs ; ils sont utilisés pour signaler les collaborations et les financements.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="credits-software">
+    <h2 class="block__title" id="credits-software">Logiciels libres</h2>
+    <p class="block__lead">Le site s’appuie sur des logiciels libres ; la liste est générée à partir des dépendances du projet.</p>
+    <div class="software">
+      @for (g of software; track g.titre) {
+        <section class="group" [attr.aria-label]="g.titre">
+          <h3 class="group__title">{{ g.titre }}</h3>
+          <ul class="group__list">
+            @for (s of g.items; track s.nom) {
+              <li class="lib">
+                <a class="lib__name" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.nom }}</a>
+                <span class="lib__role">{{ s.role }}</span>
+                <span class="lib__licence">{{ s.licence }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </section>
+</main>
+
+<app-site-footer />

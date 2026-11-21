@@ -114,7 +114,7 @@ export interface CalendarMonth {
 
 // ── Contact ──────────────────────────────────────────────────────────
 
-export type ContactSubject = 'these' | 'mastere' | 'stage' | 'collaboration' | 'presse' | 'autre';
+export type ContactSubject = 'these' | 'mastere' | 'stage' | 'collaboration' | 'presse' | 'donnees-personnelles' | 'autre';
 
 /** POST /api/contact */
 export interface ContactRequest {

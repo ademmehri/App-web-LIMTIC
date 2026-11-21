@@ -30,6 +30,6 @@ export const MAIN_LINKS: SiteLink[] = [
 ];
 
 export const CONTACT_LINK: { path: string; fragment?: string } = { path: '/contact' };
-/** Politique de confidentialité et crédits photos (#credits). */
+/** Politique de confidentialité (formulaire de contact, pied de page). */
 export const PRIVACY_LINK = '/confidentialite';
 export const RESEARCHERS_LINK = MAIN_LINKS.find(l => l.key === 'chercheurs')!;

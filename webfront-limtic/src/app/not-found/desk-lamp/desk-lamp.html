@@ -1,0 +1,66 @@
+<span class="glow light"></span>
+<svg viewBox="0 0 220 300" focusable="false">
+  <defs>
+    <linearGradient id="lamp-shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5DB548" />
+      <stop offset="0.55" stop-color="#3E9B2F" />
+      <stop offset="1" stop-color="#2E7A22" />
+    </linearGradient>
+    <linearGradient id="lamp-arm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2AA08E" />
+      <stop offset="1" stop-color="#1A7568" />
+    </linearGradient>
+    <linearGradient id="lamp-base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B74A6" />
+      <stop offset="1" stop-color="#1F5F8B" />
+    </linearGradient>
+    <radialGradient id="lamp-cone" cx="0" cy="62" r="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF3C4" stop-opacity="0.8" />
+      <stop offset="0.35" stop-color="#FFEFB8" stop-opacity="0.38" />
+      <stop offset="0.75" stop-color="#FFEFB8" stop-opacity="0.08" />
+      <stop offset="1" stop-color="#FFEFB8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lamp-bulb" cx="0" cy="58" r="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF8DC" stop-opacity="0.95" />
+      <stop offset="1" stop-color="#FFF8DC" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <ellipse class="shadow" cx="150" cy="289" rx="62" ry="6" />
+
+  <g class="base">
+    <ellipse cx="150" cy="279" rx="54" ry="12" fill="#174C70" />
+    <ellipse cx="150" cy="273" rx="54" ry="12" fill="url(#lamp-base)" />
+    <ellipse cx="141" cy="270" rx="30" ry="5" fill="#ffffff" opacity="0.12" />
+    <rect x="176" y="264" width="12" height="7" rx="3.5" fill="#0F2A2A" />
+  </g>
+
+  <g class="arms">
+    <path d="M150 266 L188 170" stroke="url(#lamp-arm)" stroke-width="9" stroke-linecap="round" fill="none" />
+    <path d="M157 262 L193 178" stroke="#0F2A2A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.55" />
+    <path d="M188 170 L128 86" stroke="url(#lamp-arm)" stroke-width="9" stroke-linecap="round" fill="none" />
+    <path d="M181 165 L133 98" stroke="#0F2A2A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.55" />
+    <circle cx="150" cy="265" r="8.5" fill="#0F2A2A" />
+    <circle cx="150" cy="265" r="3" fill="#E4F3F0" />
+    <circle cx="188" cy="170" r="9.5" fill="#0F2A2A" />
+    <circle cx="188" cy="170" r="3.5" fill="#E4F3F0" />
+  </g>
+
+  <g class="aim">
+    <g class="sway">
+      <g transform="translate(128 86) rotate(40)">
+        <path class="light cone" d="M-34 62 L34 62 L200 380 L-200 380 Z" fill="url(#lamp-cone)" />
+        <rect x="-7" y="-12" width="14" height="18" rx="4" fill="#0F2A2A" />
+        <circle cx="0" cy="-10" r="8.5" fill="#0F2A2A" />
+        <circle cx="0" cy="-10" r="3" fill="#E4F3F0" />
+        <path d="M-11 4 L11 4 L39 60 Q0 71 -39 60 Z" fill="url(#lamp-shade)" />
+        <path d="M-7 8 L-2 8 L-20 58 Q-26 58 -31 57 Z" fill="#ffffff" opacity="0.18" />
+        <ellipse cx="0" cy="60" rx="39" ry="8" fill="#245E1B" />
+        <circle class="light" cx="0" cy="58" r="34" fill="url(#lamp-bulb)" />
+        <ellipse cx="0" cy="60" rx="13" ry="10" fill="#C9D0CF" />
+        <ellipse class="light" cx="0" cy="60" rx="13" ry="10" fill="#FFF5D1" />
+        <ellipse cx="-4" cy="57" rx="4" ry="3" fill="#ffffff" opacity="0.8" />
+      </g>
+    </g>
+  </g>
+</svg>

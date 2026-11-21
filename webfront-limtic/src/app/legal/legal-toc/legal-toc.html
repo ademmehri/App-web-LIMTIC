@@ -1,0 +1,18 @@
+<nav class="toc" [class.is-open]="open()" aria-labelledby="legal-toc-title">
+  <h2 class="toc__title" id="legal-toc-title">
+    <button type="button" class="toc__toggle" [attr.aria-expanded]="open()" aria-controls="legal-toc-list" (click)="open.set(!open())">
+      Sommaire <app-icon class="toc__chevron" name="chevron" [size]="16" />
+    </button>
+    <span class="toc__label">Sommaire</span>
+  </h2>
+  <span class="toc__progress" aria-hidden="true"><span class="toc__progress-bar"></span></span>
+  <ol class="toc__list" id="legal-toc-list">
+    @for (e of entries(); track e.id; let i = $index) {
+      <li>
+        <a class="toc__link" [href]="'#' + e.id" [class.is-active]="active() === e.id" [attr.aria-current]="active() === e.id ? 'location' : null"
+           (click)="go($event, e.id)"><span class="toc__num">{{ i + 1 }}.</span> {{ e.text }}</a>
+      </li>
+    }
+  </ol>
+</nav>
+<p class="visually-hidden" role="status">{{ status() }}</p>

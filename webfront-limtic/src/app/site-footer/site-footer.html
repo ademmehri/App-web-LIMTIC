@@ -101,8 +101,9 @@
     <div class="bottom">
       <p class="bottom__copy">© {{ year }} {{ id.acronyme }}@if (attachment()) { — {{ attachment() }}}</p>
       <ul class="bottom__links">
-        <li><a [routerLink]="privacy">Politique de confidentialité</a></li>
-        <li><a [routerLink]="privacy" fragment="credits">Crédits photos</a></li>
+        <li><a [routerLink]="privacy">Confidentialité</a></li>
+        <li><a routerLink="/mentions-legales">Mentions légales</a></li>
+        <li><a routerLink="/credits">Crédits</a></li>
         <li><a routerLink="/admin">Espace d’administration</a></li>
       </ul>
     </div>

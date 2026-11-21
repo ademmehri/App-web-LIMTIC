@@ -1,0 +1,15 @@
+/* Impression et export PDF : le texte seul, sans navigation, sommaire ni boutons. */
+@media print {
+  :host { background: none; }
+  app-navbar, app-site-footer, .aside, .head__actions, .crumbs, .contact__btn, .history summary::after { display: none; }
+  .page { max-width: none; padding: 0; }
+  .head { padding: 0 0 12pt; border-radius: 0; background: none; border-bottom: 1pt solid #999; }
+  .head__title { margin: 0; font-size: 20pt; }
+  .head__lead, .head__meta { color: #333; font-size: 10pt; }
+  .head__bar { margin-top: 6pt; padding-top: 0; border: 0; }
+  .summary { margin-top: 12pt; }
+  .body { display: block; margin-top: 12pt; }
+  .main { padding: 0; }
+  .contact { margin-top: 18pt; padding: 0; background: none; }
+  .history { break-inside: avoid; }
+}

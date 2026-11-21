@@ -11,13 +11,14 @@ import { AccountSettings } from '../account-settings/account-settings';
 import { ContactSettingsTab } from '../contact-settings/contact-settings';
 import { GeneralSettings } from '../general-settings/general-settings';
 import { LabPresentationAdmin } from '../lab-presentation-admin/lab-presentation-admin';
+import { LegalPagesAdmin } from '../legal-pages-admin/legal-pages-admin';
 import { SeoSettings } from '../seo-settings/seo-settings';
 import { LeaveGuarded } from '../settings-guard';
 import { SETTINGS_TAB } from '../settings-tab';
 import { SocialLinksForm } from '../social-links-form/social-links-form';
 import { UnsavedChangesBar } from '../unsaved-changes-bar/unsaved-changes-bar';
 
-export type SettingsTabKey = 'general' | 'laboratoire' | 'coordonnees' | 'reseaux' | 'referencement' | 'direction' | 'compte';
+export type SettingsTabKey = 'general' | 'laboratoire' | 'coordonnees' | 'reseaux' | 'referencement' | 'pages-legales' | 'direction' | 'compte';
 
 interface TabDef {
   key: SettingsTabKey;
@@ -32,7 +33,8 @@ const TABS: TabDef[] = [
   { key: 'laboratoire', label: 'Le laboratoire', icon: 'building', roles: ['admin', 'director'], intro: 'Contenu de la page « Le laboratoire » et du bloc « À propos » de l’accueil.' },
   { key: 'coordonnees', label: 'Coordonnées', icon: 'pin', roles: ['admin'], intro: 'Moyens de contact et adresse affichés sur la page Contact et dans le pied de page.' },
   { key: 'reseaux', label: 'Réseaux sociaux', icon: 'globe', roles: ['admin'], intro: 'Pages officielles du laboratoire sur les réseaux.' },
-  { key: 'referencement', label: 'Référencement (SEO)', icon: 'search', roles: ['admin'], intro: 'Présentation du site dans les moteurs de recherche et lors des partages.' },
+  { key: 'referencement', label: 'Référencement', icon: 'search', roles: ['admin'], intro: 'Présentation du site dans les moteurs de recherche et lors des partages.' },
+  { key: 'pages-legales', label: 'Pages légales', icon: 'shield', roles: ['admin', 'director'], intro: 'Politique de confidentialité et mentions légales : contenu, validation et champs à compléter par le laboratoire.' },
   { key: 'direction', label: 'Direction', icon: 'award', roles: ['admin', 'director'], intro: 'Contenu de la page publique « Mot du directeur ».' },
   { key: 'compte', label: 'Mon compte', icon: 'user', roles: ['admin', 'director', 'researcher'], intro: 'Vos informations de connexion et votre mot de passe.' },
 ];
@@ -44,7 +46,7 @@ const TABS: TabDef[] = [
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, ConfirmDialog, UnsavedChangesBar, GeneralSettings, LabPresentationAdmin, ContactSettingsTab, SocialLinksForm, SeoSettings, DirectorAdmin, AccountSettings],
+  imports: [Icon, ConfirmDialog, UnsavedChangesBar, GeneralSettings, LabPresentationAdmin, ContactSettingsTab, SocialLinksForm, SeoSettings, LegalPagesAdmin, DirectorAdmin, AccountSettings],
   templateUrl: './settings-page.html',
   styleUrls: ['./settings-page.css'],
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },

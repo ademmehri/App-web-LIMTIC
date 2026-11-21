@@ -1,0 +1,87 @@
+@let email = site.contact().email;
+<app-navbar />
+
+<main class="page" id="contenu">
+  <header class="head">
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <ol>
+        <li><a routerLink="/home">Accueil</a></li>
+        <li><span aria-current="page">{{ title }}</span></li>
+      </ol>
+    </nav>
+    <h1 class="head__title">{{ title }}</h1>
+    @if (published()) {
+      <p class="head__lead">{{ bundle()!.page.introduction }}</p>
+      <div class="head__bar">
+        <p class="head__meta">
+          @if (updated()) { <span>Dernière mise à jour : <time [attr.datetime]="bundle()!.page.dateMiseAJour">{{ updated() }}</time></span> }
+          <span>{{ minutes() }} min de lecture</span>
+        </p>
+        <div class="head__actions">
+          <button type="button" class="tool" (click)="print()"><app-icon name="printer" [size]="16" /> Imprimer / PDF</button>
+          <button type="button" class="tool" (click)="copyLink()">
+            <app-icon [name]="copied() ? 'check' : 'link'" [size]="16" /> {{ copied() ? 'Lien copié' : 'Copier le lien' }}
+          </button>
+          <span class="visually-hidden" role="status">{{ copied() ? 'Lien de la page copié.' : '' }}</span>
+        </div>
+      </div>
+    }
+  </header>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="sk" aria-hidden="true">
+        <span class="limtic-skeleton sk__summary"></span>
+        <span class="limtic-skeleton sk__line"></span>
+        <span class="limtic-skeleton sk__line sk__line--short"></span>
+      </div>
+    }
+    @default {
+      @if (published()) {
+        @if (highlights().length) { <app-legal-summary class="summary" [items]="highlights()" /> }
+
+        <div class="body">
+          <aside class="aside" aria-label="Sommaire de la page">
+            <app-legal-toc [entries]="toc()" [target]="article.element" />
+          </aside>
+          <div class="main">
+            <app-legal-article #article [before]="rendered().before" [after]="rendered().after" [rows]="rows()" />
+
+            <section class="contact" aria-labelledby="legal-contact-title">
+              <div>
+                <h2 class="contact__title" id="legal-contact-title">{{ isPrivacy ? 'Une question sur vos données ?' : 'Une question sur ce site ?' }}</h2>
+                <p class="contact__text">
+                  Le laboratoire vous répond
+                  @if (email) { à l’adresse <a [href]="'mailto:' + email">{{ email }}</a> ou } depuis le formulaire de contact.
+                </p>
+              </div>
+              <a class="contact__btn" routerLink="/contact" [queryParams]="contactLink"><app-icon name="mail" [size]="18" /> Nous écrire</a>
+            </section>
+
+            @if (versions().length) {
+              <details class="history">
+                <summary><app-icon name="history" [size]="18" /> Historique des versions <span class="history__count">{{ versions().length }}</span></summary>
+                <ol class="history__list">
+                  @for (v of versions(); track v.date) {
+                    <li><time [attr.datetime]="v.date">{{ v.label }}</time><span>{{ v.resume }}</span></li>
+                  }
+                </ol>
+              </details>
+            }
+          </div>
+        </div>
+      } @else {
+        <section class="pending">
+          <span class="pending__icon"><app-icon name="file" [size]="22" /></span>
+          <p class="pending__text">
+            Cette page est en cours de rédaction.
+            @if (email) { Pour toute question : <a [href]="'mailto:' + email">{{ email }}</a>. }
+            @else { Pour toute question, écrivez-nous depuis la page <a routerLink="/contact">Contact</a>. }
+          </p>
+        </section>
+      }
+    }
+  }
+</main>
+
+<app-site-footer />

@@ -1,0 +1,34 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  <div class="inner">
+    <div class="stage">
+      <p class="code" aria-hidden="true">404</p>
+      <app-desk-lamp class="lamp" />
+    </div>
+
+    <h1 class="title">Oups… <em>rien</em> à voir ici.</h1>
+    <p class="lead">La lampe a cherché partout : cette page n’existe pas ou a été déplacée.</p>
+
+    <div class="actions">
+      <a class="btn btn--primary" routerLink="/home"><app-icon name="home" [size]="18" /> Retour à l’accueil</a>
+      <a class="btn btn--ghost" routerLink="/publications"><app-icon name="compass" [size]="18" /> Voir les publications</a>
+    </div>
+
+    <form class="search" role="search" (submit)="$event.preventDefault(); search()">
+      <label class="visually-hidden" for="nf-search">Rechercher sur le site</label>
+      <app-icon class="search__icon" name="search" [size]="18" />
+      <input #q id="nf-search" type="search" autocomplete="off" placeholder="Rechercher sur le site…" [value]="query()"
+             (input)="query.set(q.value)" />
+      <button type="submit" class="search__go"><app-icon name="arrow" [size]="16" /><span class="visually-hidden">Rechercher</span></button>
+    </form>
+
+    <nav class="links" aria-label="Pages utiles">
+      <ul>
+        @for (l of links; track l.path) { <li><a [routerLink]="l.path">{{ l.label }}</a></li> }
+      </ul>
+    </nav>
+  </div>
+</main>
+
+<app-site-footer />

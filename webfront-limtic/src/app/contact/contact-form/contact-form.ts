@@ -13,6 +13,7 @@ export const SUBJECTS: { value: ContactSubject; label: string }[] = [
   { value: 'stage', label: 'Stage' },
   { value: 'collaboration', label: 'Collaboration scientifique' },
   { value: 'presse', label: 'Presse' },
+  { value: 'donnees-personnelles', label: 'Données personnelles' },
   { value: 'autre', label: 'Autre' },
 ];
 

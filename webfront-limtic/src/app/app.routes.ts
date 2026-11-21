@@ -23,8 +23,12 @@ export const routes: Routes = [
     loadComponent: () => import('./publications/publication-detail/publication-detail').then(m => m.PublicationDetail) },
   { path: 'laboratoire',
     loadComponent: () => import('./laboratory/lab-page/lab-page').then(m => m.LabPage) },
-  { path: 'confidentialite',
-    loadComponent: () => import('./laboratory/legal-page/legal-page').then(m => m.LegalPage) },
+  { path: 'confidentialite', data: { legal: 'confidentialite' },
+    loadComponent: () => import('./legal/legal-page/legal-page').then(m => m.LegalPage) },
+  { path: 'mentions-legales', data: { legal: 'mentions-legales' },
+    loadComponent: () => import('./legal/legal-page/legal-page').then(m => m.LegalPage) },
+  { path: 'credits',
+    loadComponent: () => import('./legal/credits-page/credits-page').then(m => m.CreditsPage) },
   { path: 'laboratoire/directeur',
     loadComponent: () => import('./director/director-page/director-page').then(m => m.DirectorPage) },
   { path: 'laboratoire/doctorants',
@@ -57,5 +61,6 @@ export const routes: Routes = [
   { path: 'dashboardRechercheur', redirectTo: 'admin', pathMatch: 'full' },
 
   { path: 'admin', loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES) },
-  { path: '**',                   redirectTo: 'home' },
+  { path: '**',
+    loadComponent: () => import('./not-found/not-found-page/not-found-page').then(m => m.NotFoundPage) },
 ];

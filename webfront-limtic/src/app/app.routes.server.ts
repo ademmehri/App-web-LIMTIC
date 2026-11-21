@@ -5,6 +5,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'chercheurs', renderMode: RenderMode.Server },
   { path: 'laboratoire', renderMode: RenderMode.Server },
   { path: 'confidentialite', renderMode: RenderMode.Server },
+  { path: 'mentions-legales', renderMode: RenderMode.Server },
+  { path: 'credits', renderMode: RenderMode.Server },
   { path: 'laboratoire/directeur', renderMode: RenderMode.Server },
   { path: 'laboratoire/doctorants', renderMode: RenderMode.Server },
   { path: 'laboratoire/doctorants/:slug', renderMode: RenderMode.Server },
@@ -28,8 +30,9 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'admin/**', renderMode: RenderMode.Client },
   { path: 'admin-dashboard', renderMode: RenderMode.Client },
   { path: 'dashboardRechercheur', renderMode: RenderMode.Client },
-  {
-    path: '**',
-    renderMode: RenderMode.Prerender
-  }
+  // Pages statiques : prérendues au build
+  { path: 'home', renderMode: RenderMode.Prerender },
+  { path: 'auth', renderMode: RenderMode.Prerender },
+  // Toute autre adresse : page introuvable, rendue à la demande (statut 404 posé par NotFoundPage)
+  { path: '**', renderMode: RenderMode.Server },
 ];

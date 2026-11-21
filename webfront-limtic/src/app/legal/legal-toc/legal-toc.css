@@ -1,0 +1,52 @@
+:host { display: block; }
+
+.toc { padding: 20px 16px 16px; border: 1px solid var(--limtic-border); border-radius: var(--radius-md); background: var(--limtic-white); }
+.toc__title { margin: 0 4px 12px; color: var(--limtic-text-muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc__toggle { display: none; }
+
+.toc__progress { display: block; height: 3px; margin: 0 4px 12px; overflow: hidden; border-radius: 2px; background: var(--limtic-bg); }
+.toc__progress-bar { display: block; height: 100%; background: var(--limtic-green); transform: scaleX(0); transform-origin: left; }
+
+.toc__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.toc__link {
+  display: flex;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--limtic-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.toc__num { flex: none; min-width: 1.4em; font-variant-numeric: tabular-nums; }
+.toc__link:hover { color: var(--limtic-text); background: var(--limtic-bg); }
+.toc__link.is-active { background: var(--limtic-green-soft); color: var(--limtic-green-ink); font-weight: 600; }
+.toc__link:focus-visible { outline: 3px solid var(--limtic-teal); outline-offset: 1px; }
+
+@media (max-width: 1023px) {
+  .toc { padding: 0; }
+  .toc__title { margin: 0; }
+  .toc__label { display: none; }
+  .toc__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 16px 20px;
+    border: 0;
+    background: none;
+    color: var(--limtic-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .toc__chevron { transition: transform 0.2s ease; }
+  .is-open .toc__chevron { transform: rotate(180deg); }
+  .toc__progress { margin: 0 20px; }
+  .toc__list { display: none; padding: 12px 10px 14px; }
+  .is-open .toc__list { display: flex; }
+}

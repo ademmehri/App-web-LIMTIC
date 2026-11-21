@@ -1,0 +1,190 @@
+{
+  "photos": [
+    {
+      "fichier": "assets/images/hero/hero-1-reseau-1280.webp",
+      "titre": "A rack of electronic equipment in a dark room",
+      "auteur": "Tyler",
+      "lienAuteur": "https://unsplash.com/@tylergm",
+      "source": "https://unsplash.com/photos/OnI_TNcIv9U",
+      "plateforme": "Unsplash",
+      "licence": "Licence Unsplash",
+      "lienLicence": "https://unsplash.com/license",
+      "pages": [
+        "Accueil",
+        "Mot du directeur"
+      ]
+    },
+    {
+      "fichier": "assets/images/hero/hero-2-binaire-1280.webp",
+      "titre": "Vertical columns of glowing green digital code against a dark black background",
+      "auteur": "Markus Spiske",
+      "lienAuteur": "https://unsplash.com/@markusspiske",
+      "source": "https://unsplash.com/photos/gcgves5H_Ac",
+      "plateforme": "Unsplash",
+      "licence": "Licence Unsplash",
+      "lienLicence": "https://unsplash.com/license",
+      "pages": [
+        "Accueil"
+      ]
+    },
+    {
+      "fichier": "assets/images/hero/hero-3-ia-1280.webp",
+      "titre": "Bright green light trails forming a curved abstract pattern against a black background",
+      "auteur": "David Zieglgänsberger",
+      "lienAuteur": "https://unsplash.com/@davidzz",
+      "source": "https://unsplash.com/photos/TRAdCCWlMsA",
+      "plateforme": "Unsplash",
+      "licence": "Licence Unsplash",
+      "lienLicence": "https://unsplash.com/license",
+      "pages": [
+        "Accueil"
+      ]
+    },
+    {
+      "fichier": "assets/images/hero/hero-4-donnees-1280.webp",
+      "titre": "A close up of a computer in a dark room",
+      "auteur": "Tyler",
+      "lienAuteur": "https://unsplash.com/@tylergm",
+      "source": "https://unsplash.com/photos/Kqg_6JPhxRk",
+      "plateforme": "Unsplash",
+      "licence": "Licence Unsplash",
+      "lienLicence": "https://unsplash.com/license",
+      "pages": [
+        "Accueil",
+        "Le laboratoire"
+      ]
+    }
+  ],
+  "logiciels": {
+    "front": [
+      {
+        "nom": "Angular",
+        "role": "Cadre applicatif du site",
+        "version": "21.2.9",
+        "licence": "MIT",
+        "url": "https://angular.dev"
+      },
+      {
+        "nom": "Angular SSR",
+        "role": "Rendu côté serveur",
+        "version": "21.2.7",
+        "licence": "MIT",
+        "url": "https://angular.dev/guide/ssr"
+      },
+      {
+        "nom": "RxJS",
+        "role": "Programmation réactive",
+        "version": "7.8.2",
+        "licence": "Apache-2.0",
+        "url": "https://rxjs.dev"
+      },
+      {
+        "nom": "Leaflet",
+        "role": "Cartes interactives",
+        "version": "1.9.4",
+        "licence": "BSD-2-Clause",
+        "url": "https://leafletjs.com"
+      },
+      {
+        "nom": "ALTCHA",
+        "role": "Protection anti-robot sans cookie",
+        "version": "1.5.1",
+        "licence": "MIT",
+        "url": "https://altcha.org"
+      },
+      {
+        "nom": "Papa Parse",
+        "role": "Lecture des fichiers CSV (import)",
+        "version": "5.7.0",
+        "licence": "MIT",
+        "url": "https://www.papaparse.com"
+      },
+      {
+        "nom": "SheetJS",
+        "role": "Lecture des fichiers Excel (import)",
+        "version": "0.20.3",
+        "licence": "Apache-2.0",
+        "url": "https://sheetjs.com"
+      },
+      {
+        "nom": "Express",
+        "role": "Serveur du rendu côté serveur",
+        "version": "5.2.1",
+        "licence": "MIT",
+        "url": "https://expressjs.com"
+      },
+      {
+        "nom": "Plus Jakarta Sans",
+        "role": "Police de caractères",
+        "version": "5.2.8",
+        "licence": "OFL-1.1",
+        "url": "https://fontsource.org/fonts/plus-jakarta-sans"
+      }
+    ],
+    "back": [
+      {
+        "nom": "Spring Boot",
+        "role": "Cadre applicatif de l’API",
+        "licence": "Apache-2.0",
+        "url": "https://spring.io/projects/spring-boot"
+      },
+      {
+        "nom": "Spring Security",
+        "role": "Authentification et droits",
+        "licence": "Apache-2.0",
+        "url": "https://spring.io/projects/spring-security"
+      },
+      {
+        "nom": "Spring AI",
+        "role": "Intégration du modèle de langage",
+        "licence": "Apache-2.0",
+        "url": "https://spring.io/projects/spring-ai"
+      },
+      {
+        "nom": "Apache PDFBox",
+        "role": "Lecture des PDF des publications",
+        "licence": "Apache-2.0",
+        "url": "https://pdfbox.apache.org"
+      },
+      {
+        "nom": "PostgreSQL (pilote JDBC)",
+        "role": "Base de données",
+        "licence": "BSD-2-Clause",
+        "url": "https://jdbc.postgresql.org"
+      },
+      {
+        "nom": "pgvector",
+        "role": "Recherche sémantique dans PostgreSQL",
+        "licence": "PostgreSQL",
+        "url": "https://github.com/pgvector/pgvector"
+      },
+      {
+        "nom": "JJWT",
+        "role": "Jetons de connexion",
+        "licence": "Apache-2.0",
+        "url": "https://github.com/jwtk/jjwt"
+      }
+    ],
+    "ia": [
+      {
+        "nom": "Ollama",
+        "role": "Exécution locale des modèles",
+        "licence": "MIT",
+        "url": "https://ollama.com"
+      },
+      {
+        "nom": "Llama 3.2",
+        "role": "Modèle de langage (assistant, analyse des publications)",
+        "licence": "Llama 3.2 Community License",
+        "url": "https://www.llama.com/llama3_2/license/"
+      },
+      {
+        "nom": "nomic-embed-text",
+        "role": "Représentation des textes pour la recherche sémantique",
+        "licence": "Apache-2.0",
+        "url": "https://ollama.com/library/nomic-embed-text"
+      }
+    ]
+  },
+  "genereLe": "2026-11-21"
+}

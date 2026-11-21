@@ -507,3 +507,36 @@ Format complet : `src/app/models/lab.model.ts`.
 - logos des tutelles (ISI, Université de Tunis El Manar) : aujourd'hui dans `src/app/data/partners.ts` ; à ajouter aux
   paramètres généraux (`logos.tutelles[]`) pour que le pied de page ne lise plus que `SiteSettingsService` ;
 - amélioration possible : inscription à une lettre d'information (pied de page), non affichée tant que le back ne la gère pas.
+
+### Y-16. Pages légales (`/confidentialite`, `/mentions-legales`, Paramètres › Pages légales) · P2
+Contenu géré depuis l'onglet « Pages légales » des paramètres. Tant que ces endpoints n'existent pas, les pages publiques
+affichent le texte d'attente (« Cette page est en cours de rédaction… ») : aucun texte non validé n'est publié.
+Brouillons de départ : `src/app/legal/legal-drafts.ts` ; format complet : `src/app/models/legal.model.ts`.
+```json
+// GET /api/pages-legales/{code}            code : "confidentialite" | "mentions-legales" (public)
+{ "page": { "code": "confidentialite", "titre": "Politique de confidentialité", "introduction": "…",
+            "enBref": [ { "icone": "ban" | "check" | "eyeOff" | "trash" | "shield" | "lock" | "user" | "building" | "file" | "globe" | "mail" | "info", "texte": "…" } ],
+            "contenu": "<h2>…</h2><p>…</p><p>[[donnees]]</p>…", "statut": "BROUILLON" | "PUBLIEE",
+            "dateMiseAJour": "2026-11-21T10:00:00+01:00" | null,
+            "versions": [ { "date": "…", "resume": "…", "auteur": "…" } ] },
+  "complements": { "hebergeur": "…" | null, "declarationInpdp": "…" | null,
+                   "durees": { "comptes": "…" | null, "membres": "…" | null, "journal": "…" | null } } }
+
+// GET /api/admin/pages-legales/{code}      même format, contenu complet quel que soit le statut
+// PUT /api/admin/pages-legales/{code}      { "introduction": "…", "enBref": [ … ], "contenu": "<…>", "statut": "BROUILLON" | "PUBLIEE", "resume": "…" } → page
+// PUT /api/admin/pages-legales/complements { "hebergeur": …, "declarationInpdp": …, "durees": { … } } → complements
+```
+- l'endpoint public ne renvoie **jamais** le contenu, l'introduction ni les points « En bref » d'une page au statut
+  `BROUILLON` (chaînes vides) ;
+- à la publication (`statut: PUBLIEE`), le serveur fixe `dateMiseAJour` et ajoute `{ date, resume, auteur }` en tête de
+  `versions` ; `resume` est obligatoire dans ce cas ;
+- `contenu` : même liste blanche que les actualités (B-5), plus les liens relatifs au site (`/credits`) ; les marqueurs
+  `[[…]]` sont remplacés côté front ;
+- réservé à l'administrateur et au directeur ; chaque enregistrement crée une entrée du journal (`entite: PARAMETRES`,
+  `action: VALIDATION` à la publication, `MODIFICATION` sinon, `motif` = résumé) ;
+- à compléter par le laboratoire : hébergeur, déclaration INPDP, durées de conservation des comptes, des fiches des
+  membres et du journal d'audit ;
+- `conservationMessagesMois` (paramètres, durée de conservation des messages de contact) n'est modifiable dans aucun
+  écran : l'ajouter à `PUT /api/admin/parametres/contact`, et appliquer la suppression automatique à l'échéance ;
+- formulaire de contact : nouvel objet `donnees-personnelles` (« Données personnelles », lien « Nous écrire » de la
+  politique de confidentialité) à accepter par `POST /api/contact`.

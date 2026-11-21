@@ -1,0 +1,130 @@
+@if (loadError()) {
+  <div class="bo-empty">
+    <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+    <strong>Chargement impossible</strong>
+    <p>Les pages légales n’ont pas pu être récupérées. Vérifiez la connexion au serveur.</p>
+    <button type="button" class="bo-btn" (click)="load()">Réessayer</button>
+  </div>
+} @else if (!loaded()) {
+  <div class="sk" aria-hidden="true"><span class="limtic-skeleton"></span><span class="limtic-skeleton"></span></div>
+} @else {
+  @let d = draft()!;
+  @let e = currentErrors();
+  <div class="switch" role="group" aria-label="Page à modifier">
+    @for (c of codes; track c) {
+      <button type="button" class="switch__btn" [attr.aria-pressed]="current() === c" (click)="current.set(c)">
+        {{ c === 'confidentialite' ? 'Politique de confidentialité' : 'Mentions légales' }}
+        <app-status-pill [status]="statusOf(c)" [label]="statusOf(c) === 'PUBLIEE' ? 'Publiée' : 'Brouillon'" [tone]="statusOf(c) === 'PUBLIEE' ? 'success' : 'neutral'" />
+      </button>
+    }
+    <a class="switch__view" [href]="'/' + current()" target="_blank" rel="noopener"><app-icon name="external" [size]="15" /> Voir la page</a>
+  </div>
+
+  @if (isStarter()) {
+    <p class="warn" role="note">
+      <app-icon name="alert" [size]="18" />
+      <span><strong>À faire valider par le laboratoire et l’ISI avant publication.</strong>
+        Ce texte est un brouillon de départ décrivant ce que le site fait réellement. Il n’est pas visible sur le site tant que la page n’est pas « Validée et publiée ».</span>
+    </p>
+  }
+
+  <app-settings-section heading="Contenu" help="Les intertitres H2 forment les sections numérotées et le sommaire. Les marqueurs entre crochets sont remplacés par les valeurs des paramètres.">
+    @if (!d.contenu.trim()) {
+      <p class="bo-note"><app-icon name="info" [size]="16" /> <span>Cette page est vide.
+        <button type="button" class="link" (click)="useStarter()">Insérer le brouillon de départ</button></span></p>
+    }
+    <div class="bo-field">
+      <label for="lp-intro">Phrase de présentation</label>
+      <textarea id="lp-intro" rows="2" maxlength="300" [value]="d.introduction" (input)="patch({ introduction: text($event) })"></textarea>
+    </div>
+
+    <div class="bo-field">
+      <span class="bo-label" id="lp-brief-l">En bref</span>
+      <ul class="brief" aria-labelledby="lp-brief-l">
+        @for (h of d.enBref; track $index; let i = $index) {
+          <li class="brief__row">
+            <span class="brief__icon"><app-icon [name]="h.icone" [size]="16" /></span>
+            <select [attr.aria-label]="'Pictogramme du point ' + (i + 1)" (change)="patchHighlight(i, { icone: $any(text($event)) })">
+              @for (o of icons; track o.value) { <option [value]="o.value" [selected]="h.icone === o.value">{{ o.label }}</option> }
+            </select>
+            <input [attr.aria-label]="'Texte du point ' + (i + 1)" maxlength="90" [value]="h.texte" (input)="patchHighlight(i, { texte: text($event) })" />
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" [attr.aria-label]="'Retirer le point ' + (i + 1)" (click)="removeHighlight(i)">
+              <app-icon name="trash" [size]="15" />
+            </button>
+          </li>
+        }
+      </ul>
+      @if (d.enBref.length < 4) {
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost add" (click)="addHighlight()"><app-icon name="plus" [size]="15" /> Ajouter un point</button>
+      }
+    </div>
+
+    <div class="bo-field" [class.is-invalid]="e.contenu">
+      <span class="bo-label" id="lp-content-l">Texte de la page</span>
+      <app-rich-text-editor id="lp-content" labelledBy="lp-content-l" describedBy="lp-content-h" mode="article" [class.is-invalid]="!!e.contenu"
+                            [value]="d.contenu" (changed)="patch({ contenu: $event })" />
+      @if (e.contenu) { <p class="bo-field__error" id="lp-content-h">{{ e.contenu }}</p> }
+      @else {
+        <p class="bo-field__hint" id="lp-content-h">
+          Marqueurs : @for (t of tokens; track t.token) { <code>{{ t.token }}</code> {{ t.label }}@if (!$last) { · } }
+          · <code>[[donnees]]</code> seul dans un paragraphe : tableau des données collectées.
+        </p>
+      }
+    </div>
+  </app-settings-section>
+
+  <app-settings-section heading="Publication" help="Une page en brouillon affiche sur le site un texte d’attente avec l’adresse de contact. La date de mise à jour est fixée automatiquement à la publication.">
+    <div class="status" role="radiogroup" aria-label="Statut de la page">
+      <label class="status__opt" [class.is-on]="d.statut === 'BROUILLON'">
+        <input type="radio" name="lp-status" [checked]="d.statut === 'BROUILLON'" (change)="patch({ statut: 'BROUILLON' })" />
+        <span><strong>Brouillon</strong><small>Non visible sur le site.</small></span>
+      </label>
+      <label class="status__opt" [class.is-on]="d.statut === 'PUBLIEE'">
+        <input type="radio" name="lp-status" [checked]="d.statut === 'PUBLIEE'" (change)="patch({ statut: 'PUBLIEE' })" />
+        <span><strong>Validé et publié</strong><small>Texte validé par le laboratoire et l’ISI, affiché sur le site.</small></span>
+      </label>
+    </div>
+    @if (d.statut === 'PUBLIEE') {
+      <div class="bo-field" [class.is-invalid]="e.resume">
+        <label for="lp-resume">Résumé du changement<span class="bo-req" aria-hidden="true">*</span></label>
+        <input id="lp-resume" maxlength="160" [value]="d.resume" (input)="patch({ resume: text($event) })" placeholder="Ajout de la durée de conservation du journal d’audit"
+               [attr.aria-invalid]="!!e.resume" aria-describedby="lp-resume-h" />
+        <p [class]="e.resume ? 'bo-field__error' : 'bo-field__hint'" id="lp-resume-h">{{ e.resume ?? 'Ajouté à l’historique des versions affiché en bas de la page.' }}</p>
+      </div>
+    }
+    @if (missing().length) {
+      <p class="warn warn--soft"><app-icon name="info" [size]="16" />
+        <span>Valeurs à compléter avant publication : {{ missing().join(', ') }}. Elles s’affichent « à préciser » sur le site.</span></p>
+    }
+    <p class="meta">
+      @if (lastUpdate()) { Dernière publication : {{ lastUpdate() }} · } {{ page()?.versions?.length ?? 0 }} version(s) dans l’historique.
+    </p>
+  </app-settings-section>
+
+  @if (complements(); as c) {
+    <app-settings-section heading="Champs à compléter" help="Communs aux deux pages. Renseignés par le laboratoire ; tant qu’ils sont vides, le texte affiche « à préciser ».">
+      <div class="bo-field">
+        <label for="lp-host">Hébergeur du site</label>
+        <input id="lp-host" maxlength="200" [value]="c.hebergeur ?? ''" (input)="patchComplements({ hebergeur: text($event).trim() || null })"
+               placeholder="Nom, adresse et site de l’hébergeur" aria-describedby="lp-host-h" />
+        <p class="bo-field__hint" id="lp-host-h">À compléter : non défini à ce jour.</p>
+      </div>
+      <div class="bo-field">
+        <label for="lp-inpdp">Déclaration INPDP</label>
+        <input id="lp-inpdp" maxlength="120" [value]="c.declarationInpdp ?? ''" (input)="patchComplements({ declarationInpdp: text($event).trim() || null })"
+               placeholder="Numéro et date de la déclaration" aria-describedby="lp-inpdp-h" />
+        <p class="bo-field__hint" id="lp-inpdp-h">Laisser vide tant qu’elle n’est pas confirmée : le site affiche « à confirmer ».</p>
+      </div>
+      <fieldset class="retention">
+        <legend class="bo-label">Durées de conservation</legend>
+        <p class="retention__fixed">Messages de contact : <strong>{{ site.settings().conservationMessagesMois }} mois</strong> (paramètre du site).</p>
+        @for (k of retentions; track k) {
+          <div class="bo-field">
+            <label [for]="'lp-ret-' + k">{{ retentionLabel[k] }}</label>
+            <input [id]="'lp-ret-' + k" maxlength="120" [value]="c.durees[k] ?? ''" (input)="setRetention(k, text($event))" placeholder="Ex. : jusqu’à la suppression du compte" />
+          </div>
+        }
+      </fieldset>
+    </app-settings-section>
+  }
+}
