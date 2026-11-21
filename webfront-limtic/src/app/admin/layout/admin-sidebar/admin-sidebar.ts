@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-import { LOGO_SRC } from '../../../data/site-links';
+import { SiteSettingsService } from '../../../services/site-settings.service';
 import { AuthService } from '../../../services/auth-service';
 import { Icon } from '../../../shared/icon/icon';
 import { AdminAccess, AdminRole } from '../../core/admin-access.service';
@@ -31,7 +31,7 @@ export class AdminSidebar {
   readonly toggle = output<void>();
   readonly navigate = output<void>();
 
-  protected readonly logo = LOGO_SRC;
+  protected readonly site = inject(SiteSettingsService);
   protected readonly sections = computed(() => menuFor(this.access.role()));
 
   protected readonly fullName = computed(() => {

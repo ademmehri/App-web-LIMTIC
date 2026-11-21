@@ -1,0 +1,20 @@
+:host { display: block; }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+.who { display: flex; align-items: center; gap: 16px; }
+.who__text { display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
+.who__text strong { font-size: 15px; }
+.who__text span { overflow: hidden; color: var(--limtic-text-muted); font-size: 13px; text-overflow: ellipsis; }
+
+.strength { display: grid; gap: 6px; margin-top: -6px; }
+.strength__bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 280px; }
+.strength__bars span { height: 5px; border-radius: 3px; background: var(--bo-hover); transition: background-color 160ms; }
+.strength__label { color: var(--limtic-text-muted); font-size: 12.5px; }
+.strength[data-level='0'] .is-on, .strength[data-level='1'] .is-on { background: var(--limtic-danger); }
+.strength[data-level='2'] .is-on { background: var(--limtic-amber); }
+.strength[data-level='3'] .is-on, .strength[data-level='4'] .is-on { background: var(--limtic-green-ink); }
+
+@media (max-width: 640px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}

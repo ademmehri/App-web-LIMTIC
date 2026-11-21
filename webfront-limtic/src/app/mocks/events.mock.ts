@@ -7,9 +7,10 @@
  * servent à tester la galerie.
  */
 import {
-  CalendarMonth, ContactMessage, ContactRequest, ContactSettings, EventPage, EventQuery, EventType, LabEvent,
-  LabEventSummary,
+  CalendarMonth, ContactMessage, ContactMessagePatch, ContactRequest, ContactSettings, EventPage, EventQuery, EventType, LabEvent,
+  LabEventSummary, MessageCounters,
 } from '../models/event.model';
+import { pushAudit } from './audit.mock';
 import { AXES, PEOPLE } from './researchers.mock';
 import { dayKey, statusOf } from '../events/event-dates';
 
@@ -174,9 +175,12 @@ export function mockSaveEvent(e: LabEvent): LabEvent {
 const SETTINGS: ContactSettings = {
   email: 'secretariat@limtic.exemple',
   telephone: null,
-  adresse: 'Institut Supérieur d’Informatique, 2 rue Abou Raihane Bayrouni, 2080 Ariana, Tunisie',
+  adresse: 'Institut Supérieur d’Informatique, 2 rue Abou Raihane Bayrouni',
+  codePostal: '2080',
+  ville: 'Ariana',
+  pays: 'Tunisie',
   coordonnees: null,
-  reseaux: { linkedin: 'https://www.linkedin.com/' },
+  reseaux: { linkedin: 'https://www.linkedin.com/company/limtic-exemple' },
 };
 
 export function mockSettings(): ContactSettings {
@@ -185,32 +189,73 @@ export function mockSettings(): ContactSettings {
 
 export function mockSaveSettings(s: ContactSettings): ContactSettings {
   Object.assign(SETTINGS, s);
+  pushAudit({ action: 'MODIFICATION', entite: 'PARAMETRES', libelle: 'Modification des paramètres : coordonnées et réseaux sociaux', entiteId: 1 });
   return SETTINGS;
 }
 
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
 const MESSAGES: ContactMessage[] = [
-  { id: 1, nom: 'Candidat fictif', email: 'candidat@exemple.org', telephone: null, objet: 'these', axe: 'intelligence-artificielle',
-    message: 'Message fictif : je souhaite candidater pour une thèse dans l’axe Intelligence artificielle.', recuLe: shift(-1, '10:12'), lu: false, traite: false },
-  { id: 2, nom: 'Partenaire fictif', email: 'partenaire@exemple.org', telephone: '+216 00 000 000', objet: 'collaboration', axe: null,
-    message: 'Message fictif : proposition de collaboration scientifique sur un projet commun.', recuLe: shift(-4, '16:40'), lu: true, traite: false },
-  { id: 3, nom: 'Journaliste fictif', email: 'presse@exemple.org', telephone: null, objet: 'presse', axe: null,
-    message: 'Message fictif : demande d’entretien au sujet de la journée scientifique.', recuLe: shift(-12, '09:05'), lu: true, traite: true },
+  { id: 14, nom: 'Yasmine Ferjani', email: 'y.ferjani@exemple.org', telephone: '+216 20 000 014', objet: 'these', axe: 'intelligence-artificielle',
+    message: 'Bonjour,\n\nTitulaire d’un mastère de recherche en science des données, je souhaite candidater pour une thèse dans l’axe Intelligence artificielle et apprentissage.\n\nMon mémoire portait sur l’apprentissage fédéré appliqué aux dossiers médicaux. Je joins volontiers mon CV et mes relevés de notes si besoin.\n\nCordialement,\nYasmine Ferjani',
+    recuLe: ago(15), lu: false, traite: false, pageOrigine: '/axes/intelligence-artificielle' },
+  { id: 13, nom: 'Anis Kammoun', email: 'a.kammoun@exemple.org', telephone: null, objet: 'stage', axe: null,
+    message: 'Bonjour, je suis étudiant en troisième année de licence et je cherche un stage d’été de deux mois en traitement d’images. Le laboratoire accueille-t-il des stagiaires de licence ?',
+    recuLe: ago(95), lu: false, traite: false, pageOrigine: '/contact' },
+  { id: 12, nom: 'Société partenaire (fictive)', email: 'contact@partenaire.exemple', telephone: '+216 71 000 012', objet: 'collaboration', axe: 'science-des-donnees',
+    message: 'Madame, Monsieur,\n\nNotre entreprise développe une plateforme d’analyse de données agricoles et souhaiterait étudier une collaboration avec l’axe Science des données, éventuellement dans le cadre d’une thèse CIFRE.\n\nPourrions-nous convenir d’un échange dans les prochaines semaines ?',
+    recuLe: ago(60 * 26), lu: true, traite: false, pageOrigine: '/axes/science-des-donnees' },
+  { id: 11, nom: 'Rédaction (fictive)', email: 'redaction@media.exemple', telephone: null, objet: 'presse', axe: null,
+    message: 'Bonjour, nous préparons un dossier sur la recherche en intelligence artificielle en Tunisie et aimerions interviewer un membre du laboratoire.',
+    recuLe: ago(60 * 30), lu: false, traite: false, pageOrigine: '/home' },
+  { id: 10, nom: 'Mohamed Lassoued', email: 'm.lassoued@exemple.org', telephone: '+216 50 000 010', objet: 'mastere', axe: 'ingenierie-connaissances',
+    message: 'Bonjour, les inscriptions au mastère de recherche sont-elles encore ouvertes pour cette année ? Quelles sont les pièces à fournir ?',
+    recuLe: ago(60 * 24 * 3), lu: true, traite: true, noteInterne: 'Réponse envoyée avec le lien vers le dossier de candidature.', noteAuteur: 'Salma Riahi', noteModifieeLe: ago(60 * 24 * 2), pageOrigine: '/laboratoire/doctorants' },
+  { id: 9, nom: 'Leila Ben Hassen', email: 'l.benhassen@exemple.org', telephone: null, objet: 'autre', axe: null,
+    message: 'Bonjour, le lien vers le PDF de la publication « Federated learning under heterogeneous data » ne fonctionne plus depuis la page publications.',
+    recuLe: ago(60 * 24 * 6), lu: true, traite: true, pageOrigine: '/publications' },
+  { id: 8, nom: 'Karim Ayed', email: 'k.ayed@exemple.org', telephone: null, objet: 'these', axe: 'vision-image',
+    message: 'Je souhaiterais connaître les sujets de thèse proposés pour la rentrée prochaine dans l’axe Traitement d’images et vision.',
+    recuLe: ago(60 * 24 * 12), lu: true, traite: false, pageOrigine: '/axes/vision-image' },
+  { id: 7, nom: 'Université partenaire (fictive)', email: 'relations@univ.exemple', telephone: null, objet: 'collaboration', axe: null,
+    message: 'Dans le cadre d’un programme de mobilité, nous souhaitons accueillir deux doctorants du LIMTIC pour un séjour de recherche de trois mois.',
+    recuLe: ago(60 * 24 * 40), lu: true, traite: true, archive: true, pageOrigine: '/contact' },
+  { id: 6, nom: 'Expéditeur fictif', email: 'promo@inconnu.exemple', telephone: null, objet: 'autre', axe: null,
+    message: 'Proposition commerciale sans rapport avec les activités du laboratoire.',
+    recuLe: ago(60 * 24 * 70), lu: true, traite: false, archive: true, pageOrigine: '/contact' },
 ];
 
 export function mockMessages(): ContactMessage[] {
-  return MESSAGES;
+  return MESSAGES.map(m => ({ ...m }));
 }
 
-export function mockUpdateMessage(id: number, patch: Partial<Pick<ContactMessage, 'lu' | 'traite'>>): ContactMessage {
+export function mockMessageCounters(): MessageCounters {
+  const live = MESSAGES.filter(m => !m.archive);
+  return { nonLus: live.filter(m => !m.lu).length, total: live.length, traites: live.filter(m => m.traite).length, archives: MESSAGES.length - live.length };
+}
+
+export function mockUpdateMessage(id: number, patch: ContactMessagePatch): ContactMessage {
   const m = MESSAGES.find(x => x.id === id);
   if (!m) throw new Error('404');
-  return Object.assign(m, patch);
+  Object.assign(m, patch);
+  if ('noteInterne' in patch) { m.noteAuteur = 'Salma Riahi'; m.noteModifieeLe = new Date().toISOString(); }
+  if (patch.traite || 'archive' in patch) {
+    pushAudit({ action: 'MODIFICATION', entite: 'MESSAGE', libelle: `Message de ${m.nom} ${patch.traite ? 'marqué comme traité' : patch.archive ? 'archivé' : 'désarchivé'}`, entiteId: m.id });
+  }
+  return { ...m };
+}
+
+export function mockDeleteMessage(id: number): void {
+  const i = MESSAGES.findIndex(x => x.id === id);
+  if (i < 0) throw new Error('404');
+  const [m] = MESSAGES.splice(i, 1);
+  pushAudit({ action: 'SUPPRESSION', entite: 'MESSAGE', libelle: `Message de contact de ${m.nom}`, entiteId: null, motif: 'Suppression définitive d’un message de contact' });
 }
 
 export function mockSendContact(req: ContactRequest): { ok: true } {
   MESSAGES.unshift({
-    id: MESSAGES.length + 1, nom: req.nom, email: req.email, telephone: req.telephone, objet: req.objet, axe: req.axe,
-    message: req.message, recuLe: new Date().toISOString(), lu: false, traite: false,
+    id: Math.max(0, ...MESSAGES.map(m => m.id)) + 1, nom: req.nom, email: req.email, telephone: req.telephone, objet: req.objet, axe: req.axe,
+    message: req.message, recuLe: new Date().toISOString(), lu: false, traite: false, pageOrigine: '/contact',
   });
   return { ok: true };
 }

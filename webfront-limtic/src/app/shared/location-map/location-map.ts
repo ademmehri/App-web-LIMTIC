@@ -12,7 +12,7 @@ import { GeoPoint } from '../../models/event.model';
  * Sans coordonnées, seule l'adresse est affichée (aucune position n'est devinée).
  */
 /** Feuille de styles Leaflet, publiée à part (angular.json, `inject: false`) et chargée avec la première carte. */
-function loadLeafletStyles(doc: Document): void {
+export function loadLeafletStyles(doc: Document): void {
   if (doc.getElementById('leaflet-css')) return;
   const link = doc.createElement('link');
   link.id = 'leaflet-css';

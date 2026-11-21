@@ -1,0 +1,38 @@
+:host { display: block; }
+
+.nets { display: grid; margin: 0; padding: 0; list-style: none; }
+.net {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--bo-line);
+}
+.net:first-child { padding-top: 0; }
+.net:last-child { border-bottom: 0; }
+
+.net__name { display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.net__mono {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bo-hover);
+  color: var(--limtic-text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  flex: none;
+}
+.net__switch { font-size: 13px; white-space: nowrap; }
+.net__switch input:disabled { opacity: 0.45; cursor: not-allowed; }
+.net__input { grid-column: 1 / -1; }
+.net__msg { grid-column: 1 / -1; }
+.net__msg:empty { display: none; }
+
+.net .bo-prefixed__addon { max-width: 70%; }
+
+@media (max-width: 480px) {
+  .net .bo-prefixed__addon { max-width: 55%; }
+}

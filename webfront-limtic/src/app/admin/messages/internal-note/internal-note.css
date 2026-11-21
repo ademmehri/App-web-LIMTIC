@@ -1,0 +1,31 @@
+:host { display: block; }
+
+.note {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px dashed #C9D2D1;
+  border-radius: 12px;
+  background: #FAFBFA;
+}
+.note__label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; }
+.note__private { color: var(--limtic-text-muted); font-size: 12px; font-weight: 500; }
+.note__private::before { content: '·'; margin-right: 6px; }
+
+textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--bo-line);
+  border-radius: 10px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+textarea:focus { outline: none; border-color: var(--limtic-green-ink); box-shadow: 0 0 0 3px rgb(var(--limtic-green-rgb) / 0.16); }
+
+.note__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.note__meta { flex: 1; min-width: 200px; margin: 0; color: var(--limtic-text-muted); font-size: 12px; }

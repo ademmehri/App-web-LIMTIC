@@ -1,20 +1,17 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, forwardRef, inject, signal, viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of } from 'rxjs';
+import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 
-import { Navbar } from '../../navbar/navbar';
+import { SettingsSection } from '../../admin/settings/settings-section/settings-section';
+import { SETTINGS_TAB, SettingsTab } from '../../admin/settings/settings-tab';
 import { Icon } from '../../shared/icon/icon';
 import { CareerEntry, LabDirector, LabDirectorUpdate } from '../../models/director.model';
 import { DirectorService } from '../../services/director.service';
 import { ResearcherService } from '../../services/researcher.service';
-import { AuthService } from '../../services/auth-service';
 import { sanitizeRichText } from '../rich-text';
-import { ADMIN_SHELL } from '../../admin/core/admin-shell';
 
 type CareerDraft = Omit<CareerEntry, 'id'> & { key: number; current: boolean };
 type Command = 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList' | 'createLink' | 'removeFormat';
@@ -23,22 +20,21 @@ const CITATION_MAX = 300;
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
 /**
- * Administration « Direction du laboratoire » (/admin/parametres/direction),
- * réservée au super-administrateur et au directeur (contrôle final côté back).
+ * Onglet « Direction » des paramètres (/admin/parametres/direction), réservé à l'administrateur
+ * et au directeur (contrôle final côté back). GET / PUT /api/admin/laboratoire/directeur.
  */
 @Component({
   selector: 'app-director-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Navbar, Icon],
+  imports: [SettingsSection, Icon],
   templateUrl: './director-admin.html',
-  styleUrls: ['./director-admin.css', './director-admin-career.css'],
+  styleUrls: ['./director-settings.css', './director-settings-career.css'],
+  providers: [{ provide: SETTINGS_TAB, useExisting: forwardRef(() => DirectorAdmin) }],
 })
-export class DirectorAdmin {
-  protected readonly inShell = inject(ADMIN_SHELL, { optional: true }) ?? false;
+export class DirectorAdmin implements SettingsTab {
   private readonly service = inject(DirectorService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly editor = viewChild<ElementRef<HTMLDivElement>>('editor');
-  protected readonly isAdmin = inject(AuthService).isAdmin;
 
   protected readonly citationMax = CITATION_MAX;
   protected readonly toolbar: { cmd: Command; label: string; text: string }[] = [
@@ -53,7 +49,7 @@ export class DirectorAdmin {
   protected readonly researchers = toSignal(inject(ResearcherService).list().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
-  protected readonly saving = signal(false);
+  /** Erreur d'image (format, taille), affichée sous les images. */
   protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   // ── Formulaire ─────────────────────────────────────────────────────
@@ -70,10 +66,13 @@ export class DirectorAdmin {
   protected readonly portraitFile = signal<File | null>(null);
   protected readonly signatureUrl = signal<string | null>(null);
   protected readonly portraitUrl = signal<string | null>(null);
-  private removeSignature = false;
-  private removePortrait = false;
+  private readonly removeSignature = signal(false);
+  private readonly removePortrait = signal(false);
   private nextKey = 1;
   private initialHtml = '';
+  private loaded: LabDirector | null = null;
+  /** État enregistré, comparé au formulaire pour savoir s'il a été modifié. */
+  private readonly savedSnapshot = signal('');
 
   protected readonly citationLeft = computed(() => CITATION_MAX - this.citation().length);
   protected readonly errors = computed(() => {
@@ -90,8 +89,18 @@ export class DirectorAdmin {
     return list;
   });
 
+  private readonly snapshot = computed(() => JSON.stringify({
+    slug: this.slug(), fonction: this.fonction(), titreMot: this.titreMot(), motHtml: this.motHtml(),
+    titreCitation: this.titreCitation(), citation: this.citation(), telephone: this.telephone(),
+    career: this.career().map(({ key: _key, ...c }) => c),
+    signature: this.signatureFile()?.name ?? null, portrait: this.portraitFile()?.name ?? null,
+    removeSignature: this.removeSignature(), removePortrait: this.removePortrait(),
+  }));
+
+  readonly dirty = computed(() => !this.loading() && !this.loadError() && this.snapshot() !== this.savedSnapshot());
+  readonly valid = computed(() => this.errors().length === 0);
+
   constructor() {
-    inject(Title).setTitle('Direction du laboratoire — Administration LIMTIC');
     this.service.get().subscribe({
       next: d => { this.fill(d); this.loading.set(false); },
       error: () => { this.loading.set(false); this.loadError.set(true); },
@@ -155,13 +164,14 @@ export class DirectorAdmin {
       return;
     }
     const url = URL.createObjectURL(file);
-    if (kind === 'signature') { this.signatureFile.set(file); this.signatureUrl.set(url); this.removeSignature = false; }
-    else { this.portraitFile.set(file); this.portraitUrl.set(url); this.removePortrait = false; }
+    this.message.set(null);
+    if (kind === 'signature') { this.signatureFile.set(file); this.signatureUrl.set(url); this.removeSignature.set(false); }
+    else { this.portraitFile.set(file); this.portraitUrl.set(url); this.removePortrait.set(false); }
   }
 
   protected clearImage(kind: 'signature' | 'portrait'): void {
-    if (kind === 'signature') { this.signatureFile.set(null); this.signatureUrl.set(null); this.removeSignature = true; }
-    else { this.portraitFile.set(null); this.portraitUrl.set(null); this.removePortrait = true; }
+    if (kind === 'signature') { this.signatureFile.set(null); this.signatureUrl.set(null); this.removeSignature.set(true); }
+    else { this.portraitFile.set(null); this.portraitUrl.set(null); this.removePortrait.set(true); }
   }
 
   // ── Parcours ──────────────────────────────────────────────────────
@@ -190,13 +200,10 @@ export class DirectorAdmin {
     this.career.update(list => list.filter((_, i) => i !== index));
   }
 
-  // ── Enregistrement ────────────────────────────────────────────────
-  protected save(): void {
+  // ── Enregistrement (bouton « Enregistrer » de la page des paramètres) ──
+  save(): Observable<void> {
     this.syncEditor();
-    if (this.errors().length) {
-      this.message.set({ kind: 'error', text: 'Le formulaire contient des erreurs : voir la liste ci-dessus.' });
-      return;
-    }
+    if (this.errors().length) return throwError(() => new Error('invalid'));
     const update: LabDirectorUpdate = {
       chercheurSlug: this.slug(),
       fonction: this.fonction(),
@@ -205,8 +212,8 @@ export class DirectorAdmin {
       titreCitation: this.titreCitation().trim() || null,
       citation: this.citation().trim() || null,
       telephone: this.telephone().trim() || null,
-      supprimerSignature: this.removeSignature,
-      supprimerPortrait: this.removePortrait,
+      supprimerSignature: this.removeSignature(),
+      supprimerPortrait: this.removePortrait(),
       parcours: this.career().map(({ key: _key, current, ...c }) => ({
         ...c,
         intitule: c.intitule.trim(),
@@ -215,27 +222,27 @@ export class DirectorAdmin {
         dateFin: current ? null : c.dateFin || null,
       })),
     };
-    this.saving.set(true);
-    this.message.set(null);
-    this.service.save(update, this.signatureFile(), this.portraitFile()).subscribe({
-      next: d => {
-        this.saving.set(false);
-        this.fill(d, false);
-        this.message.set({ kind: 'ok', text: 'Modifications enregistrées.' });
-      },
-      error: () => {
-        this.saving.set(false);
-        this.message.set({ kind: 'error', text: 'L’enregistrement a échoué. Réessayez ou contactez l’équipe technique.' });
-      },
-    });
+    return this.service.save(update, this.signatureFile(), this.portraitFile()).pipe(
+      tap(d => this.fill(d)),
+      map(() => undefined),
+    );
   }
 
-  private fill(d: LabDirector, withEditor = true): void {
+  reset(): void {
+    if (!this.loaded) return;
+    this.fill(this.loaded);
+    const el = this.editor()?.nativeElement;
+    if (el && this.isBrowser) el.innerHTML = this.initialHtml;
+    this.message.set(null);
+  }
+
+  private fill(d: LabDirector): void {
+    this.loaded = d;
     this.slug.set(d.chercheur.slug);
     this.fonction.set(d.fonction);
     this.titreMot.set(d.titreMot ?? '');
     this.motHtml.set(sanitizeRichText(d.motHtml));
-    if (withEditor) this.initialHtml = this.motHtml();
+    this.initialHtml = this.motHtml();
     this.titreCitation.set(d.titreCitation ?? '');
     this.citation.set(d.citation ?? '');
     this.telephone.set(d.telephone ?? '');
@@ -243,8 +250,9 @@ export class DirectorAdmin {
     this.portraitUrl.set(d.portraitUrl);
     this.signatureFile.set(null);
     this.portraitFile.set(null);
-    this.removeSignature = false;
-    this.removePortrait = false;
+    this.removeSignature.set(false);
+    this.removePortrait.set(false);
     this.career.set(d.parcours.map(({ id: _id, ...c }) => ({ ...c, key: this.nextKey++, current: !c.dateFin })));
+    this.savedSnapshot.set(this.snapshot());
   }
 }

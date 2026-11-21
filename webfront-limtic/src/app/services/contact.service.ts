@@ -4,7 +4,7 @@ import { isPlatformServer } from '@angular/common';
 import { Observable, defer, delay, finalize, from, map, shareReplay } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { ContactMessage, ContactRequest, ContactSettings } from '../models/event.model';
+import { ContactMessage, ContactMessagePatch, ContactRequest, ContactSettings, MessageCounters } from '../models/event.model';
 
 type MockModule = typeof import('../mocks/events.mock');
 
@@ -37,10 +37,21 @@ export class ContactService {
     return this.fromMock(m => m.mockMessages()) ?? this.http.get<ContactMessage[]>(`${this.api}/admin/messages`);
   }
 
-  /** PATCH /api/admin/messages/{id} — { lu?, traite? } */
-  updateMessage(id: number, patch: Partial<Pick<ContactMessage, 'lu' | 'traite'>>): Observable<ContactMessage> {
+  /** PATCH /api/admin/messages/{id} — { lu?, traite?, archive?, noteInterne? } */
+  updateMessage(id: number, patch: ContactMessagePatch): Observable<ContactMessage> {
     return this.fromMock(m => m.mockUpdateMessage(id, patch))
       ?? this.http.patch<ContactMessage>(`${this.api}/admin/messages/${id}`, patch);
+  }
+
+  /** DELETE /api/admin/messages/{id} — suppression définitive (données personnelles). */
+  deleteMessage(id: number): Observable<void> {
+    return this.fromMock(m => m.mockDeleteMessage(id)) ?? this.http.delete<void>(`${this.api}/admin/messages/${id}`);
+  }
+
+  /** GET /api/admin/messages/compteurs — pastille du menu sans charger toute la liste. */
+  counters(): Observable<MessageCounters> {
+    return this.fromMock(m => m.mockMessageCounters())
+      ?? this.http.get<MessageCounters>(`${this.api}/admin/messages/compteurs`);
   }
 
   private fromMock<T>(pick: (m: MockModule) => T, ms = 250): Observable<T> | null {

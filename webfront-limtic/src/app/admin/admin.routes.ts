@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
 
 import { adminAreaGuard, adminOnlyGuard, staffGuard } from './core/admin.guards';
+import { unsavedSettingsGuard } from './settings/settings-guard';
 
 const students = () => import('./members/students-admin/students-admin').then(m => m.StudentsAdmin);
 const publications = () => import('./publications/publications-admin/publications-admin').then(m => m.PublicationsAdmin);
 const wizard = () => import('./publications/publication-wizard/publication-wizard').then(m => m.PublicationWizard);
+const settings = () => import('./settings/settings-page/settings-page').then(m => m.SettingsPage);
 
 /** Espace d'administration : `/admin/...`, un seul layout, menu et accès selon le rôle. */
 export const ADMIN_ROUTES: Routes = [
@@ -44,18 +46,16 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('../gestion-news/gestion-news').then(m => m.GestionNews) },
       { path: 'accueil', canActivate: [adminOnlyGuard], data: { title: 'Page d’accueil', section: 'Vie du laboratoire' },
         loadComponent: () => import('../gestion-home/gestion-home').then(m => m.GestionHome) },
-      { path: 'messages', canActivate: [staffGuard], data: { title: 'Messages de contact', section: 'Vie du laboratoire' },
-        loadComponent: () => import('./members/messages-admin/messages-admin').then(m => m.MessagesAdminPage) },
+      { path: 'messages', canActivate: [staffGuard], data: { title: 'Messages', section: 'Vie du laboratoire' },
+        loadComponent: () => import('./messages/inbox-page/inbox-page').then(m => m.InboxPage) },
 
       // ── Système ────────────────────────────────────────────────────
       { path: 'journal', canActivate: [staffGuard], data: { title: 'Journal d’audit', section: 'Système' },
         loadComponent: () => import('./audit/audit-log-page/audit-log-page').then(m => m.AuditLogPage) },
       { path: 'import', data: { title: 'Import de données', section: 'Système' },
         loadComponent: () => import('./import/import-wizard/import-wizard').then(m => m.ImportWizard) },
-      { path: 'parametres', canActivate: [staffGuard], data: { title: 'Paramètres', section: 'Système' },
-        loadComponent: () => import('../contact/admin/settings-admin/settings-admin').then(m => m.SettingsAdmin) },
-      { path: 'parametres/direction', canActivate: [staffGuard], data: { title: 'Direction du laboratoire', section: 'Système' },
-        loadComponent: () => import('../director/director-admin/director-admin').then(m => m.DirectorAdmin) },
+      { path: 'parametres', data: { title: 'Paramètres', section: 'Système' }, canDeactivate: [unsavedSettingsGuard], loadComponent: settings },
+      { path: 'parametres/:onglet', data: { title: 'Paramètres', section: 'Système' }, canDeactivate: [unsavedSettingsGuard], loadComponent: settings },
 
       // ── Espace du chercheur ────────────────────────────────────────
       { path: 'mes-publications', data: { title: 'Mes publications', section: 'Mon espace' }, loadComponent: publications },
@@ -63,11 +63,10 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'publications/:id/modifier', data: { title: 'Modifier une publication', section: 'Publications' }, loadComponent: wizard },
       { path: 'mes-etudiants', data: { title: 'Mes étudiants', section: 'Mon espace' },
         loadComponent: () => import('./pages/my-students/my-students-page').then(m => m.MyStudentsPage) },
-      { path: 'profil', data: { title: 'Mon profil', section: 'Mon espace' },
-        loadComponent: () => import('./pages/profile/profile-page').then(m => m.ProfilePage) },
 
       { path: 'direction', redirectTo: 'parametres/direction', pathMatch: 'full' },
       { path: 'audit', redirectTo: 'journal', pathMatch: 'full' },
+      { path: 'profil', redirectTo: 'parametres/compte', pathMatch: 'full' },
       { path: '**', redirectTo: '' },
     ],
   },

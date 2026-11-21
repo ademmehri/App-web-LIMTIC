@@ -40,7 +40,7 @@
     </button>
     @if (profileOpen()) {
       <div class="menu" id="profile-menu">
-        <a class="menu__item" routerLink="/admin/profil" (click)="profileOpen.set(false)">
+        <a class="menu__item" routerLink="/admin/parametres/compte" (click)="profileOpen.set(false)">
           <app-icon name="user" [size]="17" /> Mon profil
         </a>
         <a class="menu__item" routerLink="/home" (click)="profileOpen.set(false)">

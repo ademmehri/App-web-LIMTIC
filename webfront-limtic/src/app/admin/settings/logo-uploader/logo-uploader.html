@@ -1,0 +1,39 @@
+@let d = draft();
+<div class="uploader" [class]="'uploader--' + shape()">
+  <p class="uploader__label" [id]="id + '-l'">
+    {{ label() }}
+    @if (d.file) { <span class="tag">Nouveau, à enregistrer</span> }
+    @else if (d.removed) { <span class="tag tag--muted">Supprimé à l’enregistrement</span> }
+  </p>
+
+  @let shown = d.url ?? fallback();
+  @if (shown) {
+    <div class="uploader__row">
+      <div class="preview" [class.preview--dark]="surface() === 'dark'">
+        <img [src]="shown" [alt]="'Aperçu : ' + label()" />
+      </div>
+      <div class="uploader__side">
+        @if (d.file) { <p class="meta">{{ d.file.name }} · {{ size(d.file.size) }}</p> }
+        @else if (!d.url) { <p class="meta meta--strong">Logo actuel du site</p> }
+        <p class="meta">{{ hint() }}</p>
+        <div class="actions">
+          <label class="bo-btn bo-btn--sm">
+            <app-icon name="upload" [size]="15" /> Remplacer
+            <input #replace type="file" class="visually-hidden" [accept]="extensions().join(',')" (change)="pick(replace)"
+                   [attr.aria-describedby]="id + '-l'" />
+          </label>
+          @if (d.url) {
+            <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost danger" (click)="remove()">
+              <app-icon name="trash" [size]="15" /> Supprimer<span class="visually-hidden"> : {{ label() }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    <app-file-dropzone [compact]="shape() !== 'wide'" [large]="shape() === 'wide'" icon="upload" [types]="types()" [extensions]="extensions()"
+                       [maxBytes]="maxBytes()" [accept]="extensions().join(',')" label="Cliquez ici pour envoyer un fichier"
+                       lead="ou glissez-le dans ce cadre" [hint]="hint()" (files)="take($event)" />
+  }
+  <p class="error" aria-live="polite">{{ error() }}</p>
+</div>

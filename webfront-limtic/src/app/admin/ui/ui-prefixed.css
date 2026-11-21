@@ -1,0 +1,43 @@
+/* Champ précédé d'un préfixe non modifiable (indicatif, début d'URL). */
+.bo-prefixed {
+  display: flex;
+  align-items: stretch;
+  min-height: 44px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--bo-radius-sm);
+  background: var(--bo-field);
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.bo-prefixed:hover { border-color: var(--bo-line); }
+.bo-prefixed:focus-within {
+  border-color: var(--limtic-green-ink);
+  background: var(--limtic-white);
+  box-shadow: 0 0 0 3px rgb(var(--limtic-green-rgb) / 0.16);
+}
+.bo-prefixed__addon {
+  display: flex;
+  align-items: center;
+  max-width: 55%;
+  padding: 0 12px;
+  border-right: 1px solid var(--bo-line);
+  background: var(--bo-hover);
+  color: var(--limtic-text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bo-prefixed select.bo-prefixed__addon { flex: none; width: 92px; max-width: none; border: 0; border-right: 1px solid var(--bo-line); font: inherit; font-size: 13px; cursor: pointer; }
+.bo-field .bo-prefixed input:not([type='checkbox']) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.bo-field .bo-prefixed input:focus { box-shadow: none; }
+.bo-field.is-invalid .bo-prefixed { border-color: var(--limtic-danger); background: var(--limtic-white); }
+.bo-field.is-invalid .bo-prefixed input { background: transparent; }

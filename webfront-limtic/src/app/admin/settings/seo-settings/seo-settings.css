@@ -1,0 +1,5 @@
+:host { display: block; }
+
+.meter { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 12px; margin: 0; }
+.count { color: var(--bo-faint); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.count.is-over { color: var(--limtic-danger); font-weight: 600; }

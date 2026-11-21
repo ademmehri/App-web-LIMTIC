@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: '',
-  styleUrls: ['./ui-buttons.css', './ui-surfaces.css', './ui-forms.css', './ui-feedback.css', './ui-cells.css'],
+  styleUrls: ['./ui-buttons.css', './ui-surfaces.css', './ui-forms.css', './ui-feedback.css', './ui-cells.css', './ui-prefixed.css'],
   host: { hidden: '' },
 })
 export class AdminShellStyles {}

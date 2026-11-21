@@ -1,0 +1,29 @@
+@let r = rows();
+@let e = errors();
+<app-settings-section heading="Réseaux du laboratoire" help="Liens affichés dans le pied de page et sur la page Contact. Un réseau vide ou masqué n’apparaît pas sur le site.">
+  <ul class="nets">
+    @for (n of networks; track n.key) {
+      @let row = r[n.key];
+      <li class="net bo-field" [class.is-invalid]="e[n.key]">
+        <label class="net__name" [for]="'n-' + n.key">
+          <span class="net__mono" aria-hidden="true">{{ n.mono }}</span>{{ n.label }}
+        </label>
+        <div class="bo-prefixed net__input">
+          <span class="bo-prefixed__addon" [title]="full(n.key) ? 'Adresse complète' : n.prefix">{{ full(n.key) ? 'Adresse complète' : n.prefix }}</span>
+          <input [id]="'n-' + n.key" type="text" autocomplete="off" spellcheck="false" [placeholder]="n.placeholder" [value]="row.value"
+                 (input)="set(n.key, { value: $any($event.target).value })" (change)="paste(n.key, n.prefix, $any($event.target).value)"
+                 [attr.aria-describedby]="'n-' + n.key + '-h'" [attr.aria-invalid]="!!e[n.key]" />
+        </div>
+        <label class="bo-switch net__switch">
+          <input type="checkbox" role="switch" [checked]="row.visible && !!row.value.trim()" [disabled]="!row.value.trim()"
+                 (change)="set(n.key, { visible: $any($event.target).checked })" />
+          <span>Afficher<span class="visually-hidden"> {{ n.label }}</span> sur le site</span>
+        </label>
+        <p [id]="'n-' + n.key + '-h'" class="net__msg" [class.bo-field__error]="e[n.key]" [class.bo-field__hint]="!e[n.key]">
+          @if (e[n.key]) { {{ e[n.key] }} }
+          @else if (row.value.trim() && !row.visible) { Renseigné mais masqué : il n’apparaît pas sur le site. }
+        </p>
+      </li>
+    }
+  </ul>
+</app-settings-section>

@@ -1,0 +1,65 @@
+@let i = identity();
+<app-settings-section heading="Profil" help="Nom affiché dans l’espace d’administration et adresse de connexion.">
+  <div class="who">
+    <app-avatar [name]="fullName()" [size]="64" />
+    <div class="who__text">
+      <strong>{{ fullName() }}</strong>
+      <span>{{ i.email }}</span>
+    </div>
+  </div>
+  <div class="pair">
+    <div class="bo-field" [class.is-invalid]="shown('prenom', i.prenom)">
+      <label for="a-prenom">Prénom<span class="bo-req" aria-hidden="true">*</span></label>
+      <input id="a-prenom" autocomplete="given-name" maxlength="100" [value]="i.prenom" (input)="set('prenom', $any($event.target).value)"
+             [attr.aria-invalid]="!!shown('prenom', i.prenom)" [attr.aria-describedby]="shown('prenom', i.prenom) ? 'a-prenom-e' : null" />
+      @if (shown('prenom', i.prenom); as m) { <p id="a-prenom-e" class="bo-field__error">{{ m }}</p> }
+    </div>
+    <div class="bo-field" [class.is-invalid]="shown('nom', i.nom)">
+      <label for="a-nom">Nom<span class="bo-req" aria-hidden="true">*</span></label>
+      <input id="a-nom" autocomplete="family-name" maxlength="100" [value]="i.nom" (input)="set('nom', $any($event.target).value)"
+             [attr.aria-invalid]="!!shown('nom', i.nom)" [attr.aria-describedby]="shown('nom', i.nom) ? 'a-nom-e' : null" />
+      @if (shown('nom', i.nom); as m) { <p id="a-nom-e" class="bo-field__error">{{ m }}</p> }
+    </div>
+  </div>
+  <div class="bo-field" [class.is-invalid]="shown('email', i.email)">
+    <label for="a-email">E-mail<span class="bo-req" aria-hidden="true">*</span></label>
+    <input id="a-email" type="email" autocomplete="email" maxlength="150" [value]="i.email" (input)="set('email', $any($event.target).value)"
+           [attr.aria-invalid]="!!shown('email', i.email)" aria-describedby="a-email-h" />
+    @if (shown('email', i.email); as m) { <p id="a-email-h" class="bo-field__error">{{ m }}</p> }
+    @else { <p id="a-email-h" class="bo-field__hint">Changer d’adresse modifie aussi votre identifiant de connexion.</p> }
+  </div>
+</app-settings-section>
+
+<app-settings-section heading="Mot de passe" help="Laissez ces champs vides pour garder votre mot de passe actuel.">
+  <div class="bo-field" [class.is-invalid]="shown('ancien', ancien())">
+    <label for="a-old">Mot de passe actuel</label>
+    <input id="a-old" [type]="show() ? 'text' : 'password'" autocomplete="current-password" [value]="ancien()" (input)="ancien.set($any($event.target).value)"
+           [attr.aria-invalid]="!!shown('ancien', ancien())" [attr.aria-describedby]="shown('ancien', ancien()) ? 'a-old-e' : null" />
+    @if (shown('ancien', ancien()); as m) { <p id="a-old-e" class="bo-field__error">{{ m }}</p> }
+  </div>
+  <div class="pair">
+    <div class="bo-field" [class.is-invalid]="shown('nouveau', nouveau())">
+      <label for="a-new">Nouveau mot de passe</label>
+      <input id="a-new" [type]="show() ? 'text' : 'password'" autocomplete="new-password" [value]="nouveau()" (input)="nouveau.set($any($event.target).value)"
+             aria-describedby="a-new-s" [attr.aria-invalid]="!!shown('nouveau', nouveau())" />
+    </div>
+    <div class="bo-field" [class.is-invalid]="shown('confirmation', confirmation())">
+      <label for="a-conf">Confirmation</label>
+      <input id="a-conf" [type]="show() ? 'text' : 'password'" autocomplete="new-password" [value]="confirmation()"
+             (input)="confirmation.set($any($event.target).value)" [attr.aria-invalid]="!!shown('confirmation', confirmation())"
+             [attr.aria-describedby]="shown('confirmation', confirmation()) ? 'a-conf-e' : null" />
+      @if (shown('confirmation', confirmation()); as m) { <p id="a-conf-e" class="bo-field__error">{{ m }}</p> }
+    </div>
+  </div>
+  <div id="a-new-s" class="strength" [attr.data-level]="score()" aria-live="polite">
+    <span class="strength__bars" aria-hidden="true">@for (b of bars; track b) { <span [class.is-on]="nouveau() && score() >= b"></span> }</span>
+    <span class="strength__label">
+      @if (nouveau()) { Solidité : <strong>{{ level() }}</strong> } @else { Au moins 8 caractères ; 12 ou plus avec chiffres et symboles conseillés. }
+    </span>
+    @if (shown('nouveau', nouveau()); as m) { <span class="bo-field__error">{{ m }}</span> }
+  </div>
+  <label class="bo-switch">
+    <input type="checkbox" role="switch" [checked]="show()" (change)="show.set($any($event.target).checked)" />
+    Afficher les mots de passe
+  </label>
+</app-settings-section>

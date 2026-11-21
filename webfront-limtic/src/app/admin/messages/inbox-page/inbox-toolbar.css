@@ -1,0 +1,53 @@
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.search { position: relative; display: flex; align-items: center; flex: 0 1 300px; }
+.search app-icon { position: absolute; left: 10px; color: var(--limtic-text-muted); pointer-events: none; }
+.search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 32px;
+  border: 1px solid var(--bo-line);
+  border-radius: 10px;
+  background: var(--limtic-white);
+  font: inherit;
+  font-size: 13px;
+}
+.search input:focus { outline: none; border-color: var(--limtic-green-ink); box-shadow: 0 0 0 3px rgb(var(--limtic-green-rgb) / 0.16); }
+
+.anchor { position: relative; }
+.bo-btn.is-on { border-color: var(--limtic-green-ink); color: var(--limtic-green-ink); }
+.badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--limtic-green-ink); color: var(--limtic-white); font-size: 11px; line-height: 18px; text-align: center; }
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 70;
+  display: grid;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  box-shadow: var(--shadow-soft);
+}
+.menu--form { gap: 12px; width: 280px; padding: 14px; }
+.menu--form select { min-height: 38px; }
+.menu__item {
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu__item:hover, .menu__item:focus-visible { background: var(--bo-hover); }
+.menu__item[aria-pressed='true'] { color: var(--limtic-green-ink); font-weight: 650; }
+
+@media (max-width: 640px) {
+  .search { flex-basis: 100%; }
+}

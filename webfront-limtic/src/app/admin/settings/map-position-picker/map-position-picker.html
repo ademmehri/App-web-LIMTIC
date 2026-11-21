@@ -1,0 +1,24 @@
+<div class="mpp">
+  <div class="mpp__map">
+    <div #canvas class="mpp__canvas" role="application" [attr.aria-label]="'Carte : cliquez pour placer le marqueur du laboratoire' + (point() ? ', glissez-le pour le déplacer' : '')"></div>
+    @if (!ready()) { <span class="mpp__loading">Chargement de la carte…</span> }
+    @if (ready() && !point()) {
+      <p class="mpp__overlay"><app-icon name="pin" [size]="16" /> Aucune position enregistrée : cliquez sur la carte pour placer le marqueur.</p>
+    }
+  </div>
+
+  <div class="mpp__coords">
+    <div class="bo-field">
+      <label [for]="id + '-lat'">Latitude</label>
+      <input [id]="id + '-lat'" type="text" inputmode="decimal" autocomplete="off" placeholder="36.8456" [value]="lat()"
+             (input)="type('lat', $any($event.target).value)" [attr.aria-describedby]="id + '-err'" [attr.aria-invalid]="!!error()" />
+    </div>
+    <div class="bo-field">
+      <label [for]="id + '-lng'">Longitude</label>
+      <input [id]="id + '-lng'" type="text" inputmode="decimal" autocomplete="off" placeholder="10.1957" [value]="lng()"
+             (input)="type('lng', $any($event.target).value)" [attr.aria-describedby]="id + '-err'" [attr.aria-invalid]="!!error()" />
+    </div>
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [disabled]="!point()" (click)="clear()">Retirer la position</button>
+  </div>
+  <p [id]="id + '-err'" class="bo-field__error" aria-live="polite">{{ error() }}</p>
+</div>

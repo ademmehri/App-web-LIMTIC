@@ -5,9 +5,8 @@
 
     <!-- ── Gauche : logo ──────────────────────────────────────────── -->
     <a routerLink="/home" class="navbar__brand" [attr.aria-label]="t.home">
-      <img [ngSrc]="logoSrc" width="200" height="200" priority
-           alt="LIMTIC — Laboratoire de recherche en Informatique, Modélisation et Traitement de l'Information et de la Connaissance"
-           class="navbar__logo" />
+      <img [src]="site.logo()" width="200" height="200" fetchpriority="high"
+           [alt]="site.identity().acronyme + ' — ' + site.identity().nom" class="navbar__logo" />
     </a>
 
     <!-- ── Centre : liens ─────────────────────────────────────────── -->

@@ -44,8 +44,9 @@ export class AdminStore {
   refresh(): void {
     this.loadPublications().subscribe();
     if (this.access.isStaff()) {
-      this.contact.messages().pipe(
-        map(list => list.filter(m => !m.lu).length),
+      this.contact.counters().pipe(
+        map(c => c.nonLus),
+        catchError(() => this.contact.messages().pipe(map(list => list.filter(m => !m.lu && !m.archive).length))),
         catchError(() => of(0)),
       ).subscribe(n => this.unreadMessages.set(n));
       this.events.proposals().pipe(catchError(() => of([] as EventProposal[]))).subscribe(list => this.proposals.set(list));

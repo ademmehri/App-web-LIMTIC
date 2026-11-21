@@ -28,11 +28,12 @@ export const AUDIT_ENTITIES: Record<AuditEntity, { label: string; icon: IconName
   RAPPORT: { label: 'Rapport', icon: 'chart', route: null },
   PARAMETRES: { label: 'Paramètres', icon: 'settings', route: '/admin/parametres' },
   ACTUALITE: { label: 'Actualité', icon: 'news', route: '/admin/actualites' },
+  MESSAGE: { label: 'Message de contact', icon: 'inbox', route: '/admin/messages' },
 };
 
 /** Types proposés dans le filtre (dans l'ordre de la charte). */
 export const FILTER_ENTITIES: AuditEntity[] = [
-  'CHERCHEUR', 'DOCTORANT', 'MASTERIEN', 'CADRE', 'PUBLICATION', 'EVENEMENT', 'PROJET', 'AXE', 'COMPTE', 'RAPPORT', 'PARAMETRES',
+  'CHERCHEUR', 'DOCTORANT', 'MASTERIEN', 'CADRE', 'PUBLICATION', 'EVENEMENT', 'PROJET', 'AXE', 'COMPTE', 'RAPPORT', 'PARAMETRES', 'MESSAGE',
 ];
 
 export const AUDIT_ORIGINS: Record<AuditOrigin, string> = {

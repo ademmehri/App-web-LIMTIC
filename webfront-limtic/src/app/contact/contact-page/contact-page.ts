@@ -7,9 +7,9 @@ import { catchError, map, of } from 'rxjs';
 import { Navbar } from '../../navbar/navbar';
 import { FooterComponent } from '../../footer/footer';
 import { LocationMap } from '../../shared/location-map/location-map';
-import { ContactService } from '../../services/contact.service';
+import { SiteSettingsService } from '../../services/site-settings.service';
 import { AxisService } from '../../services/axis.service';
-import { ContactSettings, ContactSubject } from '../../models/event.model';
+import { ContactSubject } from '../../models/event.model';
 import { ContactForm, SUBJECTS } from '../contact-form/contact-form';
 import { ContactInfoCards } from '../contact-info-cards/contact-info-cards';
 
@@ -29,15 +29,12 @@ import { ContactInfoCards } from '../contact-info-cards/contact-info-cards';
             </nav>
             <h1 class="title">Contactez le laboratoire</h1>
             <p class="lead">Une question, une collaboration, une candidature ? Écrivez-nous.</p>
-            <app-contact-info-cards class="infos" [settings]="settings()" />
+            <app-contact-info-cards class="infos" [contact]="site.contact()" [address]="site.address()" [networks]="site.networks()" />
           </div>
           <app-contact-form [subject]="subject()" [axis]="axis()" />
         </div>
-        @if (settings(); as s) {
-          <!-- Sans coordonnées GPS, l'adresse figure déjà dans les cartes ci-dessus -->
-          @if (s.coordonnees) {
-            <app-location-map class="map" [point]="s.coordonnees" [address]="s.adresse" label="Institut Supérieur d’Informatique" />
-          }
+        @if (site.contact().coordonnees; as point) {
+          <app-location-map class="map" [point]="point" [address]="site.address()" [label]="site.identity().etablissement" />
         }
       </div>
     </main>
@@ -48,10 +45,7 @@ import { ContactInfoCards } from '../contact-info-cards/contact-info-cards';
 export class ContactPage {
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { initialValue: null });
 
-  protected readonly settings = toSignal(
-    inject(ContactService).settings$.pipe(catchError(() => of(null as ContactSettings | null))),
-    { initialValue: null as ContactSettings | null },
-  );
+  protected readonly site = inject(SiteSettingsService);
   protected readonly subject = computed<ContactSubject | ''>(() => {
     const s = this.params()?.get('sujet') ?? '';
     return SUBJECTS.some(x => x.value === s) ? (s as ContactSubject) : '';
@@ -67,10 +61,11 @@ export class ContactPage {
   });
 
   constructor() {
-    inject(Title).setTitle('Contact — LIMTIC');
+    const acronyme = this.site.identity().acronyme;
+    inject(Title).setTitle(`Contact — ${acronyme}`);
     inject(Meta).updateTag({
       name: 'description',
-      content: 'Contacter le LIMTIC : candidatures en thèse et en mastère, stages, collaborations scientifiques et presse.',
+      content: `Contacter le ${acronyme} : candidatures en thèse et en mastère, stages, collaborations scientifiques et presse.`,
     });
   }
 }

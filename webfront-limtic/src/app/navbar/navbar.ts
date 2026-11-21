@@ -1,7 +1,7 @@
 import {
   ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, computed, effect, inject, untracked,
 } from '@angular/core';
-import { CommonModule, NgOptimizedImage } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subject, filter, takeUntil } from 'rxjs';
@@ -10,12 +10,13 @@ import { AuthService } from '../services/auth-service';
 import { RecommandationService, DomaineSimple } from '../services/recommandationservice';
 import { I18nService } from '../i18n/i18n.service';
 import { ProfileModalService } from '../services/profile-modal.service';
-import { CONTACT_LINK, LOGO_SRC, MAIN_LINKS, SiteLink } from '../data/site-links';
+import { CONTACT_LINK, MAIN_LINKS, SiteLink } from '../data/site-links';
+import { SiteSettingsService } from '../services/site-settings.service';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, NgOptimizedImage],
+  imports: [CommonModule, RouterModule, FormsModule],
   templateUrl: './navbar.html',
   styleUrls: ['./navbar.css', './profil-modal.css'],
 })
@@ -33,7 +34,7 @@ export class Navbar implements OnDestroy {
   // ── Liens & identité ──────────────────────────────────────────────────
   readonly links = MAIN_LINKS;
   readonly contactLink = CONTACT_LINK;
-  readonly logoSrc = LOGO_SRC;
+  protected readonly site = inject(SiteSettingsService);
 
   // ── État utilisateur (dérivé du signal AuthService) ──────────────────
   readonly isLoggedIn = computed(() => !!this.authService.user());

@@ -1,0 +1,156 @@
+@let c = counts();
+<div class="head">
+  <div class="tabs" role="tablist" aria-label="Classement des messages" (keydown)="onTabKey($event)">
+    @for (v of views; track v.key) {
+      <button type="button" role="tab" class="tab" [id]="'vue-' + v.key" [attr.aria-selected]="view() === v.key" [attr.tabindex]="view() === v.key ? 0 : -1"
+              aria-controls="inbox-list" (click)="setView(v.key)">
+        {{ v.label }}
+        @if (messages() !== null) {
+          <span class="tab__count" [class.is-strong]="v.key === 'non-lus' && c['non-lus'] > 0">{{ c[v.key] }}</span>
+        }
+      </button>
+    }
+  </div>
+  <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost keys" (click)="helpOpen.set(true)" aria-keyshortcuts="?">
+    <kbd>?</kbd> Raccourcis
+  </button>
+</div>
+
+<div class="toolbar">
+  <label class="search">
+    <app-icon name="search" [size]="16" />
+    <span class="visually-hidden">Rechercher dans les messages</span>
+    <input type="search" placeholder="Nom, e-mail ou contenu" [value]="q()" (input)="search($any($event.target).value)" />
+  </label>
+
+  <div class="anchor">
+    <button type="button" class="bo-btn bo-btn--sm" (click)="toggleMenu('tri')" [attr.aria-expanded]="menu() === 'tri'" aria-haspopup="true">
+      <app-icon name="sort" [size]="15" /> {{ sort() === 'ancien' ? 'Plus anciens' : 'Plus récents' }}
+    </button>
+    @if (menu() === 'tri') {
+      <div class="menu" role="group" aria-label="Trier les messages">
+        <button type="button" class="menu__item" [attr.aria-pressed]="sort() === 'recent'" (click)="navigate({ tri: null }); menu.set(null)">Plus récents d’abord</button>
+        <button type="button" class="menu__item" [attr.aria-pressed]="sort() === 'ancien'" (click)="navigate({ tri: 'ancien' }); menu.set(null)">Plus anciens d’abord</button>
+      </div>
+    }
+  </div>
+
+  <div class="anchor">
+    <button type="button" class="bo-btn bo-btn--sm" [class.is-on]="filterCount() > 0" (click)="toggleMenu('filtres')"
+            [attr.aria-expanded]="menu() === 'filtres'" aria-haspopup="true">
+      <app-icon name="filters" [size]="15" /> Filtrer
+      @if (filterCount()) { <span class="badge">{{ filterCount() }}</span> }
+    </button>
+    @if (menu() === 'filtres') {
+      <div class="menu menu--form" role="group" aria-label="Filtrer les messages">
+        <label class="bo-field">
+          <span class="bo-label">Objet</span>
+          <select [value]="subject()" (change)="navigate({ objet: $any($event.target).value || null })">
+            <option value="">Tous les objets</option>
+            @for (s of subjects; track s.value) { <option [value]="s.value" [selected]="subject() === s.value">{{ s.label }}</option> }
+          </select>
+        </label>
+        <label class="bo-field">
+          <span class="bo-label">Axe concerné</span>
+          <select [value]="axis()" (change)="navigate({ axe: $any($event.target).value || null })">
+            <option value="">Tous les axes</option>
+            @for (a of axes(); track a.slug) { <option [value]="a.slug" [selected]="axis() === a.slug">{{ a.nom }}</option> }
+          </select>
+        </label>
+      </div>
+    }
+  </div>
+
+  <app-audit-filters [period]="period()" (periodChange)="setPeriod($event)" />
+
+  @if (isFiltered()) {
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="resetFilters()">Réinitialiser</button>
+  }
+</div>
+
+<div class="inbox" [class.has-open]="opened()">
+  <section class="col col--list" aria-label="Liste des messages">
+    @if (checked().size) {
+      <div class="bulk" role="region" aria-label="Actions groupées">
+        <span class="bulk__count">{{ checked().size }} sélectionné{{ checked().size > 1 ? 's' : '' }}</span>
+        <button type="button" class="bo-btn bo-btn--sm" [disabled]="busy()" (click)="bulk({ lu: true }, 'marqués comme lus')" aria-label="Marquer comme lus">Lus</button>
+        <button type="button" class="bo-btn bo-btn--sm" [disabled]="busy()" (click)="bulk({ traite: true, lu: true }, 'marqués comme traités')" aria-label="Marquer comme traités">Traités</button>
+        <button type="button" class="bo-btn bo-btn--sm" [disabled]="busy()" (click)="bulk({ archive: true }, 'archivés')">Archiver</button>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--icon bo-btn--ghost" (click)="clearChecked()" aria-label="Annuler la sélection" data-tip="Annuler la sélection">
+          <app-icon name="close" [size]="15" />
+        </button>
+      </div>
+    } @else if (filtered()?.length) {
+      <div class="list-head">
+        <button type="button" class="link" (click)="toggleAll()">Tout sélectionner</button>
+        <span>{{ filtered()!.length }} message{{ filtered()!.length > 1 ? 's' : '' }}</span>
+      </div>
+    }
+
+    <div class="scroll" id="inbox-list" role="tabpanel" [attr.aria-labelledby]="'vue-' + view()">
+      @if (error()) {
+        <div class="bo-empty">
+          <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+          <strong>Messages indisponibles</strong>
+          <p>Les messages n’ont pas pu être chargés. Vérifiez la connexion au serveur.</p>
+          <button type="button" class="bo-btn" (click)="load()">Réessayer</button>
+        </div>
+      } @else {
+        <app-message-list [messages]="filtered()" [openedId]="openedId()" [checked]="checked()" [label]="'Messages, vue : ' + viewLabel()"
+                          (open)="open($event)" (toggle)="toggleCheck($event)">
+          <div list-empty class="bo-empty">
+            <span class="bo-empty__icon"><app-icon name="inbox" [size]="22" /></span>
+            <strong>{{ emptyTitle() }}</strong>
+            @if (isFiltered()) {
+              <p>Modifiez la recherche ou les filtres pour élargir la liste.</p>
+              <button type="button" class="bo-btn bo-btn--sm" (click)="resetFilters()">Réinitialiser</button>
+            } @else {
+              <p>Les messages envoyés depuis la page Contact apparaissent ici.</p>
+            }
+          </div>
+        </app-message-list>
+      }
+      <p class="retention">
+        <app-icon name="shield" [size]="14" />
+        Messages conservés {{ site.settings().conservationMessagesMois }} mois puis supprimés. Aucune donnée n’est transmise à un service externe.
+      </p>
+    </div>
+  </section>
+
+  <section class="col col--detail" aria-label="Message ouvert">
+    @if (opened(); as m) {
+      <app-message-detail [message]="m" [axis]="openedAxis()" [busy]="busy()" [noteBusy]="noteBusy()"
+                          (reply)="reply(m)" (toggleRead)="toggleRead(m)" (toggleDone)="toggleDone(m)" (toggleArchive)="toggleArchive(m)"
+                          (remove)="confirmDelete.set(m)" (copy)="copy(m)" (saveNote)="saveNote(m, $event)" (back)="close()" />
+    } @else {
+      <div class="placeholder">
+        <span class="placeholder__art" aria-hidden="true"><app-icon name="mail" [size]="28" /></span>
+        <strong>Sélectionnez un message</strong>
+        <p>Choisissez un message dans la liste pour le lire. Utilisez <kbd>↑</kbd> <kbd>↓</kbd> pour passer de l’un à l’autre.</p>
+      </div>
+    }
+  </section>
+</div>
+
+@if (confirmDelete(); as m) {
+  <app-confirm-dialog heading="Supprimer définitivement ce message ?"
+                      [message]="'Le message de ' + m.nom + ' et ses données personnelles (e-mail, téléphone) seront effacés. Cette action est définitive.'"
+                      confirmLabel="Supprimer définitivement" (confirm)="remove(m)" (cancel)="confirmDelete.set(null)" />
+}
+
+@if (helpOpen()) {
+  <div class="bo-dialog-scrim" (click)="helpOpen.set(false)"></div>
+  <div class="bo-dialog keys-dialog" role="dialog" aria-modal="true" aria-labelledby="keys-title">
+    <h2 id="keys-title">Raccourcis clavier</h2>
+    <dl class="shortcuts">
+      <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Message précédent ou suivant</dd></div>
+      <div><dt><kbd>Espace</kbd></dt><dd>Sélectionner le message (dans la liste)</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>Répondre par e-mail</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Archiver ou désarchiver</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Afficher ou masquer cette aide</dd></div>
+    </dl>
+    <div class="bo-dialog__actions">
+      <button type="button" class="bo-btn" (click)="helpOpen.set(false)" autofocus>Fermer</button>
+    </div>
+  </div>
+}

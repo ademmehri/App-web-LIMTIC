@@ -1,0 +1,61 @@
+@let m = message();
+<article class="detail" aria-labelledby="md-title">
+  <button type="button" class="back bo-btn bo-btn--sm bo-btn--ghost" (click)="back.emit()">
+    <app-icon name="back" [size]="16" /> Retour aux messages
+  </button>
+
+  <header class="from">
+    <app-avatar [name]="m.nom" [size]="40" />
+    <div class="from__who">
+      <strong>{{ m.nom }}</strong>
+      <span class="from__mail">
+        <a [href]="'mailto:' + m.email">{{ m.email }}</a>
+        <button type="button" class="copy" (click)="copy.emit()" [attr.aria-label]="'Copier l’adresse ' + m.email" data-tip="Copier l’e-mail">
+          <app-icon name="copy" [size]="14" />
+        </button>
+      </span>
+    </div>
+    <time class="from__when" [attr.datetime]="m.recuLe">{{ date() }}</time>
+  </header>
+
+  <div class="scroll">
+    <h2 id="md-title" class="title">{{ title() }}</h2>
+    <div class="states">
+      @if (!m.lu) { <span class="state state--new">Non lu</span> }
+      @if (m.traite) { <span class="state state--done"><app-icon name="check" [size]="13" /> Traité</span> }
+      @if (m.archive) { <span class="state">Archivé</span> }
+    </div>
+
+    <p class="text">{{ m.message }}</p>
+
+    <dl class="infos">
+      <div><dt>Objet</dt><dd>{{ subject() }}</dd></div>
+      <div><dt>Téléphone</dt><dd>@if (m.telephone) { <a [href]="'tel:' + m.telephone">{{ m.telephone }}</a> } @else { <span class="none">Non communiqué</span> }</dd></div>
+      <div><dt>Axe concerné</dt><dd>@if (axis() || m.axe) { {{ axis() || m.axe }} } @else { <span class="none">Aucun</span> }</dd></div>
+      <div><dt>Page d’origine</dt><dd>@if (m.pageOrigine) { <a [href]="m.pageOrigine" target="_blank" rel="noopener">{{ m.pageOrigine }}<span class="visually-hidden"> (nouvel onglet)</span></a> } @else { <span class="none">Non renseignée</span> }</dd></div>
+    </dl>
+
+    <app-internal-note [note]="m.noteInterne" [author]="m.noteAuteur" [updated]="m.noteModifieeLe" [busy]="noteBusy()" (save)="saveNote.emit($event)" />
+  </div>
+
+  <footer class="actions" aria-label="Actions sur le message">
+    <button type="button" class="bo-btn bo-btn--sm" (click)="reply.emit()" aria-keyshortcuts="R">
+      <app-icon name="mail" [size]="15" /> Répondre
+    </button>
+    <button type="button" class="bo-btn bo-btn--sm" [disabled]="busy()" (click)="toggleDone.emit()">
+      <app-icon [name]="m.traite ? 'undo' : 'check'" [size]="15" /> {{ m.traite ? 'Remettre à traiter' : 'Marquer comme traité' }}
+    </button>
+    <button type="button" class="bo-btn bo-btn--sm" [disabled]="busy()" (click)="toggleRead.emit()">
+      <app-icon [name]="m.lu ? 'eyeOff' : 'eye'" [size]="15" /> {{ m.lu ? 'Marquer comme non lu' : 'Marquer comme lu' }}
+    </button>
+    <button type="button" class="bo-btn bo-btn--sm" [disabled]="busy()" (click)="toggleArchive.emit()" aria-keyshortcuts="E">
+      <app-icon name="archive" [size]="15" /> {{ m.archive ? 'Désarchiver' : 'Archiver' }}
+    </button>
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="copy.emit()">
+      <app-icon name="copy" [size]="15" /> Copier l’e-mail
+    </button>
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost danger" [disabled]="busy()" (click)="remove.emit()">
+      <app-icon name="trash" [size]="15" /> Supprimer
+    </button>
+  </footer>
+</article>

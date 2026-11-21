@@ -1,0 +1,45 @@
+@let current = active();
+<div class="bo-page-head">
+  <div class="bo-page-head__text">
+    <p>{{ current.intro }}</p>
+  </div>
+  <button type="button" class="bo-btn bo-btn--primary" [disabled]="!dirty() || saving()" (click)="save()">
+    @if (saving()) { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="check" [size]="16" /> }
+    Enregistrer les modifications
+  </button>
+</div>
+
+<section class="bo-card settings">
+  <div class="tabs" role="tablist" aria-label="Rubriques des paramètres" (keydown)="onTabKey($event)">
+    @for (t of tabs(); track t.key) {
+      <button type="button" role="tab" class="tab" [id]="'tab-' + t.key" [attr.aria-selected]="t.key === current.key"
+              aria-controls="settings-panel" [attr.tabindex]="t.key === current.key ? 0 : -1" (click)="select(t.key)">
+        <app-icon [name]="t.icon" [size]="16" />
+        {{ t.label }}
+        @if (t.key === current.key && dirty()) { <span class="tab__dot" aria-hidden="true"></span><span class="visually-hidden"> (modifié)</span> }
+      </button>
+    }
+  </div>
+
+  <div class="panel" role="tabpanel" id="settings-panel" [attr.aria-labelledby]="'tab-' + current.key">
+    @switch (current.key) {
+      @case ('general') { <app-general-settings /> }
+      @case ('coordonnees') { <app-contact-settings /> }
+      @case ('reseaux') { <app-social-links-form /> }
+      @case ('referencement') { <app-seo-settings /> }
+      @case ('direction') { <app-director-admin /> }
+      @case ('compte') { <app-account-settings /> }
+    }
+  </div>
+</section>
+
+@if (dirty()) {
+  <app-unsaved-changes-bar [busy]="saving()" [valid]="valid()" (save)="save()" (discard)="discard()" />
+}
+
+@if (confirming()) {
+  <app-confirm-dialog heading="Quitter sans enregistrer ?" icon="alert"
+                      message="Les modifications de cet onglet ne sont pas enregistrées. Si vous continuez, elles seront perdues."
+                      confirmLabel="Quitter sans enregistrer" cancelLabel="Continuer les modifications"
+                      (confirm)="leave(true)" (cancel)="leave(false)" />
+}

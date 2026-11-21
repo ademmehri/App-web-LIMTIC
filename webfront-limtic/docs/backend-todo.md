@@ -157,6 +157,31 @@ Elles s'affichent dans « À valider » (tableau de bord et écran Événements)
 `EN_ATTENTE` sert à annuler une décision (bouton « Annuler » du toast). Une proposition validée doit
 créer l'événement correspondant (en brouillon).
 
+### B-3. Boîte de réception des messages de contact · P2
+L'écran `/admin/messages` (liste, lecture, note interne, actions groupées) remplace l'ancien écran
+Messages et utilise des données fictives en développement. Format complet : `ContactMessage`,
+`ContactMessagePatch` et `MessageCounters` dans `src/app/models/event.model.ts`.
+```json
+// GET /api/admin/messages  (champs nouveaux en plus de l'existant)
+[ { "id": 42, "nom": "Sami Ben Ali", "email": "s.benali@exemple.tn", "telephone": null, "objet": "COLLABORATION",
+    "axe": "Vision et image", "message": "…", "recuLe": "2026-11-20T14:05:00+01:00", "lu": false, "traite": false,
+    "archive": false, "noteInterne": null, "noteAuteur": null, "noteModifieeLe": null,
+    "pageOrigine": "/axes/vision-image" } ]
+// PATCH /api/admin/messages/{id}   { "lu"?: true, "traite"?: true, "archive"?: true, "noteInterne"?: "…" | null }
+//   → le message mis à jour ; noteAuteur et noteModifieeLe sont remplis par le serveur
+// DELETE /api/admin/messages/{id} → 204 (suppression définitive : données personnelles)
+// GET /api/admin/messages/compteurs
+{ "nonLus": 3, "total": 58, "traites": 41, "archives": 12 }
+```
+- `pageOrigine` : à accepter dans `POST /api/contact` et à enregistrer (chemin relatif uniquement, sans
+  paramètres de requête). Le formulaire public ne l'envoie pas encore : il l'ajoutera dès que le champ
+  existera côté back. En attendant, la boîte de réception affiche « Non renseignée » ;
+- `compteurs` alimente la pastille du menu sans charger toute la liste ;
+- purge automatique des messages plus anciens que `conservationMessagesMois` (Y-14, 12 par défaut),
+  archivés ou non ; l'écran l'annonce aux administrateurs ;
+- les actions groupées envoient un `PATCH` ou un `DELETE` par message : pas d'endpoint groupé nécessaire ;
+- journal d'audit : voir Y-12.
+
 ---
 
 ## Yassine : comptes, rôles, sécurité, statistiques, audit
@@ -263,12 +288,9 @@ Aujourd'hui, ces chiffres sont calculés côté front à partir des listes compl
 ```
 
 ### Y-12. Messages de contact · P2
-Ces endpoints sont déjà appelés par l'écran Messages de contact, qui utilise des données fictives en
-développement :
-- `GET /api/admin/messages` ;
-- `PATCH /api/admin/messages/{id}` : `{ "lu": true, "traite": false }`.
-
-Le format est `ContactMessage`, dans `src/app/models/event.model.ts`.
+Remplacé par B-3 (boîte de réception `/admin/messages`), qui reprend `GET /api/admin/messages` et
+`PATCH /api/admin/messages/{id}` en les complétant. Reste côté Yassine : l'entrée du journal d'audit
+(`entite: MESSAGE`) pour chaque action sur un message.
 
 ### Y-13. Import de données (assistant `/admin/import`) · P2
 Yassine : socle, tâches, journal et import du rapport d'activité. Iheb : règles des membres (doctorants,
@@ -309,3 +331,36 @@ Le fichier est lu dans le navigateur (aperçu) ; le serveur reçoit des lignes d
 - chaque import, et chaque annulation, crée une entrée du journal (`action: IMPORT`, `origine: IMPORT`, `fichier`, `lignes`) ;
 - `GET /api/import/{type}/modele` n'est pas nécessaire : les modèles sont générés par le front à partir des champs
   déclarés dans `src/app/admin/core/entity-fields.ts`. `POST …/analyse` n'est pas utilisé non plus (lecture côté navigateur).
+
+### Y-14. Paramètres du site (`/admin/parametres`) · P2
+L'écran Paramètres (onglets Général, Coordonnées, Réseaux sociaux, Référencement, Direction, Mon compte)
+remplace l'ancien écran Coordonnées et la page Profil. Le site public lit ces valeurs au démarrage
+(navbar, pied de page, page Contact, favicon, balises meta) ; sans réponse, il garde des valeurs par
+défaut. Format complet : `src/app/models/site-settings.model.ts`.
+```json
+// GET /api/parametres   (public, sans authentification ; chaque groupe est facultatif)
+{ "identite": { "nom": "Laboratoire d'Informatique…", "acronyme": "LIMTIC", "etablissement": "ISI",
+                "universite": "Université de Tunis El Manar", "presentation": "…" },
+  "logos": { "clair": "/fichiers/logo-clair.svg", "sombre": "/fichiers/logo-sombre.svg", "favicon": "/fichiers/favicon.png" },
+  "contact": { …même format que GET /api/parametres/contact… },
+  "seo": { "titre": "LIMTIC", "description": "…", "motsCles": ["informatique", "imagerie"], "image": "/fichiers/partage.jpg" },
+  "conservationMessagesMois": 12 }
+
+// PUT /api/admin/parametres/identite   (corps : l'objet "identite")
+// PUT /api/admin/parametres/seo        (corps : l'objet "seo")
+// POST /api/admin/parametres/fichiers/{logo-clair|logo-sombre|favicon|partage}   (multipart, champ "fichier") → { "url": "…" }
+// DELETE /api/admin/parametres/fichiers/{logo-clair|logo-sombre|favicon|partage} → 204
+```
+- `PUT /api/admin/parametres/contact` (existant) reçoit des champs en plus, aujourd'hui ignorés :
+  `fax`, `codePostal`, `ville`, `pays`, `horaires`, `reseaux.scholar`, `reseaux.researchgate`, et
+  `reseauxMasques` (clés des réseaux renseignés mais masqués sur le site). Ils doivent être enregistrés
+  et renvoyés par `GET /api/parametres/contact` ;
+- tant que `GET /api/parametres` n'existe pas, le front se rabat sur `GET /api/parametres/contact` ;
+- fichiers, mêmes limites que le front (à revérifier côté serveur) : logos en SVG ou PNG, 2 Mo ; favicon
+  en PNG ou ICO, 512 Ko ; image de partage en JPEG ou PNG, 2 Mo (1200 × 630 conseillé). Le serveur doit
+  nettoyer les SVG (scripts, attributs `on*`) avant de les servir ;
+- réservé à l'administrateur et au directeur ; chaque modification crée une entrée du journal
+  (`entite: PARAMETRES`, avec le groupe modifié) ;
+- Mon compte : `PUT /api/compte/moi` (prénom, nom, e-mail) et `PUT /api/compte/moi/mot-de-passe` sont
+  déjà appelés. Photo et téléphone ne sont pas affichés tant que le back ne les gère pas. Double
+  authentification et alertes de connexion : améliorations possibles (P3), aucun interrupteur factice côté front.

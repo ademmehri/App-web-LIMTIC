@@ -9,7 +9,7 @@ export type AuditAction =
 
 export type AuditEntity =
   | 'CHERCHEUR' | 'DOCTORANT' | 'MASTERIEN' | 'CADRE' | 'PUBLICATION' | 'EVENEMENT'
-  | 'PROJET' | 'AXE' | 'COMPTE' | 'RAPPORT' | 'PARAMETRES' | 'ACTUALITE';
+  | 'PROJET' | 'AXE' | 'COMPTE' | 'RAPPORT' | 'PARAMETRES' | 'ACTUALITE' | 'MESSAGE';
 
 export type AuditOrigin = 'BACK_OFFICE' | 'IMPORT' | 'SYSTEME';
 

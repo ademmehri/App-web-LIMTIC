@@ -1,8 +1,8 @@
 <div class="brand">
   <a routerLink="/admin" class="brand__link" (click)="navigate.emit()">
-    <img [src]="logo" alt="" width="36" height="36" class="brand__logo" />
+    <img [src]="site.logo()" alt="" width="36" height="36" class="brand__logo" />
     <span class="brand__text">
-      <strong>LIMTIC</strong>
+      <strong>{{ site.identity().acronyme }}</strong>
       <span>Espace d’administration</span>
     </span>
     <span class="visually-hidden">— tableau de bord</span>

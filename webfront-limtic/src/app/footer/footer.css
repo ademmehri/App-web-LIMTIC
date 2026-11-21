@@ -35,7 +35,11 @@
 .footer-logo__img { display: block; width: 140px; height: 70px; object-fit: cover; object-position: center 52%; }
 .footer-desc { max-width: 380px; margin: 0; line-height: 1.7; }
 
-.footer-socials { display: flex; gap: 10px; }
+.footer-socials { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.footer-logo--dark { padding: 0; background: none; }
+.social-btn__mono { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+.footer-address a { color: inherit; }
+.footer-contact { display: inline-block; margin-top: 10px; color: inherit; font-weight: 600; }
 .social-btn {
   display: grid;
   place-items: center;

@@ -1,0 +1,12 @@
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-petrol-soft);
+  color: var(--limtic-petrol);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.tag--done { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.tag--muted { background: var(--bo-hover); color: var(--limtic-text-muted); }
+:host(.is-open) .tag--done { background: var(--limtic-white); }

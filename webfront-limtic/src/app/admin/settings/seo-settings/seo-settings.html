@@ -1,0 +1,32 @@
+@let e = errors();
+<app-settings-section heading="Référencement" help="Titre et description utilisés par les moteurs de recherche pour les pages qui n’ont pas les leurs (accueil, pages générales).">
+  <div class="bo-field" [class.is-invalid]="e.titre">
+    <label for="s-titre">Titre du site<span class="bo-req" aria-hidden="true">*</span></label>
+    <input id="s-titre" type="text" maxlength="90" [value]="titre()" (input)="titre.set($any($event.target).value)"
+           aria-describedby="s-titre-c" [attr.aria-invalid]="!!e.titre" />
+    <p class="meter">
+      <span id="s-titre-c" class="count" [class.is-over]="titre().length > titleMax" aria-live="polite">{{ titre().length }} / {{ titleMax }}</span>
+      @if (e.titre) { <span class="bo-field__error">{{ e.titre }}</span> }
+    </p>
+  </div>
+  <div class="bo-field" [class.is-invalid]="e.description">
+    <label for="s-desc">Description</label>
+    <textarea id="s-desc" rows="3" maxlength="300" [value]="description()" (input)="description.set($any($event.target).value)"
+              aria-describedby="s-desc-c" [attr.aria-invalid]="!!e.description"></textarea>
+    <p class="meter">
+      <span id="s-desc-c" class="count" [class.is-over]="description().length > descMax" aria-live="polite">{{ description().length }} / {{ descMax }}</span>
+      @if (e.description) { <span class="bo-field__error">{{ e.description }}</span> }
+    </p>
+  </div>
+  <div class="bo-field">
+    <label for="s-kw">Mots-clés</label>
+    <input id="s-kw" type="text" maxlength="300" [value]="keywords()" (input)="keywords.set($any($event.target).value)" aria-describedby="s-kw-h" />
+    <p id="s-kw-h" class="bo-field__hint">Séparés par des virgules. Les moteurs de recherche en tiennent peu compte : la description compte davantage.</p>
+  </div>
+  <app-logo-uploader label="Image de partage" shape="wide" hint="JPG ou PNG, 1200 × 630 px, 2 Mo maximum" [extensions]="['.jpg', '.jpeg', '.png']"
+                     [(draft)]="image" />
+</app-settings-section>
+
+<app-settings-section heading="Aperçu" help="Rendu approximatif dans Google et lors d’un partage sur les réseaux, mis à jour pendant la saisie.">
+  <app-seo-preview [title]="titre()" [description]="description()" [image]="image().url" [siteName]="site.identity().acronyme" />
+</app-settings-section>

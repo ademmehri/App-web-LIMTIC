@@ -45,7 +45,7 @@ const STAFF_MENU: NavSection[] = [
       { label: 'Événements', icon: 'calendar', link: '/admin/evenements' },
       { label: 'Actualités', icon: 'news', link: '/admin/actualites' },
       { label: 'Page d’accueil', icon: 'home', link: '/admin/accueil' },
-      { label: 'Messages de contact', icon: 'inbox', link: '/admin/messages', counter: 'unreadMessages' },
+      { label: 'Messages', icon: 'inbox', link: '/admin/messages', counter: 'unreadMessages' },
     ],
   },
   {
@@ -67,7 +67,7 @@ const RESEARCHER_MENU: NavSection[] = [
       { label: 'Mes étudiants', icon: 'cap', link: '/admin/mes-etudiants' },
       { label: 'Mes projets', icon: 'flask', link: '/admin/projets' },
       { label: 'Mes événements et actualités', icon: 'news', link: '/admin/actualites' },
-      { label: 'Mon profil', icon: 'user', link: '/admin/profil' },
+      { label: 'Mon compte', icon: 'user', link: '/admin/parametres/compte' },
     ],
   },
 ];

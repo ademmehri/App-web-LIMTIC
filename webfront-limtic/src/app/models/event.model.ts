@@ -135,12 +135,23 @@ export interface ContactRequest {
 }
 
 /** GET /api/parametres/contact */
+/** GET /api/parametres/contact · PUT /api/admin/parametres/contact (champs facultatifs : voir docs/backend-todo.md). */
 export interface ContactSettings {
   email: string | null;
   telephone: string | null;
   adresse: string | null;
   coordonnees: GeoPoint | null;
-  reseaux: { facebook?: string | null; linkedin?: string | null; x?: string | null; youtube?: string | null; github?: string | null };
+  reseaux: {
+    facebook?: string | null; linkedin?: string | null; x?: string | null; youtube?: string | null; github?: string | null;
+    researchgate?: string | null; scholar?: string | null;
+  };
+  fax?: string | null;
+  codePostal?: string | null;
+  ville?: string | null;
+  pays?: string | null;
+  horaires?: string | null;
+  /** Réseaux renseignés mais masqués sur le site. */
+  reseauxMasques?: string[];
 }
 
 /** GET /api/admin/messages */
@@ -155,6 +166,24 @@ export interface ContactMessage {
   recuLe: string;
   lu: boolean;
   traite: boolean;
+  /** Champs attendus de la boîte de réception (voir docs/backend-todo.md, B-3). */
+  archive?: boolean;
+  noteInterne?: string | null;
+  noteModifieeLe?: string | null;
+  noteAuteur?: string | null;
+  /** Page du site d'où le formulaire a été envoyé (« /axes/vision-image »). */
+  pageOrigine?: string | null;
+}
+
+/** PATCH /api/admin/messages/{id} */
+export type ContactMessagePatch = Partial<Pick<ContactMessage, 'lu' | 'traite' | 'archive' | 'noteInterne'>>;
+
+/** GET /api/admin/messages/compteurs */
+export interface MessageCounters {
+  nonLus: number;
+  total: number;
+  traites: number;
+  archives: number;
 }
 
 // ── Propositions des chercheurs : GET /api/admin/evenements/propositions ──

@@ -38,4 +38,3 @@ export const CONTACT_LINK: { path: string; fragment?: string } = { path: '/conta
 /** TODO équipe : page « Politique de confidentialité » à créer. */
 export const PRIVACY_LINK = '/confidentialite';
 export const RESEARCHERS_LINK = MAIN_LINKS.find(l => l.key === 'chercheurs')!;
-export const LOGO_SRC = 'assets/logo-limtic.jpg'; // remplacer par assets/logo-limtic.svg dès réception

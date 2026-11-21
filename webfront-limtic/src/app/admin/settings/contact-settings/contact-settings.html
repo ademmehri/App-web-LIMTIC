@@ -1,0 +1,71 @@
+@let d = draft();
+@let e = errors();
+<app-settings-section heading="Contact" help="Affiché sur la page Contact et dans le pied de page. Un champ vide n’apparaît pas sur le site.">
+  <div class="bo-field" [class.is-invalid]="e.email">
+    <label for="c-email">E-mail du laboratoire</label>
+    <input id="c-email" type="email" autocomplete="off" maxlength="150" placeholder="secretariat@…" [value]="d.email ?? ''"
+           (input)="set('email', $any($event.target).value)" [attr.aria-invalid]="!!e.email" [attr.aria-describedby]="e.email ? 'c-email-e' : null" />
+    @if (e.email) { <p id="c-email-e" class="bo-field__error">{{ e.email }}</p> }
+  </div>
+  <div class="pair">
+    <div class="bo-field" [class.is-invalid]="e.telephone">
+      <label for="c-tel">Téléphone</label>
+      <div class="bo-prefixed">
+        <select class="bo-prefixed__addon" aria-label="Indicatif du téléphone" [value]="phone()[0]" (change)="setPhone('telephone', 0, $any($event.target).value)">
+          @for (c of dialCodes; track c) { <option [value]="c" [selected]="c === phone()[0]">{{ c }}</option> }
+        </select>
+        <input id="c-tel" type="tel" autocomplete="off" placeholder="71 000 000" [value]="phone()[1]"
+               (input)="setPhone('telephone', 1, $any($event.target).value)" [attr.aria-invalid]="!!e.telephone"
+               [attr.aria-describedby]="e.telephone ? 'c-tel-e' : null" />
+      </div>
+      @if (e.telephone) { <p id="c-tel-e" class="bo-field__error">{{ e.telephone }}</p> }
+    </div>
+    <div class="bo-field" [class.is-invalid]="e.fax">
+      <label for="c-fax">Fax <span class="opt">facultatif</span></label>
+      <div class="bo-prefixed">
+        <select class="bo-prefixed__addon" aria-label="Indicatif du fax" [value]="fax()[0]" (change)="setPhone('fax', 0, $any($event.target).value)">
+          @for (c of dialCodes; track c) { <option [value]="c" [selected]="c === fax()[0]">{{ c }}</option> }
+        </select>
+        <input id="c-fax" type="tel" autocomplete="off" [value]="fax()[1]" (input)="setPhone('fax', 1, $any($event.target).value)"
+               [attr.aria-invalid]="!!e.fax" [attr.aria-describedby]="e.fax ? 'c-fax-e' : null" />
+      </div>
+      @if (e.fax) { <p id="c-fax-e" class="bo-field__error">{{ e.fax }}</p> }
+    </div>
+  </div>
+</app-settings-section>
+
+<app-settings-section heading="Adresse" help="Adresse postale du laboratoire. Les horaires s’affichent sur la page Contact quand ils sont renseignés.">
+  <div class="bo-field">
+    <label for="c-adr">Adresse</label>
+    <input id="c-adr" type="text" autocomplete="off" maxlength="200" placeholder="Numéro, rue, bâtiment" [value]="d.adresse ?? ''"
+           (input)="set('adresse', $any($event.target).value)" />
+  </div>
+  <div class="triple">
+    <div class="bo-field" [class.is-invalid]="e.codePostal">
+      <label for="c-cp">Code postal</label>
+      <input id="c-cp" type="text" autocomplete="off" maxlength="10" [value]="d.codePostal ?? ''" (input)="set('codePostal', $any($event.target).value)"
+             [attr.aria-invalid]="!!e.codePostal" [attr.aria-describedby]="e.codePostal ? 'c-cp-e' : null" />
+      @if (e.codePostal) { <p id="c-cp-e" class="bo-field__error">{{ e.codePostal }}</p> }
+    </div>
+    <div class="bo-field">
+      <label for="c-ville">Ville</label>
+      <input id="c-ville" type="text" autocomplete="off" maxlength="80" [value]="d.ville ?? ''" (input)="set('ville', $any($event.target).value)" />
+    </div>
+    <div class="bo-field">
+      <label for="c-pays">Pays</label>
+      <input id="c-pays" type="text" autocomplete="off" maxlength="80" placeholder="Tunisie" [value]="d.pays ?? ''" (input)="set('pays', $any($event.target).value)" />
+    </div>
+  </div>
+  <div class="bo-field">
+    <label for="c-hor">Horaires d’ouverture <span class="opt">facultatif</span></label>
+    <input id="c-hor" type="text" autocomplete="off" maxlength="120" placeholder="Du lundi au vendredi, de 8 h 30 à 16 h 30" [value]="d.horaires ?? ''"
+           (input)="set('horaires', $any($event.target).value)" />
+  </div>
+</app-settings-section>
+
+<app-settings-section heading="Position sur la carte" help="Carte affichée sous le formulaire de la page Contact. Sans position, seule l’adresse est affichée.">
+  <app-map-position-picker [point]="d.coordonnees" (pointChange)="setPoint($event)" />
+  <a class="preview-link" href="/contact" target="_blank" rel="noopener">
+    <app-icon name="external" [size]="15" /> Voir la page Contact <span class="visually-hidden">(nouvel onglet)</span>
+  </a>
+</app-settings-section>

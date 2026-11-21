@@ -1,0 +1,61 @@
+:host { display: block; }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.opt { color: var(--limtic-text-muted); font-size: 12px; font-weight: 500; }
+.danger { color: var(--limtic-danger); }
+.danger:hover { background: var(--bo-danger-soft); }
+
+.preview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--limtic-green-ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.preview-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.editor { overflow: hidden; border: 1px solid var(--bo-line); border-radius: var(--bo-radius-sm); background: var(--limtic-white); }
+.editor:focus-within { border-color: var(--limtic-green-ink); box-shadow: 0 0 0 3px rgb(var(--limtic-green-rgb) / 0.16); }
+.editor__bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--bo-line); background: var(--bo-bg); }
+.editor__btn {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.editor__btn:hover { background: var(--limtic-white); color: var(--limtic-green-ink); }
+.editor__btn--b { font-weight: 800; }
+.editor__btn--i { font-style: italic; font-family: var(--font-serif); }
+.editor__area { min-height: 220px; padding: 14px 16px; font-size: 15px; line-height: 1.7; outline: none; }
+
+.counted { position: relative; }
+.counted textarea { padding-bottom: 28px; }
+.count { position: absolute; right: 12px; bottom: 8px; color: var(--bo-faint); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.count.is-near { color: var(--limtic-amber-ink); font-weight: 600; }
+
+.errors {
+  margin: 8px 0 0;
+  padding: 12px 16px 12px 34px;
+  border-radius: 12px;
+  background: var(--bo-danger-soft);
+  color: var(--limtic-danger);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.sk { display: grid; gap: 16px; }
+.sk .bo-skeleton { height: 120px; border-radius: 12px; }
+
+@media (max-width: 640px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}

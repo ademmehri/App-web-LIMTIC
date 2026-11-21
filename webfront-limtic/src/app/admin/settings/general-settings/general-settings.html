@@ -1,0 +1,63 @@
+@let i = identity();
+@let e = errors();
+<app-settings-section heading="Identité" help="Nom et rattachement du laboratoire, repris dans l’en-tête, le pied de page et les résultats de recherche.">
+  <div class="bo-field" [class.is-invalid]="e.nom">
+    <label for="g-nom">Nom complet du laboratoire<span class="bo-req" aria-hidden="true">*</span></label>
+    <input id="g-nom" type="text" maxlength="200" required [value]="i.nom" (input)="set('nom', $any($event.target).value)"
+           [attr.aria-invalid]="!!e.nom" [attr.aria-describedby]="e.nom ? 'g-nom-e' : null" />
+    @if (e.nom) { <p id="g-nom-e" class="bo-field__error">{{ e.nom }}</p> }
+  </div>
+  <div class="pair">
+    <div class="bo-field" [class.is-invalid]="e.acronyme">
+      <label for="g-acr">Acronyme<span class="bo-req" aria-hidden="true">*</span></label>
+      <input id="g-acr" type="text" maxlength="20" required [value]="i.acronyme" (input)="set('acronyme', $any($event.target).value)"
+             [attr.aria-invalid]="!!e.acronyme" [attr.aria-describedby]="e.acronyme ? 'g-acr-e' : null" />
+      @if (e.acronyme) { <p id="g-acr-e" class="bo-field__error">{{ e.acronyme }}</p> }
+    </div>
+    <div class="bo-field">
+      <label for="g-eta">Établissement de rattachement</label>
+      <input id="g-eta" type="text" maxlength="150" [value]="i.etablissement" (input)="set('etablissement', $any($event.target).value)" />
+    </div>
+  </div>
+  <div class="bo-field">
+    <label for="g-univ">Université</label>
+    <input id="g-univ" type="text" maxlength="150" [value]="i.universite" (input)="set('universite', $any($event.target).value)" />
+  </div>
+  <div class="bo-field" [class.is-invalid]="e.presentation">
+    <label for="g-pres">Courte présentation</label>
+    <div class="counted">
+      <textarea id="g-pres" rows="4" [attr.maxlength]="max" [value]="i.presentation" (input)="set('presentation', $any($event.target).value)"
+                aria-describedby="g-pres-c g-pres-h"></textarea>
+      <span id="g-pres-c" class="count" [class.is-near]="i.presentation.length > max - 30" aria-live="polite">{{ i.presentation.length }} / {{ max }}</span>
+    </div>
+    <p id="g-pres-h" class="bo-field__hint">Affichée dans le pied de page. Vide : le nom et le rattachement sont repris.</p>
+  </div>
+</app-settings-section>
+
+<app-settings-section heading="Logo" help="SVG de préférence, sur fond transparent. La variante pour fond sombre sert au pied de page.">
+  <div class="logos">
+    <app-logo-uploader label="Logo sur fond clair" [fallback]="defaultLogo" [(draft)]="light" />
+    <app-logo-uploader label="Logo sur fond sombre" surface="dark" [(draft)]="dark" />
+  </div>
+  <app-logo-uploader label="Favicon" shape="square" hint="PNG ou ICO carré, 512 × 512 px conseillé" [extensions]="['.png', '.ico']"
+                     [maxBytes]="512 * 1024" [(draft)]="favicon" />
+</app-settings-section>
+
+<app-settings-section heading="Aperçu" help="Rendu du logo dans l’en-tête du site et dans le pied de page, mis à jour pendant vos modifications.">
+  <div class="mock" aria-hidden="true">
+    <div class="mock__bar">
+      <img [src]="previewLight()" alt="" class="mock__logo" />
+      <span class="mock__links"><span>Laboratoire</span><span>Axes</span><span>Chercheurs</span><span>Publications</span></span>
+      <span class="mock__cta">Contact</span>
+    </div>
+    <div class="mock__bar mock__bar--dark">
+      @if (previewDark(); as dark) {
+        <img [src]="dark" alt="" class="mock__logo" />
+      } @else {
+        <span class="mock__chip"><img [src]="previewLight()" alt="" class="mock__logo" /></span>
+      }
+      <span class="mock__text">© {{ i.acronyme || 'Acronyme' }} — {{ i.universite }}</span>
+    </div>
+  </div>
+  <p class="bo-field__hint">Sans logo pour fond sombre, le logo clair est posé sur une pastille blanche.</p>
+</app-settings-section>
