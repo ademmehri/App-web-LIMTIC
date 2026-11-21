@@ -13,6 +13,11 @@ export const environment = {
   exportApi: false,
   /** true dès que le back expose GET /api/publications/doi?valeur= (pré-remplissage de l'assistant). */
   doiApi: false,
+  /**
+   * true dès que le back expose GET /api/projets, /api/projets/{slug}, /api/projets/stats et
+   * /api/admin/projets (docs/backend-todo.md, B-4). Sinon : /api/moderateur/projects, filtré côté navigateur.
+   */
+  projectsApi: false,
   useMocks: true,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

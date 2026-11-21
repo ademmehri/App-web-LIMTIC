@@ -1,0 +1,34 @@
+:host { display: block; }
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  padding: 20px 24px;
+  border: 1px solid var(--limtic-border);
+  border-left: 4px solid var(--limtic-green);
+  border-radius: var(--radius-md);
+  background: var(--limtic-white);
+}
+.banner__logos { display: flex; flex: none; align-items: center; gap: 20px; padding-right: 28px; border-right: 1px solid var(--limtic-border); }
+.banner__logos img { display: block; width: auto; height: 48px; }
+.banner__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.banner__text { flex: 1 1 320px; margin: 0; color: var(--limtic-text); font-size: 0.9375rem; line-height: 1.55; }
+.banner__ref { display: block; margin-top: 2px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+
+@media (max-width: 599px) {
+  .banner__logos { padding-right: 0; border-right: 0; }
+}

@@ -59,6 +59,8 @@
   font-size: 0.8125rem;
 }
 .project__title { margin: 8px 0 0; font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.project__link { color: inherit; text-decoration: none; }
+.project__link:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
 .project__acronym {
   margin-right: 8px;
   padding: 2px 8px;

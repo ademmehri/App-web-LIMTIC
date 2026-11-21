@@ -1,0 +1,66 @@
+@let p = project();
+<article class="card">
+  <div class="media">
+    <app-axis-image class="media__image" [src]="p.imageUrl" alt="" [label]="p.acronyme" sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw" />
+    <app-project-status class="media__status" [status]="status()" tone="card" />
+    @if (logo(); as l) {
+      @if (!logoFailed()) {
+        <span class="media__logo"><img [src]="l.src" [alt]="l.alt" width="40" height="40" loading="lazy" (error)="logoFailed.set(true)" /></span>
+      }
+    }
+  </div>
+
+  <div class="body">
+    @if (p.acronyme) { <p class="acronym">{{ p.acronyme }}</p> }
+    @if (headingLevel() === 2) {
+      <h2 class="title"><a class="title__link" [routerLink]="['/projets', p.slug]">{{ p.titre }}</a></h2>
+    } @else {
+      <h3 class="title"><a class="title__link" [routerLink]="['/projets', p.slug]">{{ p.titre }}</a></h3>
+    }
+    @if (summary()) { <p class="summary">{{ summary() }}</p> }
+
+    <ul class="facts">
+      @if (p.coordinateur; as c) {
+        <li><app-icon name="user" [size]="16" /><span class="visually-hidden">Coordination :</span><span class="facts__text">{{ fullName(c) }}</span></li>
+      }
+      <li>
+        <app-icon name="flag" [size]="16" /><span class="visually-hidden">Période :</span><span class="facts__text">{{ dates() }}</span>
+        @if (p.type) { <span class="type">{{ typeLabel[p.type] }}</span> }
+      </li>
+      @if (countries(); as c) {
+        <li><app-icon name="globe" [size]="16" /><span class="visually-hidden">Pays partenaires :</span><span class="facts__text">{{ c }}</span></li>
+      }
+    </ul>
+  </div>
+
+  <div class="foot">
+    @if (progress() !== null) {
+      <div class="progress">
+        <span class="progress__label" [id]="'elapsed-' + p.id">{{ status() === 'TERMINE' ? 'Terminé' : 'Durée écoulée' }}</span>
+        <span class="progress__value">{{ progress() }} %</span>
+        <span class="progress__track" role="progressbar" [attr.aria-labelledby]="'elapsed-' + p.id" aria-valuemin="0" aria-valuemax="100"
+              [attr.aria-valuenow]="progress()" [attr.aria-valuetext]="progress() + ' % de la durée du projet écoulée'">
+          <span class="progress__bar" [style.width.%]="progress()"></span>
+        </span>
+      </div>
+    }
+    @if (visibleFaces().length || visibleTags().length) {
+      <div class="meta">
+        @if (visibleFaces().length) {
+          <span class="faces" role="img" [attr.aria-label]="'Équipe : ' + facesLabel()">
+            @for (m of visibleFaces(); track $index) {
+              <app-researcher-avatar [prenom]="m.prenom" [nom]="m.nom" [photoUrl]="m.photoUrl" [size]="28" tone="soft" />
+            }
+            @if (moreFaces()) { <span class="faces__more" aria-hidden="true">+{{ moreFaces() }}</span> }
+          </span>
+        }
+        @if (visibleTags().length) {
+          <ul class="tags" aria-label="Thèmes">
+            @for (t of visibleTags(); track t) { <li class="tag">{{ t }}</li> }
+            @if (moreTags()) { <li class="tag tag--more" [attr.aria-label]="moreTags() + ' autres thèmes'">+{{ moreTags() }}</li> }
+          </ul>
+        }
+      </div>
+    }
+  </div>
+</article>

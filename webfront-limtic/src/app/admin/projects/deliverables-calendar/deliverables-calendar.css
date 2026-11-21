@@ -1,0 +1,39 @@
+:host { display: block; }
+
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.head__title { margin: 0; font-size: 16px; font-weight: 650; text-transform: capitalize; }
+.head__count { color: var(--limtic-text-muted); font-weight: 500; text-transform: none; }
+.head__nav { display: flex; align-items: center; gap: 6px; }
+
+.grid { overflow-x: auto; border: 1px solid var(--limtic-border); border-radius: 12px; }
+.weekdays, .cells { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); }
+.weekday { padding: 8px 10px; border-bottom: 1px solid var(--limtic-border); background: var(--limtic-bg); color: var(--limtic-text-muted); font-size: 12px; font-weight: 600; }
+.cell { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding: 6px; border-right: 1px solid var(--limtic-border); border-bottom: 1px solid var(--limtic-border); }
+.cells > :nth-child(7n) { border-right: 0; }
+.cell--empty { background: rgb(var(--limtic-dark-rgb) / 0.015); }
+.cell__day { align-self: flex-start; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: var(--radius-pill); color: var(--limtic-text-muted); font-size: 12px; font-weight: 600; }
+.cell.is-today .cell__day { background: var(--limtic-green-ink); color: var(--limtic-white); }
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 7px;
+  border: 0;
+  border-left: 3px solid var(--limtic-text-muted);
+  border-radius: 6px;
+  background: var(--limtic-bg);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.chip:hover { filter: brightness(0.97); }
+.chip--en_cours { border-left-color: var(--limtic-teal); background: var(--limtic-teal-soft); }
+.chip--en_revue { border-left-color: var(--limtic-amber); background: var(--limtic-amber-soft); }
+.chip--termine { border-left-color: var(--limtic-green); background: var(--limtic-green-soft); color: var(--limtic-text-muted); }
+.chip.is-late { color: var(--limtic-danger); }
+.chip__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

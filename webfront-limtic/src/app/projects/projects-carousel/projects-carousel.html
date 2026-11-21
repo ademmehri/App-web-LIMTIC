@@ -1,0 +1,33 @@
+<div class="controls">
+  <button type="button" class="arrow" [class.is-active]="canPrev()" [disabled]="!canPrev()" aria-label="Projets précédents" (click)="scrollBy(-1)">
+    <app-icon name="arrow" [size]="18" class="arrow__icon arrow__icon--back" />
+  </button>
+  <button type="button" class="arrow" [class.is-active]="canNext()" [disabled]="!canNext()" aria-label="Projets suivants" (click)="scrollBy(1)">
+    <app-icon name="arrow" [size]="18" class="arrow__icon" />
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="track" aria-hidden="true">
+    @for (i of [0, 1, 2]; track i) { <span class="slide limtic-skeleton sk"></span> }
+  </div>
+} @else {
+  <ul #track class="track" role="list" [attr.aria-labelledby]="labelledBy()" (scroll)="update()" (keydown)="onKey($event)">
+    @for (p of projects(); track p.id; let i = $index) {
+      @let s = statusOf(p, now());
+      <li class="slide">
+        <a class="slide__link" [routerLink]="['/projets', p.slug]">
+          <app-axis-image class="slide__image" [src]="p.imageUrl" alt="" tone="dark" [label]="p.acronyme" sizes="280px" />
+          <app-project-status class="slide__status" [status]="s" tone="glass" />
+          <span class="slide__body">
+            @if (p.acronyme) { <span class="slide__acronym">{{ p.acronyme }}</span> }
+            <span class="slide__title">{{ p.titre }}</span>
+            <span class="slide__more">
+              @if (p.programme) { {{ p.programme }} · }{{ years(p) }}
+            </span>
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+}

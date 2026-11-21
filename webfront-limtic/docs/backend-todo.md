@@ -120,7 +120,7 @@ les publications du compte connecté.
 
 ---
 
-## Brahim : événements
+## Brahim : événements, messages et projets
 
 ### B-1. Administration des événements · P2
 Ces endpoints sont déjà appelés par l'écran Événements et l'éditeur, qui utilisent des données
@@ -181,6 +181,57 @@ Messages et utilise des données fictives en développement. Format complet : `C
   archivés ou non ; l'écran l'annonce aux administrateurs ;
 - les actions groupées envoient un `PATCH` ou un `DELETE` par message : pas d'endpoint groupé nécessaire ;
 - journal d'audit : voir Y-12.
+
+### B-4. Projets de recherche (accueil, `/projets`, `/projets/:slug`, `/admin/projets`) · P2
+Les écrans fonctionnent aujourd'hui avec `/api/moderateur/projects` et `/featured` : seuls l'intitulé, la
+description, les dates, l'image, le site, `featured` et `technologies` (repris comme mots-clés) sont
+affichés ; les autres champs sont masqués et filtrés côté navigateur. Passer `projectsApi: true` dans
+`environment.ts` dès que les endpoints ci-dessous existent. Format complet : `src/app/models/project.model.ts`.
+```json
+// GET /api/projets?statut=en-cours|a-venir|termines|tous&type=&programme=&axe=&annee=&pays=&q=&tri=recents|fin|titre&page=
+{ "items": [ { …ResearchProject sans "publications"… } ], "total": 8, "page": 1,
+  "facettes": { "programmes": ["PRIMA"], "pays": ["Italie"], "annees": [2024], "axes": [ { "slug": "vision-image", "nom": "…" } ] } }
+
+// GET /api/projets/{slug}   (projets publics et non archivés ; livrables publics uniquement)
+{ "id": 3, "slug": "saphira", "acronyme": "SAPHIRA", "titre": "…", "description": "<p>…</p>",
+  "dateDebut": "2024-06-01", "dateFin": "2027-06-01", "featured": true, "imageUrl": "…", "projectUrl": "https://…",
+  "type": "INTERNATIONAL" | "BILATERAL" | "NATIONAL" | "INDUSTRIEL", "programme": "PRIMA", "referenceConvention": "PRIMA-S2-2023-0417",
+  "coordinateur": { "slug": "leila-haddad", "prenom": "Leïla", "nom": "Haddad", "photoUrl": null, "role": "…", "type": "CHERCHEUR" },
+  "membres": [ { …même format, "type": "CHERCHEUR" | "DOCTORANT"… } ],
+  "participantsExternes": [ { "nom": "Giulia Romano", "etablissement": "Università di Bologna", "role": "Coordinatrice du consortium" } ],
+  "partenaires": [ { "etablissement": "…", "pays": "Italie", "codePays": "IT", "logoUrl": "…", "role": "COORDINATEUR" | "PARTENAIRE" } ],
+  "axes": [ { "slug": "…", "nom": "…" } ], "motsCles": ["…"], "objectifs": ["…"],
+  "lots": [ { "id": 31, "code": "WP1", "titre": "…", "debut": "2024-06-01", "fin": "2027-06-01", "avancement": 85,
+              "livrables": [ { "id": 101, "titre": "…", "echeance": "2024-12-01", "statut": "A_FAIRE" | "EN_COURS" | "EN_REVUE" | "TERMINE",
+                               "avancement": 100, "responsable": { "prenom": "…", "nom": "…", "photoUrl": null },
+                               "public": true, "piecesJointes": 3, "commentaires": 2 } ] } ],
+  "publications": [ { …ResearcherPublication… } ], "visibilite": "PUBLIC" | "INTERNE", "suspendu": false, "archive": false }
+
+// GET /api/projets/{slug}/lies → 3 projets (même axe, puis même programme)
+// GET /api/projets/a-la-une   → mis en avant puis plus récents, 6 au plus
+// GET /api/projets/stats      → { "enCours": 4, "internationaux": 4, "paysPartenaires": 9, "termines": 3 }  (null si non calculable)
+
+// Administration
+// GET /api/admin/projets, GET /api/admin/projets/{id} (tous, y compris internes, suspendus et livrables internes)
+// POST /api/admin/projets, PUT /api/admin/projets/{id} : multipart, "donnees" (JSON ci-dessus, avec "publicationIds": [12, 18]
+//   à la place de "publications"), "image" (facultatif), "logo_{n}" = logo du n-ième partenaire (facultatif).
+//   Une adresse d'image ou de logo à null avec un fichier joint : remplacer par le fichier envoyé.
+// DELETE /api/admin/projets/{id}
+// POST /api/admin/projets/{id}/lots/{lotId}/livrables, PUT /api/admin/projets/{id}/livrables/{livrableId} (corps : livrable + "lotId")
+// PATCH /api/admin/projets/{id}/livrables/{livrableId}   { "statut"?: "EN_REVUE", "avancement"?: 80 }   (Kanban)
+// DELETE /api/admin/projets/{id}/livrables/{livrableId}
+```
+- statut du projet calculé à partir des dates (`suspendu` choisi dans l'administration) ; `slug` unique, proposé
+  par le front à partir de l'acronyme ;
+- **contrôle de propriété** : un chercheur ne lit que les projets dont il est coordinateur ou membre (`/admin/projets`
+  filtré côté serveur) et ne peut modifier que ceux-là (fiche, lots, livrables) ; création, mise en avant, archivage
+  et suppression réservés à l'administrateur et au directeur. Le front applique déjà ces règles à l'affichage ;
+- `technologies` → `motsCles` : reprendre les données existantes (séparateurs « , » et « ; ») lors de la migration ;
+- rapport d'activité (F17) : intitulé, coordinateur, type, financeur, dates et axe sont obligatoires dans le formulaire ;
+- `featured` : `GET /api/moderateur/projects/featured` reste utilisé tant que `projectsApi` vaut `false` ;
+- journal d'audit (`entite: PROJET`) pour chaque création, modification, déplacement de livrable, archivage et suppression ;
+- logos du financement : `src/assets/funding/prima.svg` et `src/assets/funding/ue-embleme.svg` sont à fournir par
+  l'équipe (fichiers officiels) ; tant qu'ils manquent, le bandeau affiche la mention seule.
 
 ---
 

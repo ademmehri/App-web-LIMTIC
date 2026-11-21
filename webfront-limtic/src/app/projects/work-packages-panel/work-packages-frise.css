@@ -1,0 +1,20 @@
+.frise { padding: 20px; border: 1px solid var(--limtic-border); border-radius: 12px; background: var(--limtic-white); }
+.frise__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.frise__label { font-size: 0.9375rem; font-weight: 600; }
+.frise__track { position: relative; height: 8px; margin: 40px 0 16px; border-radius: var(--radius-pill); background: var(--limtic-bg); }
+.frise__fill { display: block; height: 100%; border-radius: inherit; background: var(--limtic-green); }
+.frise__today { position: absolute; top: -6px; width: 2px; height: 20px; border-radius: 1px; background: var(--limtic-dark); transform: translateX(-1px); }
+.frise__today-label {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  color: var(--limtic-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.frise__dates { display: flex; justify-content: space-between; gap: 16px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.frise__dates span { display: flex; flex-direction: column; gap: 2px; }
+.frise__dates span:last-child { text-align: right; }
+.frise__dates strong { color: var(--limtic-text); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }

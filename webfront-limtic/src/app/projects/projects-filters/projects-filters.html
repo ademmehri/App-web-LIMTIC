@@ -1,0 +1,98 @@
+@let f = filters();
+<div class="bar">
+  <div class="menus">
+    <app-filter-menu label="Type" [value]="f.type" [options]="types" (selected)="set({ type: $any($event) })" />
+    @if (programmes().length) {
+      <app-filter-menu label="Programme" [value]="f.programme" [options]="programmes()" (selected)="set({ programme: $event })" />
+    }
+    @if (axes().length) {
+      <app-filter-menu label="Axe" [value]="f.axe" [options]="axes()" (selected)="set({ axe: $event })" />
+    }
+    @if (years().length) {
+      <app-filter-menu label="Année" [value]="f.annee" [options]="years()" allLabel="Toutes" (selected)="set({ annee: $event })" />
+    }
+    @if (countries().length) {
+      <app-filter-menu label="Pays" [value]="f.pays" [options]="countries()" (selected)="set({ pays: $event })" />
+    }
+    @if (count()) { <button type="button" class="clear" (click)="clear()">Effacer les filtres</button> }
+  </div>
+
+  <div class="tools">
+    <form class="search" role="search" (submit)="$event.preventDefault(); emitQuery(query())">
+      <label class="visually-hidden" for="project-search">Rechercher un projet</label>
+      <app-icon class="search__icon" name="search" [size]="18" />
+      <input #search id="project-search" type="search" autocomplete="off" placeholder="Titre, acronyme, mot-clé…"
+             [value]="query()" (input)="onInput(search.value)" />
+    </form>
+    <app-filter-menu class="sort" label="Trier" [value]="f.tri" [options]="sortOptions" [allLabel]="null" defaultValue="recents" align="end"
+                     (selected)="setSort($event)" />
+    <button #opener type="button" class="open" aria-haspopup="dialog" [attr.aria-expanded]="sheetOpen()" (click)="openSheet()">
+      <app-icon name="filters" [size]="18" /> Filtres @if (count()) { <span class="open__count">({{ count() }})</span> }
+    </button>
+  </div>
+</div>
+
+@if (sheetOpen()) {
+  <div class="scrim" aria-hidden="true" (click)="closeSheet()"></div>
+  <div #sheet class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" (keydown)="trap($event)">
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="sheet-title">Filtres</h2>
+      <button type="button" class="sheet__close" aria-label="Fermer les filtres" (click)="closeSheet()"><app-icon name="close" [size]="20" /></button>
+    </div>
+    <div class="sheet__body">
+      <label class="field">
+        <span>Type</span>
+        <select (change)="set({ type: $any(selectValue($event)) })">
+          <option value="">Tous</option>
+          @for (o of types; track o.value) { <option [value]="o.value" [selected]="o.value === f.type">{{ o.label }}</option> }
+        </select>
+      </label>
+      @if (programmes().length) {
+        <label class="field">
+          <span>Programme / financeur</span>
+          <select (change)="set({ programme: selectValue($event) })">
+            <option value="">Tous</option>
+            @for (o of programmes(); track o.value) { <option [value]="o.value" [selected]="o.value === f.programme">{{ o.label }}</option> }
+          </select>
+        </label>
+      }
+      @if (axes().length) {
+        <label class="field">
+          <span>Axe de recherche</span>
+          <select (change)="set({ axe: selectValue($event) })">
+            <option value="">Tous</option>
+            @for (o of axes(); track o.value) { <option [value]="o.value" [selected]="o.value === f.axe">{{ o.label }}</option> }
+          </select>
+        </label>
+      }
+      @if (years().length) {
+        <label class="field">
+          <span>Année de début</span>
+          <select (change)="set({ annee: selectValue($event) })">
+            <option value="">Toutes</option>
+            @for (o of years(); track o.value) { <option [value]="o.value" [selected]="o.value === f.annee">{{ o.label }}</option> }
+          </select>
+        </label>
+      }
+      @if (countries().length) {
+        <label class="field">
+          <span>Pays partenaire</span>
+          <select (change)="set({ pays: selectValue($event) })">
+            <option value="">Tous</option>
+            @for (o of countries(); track o.value) { <option [value]="o.value" [selected]="o.value === f.pays">{{ o.label }}</option> }
+          </select>
+        </label>
+      }
+      <label class="field">
+        <span>Trier par</span>
+        <select (change)="setSort(selectValue($event))">
+          @for (o of sorts; track o.value) { <option [value]="o.value" [selected]="o.value === f.tri">{{ o.label }}</option> }
+        </select>
+      </label>
+    </div>
+    <div class="sheet__foot">
+      <button type="button" class="sheet__btn" [disabled]="!count()" (click)="clear()">Effacer</button>
+      <button type="button" class="sheet__btn sheet__btn--primary" (click)="closeSheet()">Voir les résultats</button>
+    </div>
+  </div>
+}

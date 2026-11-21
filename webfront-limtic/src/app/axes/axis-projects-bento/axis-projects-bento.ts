@@ -17,13 +17,13 @@ const MAX_TILES = 4;
       <div class="head">
         <h2 class="head__title" id="projects-title">Projets</h2>
         @if (projects().length > tiles().length) {
-          <a class="head__link" routerLink="/projects">Tous les projets ({{ projects().length }})</a>
+          <a class="head__link" routerLink="/projets">Tous les projets ({{ projects().length }})</a>
         }
       </div>
       <ul class="bento" [class]="'bento--' + tiles().length">
         @for (p of tiles(); track p.id; let i = $index) {
           <li class="tile" [class]="'tile--' + (i + 1)">
-            <a class="tile__link" routerLink="/projects" [queryParams]="{ projet: p.id }">
+            <a class="tile__link" [routerLink]="['/projets', p.slug ?? p.id]">
               <app-axis-image class="tile__image" [src]="p.imageUrl" alt="" tone="dark" [label]="p.acronyme"
                               sizes="(max-width: 767px) 100vw, 50vw" />
               <span class="tile__body">

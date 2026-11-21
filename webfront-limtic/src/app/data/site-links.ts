@@ -30,7 +30,7 @@ export const MAIN_LINKS: SiteLink[] = [
   { key: 'axes',         path: '/axes', homeFragment: 'axes' },
   { key: 'chercheurs',   path: '/chercheurs' },
   { key: 'publications', path: '/publications' },
-  { key: 'projets',      path: '/projects' },
+  { key: 'projets',      path: '/projets' },
   { key: 'evenements',   path: '/evenements' },
 ];
 

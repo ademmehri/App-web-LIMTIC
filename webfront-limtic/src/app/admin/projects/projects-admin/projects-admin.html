@@ -1,0 +1,68 @@
+<div class="bo-page-head">
+  <div class="bo-page-head__text">
+    @if (staff) {
+      <p>Projets de recherche du laboratoire : fiches publiques, lots de travail et livrables. Ces projets alimentent le rapport d’activité.</p>
+    } @else {
+      <p>Projets dont vous êtes coordinateur ou membre. Mettez à jour l’avancement des lots et les livrables.</p>
+    }
+  </div>
+  @if (staff) {
+    <button type="button" class="bo-btn bo-btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> Ajouter un projet</button>
+  }
+</div>
+
+<app-data-table id="projets" [caption]="staff ? 'Projets' : 'Mes projets'" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters()"
+                [primary]="primary" [actions]="actions()" [addLabel]="staff ? 'Ajouter un projet' : null" [canDelete]="staff" [selectable]="staff"
+                [itemNames]="['projet', 'projets']" searchPlaceholder="Titre, acronyme, programme, membre…"
+                [emptyTitle]="staff ? 'Aucun projet' : 'Aucun projet à votre nom'"
+                [emptyText]="staff ? '' : 'Les projets dont vous êtes coordinateur ou membre apparaîtront ici.'"
+                exportName="projets" defaultSort="-dates"
+                (add)="openCreate()" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
+  <ng-template dtCell="projet" let-p>
+    <button type="button" class="name" (click)="open(p)">
+      @if (p.acronyme) { <span class="name__acronym">{{ p.acronyme }}</span> }
+      <strong class="dt-clamp">{{ p.titre }}</strong>
+      @if (p.visibilite === 'INTERNE') { <span class="name__flag">Interne</span> }
+    </button>
+  </ng-template>
+  <ng-template dtCell="coordinateur" let-p>
+    @if (p.coordinateur; as c) {
+      <span class="dt-person"><app-avatar [name]="fullName(c)" [photo]="c.photoUrl" [size]="24" /><span class="dt-person__text"><strong>{{ fullName(c) }}</strong></span></span>
+    } @else { <span class="bo-muted">—</span> }
+  </ng-template>
+  <ng-template dtCell="dates" let-p><span class="nowrap">{{ dates(p) }}</span></ng-template>
+  <ng-template dtCell="statut" let-p>
+    @let s = status(p);
+    <app-status-pill [status]="s" [label]="statusLabel[s]" [tone]="tone[s]" />
+  </ng-template>
+  <ng-template dtCell="accueil" let-p>
+    @if (p.featured) { <span class="feat"><app-icon name="check" [size]="15" /> Oui</span> } @else { <span class="bo-muted">Non</span> }
+  </ng-template>
+  <ng-template dtCell="retard" let-p>
+    @if (late(p); as n) { <span class="late"><app-icon name="flag" [size]="14" /> {{ n }}</span> } @else { <span class="bo-muted">0</span> }
+  </ng-template>
+</app-data-table>
+
+@if (creating(); as draft) {
+  <app-side-panel #side heading="Créer un projet" subtitle="Vous compléterez ensuite l’équipe, les partenaires et les lots de travail."
+                  [dirty]="!!draft.titre" [busy]="busy()" (closed)="creating.set(null)">
+    <app-project-form formId="project-quick" [project]="draft" [people]="options().people" [axes]="options().axes" [rich]="rich"
+                      [submitted]="submitted()" (changed)="creating.set($event)" (submitForm)="create()" />
+    <div panel-footer>
+      <button type="button" class="bo-btn" [disabled]="busy()" (click)="side.requestClose()">Annuler</button>
+      <button type="submit" form="project-quick" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Créer le projet
+      </button>
+    </div>
+  </app-side-panel>
+}
+
+@if (toDelete(); as p) {
+  <app-confirm-dialog heading="Supprimer ce projet ?" [message]="'« ' + (p.acronyme ?? p.titre) + ' », ses lots de travail et ses livrables seront définitivement supprimés. Pour le retirer du site sans perdre les données, archivez-le plutôt.'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+}
+@if (toArchive(); as p) {
+  <app-confirm-dialog heading="Archiver ce projet ?" [message]="'« ' + (p.acronyme ?? p.titre) + ' » disparaîtra du site et de la liste. Ses données restent dans le rapport d’activité.'"
+                      confirmLabel="Archiver" tone="primary" icon="archive" [busy]="busy()" (confirm)="confirmArchive()" (cancel)="toArchive.set(null)" />
+}

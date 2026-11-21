@@ -1,0 +1,53 @@
+@if (loading()) {
+  <div class="bo-card sk" aria-hidden="true">@for (i of [1, 2, 3, 4]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
+  <p class="visually-hidden" role="status">Chargement du projet</p>
+} @else if (notFound() || forbidden()) {
+  <div class="bo-card">
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+      <strong>{{ forbidden() ? 'Modification réservée à l’équipe du projet' : 'Projet introuvable' }}</strong>
+      <p>{{ forbidden() ? 'Seuls le coordinateur, les membres et l’administration peuvent modifier ce projet.' : 'Il a peut-être été supprimé, ou le serveur est injoignable.' }}</p>
+      <a class="bo-btn" routerLink="/admin/projets">Retour aux projets</a>
+    </div>
+  </div>
+} @else if (project(); as p) {
+  <header class="head">
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <a routerLink="/admin/projets"><app-icon name="back" [size]="15" /> Projets</a>
+      @if (!isNew) { <span aria-hidden="true">/</span><a [routerLink]="['/admin/projets', p.id]">{{ p.acronyme ?? p.titre }}</a> }
+      <span aria-hidden="true">/</span><span aria-current="page">{{ isNew ? 'Nouveau projet' : 'Modifier' }}</span>
+    </nav>
+    <h2 class="head__title">{{ isNew ? 'Nouveau projet' : 'Modifier « ' + (p.acronyme ?? p.titre) + ' »' }}</h2>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Sections du formulaire">
+      <ol>
+        @for (s of sections; track s.key) {
+          <li><button type="button" class="toc__link" (click)="goTo(s.key)">{{ s.label }}
+            @if (sectionErrors()[s.key]) { <span class="toc__err" [attr.aria-label]="sectionErrors()[s.key] + ' erreur(s)'">{{ sectionErrors()[s.key] }}</span> }
+          </button></li>
+        }
+      </ol>
+      <p class="toc__hint">Les champs marqués <span class="bo-req">*</span> alimentent aussi le rapport d’activité (F17).</p>
+    </nav>
+
+    <div class="main">
+      <app-project-form formId="project-editor" [project]="p" [full]="true" [people]="options().people" [axes]="options().axes"
+                        [publications]="publications()" [rich]="rich" [submitted]="submitted()" (changed)="project.set($event)" (submitForm)="save()" />
+    </div>
+  </div>
+
+  <div class="bar" [class.is-dirty]="dirty()">
+    <p class="bar__state" aria-live="polite">{{ dirty() ? 'Modifications non enregistrées' : 'Aucune modification' }}</p>
+    <button type="button" class="bo-btn" [disabled]="saving()" (click)="cancel()">Annuler</button>
+    <button type="submit" form="project-editor" class="bo-btn bo-btn--primary" [disabled]="saving() || (!dirty() && !isNew)">
+      @if (saving()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+    </button>
+  </div>
+}
+
+@if (confirming()) {
+  <app-confirm-dialog heading="Quitter sans enregistrer ?" icon="alert" message="Les modifications apportées à ce projet seront perdues."
+                      confirmLabel="Quitter sans enregistrer" cancelLabel="Continuer les modifications" (confirm)="leave(true)" (cancel)="leave(false)" />
+}

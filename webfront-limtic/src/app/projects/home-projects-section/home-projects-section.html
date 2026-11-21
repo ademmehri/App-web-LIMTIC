@@ -1,0 +1,31 @@
+@if (visible()) {
+  <section id="projets" class="section" aria-labelledby="home-projects-title">
+    <div class="inner reveal--lg" appReveal>
+      <div class="layout">
+        <div class="intro">
+          <span class="pill">Projets</span>
+          <h2 class="intro__title" id="home-projects-title">Des projets de recherche menés avec nos partenaires</h2>
+          <p class="intro__lead">
+            Programmes européens, coopérations bilatérales et partenariats industriels : nos équipes conduisent des projets
+            qui confrontent la recherche aux besoins du terrain.
+          </p>
+          <a class="intro__btn" routerLink="/projets">Tous les projets <app-icon name="arrow" [size]="16" /></a>
+        </div>
+
+        <app-projects-carousel class="carousel" [projects]="projects()" [loading]="loading()" [now]="now" labelledBy="home-projects-title" />
+      </div>
+
+      @if (cards().length) {
+        <ul [class]="'stats stats--' + cards().length">
+          @for (c of cards(); track c.key) {
+            <li class="stat">
+              <span class="stat__icon"><app-icon [name]="c.icon" [size]="18" /></span>
+              <p class="stat__head"><strong class="stat__value">{{ c.value }}</strong> <span class="stat__label">{{ c.label }}</span></p>
+              <p class="stat__hint">{{ c.hint }}</p>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
+}

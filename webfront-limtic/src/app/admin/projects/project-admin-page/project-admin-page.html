@@ -1,0 +1,180 @@
+@if (loading()) {
+  <div class="bo-card sk" aria-hidden="true">@for (i of [1, 2, 3, 4, 5]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
+  <p class="visually-hidden" role="status">Chargement du projet</p>
+} @else if (notFound()) {
+  <div class="bo-card">
+    <div class="bo-empty">
+      <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+      <strong>Projet introuvable</strong>
+      <p>Il a peut-être été supprimé, ou le serveur est injoignable.</p>
+      <a class="bo-btn" routerLink="/admin/projets">Retour aux projets</a>
+    </div>
+  </div>
+} @else if (project(); as p) {
+  <header class="head">
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <a routerLink="/admin/projets"><app-icon name="back" [size]="15" /> Projets</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ p.acronyme ?? p.titre }}</span>
+    </nav>
+    <div class="head__row">
+      <div class="head__title">
+        <span class="head__icon" aria-hidden="true"><app-icon name="flask" [size]="20" /></span>
+        <h2>{{ p.acronyme ?? p.titre }}</h2>
+        @if (p.programme) { <span class="programme">{{ p.programme }}</span> }
+      </div>
+      <div class="head__actions">
+        @if (p.visibilite === 'PUBLIC' && !p.archive) {
+          <a class="bo-btn" [href]="'/projets/' + p.slug" target="_blank" rel="noopener"><app-icon name="external" [size]="16" /> Voir la page publique<span class="visually-hidden"> (nouvel onglet)</span></a>
+          <button type="button" class="bo-btn" (click)="share()"><app-icon [name]="copied() ? 'check' : 'share'" [size]="16" /> {{ copied() ? 'Lien copié' : 'Partager' }}</button>
+        }
+        @if (canEdit()) {
+          <a class="bo-btn bo-btn--primary" [routerLink]="['/admin/projets', p.id, 'modifier']"><app-icon name="edit" [size]="16" /> Modifier</a>
+        }
+        @if (staff) {
+          <div class="head-menu">
+            <button type="button" class="bo-btn bo-btn--icon" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" aria-label="Autres actions" (click)="menuOpen.set(!menuOpen())">
+              <app-icon name="more" [size]="18" /></button>
+            @if (menuOpen()) {
+              <div class="head-menu__list" role="menu">
+                @if (p.featured) {
+                  <button type="button" role="menuitem" (click)="setFeatured(false)"><app-icon name="home" [size]="15" /> Retirer de l’accueil</button>
+                } @else {
+                  <button type="button" role="menuitem" (click)="setFeatured(true)"><app-icon name="home" [size]="15" /> Mettre en avant sur l’accueil</button>
+                }
+                <button type="button" role="menuitem" class="danger" (click)="menuOpen.set(false); confirmProjectDelete.set(true)"><app-icon name="trash" [size]="15" /> Supprimer le projet</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <p class="head__full">{{ p.titre }}</p>
+    <span class="visually-hidden" role="status">{{ copied() ? 'Lien de la page publique copié.' : '' }}</span>
+  </header>
+
+  <section class="bo-card props-card" aria-label="Propriétés du projet">
+    <app-project-properties [project]="p" [now]="now" />
+  </section>
+
+  <section class="work" aria-labelledby="work-title">
+    <h2 class="visually-hidden" id="work-title">Livrables et tâches</h2>
+    <div class="toolbar">
+      <div class="views" role="tablist" aria-label="Affichage des livrables">
+        @for (v of views; track v.key; let i = $index) {
+          <button type="button" role="tab" class="views__tab" [id]="'view-' + v.key" [attr.aria-selected]="view() === v.key"
+                  [attr.tabindex]="view() === v.key ? 0 : -1" aria-controls="work-panel" (click)="setView(v.key)" (keydown)="onViewKey($event, i)">
+            <app-icon [name]="v.icon" [size]="15" /> {{ v.label }}
+          </button>
+        }
+      </div>
+
+      @if (view() !== 'tableau') {
+        <div class="tools">
+          <label class="bo-search">
+            <span class="visually-hidden">Rechercher un livrable</span>
+            <app-icon name="search" [size]="16" />
+            <input class="bo-input" type="search" placeholder="Rechercher un livrable" [value]="query()" (input)="query.set($any($event.target).value)" />
+          </label>
+          <div class="filter">
+            <button type="button" class="bo-btn" aria-haspopup="dialog" [attr.aria-expanded]="filterOpen()" (click)="filterOpen.set(!filterOpen())">
+              <app-icon name="filters" [size]="16" /> Filtrer @if (filterCount()) { <span class="count">{{ filterCount() }}</span> }
+            </button>
+            @if (filterOpen()) {
+              <div class="filter__panel" role="dialog" aria-label="Filtrer les livrables">
+                <label class="bo-field"><span class="bo-label">Lot de travail</span>
+                  <select (change)="lotFilter.set($any($event.target).value ? +$any($event.target).value : null)">
+                    <option value="" [selected]="lotFilter() === null">Tous les lots</option>
+                    @for (l of p.lots; track l.id) { <option [value]="l.id" [selected]="lotFilter() === l.id">{{ l.code ? l.code + ' · ' : '' }}{{ l.titre }}</option> }
+                  </select></label>
+                <label class="bo-field"><span class="bo-label">Responsable</span>
+                  <select (change)="ownerFilter.set($any($event.target).value)">
+                    <option value="" [selected]="!ownerFilter()">Tout le monde</option>
+                    @for (o of owners(); track o) { <option [value]="o" [selected]="ownerFilter() === o">{{ o }}</option> }
+                  </select></label>
+                <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [disabled]="!filterCount()" (click)="clearFilters()">Effacer les filtres</button>
+              </div>
+            }
+          </div>
+          <label class="sort">
+            <app-icon name="sort" [size]="16" /><span class="visually-hidden">Trier par</span>
+            <select class="bo-input" (change)="sort.set($any($event.target).value)">
+              <option value="echeance" [selected]="sort() === 'echeance'">Échéance</option>
+              <option value="titre" [selected]="sort() === 'titre'">Titre</option>
+              <option value="statut" [selected]="sort() === 'statut'">Statut</option>
+            </select>
+          </label>
+          @if (canEdit()) {
+            <button type="button" class="bo-btn bo-btn--primary" (click)="openNew()"><app-icon name="plus" [size]="16" /> Ajouter un livrable</button>
+          }
+        </div>
+      }
+    </div>
+
+    <div id="work-panel" role="tabpanel" [attr.aria-labelledby]="'view-' + view()">
+      @if (!p.lots.length) {
+        <div class="bo-card">
+          <div class="bo-empty">
+            <span class="bo-empty__icon"><app-icon name="layers" [size]="22" /></span>
+            <strong>Aucun lot de travail</strong>
+            <p>Les livrables se rattachent à un lot. Ajoutez les lots dans la fiche du projet.</p>
+            @if (canEdit()) { <a class="bo-btn" [routerLink]="['/admin/projets', p.id, 'modifier']" fragment="sec-lots">Ajouter des lots de travail</a> }
+          </div>
+        </div>
+      } @else {
+        @switch (view()) {
+          @case ('tableau') {
+            <app-data-table id="livrables" caption="Livrables" [rows]="all()" [columns]="columns" [rowKey]="rowKey" [rowLabel]="rowLabel"
+                            [filters]="tableFilters()" [primary]="canEdit() ? primary : null" [actions]="rowActions()" [syncUrl]="false" [selectable]="false"
+                            [addLabel]="canEdit() ? 'Ajouter un livrable' : null" [itemNames]="['livrable', 'livrables']" searchPlaceholder="Titre, lot…"
+                            emptyTitle="Aucun livrable" [exportName]="'livrables-' + p.slug" defaultSort="echeance"
+                            (add)="openNew()" (action)="onTableAction($event)">
+              <ng-template dtCell="titre" let-d>
+                <span class="dt-stack"><strong class="dt-clamp">@if (late(d)) { <app-icon name="flag" [size]="13" class="late" /> }{{ d.titre }}</strong></span>
+              </ng-template>
+              <ng-template dtCell="echeance" let-d>
+                @if (d.echeance) { <span [class.late]="late(d)">{{ dueLabel(d.echeance) }}</span> } @else { <span class="bo-muted">—</span> }
+              </ng-template>
+              <ng-template dtCell="statut" let-d><app-status-pill [status]="d.statut" [label]="pillLabel(d)" [tone]="pillTone(d)" /></ng-template>
+              <ng-template dtCell="avancement" let-d>@if (d.avancement !== null) { {{ d.avancement }} % } @else { <span class="bo-muted">—</span> }</ng-template>
+              <ng-template dtCell="responsable" let-d>
+                @if (d.responsable; as r) { <span class="dt-person"><app-avatar [name]="fullName(r)" [photo]="r.photoUrl" [size]="24" /><span class="dt-person__text"><strong>{{ fullName(r) }}</strong></span></span> }
+                @else { <span class="bo-muted">Non attribué</span> }
+              </ng-template>
+            </app-data-table>
+          }
+          @case ('calendrier') {
+            <div class="bo-card cal"><app-deliverables-calendar [items]="rows()" [now]="now" (open)="openEdit($event)" /></div>
+          }
+          @default {
+            <app-deliverables-kanban [items]="rows()" [now]="now" [canEdit]="canEdit()" (move)="onMove($event)" (add)="openNew($event)"
+                                     (edit)="openEdit($event)" (remove)="toDelete.set($event)" />
+          }
+        }
+      }
+    </div>
+  </section>
+
+  @if (draft(); as d) {
+    <app-side-panel #side [heading]="d.item.id > 0 ? 'Modifier le livrable' : 'Ajouter un livrable'" [subtitle]="p.acronyme ?? p.titre"
+                    [dirty]="!!d.item.titre" [busy]="busy()" (closed)="draft.set(null)">
+      <app-deliverable-form formId="deliverable" [draft]="d" [lots]="p.lots" [people]="people()" [submitted]="submitted()"
+                            (changed)="draft.set($event)" (submitForm)="saveDraft()" />
+      <div panel-footer>
+        <button type="button" class="bo-btn" [disabled]="busy()" (click)="side.requestClose()">Annuler</button>
+        <button type="submit" form="deliverable" class="bo-btn bo-btn--primary" [disabled]="busy()">
+          @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+        </button>
+      </div>
+    </app-side-panel>
+  }
+
+  @if (toDelete(); as d) {
+    <app-confirm-dialog heading="Supprimer ce livrable ?" [message]="'« ' + d.titre + ' » sera retiré du lot ' + (d.lot.code ?? d.lot.titre) + '.'"
+                        confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+  }
+  @if (confirmProjectDelete()) {
+    <app-confirm-dialog heading="Supprimer ce projet ?" [message]="'« ' + (p.acronyme ?? p.titre) + ' », ses lots et ses livrables seront définitivement supprimés.'"
+                        confirmLabel="Supprimer" [busy]="busy()" (confirm)="deleteProject()" (cancel)="confirmProjectDelete.set(false)" />
+  }
+}

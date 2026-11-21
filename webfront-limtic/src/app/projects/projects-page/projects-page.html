@@ -1,0 +1,97 @@
+@let f = filters();
+<app-navbar />
+
+<main class="page" id="contenu">
+  <header class="intro">
+    <div class="intro__text">
+      <span class="limtic-eyebrow">Recherche</span>
+      <h1 class="intro__title">Projets de recherche</h1>
+      <p class="intro__lead">Programmes européens, coopérations bilatérales, projets nationaux et partenariats industriels menés par le LIMTIC.</p>
+    </div>
+    <div class="intro__controls">
+      <fieldset class="segmented">
+        <legend class="visually-hidden">Statut des projets</legend>
+        @for (p of periods; track p.value) {
+          <label class="segmented__option">
+            <input type="radio" name="project-period" [checked]="f.statut === p.value" (change)="update({ statut: p.value })" />
+            <span>{{ p.label }}</span>
+          </label>
+        }
+      </fieldset>
+      <div class="views" role="group" aria-label="Affichage">
+        <button type="button" class="views__btn" [attr.aria-pressed]="view() === 'grille'" (click)="setView('grille')">
+          <app-icon name="grid" [size]="16" /><span class="views__label">Grille</span>
+        </button>
+        <button type="button" class="views__btn" [attr.aria-pressed]="view() === 'liste'" (click)="setView('liste')">
+          <app-icon name="list" [size]="16" /><span class="views__label">Liste</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <app-projects-filters class="filters" [filters]="f" [facets]="facets()" (changed)="update($event)" />
+
+  <section class="results" aria-labelledby="results-count">
+    <div class="results__bar">
+      <p class="results__count" id="results-count" aria-live="polite">
+        @switch (status()) {
+          @case ('error') { Projets indisponibles }
+          @case ('loading') { @if (firstLoad()) { Chargement… } @else { <strong>{{ resultLabel() }}</strong> } }
+          @default { <strong>{{ resultLabel() }}</strong> }
+        }
+      </p>
+      @if (tags().length) {
+        <ul class="tags" aria-label="Filtres actifs">
+          @for (t of tags(); track t.id) {
+            <li><button type="button" class="tag" [attr.aria-label]="'Retirer le filtre ' + t.label" (click)="update(t.remove)">
+              {{ t.label }} <app-icon name="close" [size]="14" />
+            </button></li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (firstLoad()) {
+      <ul class="grid" aria-hidden="true">
+        @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+          <li class="sk"><span class="limtic-skeleton sk__media"></span><span class="limtic-skeleton sk__line"></span><span class="limtic-skeleton sk__line sk__line--short"></span></li>
+        }
+      </ul>
+    } @else if (status() === 'error') {
+      <div class="empty">
+        <p class="empty__title">Les projets n’ont pas pu être chargés.</p>
+        <p>Vérifiez votre connexion, puis réessayez.</p>
+        <button type="button" class="empty__btn" (click)="retry()">Réessayer</button>
+      </div>
+    } @else if (!items().length) {
+      <div class="empty">
+        <span class="empty__icon"><app-icon name="flask" [size]="22" /></span>
+        <p class="empty__title">{{ emptyText() }}</p>
+        @if (tags().length) {
+          <button type="button" class="empty__btn" (click)="reset()">Effacer les filtres</button>
+        } @else if (f.statut !== 'tous') {
+          <button type="button" class="empty__btn" (click)="resetAll()">Voir tous les projets</button>
+        }
+      </div>
+    } @else {
+      <div class="list" [class.is-updating]="status() === 'loading'" [attr.aria-busy]="status() === 'loading'">
+        @if (view() === 'grille') {
+          <ul class="grid">
+            @for (p of items(); track p.id) { <li class="grid__item"><app-project-card [project]="p" [now]="now" [headingLevel]="2" /></li> }
+          </ul>
+        } @else {
+          <app-projects-table [projects]="items()" [now]="now" />
+        }
+      </div>
+      @if (remaining() > 0) {
+        <div class="more">
+          <button type="button" class="more__btn" [disabled]="loadingMore()" (click)="showMore()">
+            @if (loadingMore()) { Chargement… } @else { Afficher plus <span class="more__count">({{ remaining() }})</span> }
+          </button>
+        </div>
+      }
+    }
+  </section>
+</main>
+
+<app-footer />

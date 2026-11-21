@@ -7,6 +7,7 @@ const students = () => import('./members/students-admin/students-admin').then(m 
 const publications = () => import('./publications/publications-admin/publications-admin').then(m => m.PublicationsAdmin);
 const wizard = () => import('./publications/publication-wizard/publication-wizard').then(m => m.PublicationWizard);
 const settings = () => import('./settings/settings-page/settings-page').then(m => m.SettingsPage);
+const projectEditor = () => import('./projects/project-editor/project-editor').then(m => m.ProjectEditor);
 
 /** Espace d'administration : `/admin/...`, un seul layout, menu et accès selon le rôle. */
 export const ADMIN_ROUTES: Routes = [
@@ -35,7 +36,11 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'axes/:id', canActivate: [staffGuard], data: { title: 'Modifier un axe', section: 'Axes de recherche' },
         loadComponent: () => import('../axes/axis-admin/axis-admin').then(m => m.AxisAdmin) },
       { path: 'projets', data: { title: 'Projets', section: 'Production scientifique' },
-        loadComponent: () => import('../gestion-projets/gestion-projets').then(m => m.GestionProjets) },
+        loadComponent: () => import('./projects/projects-admin/projects-admin').then(m => m.ProjectsAdmin) },
+      { path: 'projets/nouveau', canActivate: [staffGuard], canDeactivate: [unsavedSettingsGuard], data: { title: 'Nouveau projet', section: 'Projets' }, loadComponent: projectEditor },
+      { path: 'projets/:id', data: { title: 'Projet', section: 'Projets' },
+        loadComponent: () => import('./projects/project-admin-page/project-admin-page').then(m => m.ProjectAdminPage) },
+      { path: 'projets/:id/modifier', canDeactivate: [unsavedSettingsGuard], data: { title: 'Modifier un projet', section: 'Projets' }, loadComponent: projectEditor },
 
       // ── Vie du laboratoire ─────────────────────────────────────────
       { path: 'evenements', canActivate: [staffGuard], data: { title: 'Événements', section: 'Vie du laboratoire' },

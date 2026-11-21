@@ -1,16 +1,24 @@
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
+import { inject } from '@angular/core';
 
 import { Homepage } from './homepage/homepage';
 import { Login } from './login/login';
 import { Publications } from './publications/publications';
-import { Projects } from './projects/projects';
 
 export const routes: Routes = [
   { path: '',                     redirectTo: 'home', pathMatch: 'full' },
   { path: 'home',                 component: Homepage },
   { path: 'auth',                 component: Login },
   { path: 'publications',         component: Publications },
-  { path: 'projects',             component: Projects },
+  // Ancienne adresse : /projects?projet={id} → /projets/{id}, /projects → /projets (filtres conservés)
+  { path: 'projects', redirectTo: ({ queryParams }) => {
+      const { projet, ...rest } = queryParams;
+      return inject(Router).createUrlTree(projet ? ['/projets', projet] : ['/projets'], { queryParams: projet ? {} : rest });
+    } },
+  { path: 'projets',
+    loadComponent: () => import('./projects/projects-page/projects-page').then(m => m.ProjectsPage) },
+  { path: 'projets/:slug',
+    loadComponent: () => import('./projects/project-page/project-page').then(m => m.ProjectPage) },
   { path: 'publications/:id',
     loadComponent: () => import('./publications/publication-detail/publication-detail').then(m => m.PublicationDetail) },
   { path: 'laboratoire/directeur',

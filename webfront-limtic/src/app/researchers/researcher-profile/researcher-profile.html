@@ -223,7 +223,7 @@
                             </p>
                             <h3 class="project__title">
                               @if (pr.acronyme) { <span class="project__acronym">{{ pr.acronyme }}</span> }
-                              {{ pr.titre }}
+                              <a class="project__link" [routerLink]="['/projets', pr.slug ?? pr.id]">{{ pr.titre }}</a>
                             </h3>
                             <p class="project__role">
                               <app-icon name="briefcase" [size]="16" />

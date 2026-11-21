@@ -1,0 +1,86 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="wrap" role="status">
+        <span class="visually-hidden">Chargement du projet…</span>
+        <span class="limtic-skeleton sk-crumbs" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk-hero" aria-hidden="true"></span>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        <h1 class="missing__title">{{ notFound() ? 'Ce projet est introuvable' : 'Le projet n’a pas pu être chargé' }}</h1>
+        <p>{{ notFound() ? 'Le lien est peut-être incomplet, ou la fiche du projet n’est plus publiée.' : 'Vérifiez votre connexion puis rechargez la page.' }}</p>
+        <a routerLink="/projets" class="missing__link">Voir tous les projets</a>
+      </div>
+    }
+    @default {
+      @let p = project()!;
+      <div class="wrap">
+        <app-project-hero [project]="p" [now]="now" />
+        @if (funded(); as programme) {
+          <app-funding-banner class="funding" [programme]="programme" [reference]="p.referenceConvention" />
+        }
+      </div>
+
+      <div class="wrap section">
+        @if (tabs().length > 1) {
+          <div class="tabs" role="tablist" aria-label="Sections du projet">
+            @for (t of tabs(); track t.id; let i = $index) {
+              <button #tabButton type="button" role="tab" class="tab" [id]="'tab-' + t.id"
+                      [attr.aria-selected]="activeTab() === t.id" [attr.aria-controls]="'panel-' + t.id"
+                      [attr.tabindex]="activeTab() === t.id ? 0 : -1"
+                      (click)="selectTab(t.id)" (keydown)="onTabKeydown($event, i)">
+                {{ t.label }}@if (t.count) { <span class="tab__count">{{ t.count }}</span> }
+              </button>
+            }
+          </div>
+        }
+
+        <div class="panel" [attr.role]="tabs().length > 1 ? 'tabpanel' : null" [id]="'panel-' + activeTab()"
+             [attr.aria-labelledby]="tabs().length > 1 ? 'tab-' + activeTab() : null" [attr.tabindex]="tabs().length > 1 ? 0 : null">
+          @switch (activeTab()) {
+            @case ('calendrier') {
+              <h2 class="panel__title">Calendrier des lots de travail</h2>
+              <app-project-timeline [project]="p" [now]="now" />
+            }
+            @case ('equipe') {
+              <h2 class="visually-hidden">Équipe</h2>
+              <app-project-team [project]="p" [researchers]="researchers()" />
+            }
+            @case ('partenaires') {
+              <h2 class="panel__title">Partenaires du projet</h2>
+              <app-project-partners [partners]="p.partenaires" />
+            }
+            @case ('publications') {
+              <h2 class="panel__title">Publications liées au projet</h2>
+              <ul class="pubs">
+                @for (pub of p.publications; track pub.id) { <li><app-publication-card [publication]="pub" /></li> }
+              </ul>
+            }
+            @default {
+              <h2 class="visually-hidden">Vue d’ensemble</h2>
+              <app-project-overview [project]="p" [now]="now" />
+            }
+          }
+        </div>
+      </div>
+
+      @if (related().length) {
+        <section class="wrap section related" aria-labelledby="related-title">
+          <div class="related__head">
+            <h2 class="related__title" id="related-title">Autres projets</h2>
+            <a class="related__link" routerLink="/projets">Tous les projets <app-icon name="arrow" [size]="16" /></a>
+          </div>
+          <ul class="related__grid">
+            @for (r of related(); track r.id) { <li><app-project-card [project]="r" [now]="now" /></li> }
+          </ul>
+        </section>
+      }
+    }
+  }
+</main>
+
+<app-footer />

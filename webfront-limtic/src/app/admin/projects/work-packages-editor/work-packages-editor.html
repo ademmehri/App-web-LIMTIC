@@ -1,0 +1,50 @@
+<section class="sec" id="sec-lots" aria-labelledby="h-lots">
+  <div class="sec__head">
+    <h3 class="sec__title" id="h-lots">Lots de travail</h3>
+    <p class="bo-muted">Seuls les lots et pourcentages saisis ici sont affichés sur la page publique ; sans lot, elle montre la frise des dates du projet.</p>
+  </div>
+  @if (error()) { <p class="bo-field__error" role="alert">{{ error() }}</p> }
+
+  @for (lot of project().lots; track lot.id; let i = $index) {
+    <fieldset class="lot">
+      <legend class="visually-hidden">Lot {{ i + 1 }}</legend>
+      <div class="lot__grid">
+        <div class="bo-field code"><label [for]="'wp-code-' + lot.id">Code</label>
+          <input [id]="'wp-code-' + lot.id" [value]="lot.code ?? ''" maxlength="8" (input)="setLot(i, { code: text($event) || null })" /></div>
+        <div class="bo-field title"><label [for]="'wp-title-' + lot.id">Intitulé<span class="bo-req">*</span></label>
+          <input [id]="'wp-title-' + lot.id" [value]="lot.titre" maxlength="160" (input)="setLot(i, { titre: text($event) })" /></div>
+        <div class="bo-field"><label [for]="'wp-start-' + lot.id">Début</label>
+          <input [id]="'wp-start-' + lot.id" type="date" [value]="lot.debut ?? ''" (input)="setLot(i, { debut: text($event) || null })" /></div>
+        <div class="bo-field"><label [for]="'wp-end-' + lot.id">Fin</label>
+          <input [id]="'wp-end-' + lot.id" type="date" [min]="lot.debut ?? ''" [value]="lot.fin ?? ''" (input)="setLot(i, { fin: text($event) || null })" /></div>
+        <div class="bo-field pct"><label [for]="'wp-pct-' + lot.id">Avancement</label>
+          <div class="bo-prefixed">
+            <input [id]="'wp-pct-' + lot.id" type="number" min="0" max="100" step="5" inputmode="numeric" [value]="lot.avancement ?? ''" placeholder="—"
+                   (input)="setProgress(i, text($event))" />
+            <span class="bo-prefixed__addon">%</span>
+          </div></div>
+        <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost remove" [attr.aria-label]="'Supprimer le lot ' + (lot.code || i + 1)" (click)="removeLot(i)">
+          <app-icon name="trash" [size]="16" /></button>
+      </div>
+
+      <div class="items">
+        <p class="items__title">Livrables</p>
+        @for (d of lot.livrables; track d.id; let k = $index) {
+          <div class="item">
+            <input class="bo-input" [attr.aria-label]="'Titre du livrable ' + (k + 1)" placeholder="Rapport d’analyse…" [value]="d.titre" maxlength="160"
+                   (input)="setDeliverable(i, k, { titre: text($event) })" />
+            <input class="bo-input" type="date" [attr.aria-label]="'Échéance du livrable ' + (k + 1)" [value]="d.echeance ?? ''" (input)="setDeliverable(i, k, { echeance: text($event) || null })" />
+            <select class="bo-input" [attr.aria-label]="'Responsable du livrable ' + (k + 1)" (change)="setOwner(i, k, text($event))">
+              <option value="" [selected]="!d.responsable">Responsable…</option>
+              @for (p of people(); track p.key) { <option [value]="p.key" [selected]="ownerKey(d) === p.key">{{ p.key }}</option> }
+            </select>
+            <label class="bo-switch item__public"><input type="checkbox" [checked]="d.public" (change)="setDeliverable(i, k, { public: checked($event) })" /> Public</label>
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Supprimer le livrable ' + (k + 1)" (click)="removeDeliverable(i, k)"><app-icon name="close" [size]="16" /></button>
+          </div>
+        }
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost add" (click)="addDeliverable(i)"><app-icon name="plus" [size]="15" /> Ajouter un livrable</button>
+      </div>
+    </fieldset>
+  }
+  <button type="button" class="bo-btn bo-btn--sm add" (click)="addLot()"><app-icon name="plus" [size]="15" /> Ajouter un lot de travail</button>
+</section>

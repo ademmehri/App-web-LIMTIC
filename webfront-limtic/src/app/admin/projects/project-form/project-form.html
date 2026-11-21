@@ -1,0 +1,204 @@
+@let p = project();
+@let id = formId();
+<form class="form" [class.form--full]="full()" [id]="id" novalidate (submit)="onSubmit($event)">
+  @if (!rich()) {
+    <p class="bo-note">Le serveur n’enregistre pour l’instant que l’intitulé, la description, les dates, les mots-clés, l’image,
+      le site et la mise en avant. Les autres champs seront conservés dès que l’API des projets sera disponible.</p>
+  }
+
+  <!-- ── Identité ─────────────────────────────────────────────── -->
+  <section class="sec" id="sec-identite" aria-labelledby="h-identite">
+    @if (full()) { <h3 class="sec__title" id="h-identite">Identité</h3> }
+    <div class="bo-field" [class.is-invalid]="err('titre')">
+      <label [for]="id + '-titre'">Intitulé du projet<span class="bo-req">*</span></label>
+      <input [id]="id + '-titre'" [value]="p.titre" maxlength="200" (input)="patch({ titre: text($event) })" [attr.aria-invalid]="!!err('titre')"
+             placeholder="Aide à la décision pour une irrigation de précision…" />
+      @if (err('titre')) { <p class="bo-field__error">{{ err('titre') }}</p> }
+    </div>
+    <div class="row row--3">
+      <div class="bo-field" [class.is-invalid]="err('acronyme')">
+        <label [for]="id + '-acro'">Acronyme</label>
+        <input [id]="id + '-acro'" [value]="p.acronyme ?? ''" maxlength="24" (input)="patch({ acronyme: text($event).trim() || null })" placeholder="SAPHIRA" />
+        @if (err('acronyme')) { <p class="bo-field__error">{{ err('acronyme') }}</p> }
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('type')">
+        <label [for]="id + '-type'">Type@if (rich()) {<span class="bo-req">*</span>}</label>
+        <select [id]="id + '-type'" (change)="setType(text($event))" [attr.aria-invalid]="!!err('type')">
+          <option value="" [selected]="!p.type">Choisir…</option>
+          @for (t of types; track t) { <option [value]="t" [selected]="p.type === t">{{ typeLabel[t] }}</option> }
+        </select>
+        @if (err('type')) { <p class="bo-field__error">{{ err('type') }}</p> }
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('programme')">
+        <label [for]="id + '-prog'">Programme / financeur@if (rich()) {<span class="bo-req">*</span>}</label>
+        <input [id]="id + '-prog'" [value]="p.programme ?? ''" [attr.list]="id + '-progs'" maxlength="120"
+               (input)="patch({ programme: text($event).trim() || null })" [attr.aria-invalid]="!!err('programme')" />
+        <datalist [id]="id + '-progs'">@for (x of programmes(); track x) { <option [value]="x"></option> }</datalist>
+        @if (err('programme')) { <p class="bo-field__error">{{ err('programme') }}</p> }
+      </div>
+    </div>
+    @if (full()) {
+      <div class="row row--3">
+        <div class="bo-field">
+          <label [for]="id + '-ref'">Référence de la convention</label>
+          <input [id]="id + '-ref'" [value]="p.referenceConvention ?? ''" maxlength="80" (input)="patch({ referenceConvention: text($event).trim() || null })" />
+        </div>
+        <div class="bo-field" [class.is-invalid]="err('slug')">
+          <label [for]="id + '-slug'">Adresse de la page</label>
+          <div class="bo-prefixed"><span class="bo-prefixed__addon">/projets/</span>
+            <input [id]="id + '-slug'" [value]="p.slug" maxlength="80" (input)="setSlug(text($event))" [attr.aria-invalid]="!!err('slug')" /></div>
+          @if (err('slug')) { <p class="bo-field__error">{{ err('slug') }}</p> }
+        </div>
+        <div class="bo-field" [class.is-invalid]="err('projectUrl')">
+          <label [for]="id + '-url'">Site du projet</label>
+          <input [id]="id + '-url'" type="url" [value]="p.projectUrl ?? ''" placeholder="https://…" (input)="patch({ projectUrl: text($event).trim() || null })"
+                 [attr.aria-invalid]="!!err('projectUrl')" />
+          @if (err('projectUrl')) { <p class="bo-field__error">{{ err('projectUrl') }}</p> }
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- ── Période ──────────────────────────────────────────────── -->
+  <section class="sec" id="sec-periode" aria-labelledby="h-periode">
+    @if (full()) { <h3 class="sec__title" id="h-periode">Période</h3> }
+    <div class="row row--3">
+      <div class="bo-field" [class.is-invalid]="err('dateDebut')">
+        <label [for]="id + '-debut'">Date de début<span class="bo-req">*</span></label>
+        <input [id]="id + '-debut'" type="date" [value]="p.dateDebut" (input)="patch({ dateDebut: text($event) })" [attr.aria-invalid]="!!err('dateDebut')" />
+        @if (err('dateDebut')) { <p class="bo-field__error">{{ err('dateDebut') }}</p> }
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('dateFin')">
+        <label [for]="id + '-fin'">Date de fin@if (rich()) {<span class="bo-req">*</span>}</label>
+        <input [id]="id + '-fin'" type="date" [min]="p.dateDebut" [value]="p.dateFin ?? ''" (input)="patch({ dateFin: text($event) || null })" [attr.aria-invalid]="!!err('dateFin')" />
+        @if (err('dateFin')) { <p class="bo-field__error">{{ err('dateFin') }}</p> }
+      </div>
+      @if (full() && rich()) {
+        <label class="bo-switch suspend"><input type="checkbox" [checked]="p.suspendu" (change)="patch({ suspendu: checked($event) })" /> Projet suspendu</label>
+      }
+    </div>
+    <p class="bo-field__hint">Le statut (à venir, en cours, terminé) est calculé à partir de ces dates.</p>
+  </section>
+
+  <!-- ── Équipe (création rapide : coordinateur seulement) ───── -->
+  @if (full()) {
+    <app-project-team-editor class="sub" [project]="p" [people]="people()" [coordError]="err('coordinateur')"
+                             (changed)="changed.emit($event)" />
+  } @else {
+    <div class="bo-field" [class.is-invalid]="err('coordinateur')">
+      <label [for]="id + '-coord'">Coordinateur au LIMTIC@if (rich()) {<span class="bo-req">*</span>}</label>
+      <app-person-picker [inputId]="id + '-coord'" [options]="people()" [selected]="coordKeys()" [max]="1" [invalid]="!!err('coordinateur')"
+                         placeholder="Rechercher un chercheur…" (selectedChange)="setCoordinator($event)" />
+      @if (err('coordinateur')) { <p class="bo-field__error">{{ err('coordinateur') }}</p> }
+    </div>
+  }
+
+  <!-- ── Contenu ──────────────────────────────────────────────── -->
+  <section class="sec" id="sec-contenu" aria-labelledby="h-contenu">
+    @if (full()) { <h3 class="sec__title" id="h-contenu">Contenu</h3> }
+    <div class="bo-field" [class.is-invalid]="err('description')">
+      <span class="bo-label" [id]="id + '-desc-l'">Description<span class="bo-req">*</span></span>
+      <app-rich-text-editor [id]="id + '-desc'" [labelledBy]="id + '-desc-l'" [value]="p.description" (changed)="patch({ description: $event })" />
+      @if (err('description')) { <p class="bo-field__error">{{ err('description') }}</p> }
+    </div>
+
+    <fieldset class="bo-field axes" [class.is-invalid]="err('axes')">
+      <legend class="bo-label">Axes de recherche@if (rich()) {<span class="bo-req">*</span>}</legend>
+      <div class="chips">
+        @for (a of axes(); track a.slug) {
+          <label class="chip-check"><input type="checkbox" [checked]="hasAxis(a.slug)" (change)="toggleAxis(a, checked($event))" /><span>{{ a.nom }}</span></label>
+        }
+      </div>
+      @if (err('axes')) { <p class="bo-field__error">{{ err('axes') }}</p> }
+    </fieldset>
+
+    @if (full()) {
+      <div class="bo-field">
+        <label [for]="id + '-kw'">Mots-clés</label>
+        <div class="tags-input">
+          @for (k of p.motsCles; track k) {
+            <span class="tag">{{ k }}<button type="button" class="tag__x" [attr.aria-label]="'Retirer ' + k" (click)="removeKeyword(k)"><app-icon name="close" [size]="12" /></button></span>
+          }
+          <input [id]="id + '-kw'" [value]="keyword()" (input)="keyword.set(text($event))" (keydown)="onKeywordKey($event)" (blur)="addKeyword()"
+                 [attr.aria-describedby]="id + '-kw-h'" placeholder="Ajouter…" />
+        </div>
+        <p class="bo-field__hint" [id]="id + '-kw-h'">Entrée ou virgule pour valider. Remplace l’ancien champ « Technologies ».</p>
+      </div>
+
+      <div class="bo-field">
+        <span class="bo-label">Objectifs</span>
+        <ol class="goals">
+          @for (g of p.objectifs; track $index; let i = $index; let last = $last) {
+            <li class="goal">
+              <label class="visually-hidden" [for]="id + '-goal-' + i">Objectif {{ i + 1 }}</label>
+              <input [id]="id + '-goal-' + i" [value]="g" maxlength="240" (input)="setGoal(i, text($event))" />
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="i === 0" [attr.aria-label]="'Monter l’objectif ' + (i + 1)" (click)="moveGoal(i, -1)"><app-icon name="chevron" [size]="16" class="up" /></button>
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="last" [attr.aria-label]="'Descendre l’objectif ' + (i + 1)" (click)="moveGoal(i, 1)"><app-icon name="chevron" [size]="16" /></button>
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Supprimer l’objectif ' + (i + 1)" (click)="removeGoal(i)"><app-icon name="trash" [size]="16" /></button>
+            </li>
+          }
+        </ol>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost add" (click)="addGoal()"><app-icon name="plus" [size]="15" /> Ajouter un objectif</button>
+      </div>
+
+      <div class="bo-field" [class.is-invalid]="err('imageUrl')">
+        <span class="bo-label">Image principale</span>
+        @if (p.imageUrl) {
+          <div class="image">
+            <img [src]="p.imageUrl" alt="" />
+            <button type="button" class="bo-btn bo-btn--sm" (click)="clearImage()"><app-icon name="trash" [size]="15" /> Retirer</button>
+          </div>
+        } @else {
+          <app-file-dropzone [compact]="true" accept="image/jpeg,image/png,image/webp" [extensions]="['.jpg', '.jpeg', '.png', '.webp']"
+                             [maxBytes]="4 * 1024 * 1024" label="Déposez une image (JPG, PNG ou WebP)" hint="Format paysage, 1600 px de large conseillés, 4 Mo maximum."
+                             (files)="pickImage($event)" />
+        }
+        <label class="sub-label" [for]="id + '-img'">ou adresse d’une image en ligne</label>
+        <input [id]="id + '-img'" type="url" [value]="p.imageUrl?.startsWith('blob:') ? '' : (p.imageUrl ?? '')" placeholder="https://…"
+               (change)="patch({ imageUrl: text($event).trim() || null })" [attr.aria-invalid]="!!err('imageUrl')" />
+        @if (err('imageUrl')) { <p class="bo-field__error">{{ err('imageUrl') }}</p> }
+      </div>
+
+      <div class="bo-field">
+        <label [for]="id + '-pub'">Publications liées</label>
+        @if (chosenPubs().length) {
+          <ul class="pubs">
+            @for (x of chosenPubs(); track x.id) {
+              <li><span class="pubs__title">{{ x.titre }}</span>@if (x.detail) { <span class="bo-muted">{{ x.detail }}</span> }
+                <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Retirer ' + x.titre" (click)="removePublication(x.id)"><app-icon name="close" [size]="15" /></button></li>
+            }
+          </ul>
+        }
+        <div class="pub-search">
+          <input [id]="id + '-pub'" type="search" autocomplete="off" [value]="pubQuery()" (input)="pubQuery.set(text($event))" placeholder="Rechercher une publication par son titre…" />
+          @if (pubMatches().length) {
+            <ul class="pub-search__list" role="listbox" [attr.aria-label]="'Résultats'">
+              @for (m of pubMatches(); track m.id) {
+                <li><button type="button" class="pub-search__opt" (click)="addPublication(m.id)">{{ m.titre }} <span class="bo-muted">{{ m.detail }}</span></button></li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (full()) {
+    <app-work-packages-editor class="sub" [project]="p" [error]="err('lots')" (changed)="changed.emit($event)" />
+  }
+
+  <!-- ── Publication ──────────────────────────────────────────── -->
+  <section class="sec" id="sec-publication" aria-labelledby="h-publication">
+    @if (full()) { <h3 class="sec__title" id="h-publication">Publication</h3> }
+    <label class="bo-switch"><input type="checkbox" [checked]="p.featured" (change)="patch({ featured: checked($event) })" /> Mettre en avant sur la page d’accueil</label>
+    @if (full() && rich()) {
+      <div class="bo-field visibility">
+        <label [for]="id + '-vis'">Visibilité</label>
+        <select [id]="id + '-vis'" (change)="patch({ visibilite: $any(text($event)) })">
+          <option value="PUBLIC" [selected]="p.visibilite === 'PUBLIC'">Publique : page et listes du site</option>
+          <option value="INTERNE" [selected]="p.visibilite === 'INTERNE'">Interne : visible dans l’administration seulement</option>
+        </select>
+      </div>
+    }
+  </section>
+</form>

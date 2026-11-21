@@ -24,6 +24,7 @@ import { LOADING, Loadable, dataOr, toLoadable } from '../researchers/loadable';
 import { AxesIntro } from '../axes/axes-intro/axes-intro';
 import { AxisGrid } from '../axes/axis-grid/axis-grid';
 import { HomeEventsSection } from '../events/home-events-section/home-events-section';
+import { HomeProjectsSection } from '../projects/home-projects-section/home-projects-section';
 
 /** Nombre d'axes présentés sur l'accueil ; les suivants sont sur /axes. */
 const HOME_AXES = 6;
@@ -31,7 +32,7 @@ const HOME_AXES = 6;
 @Component({
   selector: 'app-homepage',
   standalone: true,
-  imports: [RouterLink, Navbar, FooterComponent, HomeHero, PartnersStrip, Chatbot, RevealDirective, AxesIntro, AxisGrid, HomeEventsSection],
+  imports: [RouterLink, Navbar, FooterComponent, HomeHero, PartnersStrip, Chatbot, RevealDirective, AxesIntro, AxisGrid, HomeEventsSection, HomeProjectsSection],
   templateUrl: './homepage.html',
   styleUrl: './homepage.css',
 })

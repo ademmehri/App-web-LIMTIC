@@ -1,0 +1,64 @@
+<div class="frise" role="group" aria-label="Frise des lots de travail (liste équivalente ci-dessous)">
+  <div #scroller class="scroller" (scroll)="hideTip()">
+    <div class="canvas" [style.width.px]="width()" [style.height.px]="height()">
+      @for (y of years(); track y) {
+        <span class="year" [style.left.px]="yearX(y)" [style.width.px]="pxPerYear()" aria-hidden="true">{{ y }}</span>
+        <span class="grid" [style.left.px]="yearX(y)" aria-hidden="true"></span>
+      }
+      @if (todayX() !== null) {
+        <span class="today" [style.left.px]="todayX()" aria-hidden="true"><span class="today__label">Aujourd’hui</span></span>
+      }
+
+      @for (b of bars(); track b.lot.id) {
+        <button type="button" class="bar" [class.bar--done]="b.status === 'TERMINE'" [class.bar--upcoming]="b.status === 'A_VENIR'"
+                [style.left.px]="b.left" [style.top.px]="b.top" [style.width.px]="b.width" [attr.aria-label]="describe(b)"
+                (mouseenter)="showTip($event, b)" (mouseleave)="hideTip()" (focus)="showTip($event, b)" (blur)="hideTip()">
+          @if (b.lot.avancement !== null) { <span class="bar__progress" [style.width.%]="b.lot.avancement" aria-hidden="true"></span> }
+          <span class="bar__label">
+            <span class="bar__text">
+              <span class="bar__name">{{ b.lot.code ? b.lot.code + ' · ' : '' }}{{ b.lot.titre }}</span>
+              <span class="bar__meta">{{ statusLabel[b.status] }}@if (b.lot.avancement !== null) { · {{ b.lot.avancement }} % }</span>
+            </span>
+          </span>
+        </button>
+        @for (m of b.marks; track m.id) { <span class="mark" [style.left.px]="m.x" [style.top.px]="b.top + 54" aria-hidden="true"></span> }
+      }
+    </div>
+  </div>
+
+  @if (tip(); as t) {
+    <div class="tip" role="tooltip" [style.left.px]="t.x" [style.top.px]="t.y">
+      <p class="tip__subject">{{ t.bar.lot.titre }}</p>
+      <dl class="tip__facts">
+        <div><dt>Période</dt><dd>{{ numericDate(t.bar.lot.debut!) }} → {{ numericDate(t.bar.lot.fin!) }}</dd></div>
+        @if (t.bar.lot.avancement !== null) { <div><dt>Avancement</dt><dd>{{ t.bar.lot.avancement }} %</dd></div> }
+        @for (d of t.bar.lot.livrables; track d.id) {
+          <div><dt>{{ d.echeance ? numericDate(d.echeance) : 'Livrable' }}</dt><dd>{{ d.titre }}</dd></div>
+        }
+      </dl>
+    </div>
+  }
+
+  <ul class="legend" aria-hidden="true">
+    <li><span class="swatch swatch--these"></span>En cours</li>
+    <li><span class="swatch swatch--upcoming"></span>À venir</li>
+    <li><span class="swatch swatch--done"></span>Terminé</li>
+    <li><span class="swatch-mark"></span>Échéance d’un livrable</li>
+  </ul>
+</div>
+
+<ol class="wp-list">
+  @for (b of bars(); track b.lot.id) {
+    <li class="wp-row" [class.wp-row--done]="b.status === 'TERMINE'">
+      <p class="wp-row__title">{{ b.lot.code ? b.lot.code + ' · ' : '' }}{{ b.lot.titre }}</p>
+      <p class="wp-row__meta">{{ numericDate(b.lot.debut!) }} → {{ numericDate(b.lot.fin!) }} · {{ statusLabel[b.status] }}@if (b.lot.avancement !== null) { · {{ b.lot.avancement }} % }</p>
+      @if (b.lot.livrables.length) {
+        <ul class="wp-row__items">
+          @for (d of b.lot.livrables; track d.id) {
+            <li>{{ d.titre }}@if (d.echeance) { <span> (échéance : {{ numericDate(d.echeance) }})</span> }</li>
+          }
+        </ul>
+      }
+    </li>
+  }
+</ol>

@@ -1,0 +1,35 @@
+:host { display: block; }
+
+.sk { display: grid; gap: 14px; padding: 24px; }
+.sk__row { height: 22px; border-radius: 6px; }
+
+.head { margin-bottom: 16px; }
+.crumbs { display: flex; align-items: center; gap: 8px; color: var(--limtic-text-muted); font-size: 13px; }
+.crumbs a { display: inline-flex; align-items: center; gap: 6px; color: var(--limtic-text-muted); font-weight: 600; text-decoration: none; }
+.crumbs a:hover { color: var(--limtic-text); }
+.crumbs [aria-current] { color: var(--limtic-text); font-weight: 600; }
+
+.head__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-top: 14px; }
+.head__title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.head__title h2 { margin: 0; font-size: 24px; font-weight: 750; letter-spacing: -0.02em; }
+.head__icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--limtic-border); border-radius: 10px; color: var(--limtic-text-muted); }
+.programme { padding: 3px 10px; border: 1px solid rgb(var(--limtic-green-rgb) / 0.3); border-radius: 8px; background: var(--limtic-green-soft); color: var(--limtic-green-ink); font-size: 12.5px; font-weight: 600; }
+.head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.head__full { max-width: 80ch; margin: 8px 0 0; color: var(--limtic-text-muted); font-size: 14px; }
+
+.head-menu { position: relative; }
+.head-menu__list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; display: grid; min-width: 240px; padding: 6px; border: 1px solid var(--limtic-border); border-radius: 10px; background: var(--limtic-white); box-shadow: var(--shadow-soft); }
+.head-menu__list button { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 7px; background: none; color: var(--limtic-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.head-menu__list button:hover, .head-menu__list button:focus-visible { background: var(--limtic-bg); }
+.head-menu__list .danger { color: var(--limtic-danger); }
+
+.props-card { padding: 12px 24px; }
+.work { margin-top: 24px; }
+.cal { padding: 18px; }
+.late { color: var(--limtic-danger); }
+app-icon.late { display: inline-flex; margin-right: 4px; vertical-align: -1px; }
+
+@media (max-width: 767px) {
+  .props-card { padding: 8px 16px; }
+  .head__actions { width: 100%; }
+}

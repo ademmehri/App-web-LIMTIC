@@ -1,0 +1,77 @@
+<p class="visually-hidden" id="kanban-help">Alt et flèche gauche ou droite : déplacer le livrable dans la colonne voisine.</p>
+<p class="visually-hidden" role="status" aria-live="polite">{{ announce() }}</p>
+
+<div class="board">
+  @for (col of columns(); track col.status) {
+    <section class="col" [class.is-over]="over() === col.status" [attr.aria-labelledby]="'col-' + col.status"
+             (dragover)="onDragOver($event, col.status)" (dragleave)="over.set(null)" (drop)="onDrop($event, col.status)">
+      <header class="col__head">
+        <span class="col__dot" [class]="'col__dot col__dot--' + col.status.toLowerCase()" aria-hidden="true"></span>
+        <h3 class="col__title" [id]="'col-' + col.status">{{ label[col.status] }}</h3>
+        <span class="col__count">{{ col.items.length }}</span>
+        @if (canEdit()) {
+          <button type="button" class="col__add" [attr.aria-label]="'Ajouter un livrable dans « ' + label[col.status] + ' »'" (click)="add.emit(col.status)">
+            <app-icon name="plus" [size]="16" /></button>
+        }
+      </header>
+
+      <ul class="col__list">
+        @for (d of col.items; track d.id) {
+          <li class="card" [class.is-dragging]="dragging() === d.id" [attr.draggable]="canEdit()"
+              (dragstart)="onDragStart($event, d)" (dragend)="endDrag()">
+            <div class="card__top">
+              @if (d.echeance) {
+                <span class="due" [class.is-late]="late(d)"><app-icon name="calendar" [size]="13" /> Échéance : {{ dueLabel(d.echeance) }}</span>
+              } @else { <span class="due">Sans échéance</span> }
+              @if (canEdit()) {
+                <div class="menu">
+                  <button type="button" class="menu__btn" aria-haspopup="menu" [attr.aria-expanded]="menu() === d.id"
+                          [attr.aria-label]="'Actions : ' + d.titre" (click)="toggleMenu($event, d.id)"><app-icon name="more" [size]="16" /></button>
+                  @if (menu() === d.id) {
+                    <div class="menu__list" role="menu">
+                      <button type="button" role="menuitem" (click)="menu.set(null); edit.emit(d)"><app-icon name="edit" [size]="15" /> Modifier</button>
+                      <p class="menu__label">Déplacer vers</p>
+                      @for (s of statuses; track s) {
+                        @if (s !== d.statut) { <button type="button" role="menuitem" (click)="moveTo(d, s)"><span class="col__dot" [class]="'col__dot col__dot--' + s.toLowerCase()"></span>{{ label[s] }}</button> }
+                      }
+                      <button type="button" role="menuitem" class="danger" (click)="menu.set(null); remove.emit(d)"><app-icon name="trash" [size]="15" /> Supprimer</button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <button type="button" class="card__title" [attr.data-card]="d.id" aria-describedby="kanban-help"
+                    (click)="edit.emit(d)" (keydown)="onCardKey($event, d)">
+              @if (late(d)) { <app-icon name="flag" [size]="14" class="flag" /><span class="visually-hidden">En retard : </span> }
+              {{ d.titre }}
+            </button>
+            <p class="card__lot">{{ d.lot.code ? d.lot.code + ' · ' : '' }}{{ d.lot.titre }}</p>
+
+            @if (d.avancement !== null) {
+              <div class="progress">
+                <span>Avancement</span><span class="progress__value">{{ d.avancement }} %</span>
+                <span class="progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="d.avancement"
+                      [attr.aria-label]="'Avancement de ' + d.titre"><span class="progress__bar" [style.width.%]="d.avancement"></span></span>
+              </div>
+            }
+
+            <div class="card__foot">
+              @if (d.responsable; as r) {
+                <app-avatar [name]="fullName(r)" [photo]="r.photoUrl" [size]="24" />
+                <span class="visually-hidden">Responsable : {{ fullName(r) }}</span>
+              } @else { <span class="nobody">Non attribué</span> }
+              <span class="counts">
+                @if (d.piecesJointes) { <span [attr.aria-label]="d.piecesJointes + ' pièce(s) jointe(s)'"><app-icon name="paperclip" [size]="14" /> {{ d.piecesJointes }}</span> }
+                @if (d.commentaires) { <span [attr.aria-label]="d.commentaires + ' commentaire(s)'"><app-icon name="message" [size]="14" /> {{ d.commentaires }}</span> }
+                @if (!d.public) { <span class="internal">Interne</span> }
+              </span>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">Aucun livrable</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

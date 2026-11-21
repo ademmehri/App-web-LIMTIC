@@ -1,0 +1,72 @@
+@let p = project();
+<div class="cols">
+  <div class="cols__main">
+    <article class="card" aria-labelledby="overview-title">
+      <div class="card__top">
+        @if (p.coordinateur; as c) {
+          <p class="owner">
+            <span class="owner__label">Coordination :</span>
+            @if (memberLink(c); as link) { <a class="owner__name" [routerLink]="link">{{ fullName(c) }}</a> }
+            @else { <span class="owner__name">{{ fullName(c) }}</span> }
+          </p>
+        }
+        <div class="card__aside">
+          @if (visibleFaces().length) {
+            <span class="faces" role="img" [attr.aria-label]="'Équipe : ' + facesLabel()">
+              @for (m of visibleFaces(); track $index) {
+                <app-researcher-avatar [prenom]="m.prenom" [nom]="m.nom" [photoUrl]="m.photoUrl" [size]="30" tone="soft" />
+              }
+              @if (moreFaces()) { <span class="faces__more" aria-hidden="true">+{{ moreFaces() }}</span> }
+            </span>
+          }
+          <span class="period"><app-icon name="calendar" [size]="16" /> {{ period() }}</span>
+        </div>
+      </div>
+
+      <h2 class="card__title" id="overview-title">Présentation du projet</h2>
+
+      @if (html()) {
+        <h3 class="card__sub visually-hidden">Description</h3>
+        <div class="rich limtic-rich" [innerHTML]="html()"></div>
+      }
+
+      @if (p.objectifs.length) {
+        <h3 class="card__sub">Objectifs</h3>
+        <ol class="goals">
+          @for (o of p.objectifs; track $index) { <li>{{ o }}</li> }
+        </ol>
+      }
+    </article>
+
+    @if (hasTeam()) {
+      <section class="block" aria-labelledby="team-title">
+        <h2 class="block__title" id="team-title">Équipe et collaborateurs</h2>
+        <app-project-team-table [project]="p" />
+      </section>
+    }
+  </div>
+
+  <aside class="cols__side" aria-label="Calendrier et informations">
+    <section class="block block--side" aria-labelledby="progress-title">
+      <h2 class="block__title" id="progress-title">Calendrier et avancement</h2>
+      <app-work-packages-panel [project]="p" [now]="now()" />
+    </section>
+
+    <section class="facts" aria-labelledby="facts-title">
+      <h2 class="facts__title" id="facts-title">En bref</h2>
+      <dl class="facts__list">
+        @if (p.programme) { <div><dt>Programme</dt><dd>{{ p.programme }}</dd></div> }
+        @if (p.referenceConvention) { <div><dt>Convention</dt><dd>{{ p.referenceConvention }}</dd></div> }
+        @if (p.type) { <div><dt>Type</dt><dd>{{ typeLabel[p.type] }}</dd></div> }
+        <div><dt>Dates</dt><dd>{{ dateRange(p) }}</dd></div>
+        @if (p.axes.length) {
+          <div><dt>Axes</dt>
+            <dd class="chips">@for (a of p.axes; track a.slug) { <a class="chip chip--link" [routerLink]="['/axes', a.slug]">{{ a.nom }}</a> }</dd></div>
+        }
+        @if (p.motsCles.length) {
+          <div><dt>Mots-clés</dt><dd class="chips">@for (k of p.motsCles; track k) { <span class="chip">{{ k }}</span> }</dd></div>
+        }
+      </dl>
+    </section>
+  </aside>
+</div>

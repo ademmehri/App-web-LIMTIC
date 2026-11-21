@@ -1,0 +1,31 @@
+:host { display: block; }
+
+.title { margin: 0 0 16px; font-size: 1.0625rem; font-weight: 600; }
+.external { margin-top: 36px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.grid > li { min-width: 0; }
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--limtic-border);
+  border-radius: var(--radius-md);
+  background: var(--limtic-white);
+}
+.person__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.person__name { color: var(--limtic-text); font-size: 0.9375rem; font-weight: 600; text-decoration: none; }
+a.person__name:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
+.person__meta { color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.person__role {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}

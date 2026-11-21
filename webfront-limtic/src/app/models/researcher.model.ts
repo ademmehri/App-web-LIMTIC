@@ -125,6 +125,8 @@ export interface Supervision {
 /** GET /api/chercheurs/{slug}/projets */
 export interface ResearcherProject {
   id: number;
+  /** Slug de la page /projets/{slug} (à défaut, l'identifiant). */
+  slug?: string | null;
   titre: string;
   acronyme: string | null;
   financement: string | null;

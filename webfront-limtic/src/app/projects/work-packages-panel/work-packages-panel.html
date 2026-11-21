@@ -1,0 +1,60 @@
+@let p = project();
+@if (lots().length) {
+  <ol class="lots">
+    @for (lot of lots(); track lot.id) {
+      @let s = wpStatus(lot);
+      <li class="lot">
+        <div class="lot__head">
+          <h3 class="lot__title">
+            @if (lot.code) { <span class="lot__code">{{ lot.code }}</span> }
+            {{ lot.titre }}
+          </h3>
+          <app-project-status [status]="s" />
+        </div>
+
+        @if (lot.avancement !== null) {
+          <p class="lot__value" [id]="'wp-' + lot.id">{{ lot.avancement }} %<span class="visually-hidden"> d’avancement</span></p>
+          <div class="bar" tabindex="0" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="lot.avancement"
+               [attr.aria-labelledby]="'wp-' + lot.id" [attr.aria-describedby]="lot.fin ? 'wp-tip-' + lot.id : null">
+            <span class="bar__fill" [style.width.%]="lot.avancement"></span>
+            @if (lot.fin) { <span class="tip" role="tooltip" [id]="'wp-tip-' + lot.id">Fin du lot : {{ longDate(lot.fin) }}</span> }
+          </div>
+        } @else if (lot.debut && lot.fin) {
+          <p class="lot__period">{{ numericDate(lot.debut) }} → {{ numericDate(lot.fin) }}</p>
+        }
+
+        @if (lot.livrables.length) {
+          <ol class="deliverables">
+            @for (d of lot.livrables; track d.id) {
+              <li [class.is-done]="d.statut === 'TERMINE'">
+                {{ d.titre }}@if (d.echeance) { <span class="deliverables__due"> (échéance : {{ numericDate(d.echeance) }})</span> }
+              </li>
+            }
+          </ol>
+        }
+      </li>
+    }
+  </ol>
+} @else {
+  <div class="frise">
+    <div class="frise__head">
+      <span class="frise__label">Durée du projet</span>
+      <app-project-status [status]="status()" />
+    </div>
+    <div class="frise__track">
+      @if (elapsed() !== null) {
+        <span class="frise__fill" [style.width.%]="elapsed()"></span>
+        @if (status() === 'EN_COURS') {
+          <span class="frise__today" [style.left.%]="elapsed()"><span class="frise__today-label">Aujourd’hui</span></span>
+        }
+      }
+    </div>
+    <div class="frise__dates">
+      <span><strong>Début</strong>{{ longDate(p.dateDebut) }}</span>
+      <span><strong>Fin</strong>{{ p.dateFin ? longDate(p.dateFin) : 'Non fixée' }}</span>
+    </div>
+    @if (elapsed() !== null) {
+      <p class="visually-hidden">{{ elapsed() }} % de la durée du projet écoulée.</p>
+    }
+  </div>
+}

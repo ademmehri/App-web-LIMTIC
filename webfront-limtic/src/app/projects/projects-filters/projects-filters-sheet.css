@@ -1,0 +1,58 @@
+.scrim { position: fixed; inset: 0; z-index: 90; background: rgb(var(--limtic-dark-rgb) / 0.45); animation: fade 0.2s ease; }
+
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 91;
+  display: flex;
+  flex-direction: column;
+  max-height: 86vh;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--limtic-white);
+  box-shadow: 0 -12px 32px rgb(var(--limtic-dark-rgb) / 0.18);
+  animation: rise 0.25s ease;
+}
+.sheet::before { content: ''; align-self: center; width: 40px; height: 4px; margin-top: 10px; border-radius: var(--radius-pill); background: var(--limtic-border); }
+
+.sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 20px; }
+.sheet__title { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.sheet__close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--limtic-text); cursor: pointer; }
+
+.sheet__body { display: grid; gap: 16px; padding: 8px 20px 20px; overflow-y: auto; }
+.field { display: grid; gap: 6px; font-size: 0.8125rem; font-weight: 600; }
+.field select {
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.field select:focus-visible { border-color: var(--limtic-teal); }
+
+.sheet__foot { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--limtic-border); }
+.sheet__btn {
+  height: 46px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sheet__btn:disabled { color: var(--limtic-text-muted); cursor: default; opacity: 0.6; }
+.sheet__btn--primary { border-color: var(--limtic-green-ink); background: var(--limtic-green-ink); color: var(--limtic-white); }
+
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim, .sheet { animation: none; }
+}

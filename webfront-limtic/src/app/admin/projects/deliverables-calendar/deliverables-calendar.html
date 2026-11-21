@@ -1,0 +1,32 @@
+<div class="head">
+  <h3 class="head__title" aria-live="polite">{{ title() }} <span class="head__count">· {{ monthCount() }} échéance{{ monthCount() > 1 ? 's' : '' }}</span></h3>
+  <div class="head__nav">
+    <button type="button" class="bo-btn bo-btn--icon" aria-label="Mois précédent" (click)="shift(-1)"><app-icon name="back" [size]="16" /></button>
+    <button type="button" class="bo-btn bo-btn--sm" (click)="month.set(todayKey().slice(0, 7))">Aujourd’hui</button>
+    <button type="button" class="bo-btn bo-btn--icon" aria-label="Mois suivant" (click)="shift(1)"><app-icon name="next" [size]="16" /></button>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="weekdays" aria-hidden="true">
+    @for (w of weekdays; track w) { <span class="weekday">{{ w }}</span> }
+  </div>
+  <div class="cells">
+    @for (c of days(); track c.key) {
+      @if (c.day === null) {
+        <span class="cell cell--empty" aria-hidden="true"></span>
+      } @else {
+        <div class="cell" role="group" [class.is-today]="c.key === todayKey()" [attr.aria-label]="c.label + (c.items.length ? ', ' + c.items.length + ' échéance(s)' : '')">
+          <span class="cell__day" aria-hidden="true">{{ c.day }}</span>
+          @for (d of c.items; track d.id) {
+            <button type="button" class="chip" [class]="'chip chip--' + d.statut.toLowerCase()" [class.is-late]="late(d)" (click)="open.emit(d)">
+              @if (late(d)) { <app-icon name="flag" [size]="12" /> }
+              <span class="chip__text">{{ d.titre }}</span>
+              <span class="visually-hidden"> : {{ label[d.statut] }}</span>
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

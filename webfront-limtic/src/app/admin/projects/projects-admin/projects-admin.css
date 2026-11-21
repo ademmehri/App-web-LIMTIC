@@ -1,0 +1,9 @@
+:host { display: block; }
+
+.name { display: grid; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.name:hover strong { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
+.name__acronym { color: var(--limtic-green-ink); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
+.name__flag { justify-self: start; margin-top: 2px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--limtic-bg); color: var(--limtic-text-muted); font-size: 11px; font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.feat { display: inline-flex; align-items: center; gap: 4px; color: var(--limtic-green-ink); font-weight: 600; }
+.late { display: inline-flex; align-items: center; gap: 4px; color: var(--limtic-danger); font-weight: 600; }

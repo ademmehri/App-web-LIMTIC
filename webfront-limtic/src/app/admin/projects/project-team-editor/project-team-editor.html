@@ -1,0 +1,70 @@
+@let p = project();
+<section class="sec" id="sec-equipe" aria-labelledby="h-equipe">
+  <h3 class="sec__title" id="h-equipe">Équipe</h3>
+  <div class="bo-field" [class.is-invalid]="coordError()">
+    <label for="pf-coord">Coordinateur au LIMTIC<span class="bo-req">*</span></label>
+    <app-person-picker inputId="pf-coord" [options]="people()" [selected]="coordKeys()" [max]="1" [invalid]="!!coordError()"
+                       placeholder="Rechercher un chercheur…" (selectedChange)="setCoordinator($event)" />
+    @if (coordError()) { <p class="bo-field__error">{{ coordError() }}</p> }
+  </div>
+
+  <div class="bo-field">
+    <label for="pf-members">Membres du LIMTIC</label>
+    <app-person-picker inputId="pf-members" [options]="people()" [selected]="memberKeys()" placeholder="Ajouter un chercheur…" (selectedChange)="setMembers($event)" />
+  </div>
+
+  @if (p.membres.length) {
+    <div class="roles">
+      <p class="roles__title">Rôle de chacun dans le projet <span class="bo-muted">(facultatif, affiché sur la page publique)</span></p>
+      @for (m of p.membres; track $index; let i = $index) {
+        <div class="roles__row">
+          <label class="roles__name" [for]="'pf-role-' + i">{{ m.prenom }} {{ m.nom }}@if (m.type === 'DOCTORANT') { <span class="bo-muted"> · doctorant</span> }</label>
+          <input class="bo-input" [id]="'pf-role-' + i" [value]="m.role ?? ''" maxlength="80" placeholder="Responsable du lot 2…" (input)="setRole(i, text($event))" />
+        </div>
+      }
+    </div>
+  }
+
+  <div class="bo-field">
+    <span class="bo-label">Participants externes</span>
+    @for (x of p.participantsExternes; track $index; let i = $index) {
+      <div class="line">
+        <input class="bo-input" [attr.aria-label]="'Nom du participant ' + (i + 1)" placeholder="Nom et prénom" [value]="x.nom" (input)="setExternal(i, { nom: text($event) })" />
+        <input class="bo-input" [attr.aria-label]="'Établissement du participant ' + (i + 1)" placeholder="Établissement" [value]="x.etablissement ?? ''"
+               (input)="setExternal(i, { etablissement: text($event) || null })" />
+        <input class="bo-input" [attr.aria-label]="'Rôle du participant ' + (i + 1)" placeholder="Rôle" [value]="x.role ?? ''" (input)="setExternal(i, { role: text($event) || null })" />
+        <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Retirer le participant ' + (i + 1)" (click)="removeExternal(i)"><app-icon name="trash" [size]="16" /></button>
+      </div>
+    }
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost add" (click)="addExternal()"><app-icon name="plus" [size]="15" /> Ajouter un participant externe</button>
+  </div>
+</section>
+
+<section class="sec" id="sec-partenaires" aria-labelledby="h-partenaires">
+  <h3 class="sec__title" id="h-partenaires">Partenaires</h3>
+  @if (!p.partenaires.length) { <p class="bo-muted empty">Aucun partenaire. Les logos et pays apparaissent dans l’onglet Partenaires de la page publique.</p> }
+  @for (x of p.partenaires; track $index; let i = $index) {
+    <div class="partner">
+      <div class="partner__logo">
+        @if (x.logoUrl) {
+          <img [src]="x.logoUrl" alt="" />
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="setPartner(i, { logoUrl: null })">Retirer</button>
+        } @else {
+          <app-file-dropzone [compact]="true" accept="image/png,image/svg+xml,image/webp" [extensions]="['.png', '.svg', '.webp']" [maxBytes]="1024 * 1024"
+                             label="Logo" icon="upload" (files)="pickLogo(i, $event)" />
+        }
+      </div>
+      <div class="partner__fields">
+        <input class="bo-input" [attr.aria-label]="'Établissement du partenaire ' + (i + 1)" placeholder="Établissement" [value]="x.etablissement"
+               (input)="setPartner(i, { etablissement: text($event) })" />
+        <input class="bo-input" [attr.aria-label]="'Pays du partenaire ' + (i + 1)" placeholder="Pays" [value]="x.pays" (input)="setPartner(i, { pays: text($event) })" />
+        <select class="bo-input" [attr.aria-label]="'Rôle du partenaire ' + (i + 1)" (change)="setPartner(i, { role: $any(text($event)) })">
+          <option value="PARTENAIRE" [selected]="x.role === 'PARTENAIRE'">Partenaire</option>
+          <option value="COORDINATEUR" [selected]="x.role === 'COORDINATEUR'">Coordinateur du consortium</option>
+        </select>
+      </div>
+      <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Retirer le partenaire ' + (i + 1)" (click)="removePartner(i)"><app-icon name="trash" [size]="16" /></button>
+    </div>
+  }
+  <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost add" (click)="addPartner()"><app-icon name="plus" [size]="15" /> Ajouter un partenaire</button>
+</section>

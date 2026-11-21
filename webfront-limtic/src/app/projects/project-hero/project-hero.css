@@ -1,0 +1,66 @@
+:host { display: block; }
+
+.crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.crumbs a { color: var(--limtic-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs a:hover { color: var(--limtic-green-ink); }
+.crumbs [aria-current] { color: var(--limtic-text); font-weight: 600; }
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(360px, 40vw, 500px);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  color: var(--limtic-white);
+  isolation: isolate;
+}
+.hero__image { z-index: -2; }
+/* Voile vert sombre LIMTIC : texte blanc lisible quelle que soit l'image */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to top, rgb(var(--limtic-dark-rgb) / 0.96) 18%, rgb(var(--limtic-dark-rgb) / 0.62) 58%, rgb(var(--limtic-dark-rgb) / 0.3)),
+    linear-gradient(120deg, rgb(var(--limtic-green-rgb) / 0.28), transparent 60%);
+}
+.hero__body { max-width: 920px; padding: clamp(24px, 5vw, 56px); }
+.hero__acronym { margin: 0; color: var(--limtic-lime); font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.1em; }
+.hero__title { margin: 10px 0 0; font-size: clamp(1.875rem, 4vw, 3rem); font-weight: 600; line-height: 1.12; letter-spacing: -0.03em; text-wrap: balance; }
+.hero__pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 20px 0 0; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--limtic-white-rgb) / 0.16);
+  font-size: 0.75rem;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+.hero__when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 16px 0 0; color: rgb(var(--limtic-white-rgb) / 0.9); font-size: 0.9375rem; }
+.hero__sep { margin: 0 4px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { border-color: rgb(var(--limtic-dark-rgb) / 0.3); }
+.btn--primary { border-color: var(--limtic-green-ink); background: var(--limtic-green-ink); color: var(--limtic-white); }
+.btn--primary:hover { border-color: var(--limtic-dark); background: var(--limtic-dark); }

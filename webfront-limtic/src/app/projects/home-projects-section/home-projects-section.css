@@ -1,0 +1,48 @@
+:host { display: block; }
+
+/* Même fond, mêmes marges et même apparition que la section des événements, qu'elle suit */
+.section { padding: 0 var(--page-gutter) clamp(56px, 8vw, 104px); background: var(--limtic-bg); overflow: hidden; }
+.inner { max-width: var(--content-max); margin: 0 auto; padding-top: clamp(40px, 6vw, 72px); border-top: 1px solid var(--limtic-border); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 32px clamp(32px, 5vw, 64px); }
+
+.intro { padding-top: 8px; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--limtic-border);
+  border-radius: var(--radius-pill);
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.intro__title { max-width: 15ch; margin: 18px 0 0; font-size: clamp(1.875rem, 3.4vw, 2.5rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.025em; }
+.intro__lead { max-width: 46ch; margin: 16px 0 0; color: var(--limtic-text-muted); font-size: 1rem; line-height: 1.6; }
+.intro__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  margin-top: 28px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-green-ink);
+  color: var(--limtic-white);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+.intro__btn:hover { background: var(--limtic-dark); }
+
+/* Le carrousel déborde jusqu'au bord droit de l'écran ; ses flèches restent alignées sur la grille */
+.carousel { --bleed: calc((100vw - min(100vw, var(--content-max))) / 2 + var(--page-gutter)); margin-right: calc(var(--bleed) * -1); }
+
+@media (max-width: 1023px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .intro__title { max-width: 20ch; }
+  .carousel { --bleed: 0px; margin-right: 0; }
+}

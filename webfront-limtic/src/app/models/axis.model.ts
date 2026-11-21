@@ -96,6 +96,8 @@ export interface AxisPublication extends ResearcherPublication {
 /** GET /api/projets?axe={slug} */
 export interface AxisProject {
   id: number;
+  /** Slug de la page /projets/{slug} (à défaut, l'identifiant). */
+  slug?: string | null;
   titre: string;
   acronyme: string | null;
   imageUrl: string | null;

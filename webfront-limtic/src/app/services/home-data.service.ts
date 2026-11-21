@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, shareReplay } from 'rxjs';
 
 import { PublicationService } from './publication-service';
-import { ProjectService } from './projectservice';
+import { ProjectService } from './project.service';
 import { PublicationResponse } from '../models/publication.model';
 
 /** Chiffres clés : `null` = donnée non fournie par l'API (jamais de valeur inventée). */
@@ -56,8 +56,7 @@ export class HomeDataService {
         map(list => list.length),
         catchError(() => of(null)),
       ),
-      projets: this.projects.getAll().pipe(
-        map(list => list.length),
+      projets: this.projects.count().pipe(
         catchError(() => of(null)),
       ),
     }).pipe(

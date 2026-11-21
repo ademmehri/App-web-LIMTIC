@@ -25,18 +25,6 @@ export interface News {
   createdAt?: string;
 }
 
-export interface Project {
-  id: number;
-  title: string;
-  description: string;
-  startDate: string;   // LocalDate → string ISO
-  endDate?: string;
-  featured: boolean;
-  imageUrl?: string;
-  technologies?: string;
-  projectUrl?: string;
-}
-
 // ── DTOs (request bodies) ─────────────────────────────────────────────────────
 export interface HomeContentDto {
   sectionKey: string;
@@ -53,16 +41,6 @@ export interface NewsDto {
   published: boolean;
 }
 
-export interface ProjectDto {
-  title: string;
-  description: string;
-  startDate: string;
-  endDate?: string;
-  featured: boolean;
-  imageUrl?: string;
-  technologies?: string;
-  projectUrl?: string;
-}
 export interface Chercheur {
   id: number;
   telephone: string;

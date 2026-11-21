@@ -1,0 +1,47 @@
+:host { display: block; }
+
+.lots { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.lot {
+  padding: 18px 20px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 12px;
+  background: var(--limtic-white);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.lot:hover { border-color: rgb(var(--limtic-green-rgb) / 0.45); box-shadow: 0 6px 16px -10px rgb(var(--limtic-dark-rgb) / 0.25); }
+.lot__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lot__title { margin: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
+.lot__code { margin-right: 4px; color: var(--limtic-green-ink); font-weight: 700; }
+.lot__value { margin: 14px 0 6px; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lot__period { margin: 10px 0 0; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+
+.bar { position: relative; width: 72%; height: 6px; border-radius: var(--radius-pill); background: var(--limtic-bg); cursor: default; }
+.bar:focus-visible { outline: 3px solid var(--limtic-teal); outline-offset: 4px; }
+.bar__fill { display: block; height: 100%; border-radius: inherit; background: var(--limtic-green); }
+.tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 2;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--limtic-dark);
+  color: var(--limtic-white);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.bar:hover .tip, .bar:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); }
+
+.deliverables { display: grid; gap: 6px; margin: 14px 0 0; padding-left: 1.25em; color: var(--limtic-text); font-size: 0.8125rem; line-height: 1.5; }
+.deliverables li::marker { color: var(--limtic-text-muted); }
+.deliverables__due { color: var(--limtic-text-muted); }
+.deliverables .is-done { color: var(--limtic-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tip, .lot { transition: none; }
+}
