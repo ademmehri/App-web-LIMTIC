@@ -1,0 +1,84 @@
+/* Fond blanc et grille de points discrète ; défilement horizontal si l'arbre est large */
+.scroller {
+  overflow-x: auto;
+  border: 1px solid var(--limtic-border);
+  border-radius: var(--radius-md);
+  background-color: var(--limtic-white);
+  background-image: radial-gradient(rgb(var(--limtic-dark-rgb) / 0.13) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+.tree { width: max-content; min-width: 100%; margin: 0; padding: 36px 32px 40px; list-style: none; }
+.top { display: flex; flex-direction: column; align-items: center; }
+.top__node { width: 260px; }
+
+/* Traits de liaison : vertical sous la direction, horizontal entre les axes, vertical vers chaque axe */
+.branches { position: relative; display: flex; justify-content: center; margin: 0; padding: 28px 0 0; list-style: none; }
+.branches::before { content: ''; position: absolute; top: 0; left: 50%; height: 28px; border-left: 1.5px solid var(--limtic-green); }
+.branch { position: relative; display: flex; flex-direction: column; align-items: center; padding: 28px 14px 0; transition: opacity 0.2s ease; }
+.branch::before, .branch::after { content: ''; position: absolute; top: 0; width: 50%; height: 28px; border-top: 1.5px solid var(--limtic-green); }
+.branch::before { right: 50%; }
+.branch::after { left: 50%; border-left: 1.5px solid var(--limtic-green); }
+.branch:first-child::before, .branch:last-child::after { border-top: 0; }
+.branch:first-child::after { border-radius: 8px 0 0 0; }
+.branch:only-child::after { border-radius: 0; }
+.branch.is-dimmed { opacity: 0.4; }
+
+.leads { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.leads app-org-chart-node { width: 240px; }
+.leads__none { padding: 10px 14px; border: 1px dashed var(--limtic-border); border-radius: 12px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+
+.frame {
+  position: relative;
+  margin-top: 28px;
+  padding: 26px 14px 14px;
+  border: 1.5px dashed rgb(var(--limtic-green-rgb) / 0.45);
+  border-radius: var(--radius-md);
+  background: rgb(var(--limtic-green-rgb) / 0.03);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.frame::before { content: ''; position: absolute; top: -29px; left: 50%; height: 28px; border-left: 1.5px solid var(--limtic-green); }
+.branch.is-focused .frame { border-color: var(--limtic-green-ink); box-shadow: 0 0 0 4px rgb(var(--limtic-green-rgb) / 0.12); }
+.frame__label {
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frame__grid { display: grid; grid-template-columns: repeat(2, 210px); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.frame__grid--one { grid-template-columns: 230px; }
+.frame__grid--docs { margin-top: 10px; }
+.frame__empty { margin: 0; color: var(--limtic-text-muted); font-size: 0.8125rem; text-align: center; }
+.docs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-green-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.docs:hover { background: var(--limtic-green-soft); }
+.docs__chevron { transition: transform 0.2s ease; }
+.docs[aria-expanded='true'] .docs__chevron { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scroller { scroll-behavior: auto; }
+  .branch, .frame, .docs__chevron { transition: none; }
+}

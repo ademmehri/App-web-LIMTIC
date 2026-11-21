@@ -6,6 +6,9 @@
   <app-home-hero [publications]="publications$" />
   <app-partners-strip />
 
+  <!-- ══════════════════════════════════ À PROPOS DU LABORATOIRE -->
+  <app-home-about-section />
+
   <!-- ══════════════════════════════════ AXES DE RECHERCHE -->
   <!-- Masquée s'il n'y a aucun axe (ou si la liste ne peut pas être chargée) -->
   @if (axesState().status === 'loading' || homeAxes().length) {
@@ -167,4 +170,4 @@
 </main>
 
 <app-chatbot />
-<app-footer />
+<app-site-footer />

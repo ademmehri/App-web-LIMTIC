@@ -5,7 +5,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { AxisService } from '../../services/axis.service';
 import { AxisDetail } from '../../models/axis.model';
 import { LOADING, Loadable, dataOr, toLoadable } from '../../researchers/loadable';
@@ -24,7 +24,7 @@ import { AxisJoin } from '../axis-join/axis-join';
   selector: 'app-axis-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, Navbar, FooterComponent, AxisHero, AxisAmbition, AxisThemes, AxisMembers, AxisFeaturedPublications,
+    RouterLink, Navbar, SiteFooter, AxisHero, AxisAmbition, AxisThemes, AxisMembers, AxisFeaturedPublications,
     AxisProjectsBento, AxisGallery, AxisNews, AxisJoin,
   ],
   templateUrl: './axis-page.html',

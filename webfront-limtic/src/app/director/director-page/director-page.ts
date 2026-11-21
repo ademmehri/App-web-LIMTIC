@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, combineLatest, filter, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, combineLatest, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { RevealDirective } from '../../shared/reveal.directive';
 import { LabDirector } from '../../models/director.model';
 import { ResearcherPublication, Supervision } from '../../models/researcher.model';
@@ -18,12 +18,19 @@ import { DirectorMessage } from '../director-message/director-message';
 import { DirectorQuote } from '../director-quote/director-quote';
 import { DirectorCareer, LabFigure } from '../director-career/director-career';
 import { plainText } from '../rich-text';
+import { AxisService } from '../../services/axis.service';
+import { StudentService } from '../../services/student.service';
+import { AxisSummary } from '../../models/axis.model';
+import { Doctorant } from '../../models/student.model';
+import { ResearcherSummary as Researcher } from '../../models/researcher.model';
+import { OrgChart } from '../../laboratory/org-chart/org-chart';
+import { OrgData, buildOrg } from '../../laboratory/org-chart/org-chart.model';
 
 /** Page « Mot du directeur » : /laboratoire/directeur */
 @Component({
   selector: 'app-director-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Navbar, FooterComponent, RevealDirective, DirectorHeader, DirectorMessage, DirectorQuote, DirectorCareer],
+  imports: [RouterLink, Navbar, SiteFooter, RevealDirective, DirectorHeader, DirectorMessage, DirectorQuote, DirectorCareer, OrgChart],
   templateUrl: './director-page.html',
   styleUrl: './director-page.css',
 })
@@ -76,6 +83,17 @@ export class DirectorPage {
       catchError(() => of(null)),
     ),
     { initialValue: null as LabFigure[] | null },
+  );
+
+  /** Organigramme : direction, axes (responsables, membres actifs) et doctorants en cours. */
+  protected readonly org = toSignal(
+    combineLatest([
+      toObservable(this.director),
+      inject(AxisService).list().pipe(map(o => o.axes), catchError(() => of([] as AxisSummary[]))),
+      this.researchers.list().pipe(catchError(() => of([] as Researcher[]))),
+      (inject(StudentService).list('doctorants') as Observable<Doctorant[]>).pipe(catchError(() => of([] as Doctorant[]))),
+    ]).pipe(map(([d, axes, people, docs]): OrgData | null => buildOrg(d, axes, people, docs))),
+    { initialValue: null as OrgData | null },
   );
 
   constructor() {

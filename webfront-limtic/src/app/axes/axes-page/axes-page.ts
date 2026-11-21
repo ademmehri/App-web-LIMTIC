@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { AxisService } from '../../services/axis.service';
 import { AxesOverview } from '../../models/axis.model';
@@ -21,7 +21,7 @@ const DARK_EVERY = 3;
 @Component({
   selector: 'app-axes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Navbar, FooterComponent, Icon, AxesIntro, AxisGrid, AxisZigzagSection, JoinBanner],
+  imports: [RouterLink, Navbar, SiteFooter, Icon, AxesIntro, AxisGrid, AxisZigzagSection, JoinBanner],
   templateUrl: './axes-page.html',
   styleUrl: './axes-page.css',
 })

@@ -5,7 +5,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { ProjectService } from '../../services/project.service';
 import { ResearcherService } from '../../services/researcher.service';
@@ -29,7 +29,7 @@ type TabId = 'vue-ensemble' | 'calendrier' | 'equipe' | 'partenaires' | 'publica
   selector: 'app-project-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, Navbar, FooterComponent, Icon, PublicationCard, ProjectHero, FundingBanner, ProjectOverview, ProjectTimeline,
+    RouterLink, Navbar, SiteFooter, Icon, PublicationCard, ProjectHero, FundingBanner, ProjectOverview, ProjectTimeline,
     ProjectPartners, ProjectCard, ProjectTeam,
   ],
   templateUrl: './project-page.html',

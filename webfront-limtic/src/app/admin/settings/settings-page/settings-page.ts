@@ -10,13 +10,14 @@ import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { AccountSettings } from '../account-settings/account-settings';
 import { ContactSettingsTab } from '../contact-settings/contact-settings';
 import { GeneralSettings } from '../general-settings/general-settings';
+import { LabPresentationAdmin } from '../lab-presentation-admin/lab-presentation-admin';
 import { SeoSettings } from '../seo-settings/seo-settings';
 import { LeaveGuarded } from '../settings-guard';
 import { SETTINGS_TAB } from '../settings-tab';
 import { SocialLinksForm } from '../social-links-form/social-links-form';
 import { UnsavedChangesBar } from '../unsaved-changes-bar/unsaved-changes-bar';
 
-export type SettingsTabKey = 'general' | 'coordonnees' | 'reseaux' | 'referencement' | 'direction' | 'compte';
+export type SettingsTabKey = 'general' | 'laboratoire' | 'coordonnees' | 'reseaux' | 'referencement' | 'direction' | 'compte';
 
 interface TabDef {
   key: SettingsTabKey;
@@ -28,6 +29,7 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { key: 'general', label: 'Général', icon: 'settings', roles: ['admin'], intro: 'Identité du laboratoire et logos affichés sur tout le site.' },
+  { key: 'laboratoire', label: 'Le laboratoire', icon: 'building', roles: ['admin', 'director'], intro: 'Contenu de la page « Le laboratoire » et du bloc « À propos » de l’accueil.' },
   { key: 'coordonnees', label: 'Coordonnées', icon: 'pin', roles: ['admin'], intro: 'Moyens de contact et adresse affichés sur la page Contact et dans le pied de page.' },
   { key: 'reseaux', label: 'Réseaux sociaux', icon: 'globe', roles: ['admin'], intro: 'Pages officielles du laboratoire sur les réseaux.' },
   { key: 'referencement', label: 'Référencement (SEO)', icon: 'search', roles: ['admin'], intro: 'Présentation du site dans les moteurs de recherche et lors des partages.' },
@@ -42,7 +44,7 @@ const TABS: TabDef[] = [
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, ConfirmDialog, UnsavedChangesBar, GeneralSettings, ContactSettingsTab, SocialLinksForm, SeoSettings, DirectorAdmin, AccountSettings],
+  imports: [Icon, ConfirmDialog, UnsavedChangesBar, GeneralSettings, LabPresentationAdmin, ContactSettingsTab, SocialLinksForm, SeoSettings, DirectorAdmin, AccountSettings],
   templateUrl: './settings-page.html',
   styleUrls: ['./settings-page.css'],
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },

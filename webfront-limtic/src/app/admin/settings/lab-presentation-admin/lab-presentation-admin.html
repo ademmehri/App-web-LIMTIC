@@ -1,0 +1,166 @@
+@let p = draft();
+@let e = errors();
+@if (!loaded()) {
+  <div class="sk" aria-hidden="true">@for (i of [1, 2, 3]; track i) { <span class="bo-skeleton sk__row"></span> }</div>
+  <p class="visually-hidden" role="status">Chargement de la présentation</p>
+} @else {
+  <p class="bo-note note">Chaque texte est affiché tel quel sur le site. Une section laissée vide n’apparaît pas.</p>
+
+  <app-settings-section heading="Introduction" help="Grande phrase centrée de l’accueil et de la page du laboratoire, lue mot à mot au défilement.">
+    <div class="bo-field" [class.is-invalid]="e['intro']">
+      <label for="lp-intro">Phrase de présentation</label>
+      <div class="counted">
+        <textarea id="lp-intro" rows="4" [attr.maxlength]="max" [value]="p.introduction" (input)="patch({ introduction: text($event) })"
+                  aria-describedby="lp-intro-c"></textarea>
+        <span id="lp-intro-c" class="count" aria-live="polite">{{ p.introduction.length }} / {{ max }}</span>
+      </div>
+      @if (e['intro']) { <p class="bo-field__error">{{ e['intro'] }}</p> }
+    </div>
+  </app-settings-section>
+
+  @for (sk of sectionKeys; track sk.key) {
+    @let s = p.sections[sk.key];
+    <app-settings-section [heading]="sk.label" [help]="sk.help">
+      <div class="bo-field" [class.is-invalid]="e[sk.key]">
+        <label [for]="'lp-' + sk.key + '-t'">Titre</label>
+        <input [id]="'lp-' + sk.key + '-t'" maxlength="80" [value]="s.titre" [placeholder]="'Notre ' + sk.label.toLowerCase()"
+               (input)="setSection(sk.key, { titre: text($event) })" />
+        @if (e[sk.key]) { <p class="bo-field__error">{{ e[sk.key] }}</p> }
+      </div>
+      <div class="bo-field">
+        <label [for]="'lp-' + sk.key + '-p'">Paragraphe</label>
+        <textarea [id]="'lp-' + sk.key + '-p'" rows="5" maxlength="1200" [value]="s.texte" (input)="setSection(sk.key, { texte: text($event) })"></textarea>
+      </div>
+      <fieldset class="bo-field points">
+        <legend class="bo-label">Points clés <span class="bo-muted">(4 au plus)</span></legend>
+        @for (i of [0, 1, 2, 3]; track i) {
+          <input [attr.aria-label]="'Point clé ' + (i + 1)" maxlength="90" [value]="point(sk.key, i)" (input)="setPoint(sk.key, i, text($event))" />
+        }
+      </fieldset>
+      <div class="bo-field" [class.is-invalid]="e[sk.key + '-alt']">
+        <span class="bo-label">Photos <span class="bo-muted">(grande puis petite, posée dessus)</span></span>
+        @if (s.photos.length) {
+          <ul class="photos">
+            @for (ph of s.photos; track ph.url; let i = $index) {
+              <li class="photo">
+                <img [src]="ph.url" alt="" />
+                <div class="photo__fields">
+                  <span class="photo__tag">{{ i === 0 ? 'Grande photo' : 'Petite photo' }}</span>
+                  <input [attr.aria-label]="'Texte alternatif : ' + (i === 0 ? 'grande photo' : 'petite photo')" placeholder="Décrivez la photo (texte alternatif)"
+                         maxlength="160" [value]="ph.alt" (input)="setAlt(sk.key, i, text($event))" />
+                </div>
+                <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Retirer la photo ' + (i + 1)" (click)="removePhoto(sk.key, i)"><app-icon name="trash" [size]="16" /></button>
+              </li>
+            }
+          </ul>
+          @if (s.photos.length === 2) {
+            <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost swap" (click)="swapPhotos(sk.key)"><app-icon name="refresh" [size]="15" /> Intervertir les photos</button>
+          }
+        }
+        @if (s.photos.length < 2) {
+          <app-file-dropzone [compact]="true" accept="image/jpeg,image/png,image/webp" [extensions]="images" [multiple]="true" [maxBytes]="4 * 1024 * 1024"
+                             label="Déposez une photo du laboratoire" hint="JPG, PNG ou WebP, 4 Mo maximum. Pas de visage sans accord." (files)="addPhoto(sk.key, $event)" />
+        }
+        @if (e[sk.key + '-alt']) { <p class="bo-field__error">{{ e[sk.key + '-alt'] }}</p> }
+      </div>
+    </app-settings-section>
+  }
+
+  <app-settings-section heading="Dates clés" help="Frise de la section Histoire, classée par année à l’enregistrement.">
+    <div class="bo-field" [class.is-invalid]="e['dates']">
+      @for (d of p.dates; track $index; let i = $index; let last = $last) {
+        <div class="row row--date">
+          <input type="number" min="1900" max="2100" [attr.aria-label]="'Année de la date ' + (i + 1)" [value]="d.annee" (input)="setDate(i, { annee: +text($event) })" />
+          <input [attr.aria-label]="'Libellé de la date ' + (i + 1)" maxlength="120" placeholder="Événement" [value]="d.libelle" (input)="setDate(i, { libelle: text($event) })" />
+          <span class="row__tools">
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="i === 0" [attr.aria-label]="'Monter la date ' + (i + 1)" (click)="moveDate(i, -1)"><app-icon name="chevron" [size]="16" class="up" /></button>
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="last" [attr.aria-label]="'Descendre la date ' + (i + 1)" (click)="moveDate(i, 1)"><app-icon name="chevron" [size]="16" /></button>
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Supprimer la date ' + (i + 1)" (click)="removeDate(i)"><app-icon name="trash" [size]="16" /></button>
+          </span>
+        </div>
+      }
+      <button type="button" class="bo-btn bo-btn--sm add" (click)="addDate()"><app-icon name="plus" [size]="15" /> Ajouter une date</button>
+      @if (e['dates']) { <p class="bo-field__error">{{ e['dates'] }}</p> }
+    </div>
+  </app-settings-section>
+
+  <app-settings-section heading="Comment nous travaillons" help="Vidéo de présentation (chargée seulement au clic) ou photo, puis 3 ou 4 blocs courts.">
+    <div class="bo-field">
+      <label for="lp-how-sub">Sous-titre</label>
+      <input id="lp-how-sub" maxlength="200" [value]="p.sousTitreFonctionnement" (input)="patch({ sousTitreFonctionnement: text($event) })" />
+    </div>
+    <div class="bo-field" [class.is-invalid]="e['video']">
+      <label for="lp-video">Vidéo de présentation</label>
+      <select id="lp-video" (change)="setVideoType(text($event))">
+        <option value="" [selected]="!p.video">Aucune : afficher une photo</option>
+        <option value="YOUTUBE" [selected]="p.video?.type === 'YOUTUBE'">Lien YouTube</option>
+        <option value="FICHIER" [selected]="p.video?.type === 'FICHIER'">Fichier vidéo (MP4)</option>
+      </select>
+      @if (p.video; as v) {
+        @if (v.type === 'YOUTUBE') {
+          <input aria-label="Lien YouTube" type="url" placeholder="https://www.youtube.com/watch?v=…" [value]="v.url" (input)="patch({ video: { ...v, url: text($event).trim() } })" />
+          <p class="bo-field__hint">Lue en mode « confidentialité renforcée » (youtube-nocookie), seulement après un clic.</p>
+        } @else {
+          @if (videoName() || v.url) { <p class="file"><app-icon name="file" [size]="16" /> {{ videoName() ?? 'Vidéo actuelle en ligne' }}</p> }
+          <app-file-dropzone [compact]="true" accept="video/mp4" [extensions]="['.mp4']" [maxBytes]="200 * 1024 * 1024" label="Déposez la vidéo (MP4)" hint="200 Mo maximum." (files)="pickVideo($event)" />
+        }
+        <span class="bo-label sub">Image de couverture</span>
+        @if (v.couverture) { <img class="cover" [src]="v.couverture" alt="" /> }
+        <app-file-dropzone [compact]="true" accept="image/jpeg,image/png,image/webp" [extensions]="images" label="Déposez l’image de couverture" (files)="setCover($event)" />
+      } @else {
+        @if (p.photoFonctionnement; as ph) {
+          <img class="cover" [src]="ph.url" alt="" />
+          <input aria-label="Texte alternatif de la photo" placeholder="Décrivez la photo (texte alternatif)" [value]="ph.alt"
+                 (input)="patch({ photoFonctionnement: { url: ph.url, alt: text($event) } })" />
+        }
+        <app-file-dropzone [compact]="true" accept="image/jpeg,image/png,image/webp" [extensions]="images" label="Déposez une photo du laboratoire" (files)="setWorkPhoto($event)" />
+      }
+      @if (e['video']) { <p class="bo-field__error">{{ e['video'] }}</p> }
+    </div>
+    <div class="bo-field">
+      <span class="bo-label">Blocs</span>
+      @for (w of p.fonctionnement; track $index; let i = $index; let last = $last) {
+        <div class="block">
+          <div class="row row--work">
+            <select [attr.aria-label]="'Icône du bloc ' + (i + 1)" (change)="setWork(i, { icone: $any(text($event)) })">
+              @for (ic of icons; track ic.value) { <option [value]="ic.value" [selected]="w.icone === ic.value">{{ ic.label }}</option> }
+            </select>
+            <input [attr.aria-label]="'Titre du bloc ' + (i + 1)" placeholder="Titre" maxlength="60" [value]="w.titre" (input)="setWork(i, { titre: text($event) })" />
+            <span class="row__tools">
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="i === 0" [attr.aria-label]="'Monter le bloc ' + (i + 1)" (click)="moveWork(i, -1)"><app-icon name="chevron" [size]="16" class="up" /></button>
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [disabled]="last" [attr.aria-label]="'Descendre le bloc ' + (i + 1)" (click)="moveWork(i, 1)"><app-icon name="chevron" [size]="16" /></button>
+              <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Supprimer le bloc ' + (i + 1)" (click)="removeWork(i)"><app-icon name="trash" [size]="16" /></button>
+            </span>
+          </div>
+          <input [attr.aria-label]="'Texte du bloc ' + (i + 1)" placeholder="Une ligne de texte" maxlength="160" [value]="w.texte" (input)="setWork(i, { texte: text($event) })" />
+        </div>
+      }
+      @if (p.fonctionnement.length < 4) {
+        <button type="button" class="bo-btn bo-btn--sm add" (click)="addWork()"><app-icon name="plus" [size]="15" /> Ajouter un bloc</button>
+      }
+    </div>
+  </app-settings-section>
+
+  <app-settings-section heading="Témoignages" help="Affichés seulement si l’accord de la personne est coché. Ni notes ni étoiles.">
+    <div class="bo-field" [class.is-invalid]="e['temoignages']">
+      @for (t of p.temoignages; track t.id; let i = $index) {
+        <div class="block testimonial">
+          <div class="testimonial__head">
+            @if (t.photoUrl) { <img class="testimonial__photo" [src]="t.photoUrl" alt="" /> }
+            <app-file-dropzone [compact]="true" accept="image/jpeg,image/png,image/webp" [extensions]="images" [maxBytes]="2 * 1024 * 1024"
+                               [label]="t.photoUrl ? 'Changer la photo' : 'Photo (facultative)'" (files)="setTestimonialPhoto(i, $event)" />
+            <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" [attr.aria-label]="'Supprimer le témoignage ' + (i + 1)" (click)="removeTestimonial(i)"><app-icon name="trash" [size]="16" /></button>
+          </div>
+          <div class="row row--2">
+            <input [attr.aria-label]="'Nom, témoignage ' + (i + 1)" placeholder="Nom et prénom" maxlength="80" [value]="t.nom" (input)="setTestimonial(i, { nom: text($event) })" />
+            <input [attr.aria-label]="'Fonction, témoignage ' + (i + 1)" placeholder="Fonction (docteur 2024, partenaire…)" maxlength="100" [value]="t.fonction" (input)="setTestimonial(i, { fonction: text($event) })" />
+          </div>
+          <textarea [attr.aria-label]="'Citation, témoignage ' + (i + 1)" rows="3" maxlength="500" placeholder="Citation" [value]="t.citation" (input)="setTestimonial(i, { citation: text($event) })"></textarea>
+          <label class="consent"><input type="checkbox" [checked]="t.accord" (change)="setTestimonial(i, { accord: checked($event) })" /> Accord de la personne obtenu pour la publication</label>
+        </div>
+      }
+      <button type="button" class="bo-btn bo-btn--sm add" (click)="addTestimonial()"><app-icon name="plus" [size]="15" /> Ajouter un témoignage</button>
+      @if (e['temoignages']) { <p class="bo-field__error">{{ e['temoignages'] }}</p> }
+    </div>
+  </app-settings-section>
+}

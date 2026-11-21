@@ -5,7 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { LocationMap } from '../../shared/location-map/location-map';
 import { SiteSettingsService } from '../../services/site-settings.service';
 import { AxisService } from '../../services/axis.service';
@@ -17,7 +17,7 @@ import { ContactInfoCards } from '../contact-info-cards/contact-info-cards';
 @Component({
   selector: 'app-contact-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Navbar, FooterComponent, LocationMap, ContactForm, ContactInfoCards],
+  imports: [RouterLink, Navbar, SiteFooter, LocationMap, ContactForm, ContactInfoCards],
   template: `
     <app-navbar />
     <main class="page" id="contenu">
@@ -38,7 +38,7 @@ import { ContactInfoCards } from '../contact-info-cards/contact-info-cards';
         }
       </div>
     </main>
-    <app-footer />
+    <app-site-footer />
   `,
   styleUrl: './contact-page.css',
 })

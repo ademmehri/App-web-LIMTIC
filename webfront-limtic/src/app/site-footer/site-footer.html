@@ -1,0 +1,110 @@
+@let id = site.identity();
+<footer class="footer">
+  <div class="inner">
+    <section class="cta" aria-labelledby="footer-cta">
+      <div>
+        <h2 class="cta__title" id="footer-cta">Collaborer avec le {{ id.acronyme }}</h2>
+        <p class="cta__text">Thèses, mastères de recherche, projets et partenariats : parlons de votre projet avec nos équipes.</p>
+      </div>
+      <a class="cta__btn" [routerLink]="contact.path" [fragment]="contact.fragment">Nous contacter <app-icon name="arrow" [size]="16" /></a>
+    </section>
+
+    <div class="cols">
+      <div class="brand">
+        <a class="brand__logo" [class.brand__logo--plain]="darkLogo()" routerLink="/home">
+          <img [src]="logo()" width="200" height="200" loading="lazy" [alt]="id.acronyme + ' : accueil'" class="brand__img" />
+        </a>
+        <p class="brand__text">{{ site.description() }}</p>
+        @if (site.networks().length) {
+          <ul class="socials" aria-label="Réseaux du laboratoire">
+            @for (n of site.networks(); track n.key) {
+              <li>
+                <a [href]="n.url" class="social" target="_blank" rel="noopener" [attr.aria-label]="n.label + ' (nouvel onglet)'">
+                  @if (paths[n.key]; as d) {
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path [attr.d]="d" /></svg>
+                  } @else {
+                    <span class="social__mono" aria-hidden="true">{{ n.mono }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <nav class="col" [class.is-open]="open().has('lab')" aria-labelledby="footer-lab">
+        <h2 class="col__title" id="footer-lab">
+          <button type="button" class="col__toggle" aria-controls="footer-lab-list" [attr.aria-expanded]="open().has('lab')" (click)="toggle('lab')">
+            Le laboratoire <app-icon name="chevron" [size]="16" class="col__chevron" />
+          </button>
+          <span class="col__label">Le laboratoire</span>
+        </h2>
+        <ul class="col__list" id="footer-lab-list">
+          <li><a routerLink="/laboratoire">Présentation</a></li>
+          <li><a routerLink="/laboratoire/directeur">Mot du directeur</a></li>
+          <li><a routerLink="/axes">Axes de recherche</a></li>
+          <li><a routerLink="/chercheurs">Chercheurs</a></li>
+          <li><a routerLink="/laboratoire/doctorants">Doctorants et mastériens</a></li>
+        </ul>
+      </nav>
+
+      <nav class="col" [class.is-open]="open().has('research')" aria-labelledby="footer-research">
+        <h2 class="col__title" id="footer-research">
+          <button type="button" class="col__toggle" aria-controls="footer-research-list" [attr.aria-expanded]="open().has('research')" (click)="toggle('research')">
+            Recherche <app-icon name="chevron" [size]="16" class="col__chevron" />
+          </button>
+          <span class="col__label">Recherche</span>
+        </h2>
+        <ul class="col__list" id="footer-research-list">
+          <li><a routerLink="/publications">Publications</a></li>
+          <li><a routerLink="/projets">Projets</a></li>
+          <li><a routerLink="/evenements">Événements</a></li>
+          <li><a routerLink="/home" fragment="actualites">Actualités</a></li>
+        </ul>
+      </nav>
+
+      <div class="col" [class.is-open]="open().has('contact')" role="group" aria-labelledby="footer-contact">
+        <h2 class="col__title" id="footer-contact">
+          <button type="button" class="col__toggle" aria-controls="footer-contact-list" [attr.aria-expanded]="open().has('contact')" (click)="toggle('contact')">
+            Contact <app-icon name="chevron" [size]="16" class="col__chevron" />
+          </button>
+          <span class="col__label">Contact</span>
+        </h2>
+        <div class="col__list" id="footer-contact-list">
+          <address class="address">
+            @if (address().length) {
+              <span class="address__line"><app-icon name="pin" [size]="16" /><span>@for (l of address(); track $index) { {{ l }}@if (!$last) {<br />} }</span></span>
+            }
+            @if (site.contact().email; as email) {
+              <a class="address__line" [href]="'mailto:' + email"><app-icon name="mail" [size]="16" />{{ email }}</a>
+            }
+            @if (site.contact().telephone; as tel) {
+              <a class="address__line" [href]="'tel:' + telHref()"><app-icon name="phone" [size]="16" />{{ tel }}</a>
+            }
+          </address>
+          @if (tutelles.length) {
+            <ul class="tutelles" aria-label="Établissements de tutelle">
+              @for (t of tutelles; track t.name) {
+                <li>
+                  <a class="tutelle" [href]="t.url" target="_blank" rel="noopener">
+                    @if (t.logo) { <img [src]="t.logo" [alt]="t.name" height="36" loading="lazy" /> } @else { {{ t.shortName ?? t.name }} }
+                    <span class="visually-hidden"> (nouvel onglet)</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <p class="bottom__copy">© {{ year }} {{ id.acronyme }}@if (attachment()) { — {{ attachment() }}}</p>
+      <ul class="bottom__links">
+        <li><a [routerLink]="privacy">Politique de confidentialité</a></li>
+        <li><a [routerLink]="privacy" fragment="credits">Crédits photos</a></li>
+        <li><a routerLink="/admin">Espace d’administration</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>

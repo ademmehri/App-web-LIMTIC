@@ -415,3 +415,35 @@ défaut. Format complet : `src/app/models/site-settings.model.ts`.
 - Mon compte : `PUT /api/compte/moi` (prénom, nom, e-mail) et `PUT /api/compte/moi/mot-de-passe` sont
   déjà appelés. Photo et téléphone ne sont pas affichés tant que le back ne les gère pas. Double
   authentification et alertes de connexion : améliorations possibles (P3), aucun interrupteur factice côté front.
+
+### Y-15. Présentation du laboratoire (`/laboratoire`, bloc « À propos », organigramme) · P2
+Contenu saisi dans l'onglet « Le laboratoire » des paramètres. Tant que l'endpoint n'existe pas, la page et le
+bloc de l'accueil n'affichent que l'en-tête, les chiffres et l'équipe de direction (sections vides masquées).
+Format complet : `src/app/models/lab.model.ts`.
+```json
+// GET /api/laboratoire/presentation   (public ; seuls les témoignages avec "accord": true)
+{ "introduction": "…",
+  "sections": {
+    "mission":  { "titre": "Notre mission", "texte": "…", "points": ["…", "…"], "photos": [ { "url": "…", "alt": "…" }, { "url": "…", "alt": "…" } ] },
+    "vision":   { …même format… },
+    "histoire": { …même format… } },
+  "dates": [ { "annee": 2005, "libelle": "…" } ],
+  "sousTitreFonctionnement": "…",
+  "video": { "type": "YOUTUBE" | "FICHIER", "url": "https://www.youtube.com/watch?v=…", "couverture": "…" } | null,
+  "photoFonctionnement": { "url": "…", "alt": "…" } | null,
+  "fonctionnement": [ { "icone": "layers" | "cap" | "users" | "award" | "globe" | "book" | "flask" | "chart", "titre": "…", "texte": "…" } ],
+  "temoignages": [ { "id": 1, "nom": "…", "fonction": "…", "photoUrl": null, "citation": "…", "accord": true } ] }
+
+// GET /api/admin/laboratoire/presentation   (tous les témoignages, accord ou non)
+// PUT /api/admin/laboratoire/presentation   multipart : "donnees" (JSON ci-dessus ; adresse des nouveaux fichiers à null),
+//   "photo_{mission|vision|histoire}_{0|1}", "couverture", "video" (MP4), "photoFonctionnement", "temoignage_{n}" → présentation enregistrée
+```
+- réservé à l'administrateur et au directeur ; chaque enregistrement crée une entrée du journal (`entite: PARAMETRES`, groupe `laboratoire`) ;
+- un témoignage sans `accord` n'est **jamais** renvoyé par l'endpoint public ;
+- `GET /api/laboratoire/temoignages` n'est pas nécessaire : les témoignages publiés sont dans la présentation ;
+- organigramme : construit côté front à partir de `GET /api/axes` (responsables), `GET /api/chercheurs` (axes des membres),
+  `GET /api/doctorants` (axe, statut) et `GET /api/laboratoire/directeur`. `GET /api/laboratoire/organigramme` serait
+  utile seulement pour un **directeur adjoint** (champ absent aujourd'hui : `{ "directeurAdjoint": { "slug": "…", "fonction": "…" } | null }`) ;
+- logos des tutelles (ISI, Université de Tunis El Manar) : aujourd'hui dans `src/app/data/partners.ts` ; à ajouter aux
+  paramètres généraux (`logos.tutelles[]`) pour que le pied de page ne lise plus que `SiteSettingsService` ;
+- amélioration possible : inscription à une lettre d'information (pied de page), non affichée tant que le back ne la gère pas.

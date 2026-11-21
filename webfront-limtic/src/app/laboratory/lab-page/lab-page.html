@@ -1,0 +1,98 @@
+@let id = site.identity();
+<app-navbar />
+
+<main id="contenu">
+  <div class="wrap">
+    <header class="banner">
+      <img class="banner__img" [src]="banner.src" [attr.srcset]="banner.srcset" sizes="(min-width: 1280px) 1232px, 100vw"
+           width="1280" height="720" alt="" fetchpriority="high" decoding="async" />
+      <div class="banner__body">
+        <p class="banner__eyebrow">{{ id.acronyme }}</p>
+        <h1 class="banner__title">Le laboratoire</h1>
+        <p class="banner__name">{{ id.nom }}</p>
+        @if (attachment(); as a) {
+          <p class="banner__meta"><app-icon name="building" [size]="16" /> {{ a }}</p>
+        }
+      </div>
+    </header>
+  </div>
+
+  @if (p(); as lab) {
+    @if (lab.introduction) {
+      <section class="block wrap" aria-label="Présentation">
+        <app-about-statement [text]="lab.introduction" />
+        <app-key-figures class="figures" [figures]="figures()" />
+      </section>
+    }
+
+    @if (mission() || vision() || history()) {
+      <div class="block wrap zigzag">
+        @if (mission(); as m) {
+          <app-about-zigzag-section class="reveal--lg" appReveal [section]="m" headingId="mission-title" />
+        }
+        @if (vision(); as v) {
+          <app-about-zigzag-section class="reveal--lg" appReveal [section]="v" headingId="vision-title" [reverse]="true" />
+        }
+        @if (history(); as h) {
+          <app-about-zigzag-section class="reveal--lg" appReveal [section]="h" headingId="history-title">
+            @if (lab.dates.length) { <app-history-timeline [milestones]="lab.dates" /> }
+          </app-about-zigzag-section>
+        }
+      </div>
+    }
+
+    @if (hasWork()) {
+      <section class="band" aria-labelledby="how-title">
+        <div class="wrap">
+          <app-how-we-work [subtitle]="lab.sousTitreFonctionnement" [video]="lab.video" [photo]="lab.photoFonctionnement" [items]="lab.fonctionnement" />
+        </div>
+      </section>
+    }
+  }
+
+  @if (hasLeaders()) {
+    <section class="block wrap" aria-labelledby="leaders-title">
+      <app-leadership-team [director]="director()" [axes]="axes()" [researchers]="researchers()" />
+    </section>
+  }
+
+  <section class="block wrap org" aria-labelledby="org-title">
+    <h2 class="org__title" id="org-title">Organisation et tutelles</h2>
+    <div class="org__grid">
+      <a class="org__card" routerLink="/laboratoire/directeur" fragment="organisation">
+        <span class="org__icon" aria-hidden="true"><app-icon name="users" [size]="20" /></span>
+        <span class="org__label">Organigramme</span>
+        <span class="org__text">Direction, responsables d’axes et membres du laboratoire.</span>
+        <app-icon class="org__arrow" name="arrow" [size]="18" />
+      </a>
+      <a class="org__card" routerLink="/axes">
+        <span class="org__icon" aria-hidden="true"><app-icon name="layers" [size]="20" /></span>
+        <span class="org__label">Axes de recherche</span>
+        <span class="org__text">Thématiques, équipes et publications de chaque axe.</span>
+        <app-icon class="org__arrow" name="arrow" [size]="18" />
+      </a>
+      <div class="org__card org__card--tutelles">
+        <span class="org__label">Établissements de tutelle</span>
+        <ul class="tutelles">
+          @for (t of tutelles; track t.name) {
+            <li>
+              <a [href]="t.url" target="_blank" rel="noopener" class="tutelle">
+                @if (t.logo) { <img [src]="t.logo" [alt]="t.name" height="44" loading="lazy" /> } @else { {{ t.shortName ?? t.name }} }
+                <span class="visually-hidden"> (nouvel onglet)</span>
+              </a>
+            </li>
+          }
+        </ul>
+        <a class="org__more" routerLink="/home" fragment="partenaires">Tous nos partenaires</a>
+      </div>
+    </div>
+  </section>
+
+  @if (p()?.temoignages?.length) {
+    <section class="band" aria-labelledby="testimonials-title">
+      <div class="wrap"><app-testimonials [items]="p()!.temoignages" /></div>
+    </section>
+  }
+</main>
+
+<app-site-footer />

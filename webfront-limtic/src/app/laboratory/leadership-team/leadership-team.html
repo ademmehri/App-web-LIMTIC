@@ -1,0 +1,35 @@
+<header class="head">
+  <div>
+    <h2 class="head__title" id="leaders-title">L’équipe de direction</h2>
+    <p class="head__text">La direction du laboratoire et les responsables de ses axes de recherche.</p>
+  </div>
+  <a class="head__btn" routerLink="/chercheurs">Tous les chercheurs <app-icon name="arrow" [size]="16" /></a>
+</header>
+
+<ul class="grid">
+  @for (l of leaders(); track l.slug) {
+    <li class="card">
+      <div class="photo">
+        @if (l.photoUrl) {
+          <img class="photo__img" [src]="l.photoUrl" [alt]="'Portrait de ' + l.prenom + ' ' + l.nom" width="400" height="480" loading="lazy" decoding="async" />
+        } @else {
+          <span class="photo__initials" aria-hidden="true">{{ initials(l.prenom, l.nom) }}</span>
+        }
+        @if (l.links.length) {
+          <ul class="links" [attr.aria-label]="'Liens de ' + l.prenom + ' ' + l.nom">
+            @for (k of l.links; track k.key) {
+              <li>
+                <a class="links__btn" [href]="k.href" [attr.target]="k.external ? '_blank' : null" [attr.rel]="k.external ? 'noopener' : null"
+                   [attr.aria-label]="k.label + (k.external ? ' (nouvel onglet)' : '')">
+                  @if (k.icon) { <app-icon [name]="k.icon" [size]="16" /> } @else { <span class="links__mono">{{ k.monogram }}</span> }
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <h3 class="name"><a class="name__link" [routerLink]="['/chercheurs', l.slug]">{{ l.prenom }} {{ l.nom }}</a></h3>
+      <p class="role">{{ l.role }}</p>
+    </li>
+  }
+</ul>

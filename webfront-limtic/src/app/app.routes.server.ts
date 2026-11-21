@@ -3,6 +3,8 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
 export const serverRoutes: ServerRoute[] = [
   // Pages chercheurs : rendues à la demande (données dynamiques, un profil par slug)
   { path: 'chercheurs', renderMode: RenderMode.Server },
+  { path: 'laboratoire', renderMode: RenderMode.Server },
+  { path: 'confidentialite', renderMode: RenderMode.Server },
   { path: 'laboratoire/directeur', renderMode: RenderMode.Server },
   { path: 'laboratoire/doctorants', renderMode: RenderMode.Server },
   { path: 'laboratoire/doctorants/:slug', renderMode: RenderMode.Server },

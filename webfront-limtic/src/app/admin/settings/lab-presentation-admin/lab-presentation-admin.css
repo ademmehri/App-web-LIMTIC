@@ -1,0 +1,22 @@
+:host { display: block; }
+
+.sk { display: grid; gap: 14px; padding: 8px 0; }
+.sk__row { height: 22px; border-radius: 6px; }
+.note { margin-bottom: 8px; }
+
+.counted { position: relative; }
+.counted textarea { padding-bottom: 28px; }
+.count { position: absolute; right: 12px; bottom: 8px; color: var(--limtic-text-muted); font-size: 12px; pointer-events: none; }
+
+.points { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+
+.photos { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.photo { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--bo-line); border-radius: 12px; }
+.photo img { width: 96px; height: 72px; border-radius: 8px; object-fit: cover; background: var(--limtic-bg); }
+.photo__fields { display: grid; gap: 4px; min-width: 0; }
+.photo__tag { color: var(--limtic-text-muted); font-size: 12px; font-weight: 600; }
+.swap { justify-self: start; margin-bottom: 8px; }
+
+.cover { display: block; width: 260px; aspect-ratio: 16 / 9; margin: 6px 0; border-radius: 10px; object-fit: cover; background: var(--limtic-bg); }
+.file { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.sub { margin-top: 10px; }

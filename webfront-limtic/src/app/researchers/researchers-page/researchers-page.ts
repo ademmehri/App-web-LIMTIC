@@ -9,7 +9,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { map, switchMap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { ResearcherService } from '../../services/researcher.service';
 import { ResearcherSummary } from '../../models/researcher.model';
@@ -31,7 +31,7 @@ interface ActiveTag {
 @Component({
   selector: 'app-researchers-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Navbar, FooterComponent, Icon, ResearcherCard, ResearcherFilters],
+  imports: [Navbar, SiteFooter, Icon, ResearcherCard, ResearcherFilters],
   templateUrl: './researchers-page.html',
   styleUrls: ['./researchers-page.css', './researchers-page-states.css'],
 })

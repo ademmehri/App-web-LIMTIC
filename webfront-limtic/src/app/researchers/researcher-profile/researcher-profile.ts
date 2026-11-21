@@ -9,7 +9,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, combineLatest, distinctUntilChanged, map, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { ResearcherService } from '../../services/researcher.service';
 import { ResearcherProfile, ResearcherProject, ResearcherPublication } from '../../models/researcher.model';
@@ -40,7 +40,7 @@ const COAUTHORS_PREVIEW = 5;
   selector: 'app-researcher-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, Navbar, FooterComponent, Icon, ResearcherAvatar, ProfilePublications, SupervisionsTab, SupervisionStats,
+    RouterLink, Navbar, SiteFooter, Icon, ResearcherAvatar, ProfilePublications, SupervisionsTab, SupervisionStats,
     PublicationsByYearChart,
   ],
   templateUrl: './researcher-profile.html',

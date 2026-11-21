@@ -56,3 +56,6 @@ export const PARTNERS: Partner[] = [
     country: 'Europe',
   },
 ];
+
+/** Établissements de tutelle (pied de page, page « Le laboratoire ») : l'ISI et l'Université de Tunis El Manar. */
+export const TUTELLES: Partner[] = PARTNERS.filter(p => /^Institut Supérieur d'Informatique|^Université de Tunis El Manar/.test(p.name));

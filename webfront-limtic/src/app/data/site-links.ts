@@ -1,10 +1,4 @@
-/**
- * Liens de navigation centralisés.
- * La page « Le laboratoire »
- * n'existent pas encore : elles pointent provisoirement vers des sections de
- * l'accueil (ancres). Il suffira de changer `path` / `fragment` ici quand
- * les pages seront créées.
- */
+/** Liens de navigation centralisés (menu, pied de page, fil d'Ariane). */
 export interface SiteSubLink {
   key: 'presentation' | 'directeur' | 'doctorants';
   path: string;
@@ -22,8 +16,8 @@ export interface SiteLink {
 }
 
 export const MAIN_LINKS: SiteLink[] = [
-  { key: 'laboratoire',  path: '/home', fragment: 'axes', children: [
-    { key: 'presentation', path: '/home', fragment: 'axes' },
+  { key: 'laboratoire',  path: '/laboratoire', children: [
+    { key: 'presentation', path: '/laboratoire' },
     { key: 'directeur',    path: '/laboratoire/directeur' },
     { key: 'doctorants',   path: '/laboratoire/doctorants' },
   ] },
@@ -35,6 +29,6 @@ export const MAIN_LINKS: SiteLink[] = [
 ];
 
 export const CONTACT_LINK: { path: string; fragment?: string } = { path: '/contact' };
-/** TODO équipe : page « Politique de confidentialité » à créer. */
+/** Politique de confidentialité et crédits photos (#credits). */
 export const PRIVACY_LINK = '/confidentialite';
 export const RESEARCHERS_LINK = MAIN_LINKS.find(l => l.key === 'chercheurs')!;

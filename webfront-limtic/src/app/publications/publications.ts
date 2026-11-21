@@ -8,7 +8,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../navbar/navbar';
-import { FooterComponent } from '../footer/footer';
+import { SiteFooter } from '../site-footer/site-footer';
 import { PublicationResponse } from '../models/publication.model';
 import { ResearcherService } from '../services/researcher.service';
 import { RecommandationService } from '../services/recommandationservice';
@@ -39,7 +39,7 @@ import { closestQuery } from './spelling';
   selector: 'app-publications',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Navbar, FooterComponent, SearchBar, PublicationsSearchHome, SearchFilters, SearchResults, SearchAside, CiteDialog,
+    Navbar, SiteFooter, SearchBar, PublicationsSearchHome, SearchFilters, SearchResults, SearchAside, CiteDialog,
   ],
   providers: [RecommendationsStore],
   templateUrl: './publications.html',

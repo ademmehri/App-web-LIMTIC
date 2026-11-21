@@ -13,7 +13,7 @@ import { HomeDataService } from '../services/home-data.service';
 import { I18nService } from '../i18n/i18n.service';
 
 import { Navbar } from '../navbar/navbar';
-import { FooterComponent } from '../footer/footer';
+import { SiteFooter } from '../site-footer/site-footer';
 import { HomeHero } from '../home-hero/home-hero';
 import { PartnersStrip } from '../partners-strip/partners-strip';
 import { Chatbot } from '../chatbot/chatbot';
@@ -24,6 +24,7 @@ import { LOADING, Loadable, dataOr, toLoadable } from '../researchers/loadable';
 import { AxesIntro } from '../axes/axes-intro/axes-intro';
 import { AxisGrid } from '../axes/axis-grid/axis-grid';
 import { HomeEventsSection } from '../events/home-events-section/home-events-section';
+import { HomeAboutSection } from '../laboratory/home-about-section/home-about-section';
 import { HomeProjectsSection } from '../projects/home-projects-section/home-projects-section';
 
 /** Nombre d'axes présentés sur l'accueil ; les suivants sont sur /axes. */
@@ -32,7 +33,7 @@ const HOME_AXES = 6;
 @Component({
   selector: 'app-homepage',
   standalone: true,
-  imports: [RouterLink, Navbar, FooterComponent, HomeHero, PartnersStrip, Chatbot, RevealDirective, AxesIntro, AxisGrid, HomeEventsSection, HomeProjectsSection],
+  imports: [RouterLink, Navbar, SiteFooter, HomeHero, PartnersStrip, Chatbot, RevealDirective, AxesIntro, AxisGrid, HomeEventsSection, HomeProjectsSection, HomeAboutSection],
   templateUrl: './homepage.html',
   styleUrl: './homepage.css',
 })

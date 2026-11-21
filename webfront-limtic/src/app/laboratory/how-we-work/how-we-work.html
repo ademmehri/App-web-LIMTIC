@@ -1,0 +1,39 @@
+<header class="head">
+  <h2 class="head__title" id="how-title">Comment nous travaillons</h2>
+  @if (subtitle()) { <p class="head__sub">{{ subtitle() }}</p> }
+</header>
+
+@if (playable() || cover()) {
+  <div class="media">
+    @if (playing() && video(); as v) {
+      @if (embed(); as src) {
+        <iframe class="media__frame" [src]="src" title="Vidéo de présentation du laboratoire" allow="autoplay; encrypted-media; picture-in-picture"
+                allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      } @else {
+        <video class="media__frame" [src]="v.url" controls playsinline preload="metadata">
+          Votre navigateur ne lit pas cette vidéo : <a [href]="v.url">la télécharger</a>.
+        </video>
+      }
+    } @else {
+      @if (cover(); as c) { <img class="media__img" [src]="c" [alt]="playable() ? '' : (photo()?.alt ?? '')" width="1200" height="640" loading="lazy" decoding="async" /> }
+      @if (playable()) {
+        <button type="button" class="play" (click)="play()">
+          <span class="play__icon" aria-hidden="true"><app-icon name="play" [size]="26" /></span>
+          <span class="visually-hidden">Lire la vidéo de présentation du laboratoire</span>
+        </button>
+      }
+    }
+  </div>
+}
+
+@if (visibleItems().length) {
+  <ul class="items" [class]="'items items--' + visibleItems().length">
+    @for (it of visibleItems(); track $index) {
+      <li class="item">
+        <span class="item__icon" aria-hidden="true"><app-icon [name]="it.icone" [size]="20" /></span>
+        <h3 class="item__title">{{ it.titre }}</h3>
+        @if (it.texte) { <p class="item__text">{{ it.texte }}</p> }
+      </li>
+    }
+  </ul>
+}

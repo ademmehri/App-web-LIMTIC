@@ -24,6 +24,7 @@
   <div class="panel" role="tabpanel" id="settings-panel" [attr.aria-labelledby]="'tab-' + current.key">
     @switch (current.key) {
       @case ('general') { <app-general-settings /> }
+      @case ('laboratoire') { <app-lab-presentation-admin /> }
       @case ('coordonnees') { <app-contact-settings /> }
       @case ('reseaux') { <app-social-links-form /> }
       @case ('referencement') { <app-seo-settings /> }

@@ -5,7 +5,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { ResearcherAvatar } from '../../researchers/researcher-avatar/researcher-avatar';
 import { LOADING, Loadable, toLoadable } from '../../researchers/loadable';
@@ -21,7 +21,7 @@ import { TYPE_OPTIONS } from '../search-state';
 @Component({
   selector: 'app-publication-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Navbar, FooterComponent, Icon, ResearcherAvatar, CiteDialog],
+  imports: [RouterLink, Navbar, SiteFooter, Icon, ResearcherAvatar, CiteDialog],
   templateUrl: './publication-detail.html',
   styleUrl: './publication-detail.css',
 })

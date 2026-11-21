@@ -2,7 +2,7 @@
 
 <main class="page" id="contenu">
   <nav class="crumbs" aria-label="Fil d’Ariane">
-    <a routerLink="/home" fragment="laboratoire">Le laboratoire</a>
+    <a routerLink="/laboratoire">Le laboratoire</a>
     <span aria-hidden="true">/</span>
     <span aria-current="page">Mot du directeur</span>
   </nav>
@@ -33,8 +33,16 @@
         <h2 id="career-heading" class="section-title">Parcours et responsabilités</h2>
         <app-director-career [director]="d" [publications]="publications()" [supervisions]="supervisions()" [figures]="figures()" />
       </section>
+      @if (org(); as o) {
+        @if (o.groups.length) {
+          <section id="organisation" class="org" appReveal aria-labelledby="org-heading">
+            <h2 id="org-heading" class="section-title">Organisation du laboratoire</h2>
+            <app-org-chart [data]="o" />
+          </section>
+        }
+      }
     }
   }
 </main>
 
-<app-footer />
+<app-site-footer />

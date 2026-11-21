@@ -5,7 +5,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { LocationMap } from '../../shared/location-map/location-map';
 import { EventService } from '../../services/event.service';
@@ -24,7 +24,7 @@ import { TYPE_LABEL, dateRange, hours, isMultiDay, statusOf } from '../event-dat
   selector: 'app-event-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, Navbar, FooterComponent, Icon, LocationMap, EventHero, EventSpeakers, EventSchedule, EventGallery, EventCompact,
+    RouterLink, Navbar, SiteFooter, Icon, LocationMap, EventHero, EventSpeakers, EventSchedule, EventGallery, EventCompact,
   ],
   templateUrl: './event-page.html',
   styleUrl: './event-page.css',

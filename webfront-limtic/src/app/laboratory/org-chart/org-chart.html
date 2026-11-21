@@ -1,0 +1,112 @@
+@let d = data();
+<div class="bar">
+  <div class="views" role="group" aria-label="Affichage de l’organisation">
+    @for (v of views; track v.key) {
+      <button type="button" class="views__btn" [attr.aria-pressed]="view() === v.key" [attr.aria-label]="v.label" [attr.title]="v.label" (click)="view.set(v.key)">
+        <app-icon [name]="v.icon" [size]="16" />
+      </button>
+    }
+  </div>
+  <p class="bar__hint">{{ d.groups.length }} axe{{ d.groups.length > 1 ? 's' : '' }} de recherche · cliquez sur un axe pour le situer dans l’organigramme.</p>
+</div>
+
+<div class="layout">
+  <nav class="axes" aria-label="Axes de recherche">
+    <ul>
+      @for (g of d.groups; track g.slug) {
+        <li><button type="button" class="axes__btn" [attr.aria-pressed]="focused() === g.slug" (click)="focusAxis(g.slug)">{{ g.nom }}</button></li>
+      }
+    </ul>
+  </nav>
+
+  <div class="stage">
+    @switch (view()) {
+      @case ('organigramme') {
+        <div #scroller class="scroller">
+          <ul #tree class="tree" role="tree" aria-label="Organigramme du laboratoire" (keydown)="onTreeKey($event)" (focusin)="onTreeFocus($event)">
+            <li role="none" class="top">
+              @if (d.director; as dir) {
+                <app-org-chart-node class="top__node" [person]="dir" [emphasis]="true" [treeRole]="true" [level]="1" />
+              }
+              <ul role="group" class="branches">
+                @for (g of d.groups; track g.slug) {
+                  <li role="none" class="branch" [id]="'org-' + g.slug" [class.is-focused]="focused() === g.slug" [class.is-dimmed]="focused() && focused() !== g.slug">
+                    <div class="leads">
+                      @for (l of g.leads; track l.key) { <app-org-chart-node [person]="l" [emphasis]="true" [treeRole]="true" [level]="2" /> }
+                      @if (!g.leads.length) { <span class="leads__none">Responsable à désigner</span> }
+                    </div>
+                    <div class="frame">
+                      <span class="frame__label">{{ g.nom }}</span>
+                      @if (g.members.length) {
+                        <ul role="group" class="frame__grid" [class.frame__grid--one]="g.members.length === 1">
+                          @for (m of g.members; track m.key) { <li role="none"><app-org-chart-node [person]="m" [treeRole]="true" [level]="3" /></li> }
+                        </ul>
+                      } @else { <p class="frame__empty">Aucun autre membre permanent.</p> }
+                      @if (g.doctorants.length) {
+                        <button type="button" class="docs" [attr.aria-expanded]="openDocs().has(g.slug)" [attr.aria-controls]="'docs-' + g.slug" (click)="toggleDocs(g.slug)">
+                          <app-icon name="cap" [size]="15" /> Doctorants ({{ g.doctorants.length }}) <app-icon name="chevron" [size]="14" class="docs__chevron" />
+                        </button>
+                        @if (openDocs().has(g.slug)) {
+                          <ul role="group" class="frame__grid frame__grid--docs" [class.frame__grid--one]="g.doctorants.length === 1" [id]="'docs-' + g.slug">
+                            @for (s of g.doctorants; track s.key) { <li role="none"><app-org-chart-node [person]="s" [treeRole]="true" [level]="4" /></li> }
+                          </ul>
+                        }
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <ng-container *ngTemplateOutlet="list" />
+      }
+      @case ('grille') {
+        <div class="grid-view">
+          @if (d.director; as dir) {
+            <section class="grid-view__group" aria-labelledby="grid-dir"><h3 class="grid-view__title" id="grid-dir">Direction</h3>
+              <ul class="cards"><li><app-org-chart-node [person]="dir" [emphasis]="true" /></li></ul></section>
+          }
+          @for (g of d.groups; track g.slug) {
+            <section class="grid-view__group" [id]="'org-' + g.slug" [class.is-focused]="focused() === g.slug" [attr.aria-labelledby]="'grid-' + g.slug">
+              <h3 class="grid-view__title" [id]="'grid-' + g.slug">{{ g.nom }}</h3>
+              <ul class="cards">
+                @for (p of g.leads; track p.key) { <li><app-org-chart-node [person]="p" [emphasis]="true" /></li> }
+                @for (p of g.members; track p.key) { <li><app-org-chart-node [person]="p" /></li> }
+                @for (p of g.doctorants; track p.key) { <li><app-org-chart-node [person]="p" /></li> }
+              </ul>
+            </section>
+          }
+        </div>
+      }
+      @default {
+        <ng-container *ngTemplateOutlet="list" />
+      }
+    }
+  </div>
+</div>
+
+<ng-template #list>
+  <div class="list-view" [class.list-view--mobile-only]="view() === 'organigramme'">
+    @if (d.director; as dir) {
+      <div class="list-view__dir"><app-org-chart-node [person]="dir" [emphasis]="true" /></div>
+    }
+    <ul class="list-view__groups">
+      @for (g of d.groups; track g.slug) {
+        <li class="list-view__group" [class.is-focused]="focused() === g.slug">
+          <h3 class="list-view__title">{{ g.nom }}</h3>
+          <ul class="list-view__people">
+            @for (p of g.leads; track p.key) { <li><app-org-chart-node [person]="p" [emphasis]="true" /></li> }
+            @if (g.members.length) {
+              <li class="list-view__sub"><ul>@for (p of g.members; track p.key) { <li><app-org-chart-node [person]="p" /></li> }</ul></li>
+            }
+            @if (g.doctorants.length) {
+              <li class="list-view__sub"><p class="list-view__label">Doctorants</p>
+                <ul>@for (p of g.doctorants; track p.key) { <li><app-org-chart-node [person]="p" /></li> }</ul></li>
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+  </div>
+</ng-template>

@@ -5,7 +5,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { ProjectService } from '../../services/project.service';
 import { ProjectFacets, ResearchProject } from '../../models/project.model';
@@ -24,7 +24,7 @@ const NO_FACETS: ProjectFacets = { programmes: [], pays: [], annees: [], axes: [
 @Component({
   selector: 'app-projects-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Navbar, FooterComponent, Icon, ProjectCard, ProjectsFilters, ProjectsTable],
+  imports: [Navbar, SiteFooter, Icon, ProjectCard, ProjectsFilters, ProjectsTable],
   templateUrl: './projects-page.html',
   styleUrls: ['./projects-page.css', './projects-page-results.css'],
 })

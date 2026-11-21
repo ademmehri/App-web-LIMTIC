@@ -5,7 +5,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { forkJoin, map } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { StudentService } from '../../services/student.service';
 import { Student, StudentType } from '../../models/student.model';
@@ -36,7 +36,7 @@ const MAX_PROMOTION_CHIPS = 4;
 @Component({
   selector: 'app-students-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Navbar, FooterComponent, Icon, StudentsStats, StudentsFilters, StudentCard, StudentsTable],
+  imports: [Navbar, SiteFooter, Icon, StudentsStats, StudentsFilters, StudentCard, StudentsTable],
   templateUrl: './students-page.html',
   // Barre de résultats, étiquettes et états vides communs avec l'annuaire des chercheurs
   styleUrls: [

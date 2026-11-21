@@ -7,7 +7,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, combineLatest, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 import { Navbar } from '../../../navbar/navbar';
-import { FooterComponent } from '../../../footer/footer';
+import { SiteFooter } from '../../../site-footer/site-footer';
 import { Icon } from '../../../shared/icon/icon';
 import { ResearcherAvatar } from '../../../researchers/researcher-avatar/researcher-avatar';
 import { ProfilePublications } from '../../../researchers/profile-publications/profile-publications';
@@ -39,7 +39,7 @@ const TABS: { id: TabId; label: string }[] = [
   selector: 'app-student-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, Navbar, FooterComponent, Icon, ResearcherAvatar, ProfilePublications, StudentProfileHeader,
+    RouterLink, Navbar, SiteFooter, Icon, ResearcherAvatar, ProfilePublications, StudentProfileHeader,
     ThesisSummaryCard, ProgressRingCard, SupervisorsCard, ThesisTimeline, StudentInfoCard, StudentDocuments,
   ],
   templateUrl: './student-profile-page.html',

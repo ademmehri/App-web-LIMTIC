@@ -5,7 +5,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import { Navbar } from '../../navbar/navbar';
-import { FooterComponent } from '../../footer/footer';
+import { SiteFooter } from '../../site-footer/site-footer';
 import { Icon } from '../../shared/icon/icon';
 import { EventService } from '../../services/event.service';
 import { AxisService } from '../../services/axis.service';
@@ -25,7 +25,7 @@ type ListState = { status: 'loading' } | { status: 'error' } | ({ status: 'ok' }
 @Component({
   selector: 'app-events-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Navbar, FooterComponent, Icon, EventsFilters, EventsList, EventsCalendar],
+  imports: [RouterLink, Navbar, SiteFooter, Icon, EventsFilters, EventsList, EventsCalendar],
   templateUrl: './events-page.html',
   styleUrl: './events-page.css',
 })
