@@ -48,7 +48,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'evenements/:id', canActivate: [staffGuard], data: { title: 'Modifier un événement', section: 'Événements' },
         loadComponent: () => import('./events/event-editor/event-editor').then(m => m.EventEditor) },
       { path: 'actualites', data: { title: 'Actualités', section: 'Vie du laboratoire' },
-        loadComponent: () => import('../gestion-news/gestion-news').then(m => m.GestionNews) },
+        loadComponent: () => import('./news/news-admin/news-admin').then(m => m.NewsAdmin) },
       { path: 'accueil', canActivate: [adminOnlyGuard], data: { title: 'Page d’accueil', section: 'Vie du laboratoire' },
         loadComponent: () => import('../gestion-home/gestion-home').then(m => m.GestionHome) },
       { path: 'messages', canActivate: [staffGuard], data: { title: 'Messages', section: 'Vie du laboratoire' },

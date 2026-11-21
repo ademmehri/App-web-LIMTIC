@@ -71,6 +71,8 @@ export class DataTable<T> {
   readonly deleteLabel = input('Supprimer');
   readonly itemNames = input<[string, string]>(['élément', 'éléments']);
   readonly searchPlaceholder = input('Rechercher…');
+  /** Champ de recherche du tableau ; `false` quand la page fournit déjà sa propre recherche. */
+  readonly searchable = input(true);
   readonly emptyTitle = input('Aucun élément');
   readonly emptyText = input('');
   readonly exportName = input('export');

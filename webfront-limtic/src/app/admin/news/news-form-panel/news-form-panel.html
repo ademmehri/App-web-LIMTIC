@@ -1,0 +1,239 @@
+@let d = draft();
+<app-side-panel [heading]="heading()" subtitle="Brouillon sauvegardé automatiquement dans ce navigateur pendant la saisie."
+                [wide]="true" [dirty]="dirty()" [busy]="busy()" (closed)="onClosed()">
+  @if (restore(); as r) {
+    <div class="restore" role="status">
+      <app-icon name="refresh" [size]="18" />
+      <p>Un brouillon non enregistré du {{ autosaveDate(r) }} a été retrouvé.</p>
+      <button type="button" class="bo-btn bo-btn--sm" (click)="restoreAutosave()">Reprendre</button>
+      <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="dismissAutosave()">Ignorer</button>
+    </div>
+  }
+
+  @if (preview()) {
+    <div class="preview">
+      <p class="preview__label">Carte</p>
+      <div class="preview__card"><app-news-card [news]="previewCard()" /></div>
+      <p class="preview__label">Page de l’actualité</p>
+      @let p = previewCard();
+      <article class="preview__page">
+        @if (p.categorie) { <span class="preview__pill">{{ p.categorie.nom }}</span> }
+        <h3 class="preview__title">{{ p.titre }}</h3>
+        @if (p.chapeau) { <p class="preview__lead">{{ p.chapeau }}</p> }
+        <p class="preview__meta">@if (p.auteur) { Par {{ p.auteur.prenom }} {{ p.auteur.nom }} · }{{ minutes() }} min de lecture</p>
+        @if (p.image?.url) {
+          <figure class="preview__cover">
+            <img [src]="p.image!.url" [alt]="p.image!.alt" />
+            @if (p.image!.legende || p.image!.credit) { <figcaption>{{ p.image!.legende }} @if (p.image!.credit) { <em>{{ p.image!.credit }}</em> }</figcaption> }
+          </figure>
+        }
+        <app-news-prose class="preview__prose" [html]="d.contenu" />
+      </article>
+    </div>
+  } @else {
+    <form class="form" [id]="id" novalidate (submit)="$event.preventDefault(); submit('publish')">
+      @if (errorCount()) {
+        <p class="summary" role="alert">
+          <app-icon name="alert" [size]="18" />
+          {{ errorCount() === 1 ? 'Un champ est à corriger avant l’enregistrement.' : errorCount() + ' champs sont à corriger avant l’enregistrement.' }}
+        </p>
+      }
+      @if (item()?.statut === 'REJETEE' && item()?.motifRejet) {
+        <p class="rejected"><app-icon name="info" [size]="18" /><span><strong>Rejetée :</strong> {{ item()!.motifRejet }} Corrigez puis soumettez de nouveau.</span></p>
+      }
+
+      <!-- ── Contenu principal ── -->
+      <fieldset class="group">
+        <legend class="group__title">Contenu principal</legend>
+
+        <div class="bo-field" [class.is-invalid]="err('titre')">
+          <label [for]="id + '-titre'">Titre<span class="bo-req" aria-hidden="true">*</span></label>
+          <input [id]="id + '-titre'" [value]="d.titre" (input)="setTitle(text($event))" [attr.maxlength]="titleMax + 20" required
+                 [attr.aria-invalid]="!!err('titre')" [attr.aria-describedby]="id + '-titre-h'" placeholder="Prix de la meilleure thèse pour…" />
+          <p [class]="err('titre') ? 'bo-field__error' : 'bo-field__hint'" [id]="id + '-titre-h'">
+            {{ err('titre') ?? '' }}<span class="count" [class.is-over]="d.titre.length > titleMax">{{ d.titre.length }} / {{ titleMax }}</span>
+          </p>
+        </div>
+
+        @if (rich) {
+          <div class="bo-field" [class.is-invalid]="err('slug')">
+            <label [for]="id + '-slug'">Adresse de la page</label>
+            <div class="slug">
+              <span class="slug__prefix" aria-hidden="true">/actualites/</span>
+              <input [id]="id + '-slug'" [value]="d.slug" (input)="setSlug(text($event))" maxlength="80" spellcheck="false"
+                     [attr.aria-invalid]="!!err('slug')" [attr.aria-describedby]="id + '-slug-h'" />
+            </div>
+            <p [class]="err('slug') ? 'bo-field__error' : 'bo-field__hint'" [id]="id + '-slug-h'">{{ err('slug') ?? 'Générée à partir du titre ; modifiable.' }}</p>
+          </div>
+        }
+
+        <div class="bo-field" [class.is-invalid]="err('categorie')">
+          <label [for]="id + '-categorie'">Catégorie<span class="bo-req" aria-hidden="true">*</span></label>
+          <select [id]="id + '-categorie'" (change)="patch({ categorie: text($event) })" required
+                  [attr.aria-invalid]="!!err('categorie')" [attr.aria-describedby]="err('categorie') ? id + '-categorie-h' : null">
+            <option value="" [selected]="!d.categorie" disabled>Choisir une catégorie</option>
+            @for (c of categories(); track c.slug) { <option [value]="c.slug" [selected]="d.categorie === c.slug">{{ c.nom }}</option> }
+          </select>
+          @if (err('categorie')) { <p class="bo-field__error" [id]="id + '-categorie-h'">{{ err('categorie') }}</p> }
+        </div>
+
+        @if (rich) {
+          <div class="bo-field" [class.is-invalid]="err('chapeau')">
+            <label [for]="id + '-chapeau'">Chapeau<span class="bo-req" aria-hidden="true">*</span></label>
+            <textarea [id]="id + '-chapeau'" rows="3" [value]="d.chapeau" (input)="patch({ chapeau: text($event) })" [attr.maxlength]="leadMax + 40"
+                      [attr.aria-invalid]="!!err('chapeau')" [attr.aria-describedby]="id + '-chapeau-h'"></textarea>
+            <p [class]="err('chapeau') ? 'bo-field__error' : 'bo-field__hint'" [id]="id + '-chapeau-h'">
+              {{ err('chapeau') ?? 'Résumé affiché sur les cartes et en tête de l’article.' }}<span class="count" [class.is-over]="d.chapeau.length > leadMax">{{ d.chapeau.length }} / {{ leadMax }}</span>
+            </p>
+          </div>
+        }
+
+        <div class="bo-field" [class.is-invalid]="err('contenu')">
+          <span class="bo-label" [id]="id + '-contenu-l'">Contenu<span class="bo-req" aria-hidden="true">*</span></span>
+          <app-rich-text-editor [id]="id + '-contenu'" [labelledBy]="id + '-contenu-l'" [describedBy]="id + '-contenu-h'" mode="article"
+                                [class.is-invalid]="!!err('contenu')" [value]="d.contenu" (changed)="patch({ contenu: $event })" />
+          <p [class]="err('contenu') ? 'bo-field__error' : 'bo-field__hint'" [id]="id + '-contenu-h'">
+            {{ err('contenu') ?? 'Les intertitres H2 et H3 composent le sommaire de la page. Environ ' + minutes() + ' min de lecture.' }}
+          </p>
+        </div>
+      </fieldset>
+
+      @if (rich) {
+        <!-- ── Image de couverture ── -->
+        <fieldset class="group">
+          <legend class="group__title">Image de couverture</legend>
+          @if (d.image) {
+            <div class="cover">
+              <div class="cover__frame">
+                @if (imagePreview() ?? d.image.url; as src) { <img [src]="src" alt="" /> }
+              </div>
+              <div class="cover__actions">
+                <app-file-dropzone [compact]="true" accept="image/jpeg,image/png,image/webp" [types]="imageTypes" [maxBytes]="5242880"
+                                   label="Remplacer l’image" hint="JPG, PNG ou WebP, 5 Mo max." icon="upload" (files)="onImage($event)" />
+                <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="removeImage()"><app-icon name="trash" [size]="15" /> Retirer</button>
+              </div>
+            </div>
+            <div class="bo-field" [class.is-invalid]="err('imageAlt')">
+              <label [for]="id + '-imageAlt'">Texte alternatif<span class="bo-req" aria-hidden="true">*</span></label>
+              <input [id]="id + '-imageAlt'" [value]="d.image.alt" (input)="patchImage({ alt: text($event) })" maxlength="200"
+                     [attr.aria-invalid]="!!err('imageAlt')" [attr.aria-describedby]="id + '-imageAlt-h'" placeholder="Ce que montre l’image" />
+              <p [class]="err('imageAlt') ? 'bo-field__error' : 'bo-field__hint'" [id]="id + '-imageAlt-h'">{{ err('imageAlt') ?? 'Lu par les lecteurs d’écran à la place de l’image.' }}</p>
+            </div>
+            <div class="bo-form-grid">
+              <div class="bo-field">
+                <label [for]="id + '-legende'">Légende</label>
+                <input [id]="id + '-legende'" [value]="d.image.legende ?? ''" (input)="patchImage({ legende: text($event) || null })" maxlength="200" />
+              </div>
+              <div class="bo-field">
+                <label [for]="id + '-credit'">Crédit</label>
+                <input [id]="id + '-credit'" [value]="d.image.credit ?? ''" (input)="patchImage({ credit: text($event) || null })" maxlength="120" placeholder="Photo : …" />
+              </div>
+            </div>
+          } @else {
+            <app-file-dropzone [large]="true" accept="image/jpeg,image/png,image/webp" [types]="imageTypes" [maxBytes]="5242880"
+                               label="Déposez l’image de couverture" hint="JPG, PNG ou WebP, 5 Mo max. Format conseillé : 1600 × 1000 px." icon="upload"
+                               (files)="onImage($event)" />
+          }
+        </fieldset>
+
+        <!-- ── Liens ── -->
+        <fieldset class="group">
+          <legend class="group__title">Liens</legend>
+          <div class="bo-form-grid">
+            <div class="bo-field">
+              <label [for]="id + '-axe'">Axe de recherche</label>
+              <select [id]="id + '-axe'" (change)="patch({ axe: text($event) })">
+                <option value="" [selected]="!d.axe">Aucun</option>
+                @for (a of axes(); track a.slug) { <option [value]="a.slug" [selected]="d.axe === a.slug">{{ a.nom }}</option> }
+              </select>
+            </div>
+            <div class="bo-field">
+              <label [for]="id + '-lien-type'">Élément lié</label>
+              <select [id]="id + '-lien-type'" (change)="setLinkType(text($event))">
+                <option value="" [selected]="!linkType()">Aucun</option>
+                @for (t of linkTypes; track t) { <option [value]="t" [selected]="linkType() === t">{{ linkLabel[t] }}</option> }
+              </select>
+            </div>
+            @if (linkType()) {
+              <div class="bo-field is-full">
+                <label [for]="id + '-lien'">{{ linkLabel[linkType() || 'PUBLICATION'] }} à lier</label>
+                <app-news-link-picker [inputId]="id + '-lien'" [options]="linkChoices()" [loading]="linkLoading()" [value]="linkValue()"
+                                      placeholder="Rechercher par titre ou par nom…" (picked)="setLink($event)" />
+              </div>
+            }
+          </div>
+        </fieldset>
+      }
+
+      <!-- ── Publication ── -->
+      <fieldset class="group">
+        <legend class="group__title">Publication</legend>
+
+        @if (rich) {
+          <div class="bo-field">
+            <label [for]="id + '-auteur'">Auteur</label>
+            @if (staff()) {
+              <app-person-picker [inputId]="id + '-auteur'" [options]="people()" [selected]="authorValue()" [max]="1"
+                                 placeholder="Rechercher un chercheur…" (selectedChange)="setAuthor($event)" />
+              <p class="bo-field__hint">Par défaut, le compte connecté.</p>
+            } @else {
+              <p class="me" [id]="id + '-auteur'">Vous{{ meName() ? ' (' + meName() + ')' : '' }}</p>
+            }
+          </div>
+        }
+
+        <div class="status" role="radiogroup" [attr.aria-labelledby]="id + '-statut-l'">
+          <span class="bo-label" [id]="id + '-statut-l'">Statut</span>
+          <label class="status__opt" [class.is-on]="choice() === 'BROUILLON'">
+            <input type="radio" name="news-statut" [checked]="choice() === 'BROUILLON'" (change)="setChoice('BROUILLON')" />
+            <span><strong>Brouillon</strong><small>Visible seulement dans l’administration.</small></span>
+          </label>
+          <label class="status__opt" [class.is-on]="choice() === 'PUBLIEE'">
+            <input type="radio" name="news-statut" [checked]="choice() === 'PUBLIEE'" (change)="setChoice('PUBLIEE')" />
+            @if (needsReview()) {
+              <span><strong>Soumettre pour validation</strong><small>Publiée après accord de l’administration.</small></span>
+            } @else {
+              <span><strong>Publier maintenant</strong><small>Visible sur le site dès l’enregistrement.</small></span>
+            }
+          </label>
+          @if (rich && !needsReview()) {
+            <label class="status__opt" [class.is-on]="choice() === 'PROGRAMMEE'">
+              <input type="radio" name="news-statut" [checked]="choice() === 'PROGRAMMEE'" (change)="setChoice('PROGRAMMEE')" />
+              <span><strong>Programmer</strong><small>Publication automatique à la date choisie.</small></span>
+            </label>
+          }
+        </div>
+
+        @if (choice() === 'PROGRAMMEE') {
+          <div class="bo-field schedule" [class.is-invalid]="err('datePublication')">
+            <label [for]="id + '-datePublication'">Date et heure de publication<span class="bo-req" aria-hidden="true">*</span></label>
+            <input [id]="id + '-datePublication'" type="datetime-local" [min]="minSchedule" [value]="scheduleValue()" (change)="setSchedule(text($event))"
+                   [attr.aria-invalid]="!!err('datePublication')" [attr.aria-describedby]="err('datePublication') ? id + '-datePublication-h' : null" />
+            @if (err('datePublication')) { <p class="bo-field__error" [id]="id + '-datePublication-h'">{{ err('datePublication') }}</p> }
+          </div>
+        }
+
+        @if (rich && staff()) {
+          <label class="bo-switch">
+            <input type="checkbox" [checked]="d.aLaUne" (change)="patch({ aLaUne: $any($event.target).checked })" />
+            Mettre à la une sur l’accueil <span class="bo-muted">(remplace l’actualité à la une actuelle)</span>
+          </label>
+        }
+      </fieldset>
+    </form>
+  }
+
+  <div panel-footer class="foot">
+    <button type="button" class="bo-btn bo-btn--ghost foot__preview" [attr.aria-pressed]="preview()" (click)="preview.set(!preview())">
+      <app-icon [name]="preview() ? 'edit' : 'eye'" [size]="16" /> {{ preview() ? 'Retour au formulaire' : 'Aperçu' }}
+    </button>
+    <button type="button" class="bo-btn" [disabled]="busy()" (click)="requestClose()">Annuler</button>
+    @if (choice() !== 'BROUILLON' && item()?.statut !== 'PUBLIEE') {
+      <button type="button" class="bo-btn" [disabled]="busy()" (click)="saveDraft()">Enregistrer le brouillon</button>
+    }
+    <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy()" (click)="submit('publish')">
+      @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> }
+      {{ primaryLabel() }}
+    </button>
+  </div>
+</app-side-panel>

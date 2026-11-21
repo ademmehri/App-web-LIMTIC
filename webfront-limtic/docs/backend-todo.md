@@ -120,7 +120,7 @@ les publications du compte connecté.
 
 ---
 
-## Brahim : événements, messages et projets
+## Brahim : événements, messages, projets et actualités
 
 ### B-1. Administration des événements · P2
 Ces endpoints sont déjà appelés par l'écran Événements et l'éditeur, qui utilisent des données
@@ -234,6 +234,66 @@ affichés ; les autres champs sont masqués et filtrés côté navigateur. Passe
   l'équipe (fichiers officiels) ; tant qu'ils manquent, le bandeau affiche la mention seule.
 
 ---
+
+### B-5. Actualités (accueil, `/actualites`, `/actualites/:slug`, `/admin/actualites`) · P2
+Les écrans fonctionnent aujourd'hui avec `/api/moderateur/news` (`title`, `content`, `type`, `published`,
+`author`, `createdAt`) : `type` sert de catégorie (« Actualité », « Annonce »), le `slug` est calculé
+(`titre-{id}`), le chapeau est tiré du contenu ; l'image, l'axe, l'élément lié, la mise à la une, la
+programmation et la validation sont masqués. Filtres et pagination sont appliqués dans le navigateur.
+Passer `newsApi: true` dans `environment.ts` dès que les endpoints ci-dessous existent.
+Format complet : `src/app/models/news.model.ts`.
+
+**Champs à ajouter à `News`** : `slug` (unique), `chapeau` (220 caractères au plus), `imageCouverture`
+(+ `alt`, obligatoire s'il y a une image, `legende`, `credit`), `categorie` (liste administrable, remplace `type`),
+`axe`, `elementLie` (`type` + `ref`), `aLaUne` (une seule à la fois), `statut` (`BROUILLON`, `EN_ATTENTE`,
+`PUBLIEE`, `PROGRAMMEE`, `REJETEE`, remplace `published`), `datePublication`, `motifRejet`, `updatedAt`, et
+la fiche chercheur de l'auteur (`slug`, `grade`, `photoUrl`).
+```json
+// GET /api/actualites?categorie=&axe=&annee=&q=&page=   (public : PUBLIEE, ou PROGRAMMEE dont la date est passée ; 12 par page)
+{ "items": [ { "id": 1, "slug": "prix-de-la-meilleure-communication", "titre": "…", "chapeau": "…",
+               "categorie": { "slug": "distinctions", "nom": "Distinctions" },
+               "axe": { "slug": "ingenierie-connaissances", "nom": "…" } | null,
+               "image": { "url": "…", "alt": "…", "legende": "…" | null, "credit": "…" | null } | null,
+               "auteur": { "slug": "olfa-mejri", "prenom": "Olfa", "nom": "Mejri", "grade": "MC", "photoUrl": null } | null,
+               "aLaUne": false, "statut": "PUBLIEE", "datePublication": "2026-11-10T09:00:00+01:00",
+               "createdAt": "…", "updatedAt": "…" | null } ],
+  "total": 12, "page": 1, "taille": 12,
+  "facettes": { "categories": [ { "slug": "…", "nom": "…" } ], "axes": [ { "slug": "…", "nom": "…" } ], "annees": [2026, 2025] } }
+
+// GET /api/actualites/{slug}   (même format, avec le contenu et l'élément lié ; 404 si l'actualité n'est pas publique)
+{ …, "contenu": "<p>…</p><h2>…</h2>…",
+  "elementLie": { "type": "PUBLICATION" | "PROJET" | "EVENEMENT" | "CHERCHEUR", "ref": "slug ou id", "titre": "…" } | null }
+
+// GET /api/actualites/a-la-une       → [ 4 résumés : l'actualité "aLaUne" (sinon la plus récente), puis les 3 suivantes par date ]
+// GET /api/actualites/{slug}/liees   → [ 3 résumés : même catégorie ou même axe, puis les plus récentes ]
+// GET /api/actualites/categories     → [ { "slug": "publications", "nom": "Publications" }, … ]  (ordre défini par l'administration)
+
+// GET    /api/admin/actualites               → [ NewsItem complets, tous statuts ; un chercheur ne reçoit que les siens ]
+// POST   /api/admin/actualites               multipart : "donnees" (JSON NewsDraft ci-dessous) + "image" (JPG, PNG, WebP, 5 Mo max)
+// PUT    /api/admin/actualites/{id}          même multipart → NewsItem enregistré
+// PATCH  /api/admin/actualites/{id}/une      { "aLaUne": true }  → NewsItem (retire la une des autres)
+// PATCH  /api/admin/actualites/{id}/decision { "statut": "PUBLIEE" | "REJETEE", "motif": "…" }  → NewsItem
+// DELETE /api/admin/actualites/{id}
+{ "id": null, "titre": "…", "slug": "…", "chapeau": "…", "contenu": "<p>…</p>", "categorie": "distinctions", "axe": "",
+  "elementLie": null, "image": { "url": "", "alt": "…", "legende": null, "credit": null } | null, "auteur": "olfa-mejri" | null,
+  "aLaUne": false, "statut": "BROUILLON" | "EN_ATTENTE" | "PUBLIEE" | "PROGRAMMEE", "datePublication": "2026-11-26T09:00:00+01:00" | null }
+```
+Règles :
+- **accès administrateur** : aujourd'hui refusé sur `/api/moderateur/news` (Y-3) ; les nouvelles routes acceptent
+  `ADMIN`, le directeur et `MODERATEUR` ;
+- **contrôle de propriété** (Y-5) : un chercheur ne lit, ne modifie et ne supprime que ses actualités (403 sinon) ; ses
+  créations, et ses modifications d'une actualité publiée, passent en `EN_ATTENTE` ; il ne peut ni programmer, ni mettre
+  à la une, ni valider ; `auteur` est ignoré pour lui (compte connecté) ;
+- `REJETEE` exige un `motif`, affiché à l'auteur dans le formulaire ; une validation publie immédiatement ;
+- `slug` : généré à partir du titre s'il est vide, rendu unique (`-2`, `-3`…) ; un ancien slug devrait rediriger (301) ;
+- `PROGRAMMEE` : `datePublication` future obligatoire ; publication automatique à l'échéance (ou filtre à la lecture) ;
+- `contenu` : le front nettoie par liste blanche (`p`, `br`, `h2`, `h3`, `strong`, `em`, `ul`, `ol`, `li`, `a[href]`,
+  `blockquote`, `figure`, `figcaption`, `img[src, alt]`) ; le back doit refaire ce nettoyage ;
+- chaque création, modification, mise à la une, validation, rejet et suppression crée une entrée du journal
+  (`entite: ACTUALITE`, avec `motif` pour un rejet) ;
+- `og:image` : l'URL de l'image doit être absolue (ou servie sous l'origine du site) pour le partage ;
+- améliorations possibles : compter les lectures (`GET /api/actualites/plus-lues`) pour un bloc « Les plus lues », et
+  l'inscription à une lettre d'information ; ni l'un ni l'autre ne sont affichés tant que le back ne les gère pas.
 
 ## Yassine : comptes, rôles, sécurité, statistiques, audit
 

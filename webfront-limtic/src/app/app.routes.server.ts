@@ -15,6 +15,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'projets', renderMode: RenderMode.Server },
   { path: 'projets/:slug', renderMode: RenderMode.Server },
   { path: 'projects', renderMode: RenderMode.Server },
+  { path: 'actualites', renderMode: RenderMode.Server },
+  { path: 'actualites/:slug', renderMode: RenderMode.Server },
   { path: 'contact', renderMode: RenderMode.Server },
   { path: 'axes/:slug', renderMode: RenderMode.Server },
   // Recherche pilotée par l'URL (?q=…) et fiches : rendues à la demande

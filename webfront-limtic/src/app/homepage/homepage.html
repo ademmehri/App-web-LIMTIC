@@ -27,94 +27,14 @@
     </section>
   }
 
+  <!-- ══════════════════════════════════ ACTUALITÉS -->
+  <app-home-news-section />
+
   <!-- ══════════════════════════════════ DERNIERS ÉVÉNEMENTS -->
   <app-home-events-section />
 
   <!-- ══════════════════════════════════ PROJETS DE RECHERCHE -->
   <app-home-projects-section />
-
-  <!-- ══════════════════════════════════ ACTUALITÉS -->
-  <section id="actualites" class="section" aria-labelledby="news-title">
-    <div class="section__inner">
-      <header class="section__head section__head--row">
-        <div>
-          <span class="limtic-eyebrow">{{ h.news.eyebrow }}</span>
-          <h2 id="news-title" class="limtic-section-title">{{ h.news.title }}</h2>
-        </div>
-        @if (!newsLoading && newsList.length > 1) {
-          <div class="carousel-controls">
-            <button type="button" class="round-btn" (click)="prevNews()" [disabled]="currentIndex === 0"
-                    [attr.aria-label]="h.news.prev">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <span class="carousel-counter" aria-live="polite">{{ currentIndex + 1 }} / {{ newsList.length }}</span>
-            <button type="button" class="round-btn" (click)="nextNews()"
-                    [disabled]="currentIndex === newsList.length - 1" [attr.aria-label]="h.news.next">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-          </div>
-        }
-      </header>
-
-      @if (newsLoading) {
-        <div class="news-layout" aria-busy="true">
-          <span class="limtic-skeleton news-skeleton--main"></span>
-          <div class="news-thumbs">
-            @for (i of [1, 2, 3]; track i) { <span class="limtic-skeleton news-skeleton--thumb"></span> }
-          </div>
-        </div>
-      } @else if (newsError) {
-        <p class="state state--error" role="alert">{{ h.news.error }}</p>
-      } @else if (newsList.length === 0) {
-        <p class="state">{{ h.news.empty }}</p>
-      } @else {
-        <div class="news-layout"
-             (mouseenter)="pauseAutoPlay(true)" (mouseleave)="pauseAutoPlay(false)"
-             (focusin)="pauseAutoPlay(true)" (focusout)="pauseAutoPlay(false)">
-          @if (currentNews; as featured) {
-            <article class="news-featured" aria-live="polite">
-              @let ftype = featured.type;
-              <span class="news-badge" [class.news-badge--announce]="ftype === 'ANNOUNCEMENT'">
-                {{ getTypeLabel(ftype) }}
-              </span>
-              <h3 class="news-featured__title">{{ featured.title }}</h3>
-              <p class="news-featured__excerpt">{{ getExcerpt(featured.content, 260) }}</p>
-              <footer class="news-featured__meta">
-                @if (featured.authorNom || featured.authorPrenom) {
-                  <span class="avatar avatar--light" aria-hidden="true">
-                    {{ getInitials(featured.authorPrenom, featured.authorNom) }}
-                  </span>
-                  <span>{{ h.news.publishedBy }} {{ featured.authorPrenom }} {{ featured.authorNom }}</span>
-                }
-                @if (featured.createdAt) {
-                  <time [attr.datetime]="featured.createdAt">{{ formatDate(featured.createdAt) }}</time>
-                }
-              </footer>
-            </article>
-          }
-
-          <ul class="news-thumbs" role="list">
-            @for (news of newsList; track news.id; let i = $index) {
-              <li>
-                <button type="button" class="news-thumb" [class.is-active]="i === currentIndex"
-                        [attr.aria-current]="i === currentIndex ? 'true' : null"
-                        [attr.aria-label]="h.news.goTo + ' : ' + news.title"
-                        (click)="goToNews(i)">
-                  <span class="news-thumb__type">{{ getTypeLabel(news.type) }}</span>
-                  <span class="news-thumb__title">{{ news.title }}</span>
-                  @if (news.createdAt) {
-                    <span class="news-thumb__date">{{ formatDate(news.createdAt) }}</span>
-                  }
-                </button>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-    </div>
-  </section>
 
   <!-- ══════════════════════════════════ PUBLICATIONS RÉCENTES -->
   <section id="publications" class="section section--tinted" aria-labelledby="pubs-title">

@@ -1,0 +1,68 @@
+:host { --page-x: clamp(16px, 4vw, 48px); display: block; background: var(--limtic-white); }
+
+.page { padding: 24px 0 0; }
+.wrap { max-width: calc(var(--content-max) + 2 * var(--page-x)); margin: 0 auto; padding: 0 var(--page-x); }
+
+.progress { position: fixed; top: 0; left: 0; right: 0; z-index: 900; height: 3px; pointer-events: none; }
+.progress__bar { display: block; height: 100%; background: var(--limtic-green); transform: scaleX(0); transform-origin: left; }
+
+/* ── Fil d'Ariane ── */
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.crumbs li + li::before { content: '/'; margin-right: 4px; color: var(--limtic-border); }
+.crumbs a { color: var(--limtic-text-muted); text-decoration: none; }
+.crumbs a:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs [aria-current] { color: var(--limtic-text); font-weight: 500; }
+
+/* ── En-tête ── */
+.head { display: flex; flex-direction: column; align-items: center; max-width: 880px; margin: clamp(40px, 6vw, 72px) auto 0; text-align: center; }
+.pill {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pill:hover { background: var(--limtic-green-ink); color: var(--limtic-white); }
+.head__title { margin: 20px 0 0; font-size: clamp(2rem, 4.2vw, 2.75rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
+.head__lead { max-width: 720px; margin: 20px 0 0; color: var(--limtic-text-muted); font-size: clamp(1.0625rem, 1.6vw, 1.125rem); line-height: 1.65; text-wrap: pretty; }
+.head__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 0; margin: 24px 0 0; color: var(--limtic-text-muted); font-size: 0.875rem; }
+.head__meta > span { padding: 0 14px; }
+.head__meta > span + span { border-left: 1px solid var(--limtic-border); }
+.head__meta strong { color: var(--limtic-text); font-weight: 600; }
+
+/* ── Couverture ── */
+.cover { margin: clamp(32px, 5vw, 56px) 0 0; }
+.cover__frame { position: relative; aspect-ratio: 21 / 9; overflow: hidden; border-radius: var(--radius-md); background: var(--limtic-bg); }
+.cover__caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin-top: 12px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.cover__credit { font-style: italic; }
+
+/* ── Corps ── */
+.body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 40px clamp(40px, 6vw, 80px);
+  margin-top: clamp(40px, 6vw, 72px);
+  padding-top: clamp(32px, 4vw, 48px);
+  border-top: 1px solid var(--limtic-border);
+}
+.aside { position: sticky; top: 104px; align-self: start; display: flex; flex-direction: column; gap: 16px; }
+.aside__toc { max-height: calc(100vh - 360px); overflow-y: auto; border-radius: var(--radius-md); }
+.aside__cards { display: flex; flex-direction: column; gap: 16px; }
+.main { min-width: 0; }
+
+
+@media (max-width: 1023px) {
+  .body { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .aside { display: contents; }
+  .aside__toc { order: -1; max-height: none; overflow: visible; }
+  .aside__cards { order: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 24px; }
+}
+@media (max-width: 639px) {
+  .cover__frame { aspect-ratio: 3 / 2; }
+  .head__meta { gap: 4px 16px; }
+  .head__meta > span { padding: 0; }
+  .head__meta > span + span { border-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .progress { display: none; } }

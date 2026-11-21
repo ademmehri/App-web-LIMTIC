@@ -33,7 +33,7 @@ export const AUDIT_ENTITIES: Record<AuditEntity, { label: string; icon: IconName
 
 /** Types proposés dans le filtre (dans l'ordre de la charte). */
 export const FILTER_ENTITIES: AuditEntity[] = [
-  'CHERCHEUR', 'DOCTORANT', 'MASTERIEN', 'CADRE', 'PUBLICATION', 'EVENEMENT', 'PROJET', 'AXE', 'COMPTE', 'RAPPORT', 'PARAMETRES', 'MESSAGE',
+  'CHERCHEUR', 'DOCTORANT', 'MASTERIEN', 'CADRE', 'PUBLICATION', 'EVENEMENT', 'PROJET', 'AXE', 'COMPTE', 'RAPPORT', 'PARAMETRES', 'ACTUALITE', 'MESSAGE',
 ];
 
 export const AUDIT_ORIGINS: Record<AuditOrigin, string> = {

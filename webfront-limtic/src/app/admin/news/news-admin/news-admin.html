@@ -1,0 +1,117 @@
+@let q = f();
+<div class="bo-page-head">
+  <div class="bo-page-head__text">
+    <p class="lead">
+      @if (staff) { Nouvelles du laboratoire publiées sur le site et sur l’accueil. } @else { Vos actualités : brouillons, propositions et actualités publiées. }
+    </p>
+    <p class="counts" aria-live="polite">
+      @if (counts(); as c) { {{ c }} } @else { <span class="limtic-skeleton counts__sk" aria-hidden="true"></span> }
+    </p>
+  </div>
+  <button type="button" class="bo-btn bo-btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> Ajouter une actualité</button>
+</div>
+
+@if (serverRestricted()) {
+  <p class="bo-note notice" role="status">
+    <app-icon name="info" [size]="18" />
+    <span><strong>Action temporairement réservée aux chercheurs : correction en cours côté serveur.</strong> La consultation reste possible ; la création, la modification et la suppression seront ouvertes à l’administration dès la mise à jour du serveur.</span>
+  </p>
+}
+
+<section class="toolbar" aria-label="Filtres des actualités">
+  <app-news-category-bar [categories]="categories()" [active]="q.categorie" [query]="q.q" panelId="news-admin-results"
+                         searchLabel="Rechercher dans les actualités" searchPlaceholder="Titre, chapeau, auteur…"
+                         (selected)="update({ categorie: $event })" (search)="update({ q: $event })" />
+  <div class="toolbar__row">
+    <div class="toolbar__filters">
+      <app-filter-menu label="Statut" allLabel="Toutes" [value]="q.statut" [options]="statusFilters" (selected)="update({ statut: $event })" />
+      @if (staff && authors().length > 1) {
+        <app-filter-menu label="Auteur" [value]="q.auteur" [options]="authors()" (selected)="update({ auteur: $event })" />
+      }
+      @if (hasFilters()) { <button type="button" class="reset" (click)="resetFilters()">Réinitialiser</button> }
+    </div>
+    <div class="bo-segmented" role="group" aria-label="Affichage">
+      <button type="button" [attr.aria-pressed]="!q.tableau" (click)="update({ tableau: false, page: q.page })"><app-icon name="grid" [size]="16" /> Grille</button>
+      <button type="button" [attr.aria-pressed]="q.tableau" (click)="update({ tableau: true, page: q.page })"><app-icon name="table" [size]="16" /> Tableau</button>
+    </div>
+  </div>
+</section>
+
+<div id="news-admin-results" role="tabpanel" aria-label="Actualités" class="results">
+  @if (q.tableau) {
+    <app-data-table id="actualites" caption="Actualités" [rows]="rows() === null ? null : filtered()" [error]="error()" [columns]="columns"
+                    [rowKey]="key" [rowLabel]="label" [actions]="tableActions()" [selectable]="false" [searchable]="false" [syncUrl]="false"
+                    [filtered]="hasFilters()" [itemNames]="['actualité', 'actualités']" emptyTitle="Aucune actualité"
+                    exportName="actualites" defaultSort="-date" (action)="onTableAction($event)" (retry)="load()">
+      <ng-template dtCell="titre" let-n>
+        <button type="button" class="name" (click)="onAction(n, 'edit')">
+          @if (n.aLaUne) { <app-icon class="name__star" name="award" [size]="14" /><span class="visually-hidden">À la une : </span> }
+          <strong class="dt-clamp">{{ n.titre }}</strong>
+        </button>
+      </ng-template>
+      <ng-template dtCell="statut" let-n>
+        @let s = status(n);
+        <app-status-pill [status]="s" [label]="statusLabel[s]" [tone]="tone[s]" />
+      </ng-template>
+      <ng-template dtCell="date" let-n><span class="nowrap">{{ shortDate(n) }}</span></ng-template>
+    </app-data-table>
+  } @else {
+    @if (rows() === null) {
+      <ul class="grid" aria-hidden="true">
+        @for (i of skeletons; track i) {
+          <li class="sk"><span class="limtic-skeleton sk__img"></span><span class="limtic-skeleton sk__title"></span><span class="limtic-skeleton sk__line"></span></li>
+        }
+      </ul>
+    } @else if (error()) {
+      <div class="bo-empty">
+        <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+        <strong>Chargement impossible</strong>
+        <p>Les actualités n’ont pas pu être récupérées. Vérifiez la connexion au serveur.</p>
+        <button type="button" class="bo-btn" (click)="load()">Réessayer</button>
+      </div>
+    } @else if (!filtered().length) {
+      <div class="bo-empty">
+        <span class="bo-empty__icon"><app-icon [name]="hasFilters() ? 'search' : 'news'" [size]="22" /></span>
+        @if (hasFilters()) {
+          <strong>Aucun résultat</strong>
+          <p>Aucune actualité ne correspond à ces filtres.</p>
+          <button type="button" class="bo-btn" (click)="resetFilters()">Réinitialiser les filtres</button>
+        } @else {
+          <strong>Aucune actualité</strong>
+          <p>Annoncez une publication acceptée, un prix, une soutenance ou un nouveau projet.</p>
+          <button type="button" class="bo-btn bo-btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="16" /> Ajouter une actualité</button>
+        }
+      </div>
+    } @else {
+      <p class="visually-hidden" aria-live="polite">{{ filtered().length }} actualité(s)</p>
+      <ul class="grid">
+        @for (n of pageItems(); track n.id) {
+          <li><app-news-card [news]="n" [admin]="true" [menu]="menuFor(n)" (action)="onAction(n, $event)" /></li>
+        }
+      </ul>
+      <app-news-pagination class="pager" [page]="q.page" [total]="filtered().length" [size]="gridSize" (changed)="update({ page: $event, tableau: false })" />
+    }
+  }
+</div>
+
+@if (editing(); as e) {
+  <app-news-form-panel [item]="e.item" [openPreview]="e.preview" [categories]="categories()" [axes]="axes()" [people]="people()"
+                       [staff]="staff" [me]="meSlug()" [meName]="meLabel()" (saved)="onSaved($event)" (closed)="editing.set(null)" />
+}
+
+@if (toDelete(); as n) {
+  <app-confirm-dialog heading="Supprimer cette actualité ?" [message]="'« ' + n.titre + ' » sera définitivement supprimée du site et de l’administration. Pour la retirer du site sans la perdre, dépubliez-la plutôt.'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+}
+
+@if (toReject(); as n) {
+  <app-confirm-dialog heading="Rejeter cette actualité ?" [message]="'« ' + n.titre + ' » retournera à son auteur avec le motif ci-dessous.'"
+                      confirmLabel="Rejeter" icon="close" [busy]="busy()" (confirm)="confirmReject()" (cancel)="toReject.set(null)">
+    <div class="bo-field" [class.is-invalid]="motifError()">
+      <label for="news-reject-motif">Motif du rejet<span class="bo-req" aria-hidden="true">*</span></label>
+      <textarea id="news-reject-motif" rows="3" maxlength="500" required [value]="motif()" (input)="motif.set($any($event.target).value); motifError.set(false)"
+                [attr.aria-invalid]="motifError()" [attr.aria-describedby]="motifError() ? 'news-reject-err' : null"></textarea>
+      @if (motifError()) { <p class="bo-field__error" id="news-reject-err" role="alert">Indiquez le motif : il sera communiqué à l’auteur.</p> }
+    </div>
+  </app-confirm-dialog>
+}

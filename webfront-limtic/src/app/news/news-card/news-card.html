@@ -1,0 +1,65 @@
+@let n = news();
+<article class="card" [class.card--admin]="admin()" [class.is-menu-open]="menuOpen()">
+  <div class="media">
+    <app-axis-image class="media__img" [src]="n.image?.url ?? null" [alt]="n.image?.alt ?? ''"
+                    [priority]="priority()" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" />
+    @if (n.categorie || n.axe) {
+      <ul class="tags" aria-label="Classement">
+        @if (n.categorie) { <li class="tag">{{ n.categorie.nom }}</li> }
+        @if (n.axe) { <li class="tag tag--axis">{{ n.axe.nom }}</li> }
+      </ul>
+    }
+    @if (admin()) {
+      <span class="status" [class]="'status status--' + status().toLowerCase()">{{ statusText() }}</span>
+      @if (n.aLaUne) {
+        <span class="star" title="À la une sur l’accueil"><app-icon name="award" [size]="15" /><span class="visually-hidden">À la une sur l’accueil</span></span>
+      }
+    }
+  </div>
+
+  <div class="body">
+    <p class="meta">
+      <time [attr.datetime]="iso()">{{ date() }}</time>
+      @if (admin() && author()) { <span class="meta__sep" aria-hidden="true"></span><span class="meta__author">{{ author() }}</span> }
+    </p>
+    <h3 class="title">
+      @if (admin()) {
+        <button type="button" class="title__link" (click)="emit('edit')">{{ n.titre }}</button>
+      } @else {
+        <a class="title__link" [routerLink]="['/actualites', n.slug]">{{ n.titre }}</a>
+      }
+    </h3>
+    @if (n.chapeau) { <p class="lead">{{ n.chapeau }}</p> }
+    @if (!admin()) {
+      <span class="more-link" aria-hidden="true">Lire la suite <app-icon name="arrow" [size]="14" /></span>
+    }
+  </div>
+
+  @if (admin()) {
+    <div class="actions" role="group" [attr.aria-label]="'Actions : ' + n.titre">
+      <button type="button" class="act" (click)="emit('edit')"><app-icon name="edit" [size]="15" /> Modifier</button>
+      @if (status() === 'PUBLIEE') {
+        <button type="button" class="act" (click)="emit('public')"><app-icon name="external" [size]="15" /> Voir sur le site</button>
+      } @else {
+        <button type="button" class="act" (click)="emit('preview')"><app-icon name="eye" [size]="15" /> Aperçu</button>
+      }
+      @if (menu().length) {
+        <button type="button" class="act act--icon more" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" [attr.aria-controls]="id + '-menu'"
+                (click)="toggleMenu()">
+          <app-icon name="more" [size]="16" /><span class="visually-hidden">Autres actions</span>
+        </button>
+        @if (menuOpen()) {
+          <ul class="menu" role="menu" [id]="id + '-menu'" [attr.aria-label]="'Autres actions : ' + n.titre" (keydown)="onMenuKey($event)">
+            @for (a of menu(); track a.key) {
+              <li role="none">
+                <button type="button" role="menuitem" class="menu__item" [class.is-danger]="a.danger" (click)="emit(a.key)">
+                  <app-icon [name]="a.icon" [size]="15" /> {{ a.label }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </div>
+  }
+</article>

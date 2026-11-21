@@ -21,3 +21,8 @@
 .editor__btn--i { font-style: italic; font-family: var(--font-serif); }
 .editor__area { min-height: 200px; padding: 16px; font-size: 1rem; line-height: 1.7; outline: none; }
 .editor__area:focus-visible { box-shadow: inset 0 0 0 2px rgb(var(--limtic-teal-rgb) / 0.4); }
+.editor__area h2 { margin: 1em 0 0.4em; font-size: 1.25rem; font-weight: 700; }
+.editor__area h3 { margin: 1em 0 0.4em; font-size: 1.0625rem; font-weight: 700; }
+.editor__area blockquote { margin: 1em 0; padding-left: 16px; border-left: 3px solid var(--limtic-green); font-style: italic; }
+.editor__area img { display: block; max-width: 100%; height: auto; margin: 1em 0; border-radius: 8px; }
+:host(.is-invalid) .editor { border-color: var(--limtic-danger); }

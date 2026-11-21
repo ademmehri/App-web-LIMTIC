@@ -20,6 +20,11 @@ export const environment = {
    * /api/admin/projets (docs/backend-todo.md, B-4). Sinon : /api/moderateur/projects, filtré côté navigateur.
    */
   projectsApi: false,
+  /**
+   * true dès que le back expose /api/actualites et /api/admin/actualites (docs/backend-todo.md, B-5).
+   * Sinon : /api/moderateur/news, filtré côté navigateur (slug et chapeau calculés, champs absents masqués).
+   */
+  newsApi: false,
   useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

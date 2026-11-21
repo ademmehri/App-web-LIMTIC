@@ -15,6 +15,7 @@ const fr = {
       publications: 'Publications',
       projets: 'Projets',
       evenements: 'Événements',
+      actualites: 'Actualités',
     },
     sub: {
       presentation: 'Présentation',
@@ -80,17 +81,6 @@ const fr = {
       captionOne: 'axe de recherche',
       captionMany: 'axes de recherche',
     },
-    news: {
-      eyebrow: 'Événements & actualités',
-      title: 'Actualités du laboratoire',
-      prev: 'Actualité précédente',
-      next: 'Actualité suivante',
-      goTo: 'Afficher l\'actualité',
-      publishedBy: 'Publié par',
-      error: 'Impossible de charger les actualités.',
-      empty: 'Aucune actualité disponible pour le moment.',
-      types: { ACTUALITY: 'Actualité', ANNOUNCEMENT: 'Annonce' } as Record<string, string>,
-    },
     pubs: {
       eyebrow: 'Production scientifique',
       title: 'Publications récentes',
@@ -115,6 +105,7 @@ const en: Messages = {
       publications: 'Publications',
       projets: 'Projects',
       evenements: 'Events',
+      actualites: 'News',
     },
     sub: {
       presentation: 'Overview',
@@ -179,17 +170,6 @@ const en: Messages = {
       seeAll: 'See all research areas',
       captionOne: 'research area',
       captionMany: 'research areas',
-    },
-    news: {
-      eyebrow: 'Events & news',
-      title: 'Lab news',
-      prev: 'Previous news item',
-      next: 'Next news item',
-      goTo: 'Show news item',
-      publishedBy: 'Posted by',
-      error: 'Unable to load news.',
-      empty: 'No news available yet.',
-      types: { ACTUALITY: 'News', ANNOUNCEMENT: 'Announcement' },
     },
     pubs: {
       eyebrow: 'Scientific output',

@@ -1,0 +1,71 @@
+@let q = query();
+<app-navbar />
+
+<main class="page" id="contenu">
+  <header class="intro">
+    <span class="limtic-eyebrow">Actualités</span>
+    <h1 class="intro__title">Actualités du laboratoire</h1>
+    <p class="intro__lead">Publications acceptées, distinctions, soutenances, nouveaux projets et partenariats : les nouvelles du LIMTIC, au fil de l’année.</p>
+  </header>
+
+  <app-news-category-bar class="browse" [categories]="categories()" [active]="q.categorie" [query]="q.q" panelId="news-results"
+                         (selected)="update({ categorie: $event })" (search)="update({ q: $event })" />
+
+  <div class="results" id="news-results" role="tabpanel" tabindex="-1" aria-labelledby="results-count">
+    <div class="results__bar">
+      <p class="results__count" id="results-count" aria-live="polite">
+        @switch (state().status) {
+          @case ('loading') { Chargement… }
+          @case ('error') { Actualités indisponibles }
+          @default { <strong>{{ resultLabel() }}</strong> }
+        }
+      </p>
+      <div class="results__filters">
+        @if (axes().length) {
+          <app-filter-menu label="Axe" [value]="q.axe" [options]="axes()" (selected)="update({ axe: $event })" />
+        }
+        @if (years().length > 1) {
+          <app-filter-menu label="Année" allLabel="Toutes" [value]="q.annee" [options]="years()" align="end" (selected)="update({ annee: $event })" />
+        }
+        @if (filtered()) { <button type="button" class="reset" (click)="reset()">Réinitialiser</button> }
+      </div>
+    </div>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <ul class="grid" aria-hidden="true">
+          @for (i of skeletons; track i) {
+            <li class="sk">
+              <span class="limtic-skeleton sk__img"></span>
+              <span class="limtic-skeleton sk__line sk__line--short"></span>
+              <span class="limtic-skeleton sk__title"></span>
+              <span class="limtic-skeleton sk__line"></span>
+              <span class="limtic-skeleton sk__line"></span>
+            </li>
+          }
+        </ul>
+      }
+      @case ('error') {
+        <div class="empty">
+          <p class="empty__title">Les actualités n’ont pas pu être chargées.</p>
+          <p>Vérifiez votre connexion puis rechargez la page.</p>
+        </div>
+      }
+      @default {
+        @if (items().length) {
+          <ul class="grid">
+            @for (n of items(); track n.id; let i = $index) { <li><app-news-card [news]="n" [priority]="i < 6 && q.page === 1" /></li> }
+          </ul>
+          <app-news-pagination class="pager" [page]="q.page" [total]="total()" [size]="size" (changed)="goTo($event)" />
+        } @else {
+          <div class="empty">
+            <p class="empty__title">{{ filtered() ? 'Aucune actualité ne correspond à ces critères.' : 'Aucune actualité publiée pour le moment.' }}</p>
+            @if (filtered()) { <button type="button" class="reset" (click)="reset()">Réinitialiser les filtres</button> }
+          </div>
+        }
+      }
+    }
+  </div>
+</main>
+
+<app-site-footer />

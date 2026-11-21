@@ -21,7 +21,7 @@
       <li class="slide">
         <a class="slide__link" [routerLink]="['/projets', p.slug]">
           <app-axis-image class="slide__image" [src]="p.imageUrl" alt="" tone="dark" [label]="p.imageUrl ? null : p.acronyme"
-                          sizes="(max-width: 599px) 75vw, 320px" />
+                          sizes="(max-width: 599px) 75vw, 25vw" />
           <app-project-status class="slide__status" [status]="s" tone="glass" />
           <span class="slide__body">
             @if (p.acronyme) { <span class="slide__acronym">{{ p.acronyme }}</span> }

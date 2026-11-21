@@ -1,0 +1,131 @@
+<app-navbar />
+
+<main class="page" id="contenu">
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="wrap head" role="status">
+        <span class="visually-hidden">Chargement de l’actualité…</span>
+        <span class="limtic-skeleton sk-pill" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk-title" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk-lead" aria-hidden="true"></span>
+        <span class="limtic-skeleton sk-cover" aria-hidden="true"></span>
+      </div>
+    }
+    @case ('error') {
+      <div class="missing">
+        <h1 class="missing__title">{{ notFound() ? 'Cette actualité est introuvable' : 'L’actualité n’a pas pu être chargée' }}</h1>
+        <p>{{ notFound() ? 'Le lien est peut-être incomplet, ou l’actualité a été retirée du site.' : 'Vérifiez votre connexion puis rechargez la page.' }}</p>
+        <a routerLink="/actualites" class="missing__link">Voir toutes les actualités</a>
+      </div>
+    }
+    @default {
+      @let n = news()!;
+      <div class="progress" aria-hidden="true"><span class="progress__bar"></span></div>
+
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Fil d’Ariane">
+          <ol>
+            <li><a routerLink="/home">Accueil</a></li>
+            <li><a routerLink="/actualites">Actualités</a></li>
+            <li><span aria-current="page">{{ crumb() }}</span></li>
+          </ol>
+        </nav>
+
+        <header class="head">
+          @if (n.categorie) {
+            <a class="pill" routerLink="/actualites" [queryParams]="{ categorie: n.categorie.slug }">{{ n.categorie.nom }}</a>
+          }
+          <h1 class="head__title" id="article-title">{{ n.titre }}</h1>
+          @if (n.chapeau) { <p class="head__lead">{{ n.chapeau }}</p> }
+          <p class="head__meta">
+            @if (byline()) { <span>Par <strong>{{ byline() }}</strong></span> }
+            <span>Publiée le <time [attr.datetime]="n.datePublication ?? n.createdAt">{{ published() }}</time></span>
+            @if (updated()) { <span>Mise à jour le <time [attr.datetime]="n.updatedAt">{{ updated() }}</time></span> }
+            <span>{{ minutes() }} min de lecture</span>
+          </p>
+        </header>
+
+        @if (n.image; as img) {
+          <figure class="cover">
+            <div class="cover__frame">
+              <app-axis-image [src]="img.url" [alt]="img.alt" [priority]="true" sizes="100vw" />
+            </div>
+            @if (img.legende || img.credit) {
+              <figcaption class="cover__caption">
+                @if (img.legende) { <span>{{ img.legende }}</span> }
+                @if (img.credit) { <span class="cover__credit">{{ img.credit }}</span> }
+              </figcaption>
+            }
+          </figure>
+        }
+
+        <div class="body" [class.body--no-toc]="!toc().length">
+          <div class="aside">
+            @if (toc().length) {
+              <app-table-of-contents class="aside__toc" [entries]="toc()" [target]="prose.element" />
+            }
+            <div class="aside__cards">
+              <app-share-card [url]="shareUrl()" [title]="n.titre" />
+              @if (n.axe || link()) {
+                <section class="linked" aria-labelledby="linked-title">
+                  <h2 class="linked__title" id="linked-title">En lien</h2>
+                  <ul class="linked__list">
+                    @if (link(); as l) {
+                      <li>
+                        <span class="linked__type">{{ l.label }}</span>
+                        <a class="linked__link" [routerLink]="l.route">{{ l.titre }}</a>
+                      </li>
+                    }
+                    @if (n.axe) {
+                      <li>
+                        <span class="linked__type">Axe de recherche</span>
+                        <a class="linked__link" [routerLink]="['/axes', n.axe.slug]">{{ n.axe.nom }}</a>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            </div>
+          </div>
+
+          <article class="main" aria-labelledby="article-title">
+            <app-news-prose #prose [html]="n.contenu" />
+
+            @if (n.auteur; as a) {
+              <aside class="author" aria-label="Auteur">
+                <span class="author__photo">
+                  @if (a.photoUrl) { <img [src]="a.photoUrl" alt="" width="64" height="64" /> }
+                  @else { <span aria-hidden="true">{{ initials() }}</span> }
+                </span>
+                <div class="author__text">
+                  <p class="author__label">Rédigé par</p>
+                  <p class="author__name">{{ authorFull() }}</p>
+                  @if (grade()) { <p class="author__grade">{{ grade() }}</p> }
+                </div>
+                @if (a.slug) {
+                  <a class="author__link" [routerLink]="['/chercheurs', a.slug]">Voir sa page <app-icon name="arrow" [size]="16" /></a>
+                }
+              </aside>
+            }
+          </article>
+        </div>
+      </div>
+
+      @if (related().length) {
+        <section class="related" aria-labelledby="related-title">
+          <div class="wrap">
+            <div class="related__head">
+              <h2 class="related__title" id="related-title">Actualités liées</h2>
+              <a class="related__link" routerLink="/actualites">Toutes les actualités <app-icon name="arrow" [size]="16" /></a>
+            </div>
+            <ul class="related__grid">
+              @for (r of related(); track r.id) { <li><app-news-card [news]="r" /></li> }
+            </ul>
+          </div>
+        </section>
+      }
+    }
+  }
+</main>
+
+<app-site-footer />

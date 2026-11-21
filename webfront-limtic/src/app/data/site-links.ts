@@ -6,7 +6,7 @@ export interface SiteSubLink {
 }
 
 export interface SiteLink {
-  key: 'laboratoire' | 'axes' | 'chercheurs' | 'publications' | 'projets' | 'evenements';
+  key: 'laboratoire' | 'axes' | 'chercheurs' | 'publications' | 'projets' | 'evenements' | 'actualites';
   path: string;
   fragment?: string;
   /** Sur l'accueil, le lien fait défiler vers cette section au lieu d'ouvrir `path`. */
@@ -26,6 +26,7 @@ export const MAIN_LINKS: SiteLink[] = [
   { key: 'publications', path: '/publications' },
   { key: 'projets',      path: '/projets' },
   { key: 'evenements',   path: '/evenements' },
+  { key: 'actualites',   path: '/actualites' },
 ];
 
 export const CONTACT_LINK: { path: string; fragment?: string } = { path: '/contact' };

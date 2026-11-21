@@ -1,0 +1,21 @@
+:host { display: block; }
+
+.share { padding: 20px; border: 1px solid var(--limtic-border); border-radius: var(--radius-md); background: var(--limtic-white); }
+.share__title { margin: 0 0 12px; font-size: 0.9375rem; font-weight: 700; }
+.share__list { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.share__btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--limtic-border);
+  border-radius: 50%;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.share__btn:hover { border-color: var(--limtic-green-ink); background: var(--limtic-green-ink); color: var(--limtic-white); }
+.share__btn:focus-visible { outline: 3px solid var(--limtic-teal); outline-offset: 2px; }
+.share__status { min-height: 1lh; margin: 8px 0 0; color: var(--limtic-green-ink); font-size: 0.75rem; font-weight: 600; }
+.share__status:empty { min-height: 0; margin: 0; }
