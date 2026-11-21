@@ -1,7 +1,10 @@
 :host { display: block; }
 
+/* Débord du carrousel : longueur absolue calculée sur la section (héritée telle quelle par le carrousel) */
+@property --bleed { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
 /* Même fond, mêmes marges et même apparition que la section des événements, qu'elle suit */
-.section { padding: 0 var(--page-gutter) clamp(56px, 8vw, 104px); background: var(--limtic-bg); overflow: hidden; }
+.section { padding: 0 var(--page-gutter) clamp(56px, 8vw, 104px); background: var(--limtic-bg); overflow-x: clip; container-type: inline-size; }
 .inner { max-width: var(--content-max); margin: 0 auto; padding-top: clamp(40px, 6vw, 72px); border-top: 1px solid var(--limtic-border); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 32px clamp(32px, 5vw, 64px); }
@@ -38,11 +41,13 @@
 }
 .intro__btn:hover { background: var(--limtic-dark); }
 
-/* Le carrousel déborde jusqu'au bord droit de l'écran ; ses flèches restent alignées sur la grille */
-.carousel { --bleed: calc((100vw - min(100vw, var(--content-max))) / 2 + var(--page-gutter)); margin-right: calc(var(--bleed) * -1); }
+/*
+ * Le carrousel déborde jusqu'au bord droit de la section (donc de la fenêtre, jamais sous la barre de défilement) :
+ * 100cqw = largeur intérieure de la section ; ses flèches restent alignées sur la grille.
+ */
+.carousel { --bleed: calc((100cqw - min(100cqw, var(--content-max))) / 2 + var(--page-gutter)); margin-right: calc(var(--bleed) * -1); }
 
-@media (max-width: 1023px) {
+@media (max-width: 1099px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .intro__title { max-width: 20ch; }
-  .carousel { --bleed: 0px; margin-right: 0; }
 }

@@ -1,5 +1,6 @@
 import {
-  ChangeDetectionStrategy, Component, ElementRef, Injector, PLATFORM_ID, afterNextRender, effect, inject, input, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, PLATFORM_ID, afterNextRender, effect, inject, input, signal,
+  viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -10,9 +11,13 @@ import { AxisImage } from '../../axes/axis-image/axis-image';
 import { ProjectStatusPill } from '../project-status/project-status';
 import { statusOf, years } from '../project-utils';
 
+/** Marge de tolérance (px) pour décider qu'on est au début ou à la fin de la piste. */
+const EDGE = 2;
+
 /**
  * Carrousel horizontal de cartes-images (accueil) : accroche des cartes, flèches,
  * flèches du clavier entre les cartes et glisser au doigt (défilement natif).
+ * La largeur des cartes laisse toujours voir environ un tiers de la suivante.
  */
 @Component({
   selector: 'app-projects-carousel',
@@ -31,21 +36,26 @@ export class ProjectsCarousel {
   private readonly track = viewChild<ElementRef<HTMLElement>>('track');
   private readonly injector = inject(Injector);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private observer: ResizeObserver | null = null;
 
-  protected readonly canPrev = signal(false);
-  protected readonly canNext = signal(false);
+  /** Valeurs initiales (rendu serveur) : au début, avec des cartes à faire défiler. */
+  protected readonly atStart = signal(true);
+  protected readonly atEnd = signal(false);
   protected readonly statusOf = statusOf;
   protected readonly years = years;
 
   constructor() {
     effect(() => {
       this.projects();
+      this.loading();
       if (!this.isBrowser) return;
-      afterNextRender(() => this.update(), { injector: this.injector });
+      afterNextRender(() => this.observe(), { injector: this.injector });
     });
+    inject(DestroyRef).onDestroy(() => this.observer?.disconnect());
   }
 
   protected scrollBy(direction: 1 | -1): void {
+    if (direction === -1 ? this.atStart() : this.atEnd()) return;
     const el = this.track()?.nativeElement;
     const card = el?.querySelector<HTMLElement>('.slide');
     if (!el || !card) return;
@@ -64,14 +74,28 @@ export class ProjectsCarousel {
     event.preventDefault();
     const target = links[Math.max(0, Math.min(links.length - 1, next))];
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: this.behavior() });
+    target.closest('.slide')?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: this.behavior() });
   }
 
+  /** Défilement, glisser et redimensionnement : met à jour l'état des flèches et du fondu. */
   protected update(): void {
     const el = this.track()?.nativeElement;
     if (!el) return;
-    this.canPrev.set(el.scrollLeft > 4);
-    this.canNext.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    const max = el.scrollWidth - el.clientWidth;
+    this.atStart.set(el.scrollLeft <= EDGE);
+    this.atEnd.set(el.scrollLeft >= max - EDGE);
+  }
+
+  private observe(): void {
+    const el = this.track()?.nativeElement;
+    this.observer?.disconnect();
+    this.observer = null;
+    if (!el) return;
+    this.update();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.observer = new ResizeObserver(() => this.update());
+      this.observer.observe(el);
+    }
   }
 
   private behavior(): ScrollBehavior {

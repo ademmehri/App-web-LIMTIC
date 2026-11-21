@@ -1,4 +1,5 @@
-.slide { scroll-snap-align: start; }
+/* Décalage une carte sur deux ; la piste réserve la place en haut (padding) et en bas (hauteur de la ligne) */
+.slide { scroll-snap-align: start; scroll-snap-stop: normal; }
 .slide:nth-child(even) { padding-top: 48px; }
 
 .slide__link {
@@ -44,7 +45,6 @@
 }
 
 @media (max-width: 599px) {
-  .track { grid-auto-columns: 78%; }
   .slide:nth-child(even) { padding-top: 32px; }
 }
 
