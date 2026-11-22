@@ -1,0 +1,118 @@
+@let d = data();
+@let id = identity();
+<div class="viewer" [class.is-full]="fullscreen()">
+  <div class="scroller" tabindex="0" role="region" [attr.aria-label]="'Aperçu du rapport ' + d.annee + ', ' + status() + '. Page suivante et page précédente pour changer de page.'"
+       (keydown)="onKey($event)">
+    <div class="pages" [class]="'pages z' + zoom()">
+      @for (p of pages(); track p.numero) {
+        <article class="page" [class.is-draft]="draft() && watermark()" [attr.data-page]="p.numero" [attr.aria-label]="'Page ' + p.numero">
+          @defer (on viewport; prefetch on idle) {
+            <div class="page__body">
+              @for (b of p.blocks; track $index) {
+                @switch (b.kind) {
+                  @case ('cover') {
+                    <header class="cover">
+                      <div class="cover__band">
+                        <p class="cover__kicker">{{ id['universite'] || 'Université de rattachement' }}</p>
+                        <h1 class="cover__title">Rapport d’activité {{ d.annee }}</h1>
+                        <p class="cover__year">Année {{ d.annee }}</p>
+                      </div>
+                      <div class="cover__body">
+                        @if (id['logo']) { <img class="cover__logo" [src]="id['logo']" alt="" /> }
+                        @else { <span class="cover__mark">{{ id['acronyme'] || 'Laboratoire' }}</span> }
+                        <p class="cover__name v">{{ id['denomination'] || 'Dénomination à renseigner' }}</p>
+                        <p class="cover__place v">{{ join(id['etablissement'], id['universite']) || 'Établissement et université à renseigner' }}</p>
+                        <dl class="cover__meta">
+                          <div><dt>Code de la structure</dt><dd class="v">{{ id['code'] || '—' }}</dd></div>
+                          <div><dt>{{ id['fonction'] || 'Chef de la structure' }}</dt><dd class="v">{{ id['chef'] || '—' }}</dd></div>
+                          @if (id['adresse']) { <div><dt>Adresse</dt><dd class="v">{{ id['adresse'] }}</dd></div> }
+                          @if (id['telephone'] || id['email']) { <div><dt>Contact</dt><dd class="v">{{ join(id['telephone'], id['email']) }}</dd></div> }
+                        </dl>
+                      </div>
+                    </header>
+                  }
+                  @case ('heading') {
+                    <h2 class="h"><span class="h__num">{{ b.numero }}.</span> {{ b.titre }}@if (b.suite) { <span class="h__suite">(suite)</span> }
+                      @if (b.code) { <span class="h__code">{{ b.code }}</span> }</h2>
+                  }
+                  @case ('resume') {
+                    @for (part of b.parts; track part.titre) {
+                      <section class="resume">
+                        <h3 class="resume__t">{{ part.titre }}</h3>
+                        @if (part.texte) { <p class="resume__p v">{{ part.texte }}</p> } @else { <p class="resume__p is-empty">Paragraphe à rédiger.</p> }
+                      </section>
+                    }
+                  }
+                  @case ('nil') { <p class="nil">Néant</p> }
+                  @case ('table') {
+                    <table class="t">
+                      <caption class="visually-hidden">{{ b.code }} {{ sectionTitle(b.code) }}</caption>
+                      <thead><tr><th scope="col" class="t__n">N°</th>@for (c of b.columns; track c.key) { <th scope="col">{{ c.label }}</th> }</tr></thead>
+                      <tbody>
+                        @for (r of b.rows; track r.id; let i = $index) {
+                          <tr>
+                            <td class="t__n"><a class="t__link" [routerLink]="rowLink(r)" [queryParams]="{ ligne: r.id }" [attr.aria-label]="'Ouvrir la ligne ' + (b.first + i + 1) + ' : ' + r.intitule">{{ b.first + i + 1 }}</a></td>
+                            @for (c of b.columns; track c.key) { <td class="v">{{ cell(r, c) }}</td> }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                  @case ('budget') {
+                    @if (!b.lines.length) { <p class="nil">Budget non renseigné</p> } @else {
+                      <table class="t t--money">
+                        <caption class="visually-hidden">Budget, montants en dinars</caption>
+                        <thead><tr><th scope="col">Rubrique budgétaire</th><th scope="col">Crédits alloués (TND)</th><th scope="col">Crédits engagés (TND)</th><th scope="col">Reliquat (TND)</th></tr></thead>
+                        <tbody>
+                          @for (l of b.lines; track $index) {
+                            <tr><td class="v">{{ l.rubrique }}</td><td class="v num">{{ money(l.alloue) }}</td><td class="v num">{{ money(l.engage) }}</td><td class="num">{{ rest(l) }}</td></tr>
+                          }
+                        </tbody>
+                        <tfoot><tr><th scope="row">Total</th><td class="num">{{ budgetTotal(b.lines, 'alloue') }}</td><td class="num">{{ budgetTotal(b.lines, 'engage') }}</td><td></td></tr></tfoot>
+                      </table>
+                    }
+                  }
+                  @case ('summary') {
+                    <table class="t t--recap">
+                      <caption class="t__part">{{ b.part }}</caption>
+                      <thead><tr><th scope="col" class="t__code">Code</th><th scope="col">Rubrique</th><th scope="col" class="num">Valeur</th></tr></thead>
+                      <tbody>
+                        @for (l of b.lines; track l.code) {
+                          <tr>
+                            <td class="t__code">{{ l.code }}</td>
+                            <td>{{ lineLabel(l.code) }}</td>
+                            <td class="num"><a class="v v--link" [routerLink]="['/admin/rapport', d.annee, 'recapitulatif']" [fragment]="'ligne-' + l.code">{{ l.valeur ?? '—' }}</a></td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                }
+              }
+            </div>
+            <footer class="page__foot"><span>{{ id['acronyme'] || id['denomination'] }} · Rapport d’activité {{ d.annee }}</span><span>{{ p.numero }} / {{ total() }}</span></footer>
+          } @placeholder {
+            <div class="page__wait" aria-hidden="true"><span class="bo-skeleton w1"></span><span class="bo-skeleton w2"></span><span class="bo-skeleton w3"></span></div>
+          }
+        </article>
+      }
+    </div>
+  </div>
+
+  <footer class="bar" aria-label="Navigation dans le document">
+    <span class="bar__pos" aria-live="polite">{{ status() }}</span>
+    <span class="bar__sep" aria-hidden="true"></span>
+    <span class="bar__rows">{{ rowsText() }}</span>
+    <span class="bar__grow"></span>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" class="zoom__btn" (click)="setZoom(zoomIndex() - 1)" [disabled]="zoomIndex() === 0" aria-label="Réduire le zoom"><span aria-hidden="true">−</span></button>
+      <input type="range" class="zoom__range" min="0" [max]="zooms.length - 1" step="1" [value]="zoomIndex()" (input)="setZoom(+$any($event.target).value)"
+             aria-label="Zoom" [attr.aria-valuetext]="zoom() + ' %'" />
+      <button type="button" class="zoom__btn" (click)="setZoom(zoomIndex() + 1)" [disabled]="zoomIndex() === zooms.length - 1" aria-label="Augmenter le zoom"><span aria-hidden="true">+</span></button>
+      <button type="button" class="zoom__val" (click)="zoom.set(100)" [attr.aria-label]="'Zoom ' + zoom() + ' %, revenir à 100 %'">{{ zoom() }} %</button>
+    </div>
+    <button type="button" class="bar__full" (click)="toggleFullscreen()" [attr.aria-label]="fullscreen() ? 'Quitter le plein écran' : 'Plein écran'" [attr.data-tip]="fullscreen() ? 'Quitter le plein écran' : 'Plein écran'">
+      <app-icon [name]="fullscreen() ? 'close' : 'grid'" [size]="16" />
+    </button>
+  </footer>
+</div>

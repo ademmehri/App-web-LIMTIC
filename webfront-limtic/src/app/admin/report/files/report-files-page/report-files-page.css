@@ -1,0 +1,48 @@
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+
+.gen-btn { border-color: var(--limtic-dark); background: var(--limtic-dark); color: var(--limtic-white); }
+.gen-btn:hover { border-color: #1D3D3D; background: #1D3D3D; }
+.gen-btn.is-off { opacity: 0.55; cursor: not-allowed; }
+.tip-wrap { position: relative; display: inline-flex; }
+.tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: max-content; max-width: 260px; padding: 6px 10px; border-radius: 8px; background: var(--limtic-dark); color: var(--limtic-white); font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 120ms; }
+.tip-wrap:hover .tip, .tip-wrap:focus-within .tip { opacity: 1; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 12px; min-height: 92px; padding: 16px 18px; border: 1px solid var(--bo-line); border-radius: var(--bo-radius); background: var(--bo-card); box-shadow: var(--bo-shadow); }
+.tile__icon { display: grid; place-items: center; grid-row: span 3; width: 40px; height: 40px; border-radius: 11px; background: var(--bo-hover); color: var(--limtic-text-muted); }
+.tile__icon.is-ok { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.tile__label { color: var(--limtic-text-muted); font-size: 13px; font-weight: 600; }
+.tile__value { overflow: hidden; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile__hint { overflow: hidden; color: var(--bo-faint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.tile__sk { grid-column: 1 / -1; height: 56px; border-radius: 10px; }
+
+.list { display: grid; gap: 18px; padding: 6px 20px 20px; }
+.list__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; border-bottom: 1px solid var(--bo-line); }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.tab { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 14px; border: 0; background: none; color: var(--limtic-text-muted); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tab::after { content: ''; position: absolute; right: 8px; bottom: -1px; left: 8px; height: 2px; border-radius: 2px 2px 0 0; background: transparent; }
+.tab[aria-selected='true'] { color: var(--limtic-green-ink); }
+.tab[aria-selected='true']::after { background: var(--limtic-green-ink); }
+.tab:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.3); outline-offset: -3px; border-radius: 8px; }
+.tab__count { min-width: 22px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--bo-hover); color: var(--limtic-text-muted); font-size: 12px; font-weight: 700; text-align: center; }
+.tab[aria-selected='true'] .tab__count { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.bo-segmented button { display: inline-flex; align-items: center; gap: 6px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(248px, 100%), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.card-sk { height: 300px; border-radius: 14px; }
+
+.cell-file { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.sha { color: var(--limtic-text-muted); font-size: 12px; }
+
+.hist { display: grid; margin: 0; padding: 0; list-style: none; }
+.hist li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bo-line); font-size: 14px; }
+.hist__who { font-weight: 600; }
+.hist__when { color: var(--limtic-text-muted); font-variant-numeric: tabular-nums; }
+.hist-sk { height: 120px; border-radius: 12px; }
+
+@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .list { padding: 6px 12px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }

@@ -28,6 +28,8 @@ export const environment = {
    * rapport n'affiche que le récapitulatif provisoire, calculé dans le navigateur.
    */
   reportApi: false,
+  /** true dès que le back produit l'aperçu PDF du rapport (GET /api/report/{year}/preview.pdf, Y-20). Sinon : aperçu HTML paginé. */
+  reportPreviewPdf: false,
   useMocks: true,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

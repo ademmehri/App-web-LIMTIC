@@ -1,0 +1,31 @@
+@let v = verdict();
+<div class="verdict-wrap" role="status" aria-live="polite" aria-atomic="true">
+  @if (v) {
+    <section class="verdict" [class]="'verdict verdict--' + v.tone" [attr.aria-busy]="busy()">
+      <span class="verdict__icon" aria-hidden="true"><app-icon [name]="v.icon" [size]="22" /></span>
+      <div class="verdict__text">
+        <h3 class="verdict__title">{{ v.title }}</h3>
+        <p class="verdict__sub">{{ v.text }}</p>
+      </div>
+      @if (v.tone === 'ok' && finalAllowed()) {
+        <button type="button" class="bo-btn verdict__btn" (click)="generate.emit()"><app-icon name="file" [size]="16" /> Générer la version finale</button>
+      }
+    </section>
+  } @else {
+    <div class="verdict verdict--loading"><span class="bo-skeleton sk-icon" aria-hidden="true"></span><span class="bo-skeleton sk-line" aria-hidden="true"></span><span class="visually-hidden">Contrôles en cours de chargement</span></div>
+  }
+</div>
+
+<ul class="tiles" aria-label="Synthèse des contrôles">
+  @for (t of tiles(); track t.key) {
+    <li>
+      <button type="button" class="tile" [class]="'tile tile--' + t.tone" (click)="pick.emit(t.key)" [disabled]="t.value === null">
+        <span class="tile__icon" aria-hidden="true"><app-icon [name]="t.icon" [size]="18" /></span>
+        <span class="tile__label">{{ t.label }}</span>
+        @if (t.value === null) { <span class="bo-skeleton tile__sk" aria-hidden="true"></span> }
+        @else { <span class="tile__value">{{ t.value }}</span> }
+        <span class="tile__hint">{{ t.hint }}</span>
+      </button>
+    </li>
+  }
+</ul>

@@ -73,8 +73,8 @@ export interface ActivityWeek {
 }
 
 export type SummaryKey =
-  | 'corpsA' | 'corpsB' | 'doctorants' | 'cadres' | 'masteriens' | 'publications' | 'chapitres'
-  | 'theses' | 'masteres' | 'seminaires' | 'conventions' | 'projets';
+  | 'corpsA' | 'corpsB' | 'doctorants' | 'cadres' | 'masteriens' | 'publications' | 'ouvrages' | 'chapitres'
+  | 'brevets' | 'obtentions' | 'habilitations' | 'theses' | 'masteres' | 'seminaires' | 'conventions' | 'projets';
 
 /** GET /api/report/{year}/summary */
 export interface ReportSummary {
@@ -345,4 +345,145 @@ export interface BudgetForm {
   motif: string | null;
   misAJourPar: string | null;
   misAJourLe: string | null;
+}
+
+// ── Écran « Contrôles » (/admin/rapport/:annee/controles) ────────────
+
+export type CheckLevel = 'BLOQUANT' | 'AVERTISSEMENT';
+/** `ECHEC` : le contrôle signale des éléments ; `IGNORE` : avertissement écarté par un administrateur, avec motif. */
+export type CheckOutcome = 'ECHEC' | 'REUSSI' | 'IGNORE';
+
+/** Élément concerné par un contrôle : une ligne d'une rubrique (`ligne`) ou la rubrique elle-même. */
+export interface CheckElement {
+  libelle: string;
+  detail: string | null;
+  /** Identifiant de la ligne (SectionRow.id) ; `null` pour la rubrique entière ou un formulaire. */
+  ligne: string | null;
+}
+
+/** Un contrôle appliqué à une rubrique (`id` = `{code}:{section}`). */
+export interface CheckResult {
+  id: string;
+  code: string;
+  niveau: CheckLevel;
+  section: SectionCode;
+  etat: CheckOutcome;
+  /** Problème constaté, avec le nombre d'éléments ; vide si le contrôle est réussi. */
+  message: string;
+  elements: CheckElement[];
+  ignore: { motif: string; par: string; le: string } | null;
+}
+
+/** GET /api/report/{year}/checks/details (POST /checks/run renvoie le même format). */
+export interface ReportChecksDetail {
+  annee: number;
+  executeLe: string;
+  resultats: CheckResult[];
+}
+
+// ── Écran « Récapitulatif » ──────────────────────────────────────────
+
+/** Élément compté dans une ligne du récapitulatif, avec un lien vers sa ligne de rubrique. */
+export interface SummaryElement {
+  ligne: string;
+  libelle: string;
+}
+
+export interface SummaryLineDetail {
+  /** Code de la ligne (« I-1 »), voir SUMMARY_LINES. */
+  code: string;
+  valeur: number | null;
+  precedent: number | null;
+  elements: SummaryElement[];
+}
+
+/** Publications impactées (II-1) par axe : une publication compte pour chacun de ses axes. */
+export interface AxisCount {
+  axe: string;
+  publications: number;
+}
+
+/** GET /api/report/{year}/summary?detail=true — valeurs, éléments comptés, N-1 et répartition par axe. */
+export interface ReportSummaryDetail extends ReportSummary {
+  lignes: SummaryLineDetail[];
+  axes: AxisCount[] | null;
+  /** Date du dernier calcul. */
+  calculeLe: string;
+}
+
+// ── Écran « Aperçu » ─────────────────────────────────────────────────
+
+/** GET /api/report/{year}/preview?format=json — données validées du document, telles que la génération les lit. */
+export interface ReportPreviewData {
+  annee: number;
+  /** Dernière modification d'une donnée du rapport. */
+  miseAJour: string | null;
+  identite: Record<string, string | null>;
+  resume: { historique: string; thematiques: string; bilan: string } | null;
+  sections: { code: SectionCode; neant: boolean; lignes: SectionRow[] }[];
+  budget: BudgetLine[];
+  recapitulatif: SummaryLineDetail[];
+}
+
+// ── Écran « Rapports » ───────────────────────────────────────────────
+
+export type FileFormat = 'DOCX' | 'PDF' | 'XLSX' | 'ZIP';
+
+/** Un fichier produit par une génération (une version × un format). */
+export interface ReportFile {
+  id: number;
+  versionId: number;
+  format: FileFormat;
+  nom: string;
+  /** Octets. */
+  taille: number;
+  sha256: string;
+  telechargements: number;
+  /** Téléchargé au moins une fois par le compte connecté (onglet « Mes téléchargements »). */
+  telechargeParMoi: boolean;
+}
+
+/** GET /api/report/{year}/versions?detail=true */
+export interface ReportVersionDetail {
+  id: number;
+  numero: number;
+  annee: number;
+  nature: 'PROVISOIRE' | 'FINALE';
+  avecCin: boolean;
+  date: string;
+  auteur: string;
+  fichiers: ReportFile[];
+  /** PDF signé par le directeur, déposé sur la version finale. */
+  signe: ReportFile | null;
+  archivee: boolean;
+}
+
+/** POST /api/report/{year}/generate */
+export interface GenerateRequest {
+  formats: FileFormat[];
+  final: boolean;
+  withCin: boolean;
+}
+
+export type FileTaskState = 'EN_ATTENTE' | 'EN_COURS' | 'PRET' | 'ECHEC' | 'ANNULE';
+
+/** GET /api/report/tasks/{id} — progression par fichier. */
+export interface GenerationTask {
+  id: string;
+  annee: number;
+  etat: 'EN_COURS' | 'TERMINEE' | 'ANNULEE';
+  versionId: number | null;
+  fichiers: { format: FileFormat; nom: string; progression: number; etat: FileTaskState; taille: number | null; erreur: string | null; fichierId: number | null }[];
+}
+
+/** GET /api/report/files/{id}/download — lien signé, valable 10 minutes. */
+export interface SignedLink {
+  url: string | null;
+  expireLe: string;
+}
+
+/** GET /api/report/files/{id}/downloads */
+export interface DownloadEvent {
+  par: string;
+  le: string;
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { Icon, IconName } from '../../../shared/icon/icon';
 import { ReportVersion } from '../../../models/report.model';
@@ -17,11 +18,12 @@ const STAFF_CARDS: GenCard[] = [
 @Component({
   selector: 'app-quick-generate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [RouterLink, Icon],
   templateUrl: './quick-generate.html',
   styleUrl: './quick-generate.css',
 })
 export class QuickGenerate {
+  readonly year = input.required<number>();
   readonly versions = input<ReportVersion[] | null>(null);
   readonly error = input(false);
   readonly staff = input(false);

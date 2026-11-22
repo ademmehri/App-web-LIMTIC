@@ -9,7 +9,6 @@ const wizard = () => import('./publications/publication-wizard/publication-wizar
 const settings = () => import('./settings/settings-page/settings-page').then(m => m.SettingsPage);
 const reportDashboard = () => import('./report/report-dashboard/report-dashboard').then(m => m.ReportDashboard);
 const reportForms = () => import('./report/forms/report-forms-page/report-forms-page').then(m => m.ReportFormsPage);
-const reportPlaceholder = () => import('./report/report-placeholder/report-placeholder').then(m => m.ReportPlaceholder);
 const projectEditor = () => import('./projects/project-editor/project-editor').then(m => m.ProjectEditor);
 
 /** Espace d'administration : `/admin/...`, un seul layout, menu et accès selon le rôle. */
@@ -54,9 +53,15 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'rapport/:annee/formulaires/:code', data: { title: 'Formulaires {annee}', section: 'Rapport d’activité' }, loadComponent: reportForms },
       { path: 'rapport/:annee/validation', canActivate: [staffGuard], data: { title: 'Validation {annee}', section: 'Rapport d’activité' },
         loadComponent: () => import('./report/validation/validation-page/validation-page').then(m => m.ValidationPage) },
-      { path: 'rapport/:annee/controles', canActivate: [staffGuard], data: { title: 'Contrôles', section: 'Rapport d’activité', screen: 'controles' }, loadComponent: reportPlaceholder },
-      { path: 'rapport/:annee/recapitulatif', data: { title: 'Récapitulatif', section: 'Rapport d’activité', screen: 'recapitulatif' }, loadComponent: reportPlaceholder },
-      { path: 'rapports', canActivate: [staffGuard], data: { title: 'Rapports', section: 'Rapport annuel', screen: 'rapports' }, loadComponent: reportPlaceholder },
+      { path: 'rapport/:annee/controles', canActivate: [staffGuard], data: { title: 'Contrôles {annee}', section: 'Rapport d’activité' },
+        loadComponent: () => import('./report/checks/report-checks-page/report-checks-page').then(m => m.ReportChecksPage) },
+      { path: 'rapport/:annee/recapitulatif', data: { title: 'Récapitulatif {annee}', section: 'Rapport d’activité' },
+        loadComponent: () => import('./report/summary/report-summary-page/report-summary-page').then(m => m.ReportSummaryPage) },
+      { path: 'rapport/:annee/apercu', canActivate: [staffGuard], data: { title: 'Aperçu {annee}', section: 'Rapport d’activité' },
+        loadComponent: () => import('./report/preview/report-preview-page/report-preview-page').then(m => m.ReportPreviewPage) },
+      { path: 'rapport/:annee/rapports', canActivate: [staffGuard], data: { title: 'Rapports {annee}', section: 'Rapport d’activité' },
+        loadComponent: () => import('./report/files/report-files-page/report-files-page').then(m => m.ReportFilesPage) },
+      { path: 'rapports', pathMatch: 'full', redirectTo: () => `rapport/${new Date().getFullYear()}/rapports` },
 
       // ── Vie du laboratoire ─────────────────────────────────────────
       { path: 'evenements', canActivate: [staffGuard], data: { title: 'Événements', section: 'Vie du laboratoire' },

@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-export type ReportTab = 'overview' | 'campagne' | 'formulaires' | 'validation';
+export type ReportTab = 'overview' | 'campagne' | 'formulaires' | 'validation' | 'controles' | 'recapitulatif' | 'apercu' | 'rapports';
 
 /**
  * Onglets du rapport d'activité : navigation entre écrans (liens, `aria-current`), pas un `tablist`.
- * Les écrans à venir portent la mention « En préparation ».
  */
 @Component({
   selector: 'app-report-tabs',
@@ -18,7 +17,6 @@ export type ReportTab = 'overview' | 'campagne' | 'formulaires' | 'validation';
           <li>
             <a class="tab" [class.is-active]="t.key === current()" [routerLink]="t.link" [attr.aria-current]="t.key === current() ? 'page' : null">
               {{ t.label }}
-              @if (t.soon) { <span class="soon">En préparation</span> }
             </a>
           </li>
         }
@@ -47,7 +45,6 @@ export type ReportTab = 'overview' | 'campagne' | 'formulaires' | 'validation';
     .tab:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.3); outline-offset: -3px; border-radius: 8px; }
     .tab.is-active { color: var(--limtic-green-ink); }
     .tab.is-active::after { background: var(--limtic-green-ink); }
-    .soon { padding: 2px 7px; border-radius: var(--radius-pill); background: var(--bo-hover); color: var(--limtic-text-muted); font-size: 11px; font-weight: 600; }
   `,
 })
 export class ReportTabs {
@@ -58,12 +55,14 @@ export class ReportTabs {
   protected readonly tabs = computed(() => {
     const y = String(this.year());
     const list = [
-      { key: 'overview', label: 'Vue d’ensemble', link: ['/admin/rapport', y], soon: false, staff: false },
-      { key: 'campagne', label: 'Campagne', link: ['/admin/rapport', y, 'campagne'], soon: false, staff: false },
-      { key: 'formulaires', label: 'Formulaires', link: ['/admin/rapport', y, 'formulaires'], soon: false, staff: false },
-      { key: 'validation', label: 'Validation', link: ['/admin/rapport', y, 'validation'], soon: false, staff: true },
-      { key: 'controles', label: 'Contrôles', link: ['/admin/rapport', y, 'controles'], soon: true, staff: true },
-      { key: 'rapports', label: 'Rapports', link: ['/admin/rapports'], soon: true, staff: true },
+      { key: 'overview', label: 'Vue d’ensemble', link: ['/admin/rapport', y], staff: false },
+      { key: 'campagne', label: 'Campagne', link: ['/admin/rapport', y, 'campagne'], staff: false },
+      { key: 'formulaires', label: 'Formulaires', link: ['/admin/rapport', y, 'formulaires'], staff: false },
+      { key: 'validation', label: 'Validation', link: ['/admin/rapport', y, 'validation'], staff: true },
+      { key: 'controles', label: 'Contrôles', link: ['/admin/rapport', y, 'controles'], staff: true },
+      { key: 'recapitulatif', label: 'Récapitulatif', link: ['/admin/rapport', y, 'recapitulatif'], staff: false },
+      { key: 'apercu', label: 'Aperçu', link: ['/admin/rapport', y, 'apercu'], staff: true },
+      { key: 'rapports', label: 'Rapports', link: ['/admin/rapport', y, 'rapports'], staff: true },
     ];
     return list.filter(t => !t.staff || this.staff());
   });

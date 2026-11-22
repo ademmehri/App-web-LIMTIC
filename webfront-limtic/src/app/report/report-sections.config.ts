@@ -1,4 +1,4 @@
-import { SectionCode } from '../models/report.model';
+import { SectionCode, SummaryKey } from '../models/report.model';
 import { IconName } from '../shared/icon/icon';
 
 /**
@@ -404,3 +404,48 @@ export const REFERENCE_LISTS: Partial<Record<ReferenceList, string[]>> = {
 };
 
 export const isLinked = (code: SectionCode) => SECTION_CONFIG.get(code)?.source.kind === 'site';
+
+export type SummaryPart = 'I' | 'II' | 'III';
+
+export interface SummaryLineDef {
+  /** Code de la ligne dans le tableau récapitulatif du rapport. */
+  code: string;
+  part: SummaryPart;
+  intitule: string;
+  key: SummaryKey;
+  /** Rubrique source : pour corriger la valeur, on corrige ses lignes. */
+  section: SectionCode;
+  /**
+   * `rapport-2025` : code et intitulé relevés dans le modèle 2025 (cahier des charges) ;
+   * `a-confirmer` : position à vérifier sur le rapport 2025 (document absent du dépôt).
+   */
+  origine: 'rapport-2025' | 'a-confirmer';
+}
+
+export const SUMMARY_PARTS: { key: SummaryPart; label: string }[] = [
+  { key: 'I', label: 'I. Effectifs' },
+  { key: 'II', label: 'II. Production scientifique et formation' },
+  { key: 'III', label: 'III. Ouverture' },
+];
+
+/** Tableau récapitulatif du rapport (I-1 à III-3) : codes, intitulés et rubrique source de chaque ligne. */
+export const SUMMARY_LINES: SummaryLineDef[] = [
+  { code: 'I-1', part: 'I', intitule: 'Corps A', key: 'corpsA', section: 'F3', origine: 'rapport-2025' },
+  { code: 'I-2', part: 'I', intitule: 'Corps B', key: 'corpsB', section: 'F3', origine: 'rapport-2025' },
+  { code: 'I-3', part: 'I', intitule: 'Doctorants', key: 'doctorants', section: 'F4', origine: 'rapport-2025' },
+  { code: 'I-4', part: 'I', intitule: 'Étudiants en mastère', key: 'masteriens', section: 'F6', origine: 'rapport-2025' },
+  { code: 'I-5', part: 'I', intitule: 'Cadres équivalents assistant', key: 'cadres', section: 'F5', origine: 'rapport-2025' },
+  { code: 'II-1', part: 'II', intitule: 'Publications impactées', key: 'publications', section: 'F7', origine: 'rapport-2025' },
+  { code: 'II-2', part: 'II', intitule: 'Ouvrages', key: 'ouvrages', section: 'F8', origine: 'rapport-2025' },
+  { code: 'II-3', part: 'II', intitule: 'Chapitres d’ouvrage', key: 'chapitres', section: 'F9', origine: 'rapport-2025' },
+  { code: 'II-4', part: 'II', intitule: 'Brevets', key: 'brevets', section: 'F10', origine: 'a-confirmer' },
+  { code: 'II-5', part: 'II', intitule: 'Obtentions végétales', key: 'obtentions', section: 'F11', origine: 'a-confirmer' },
+  { code: 'II-6', part: 'II', intitule: 'Habilitations universitaires', key: 'habilitations', section: 'F12', origine: 'a-confirmer' },
+  { code: 'II-7', part: 'II', intitule: 'Thèses soutenues', key: 'theses', section: 'F13', origine: 'a-confirmer' },
+  { code: 'II-8', part: 'II', intitule: 'Mastères soutenus', key: 'masteres', section: 'F14', origine: 'a-confirmer' },
+  { code: 'III-1', part: 'III', intitule: 'Séminaires et journées organisés', key: 'seminaires', section: 'F15', origine: 'a-confirmer' },
+  { code: 'III-2', part: 'III', intitule: 'Conventions', key: 'conventions', section: 'F16', origine: 'a-confirmer' },
+  { code: 'III-3', part: 'III', intitule: 'Projets de recherche', key: 'projets', section: 'F17', origine: 'a-confirmer' },
+];
+
+export const SUMMARY_LINE = new Map(SUMMARY_LINES.map(l => [l.code, l]));

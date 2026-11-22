@@ -1,0 +1,40 @@
+:host { display: block; }
+.card { height: 100%; }
+.head-text { flex: 1 1 200px; min-width: 0; }
+.legend { display: flex; gap: 14px; margin: 0; padding: 0; color: var(--limtic-text-muted); font-size: 12.5px; font-weight: 600; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 3px; }
+.sw--prev { background: #B9C2C1; }
+.sw--cur { background: var(--chart-1); }
+.sk { height: 240px; border-radius: 12px; }
+
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grid { stroke: var(--bo-line); stroke-width: 1; }
+.axis { stroke: #C9D0CF; stroke-width: 1; }
+.tick { fill: var(--bo-faint); font-size: 11px; text-anchor: end; font-variant-numeric: tabular-nums; }
+.xlabel { fill: var(--limtic-text-muted); font-size: 11.5px; font-weight: 600; text-anchor: middle; }
+.hit { fill: transparent; }
+.group { cursor: default; outline: none; transition: opacity 120ms; }
+.group.is-dim { opacity: 0.4; }
+.group:focus-visible .hit { stroke: rgb(var(--limtic-green-rgb) / 0.45); stroke-width: 2; rx: 8; }
+.bar--prev { fill: #B9C2C1; }
+.bar--cur { fill: var(--chart-1); }
+.tip rect { fill: var(--limtic-dark); }
+.tip text { fill: var(--limtic-white); font-size: 11.5px; }
+.tip__title { font-weight: 700; }
+.tip__line { fill-opacity: 0.8; }
+.tip__line--cur { fill-opacity: 1; font-weight: 650; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tbl th, .tbl td { padding: 9px 10px; border-bottom: 1px solid var(--bo-line); text-align: left; }
+.tbl thead th { color: var(--limtic-text-muted); font-size: 12px; font-weight: 600; }
+.tbl tbody th { font-weight: 550; }
+.tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl .strong { font-weight: 700; }
+.code { color: var(--bo-faint); font-size: 12px; font-weight: 700; }
+.delta { font-weight: 650; }
+.delta.is-up { color: var(--limtic-green-ink); }
+.delta.is-down { color: var(--limtic-danger); }
+.delta.is-zero { color: var(--limtic-text-muted); }
+
+@media (prefers-reduced-motion: reduce) { .group { transition: none; } }

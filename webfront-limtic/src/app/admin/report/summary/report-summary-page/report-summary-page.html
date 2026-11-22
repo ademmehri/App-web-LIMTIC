@@ -1,0 +1,30 @@
+@let y = year();
+@let s = summary();
+<app-report-screen-head id="recap" heading="Récapitulatif" [year]="y" [years]="years()" (yearChange)="changeYear($event)"
+                        lead="Le tableau récapitulatif chiffré du rapport, calculé automatiquement à partir des lignes validées des rubriques.">
+  <span head-badge class="bo-pill" [class]="closed() ? 'bo-pill bo-pill--success' : 'bo-pill bo-pill--info'">{{ closed() ? 'Arrêté' : 'Provisoire' }}</span>
+  @if (computedAt(); as at) { <p head-meta class="meta"><app-icon name="refresh" [size]="14" /> Calculé le {{ at }}@if (preview()) { · aperçu calculé dans le navigateur, sans le détail des éléments }</p> }
+</app-report-screen-head>
+
+<app-report-tabs [year]="y" current="recapitulatif" [staff]="staff()" />
+
+@if (error()) {
+  <section class="bo-card bo-empty">
+    <span class="bo-empty__icon"><app-icon name="table" [size]="22" /></span>
+    <strong>Le récapitulatif n’a pas pu être calculé</strong>
+    <p>Aucune campagne n’existe pour {{ y }}, ou le serveur ne répond pas.</p>
+  </section>
+} @else {
+  <div class="top">
+    <app-summary-tiles [summary]="s" [year]="y" (reveal)="reveal($event)" />
+    <app-staff-donut [summary]="s" [year]="y" />
+  </div>
+
+  <div class="mid" [class.mid--solo]="s && !hasPrevious()">
+    @if (!s || hasPrevious()) { <app-year-comparison-bars [summary]="s" [year]="y" /> }
+    <app-axis-bars [axes]="s ? s.axes : undefined" [total]="s?.valeurs?.publications ?? null" />
+  </div>
+
+  <app-summary-table [rows]="rows()" [year]="y" [hasPrevious]="hasPrevious()" [closed]="closed()" [preview]="preview()" [excelAvailable]="excelAvailable"
+                     (export)="exportAs($event)" />
+}

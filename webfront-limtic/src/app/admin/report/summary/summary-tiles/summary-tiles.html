@@ -1,0 +1,29 @@
+@let y = year();
+<ul class="tiles" aria-label="Chiffres clés du récapitulatif">
+  @for (t of tiles(); track t.key) {
+    <li class="tile">
+      <div class="tile__top">
+        <span class="tile__icon" [class]="'tile__icon tone-' + t.tone" aria-hidden="true"><app-icon [name]="t.icon" [size]="17" /></span>
+        <span class="tile__label">{{ t.label }}<span class="tile__hint">{{ t.hint }}</span></span>
+        <button type="button" class="tile__go" (click)="reveal.emit(t.target)" [attr.aria-label]="'Voir le détail : ' + t.label">
+          <app-icon name="external" [size]="15" />
+        </button>
+      </div>
+      @if (loading()) {
+        <span class="bo-skeleton tile__sk" aria-hidden="true"></span>
+      } @else {
+        <p class="tile__value" [class.is-na]="t.cur === null">{{ t.value }}</p>
+        @if (t.delta; as d) {
+          <p class="tile__delta" [class]="'tile__delta is-' + d.sign">
+            @if (d.sign !== 'zero') { <app-icon class="tile__arrow" name="arrow" [size]="13" /> }
+            <span>{{ d.sign === 'zero' ? 'Stable' : d.text }} par rapport à {{ y - 1 }}</span>
+          </p>
+          <div class="mini" role="img" [attr.aria-label]="(y - 1) + ' : ' + t.prevText + ', ' + y + ' : ' + t.value">
+            <span class="mini__row"><span class="mini__year">{{ y - 1 }}</span><span class="bar mini__bar"><span class="bar__fill mini__fill--prev" [class]="'bar__fill mini__fill--prev ' + t.wPrev"></span></span><span class="mini__num">{{ t.prevText }}</span></span>
+            <span class="mini__row"><span class="mini__year">{{ y }}</span><span class="bar mini__bar"><span class="bar__fill" [class]="'bar__fill tone-bg-' + t.tone + ' ' + t.wCur"></span></span><span class="mini__num">{{ t.value }}</span></span>
+          </div>
+        }
+      }
+    </li>
+  }
+</ul>

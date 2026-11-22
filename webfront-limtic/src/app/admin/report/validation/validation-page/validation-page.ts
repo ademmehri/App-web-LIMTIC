@@ -68,7 +68,7 @@ export class ValidationPage {
   protected readonly sectionCodes = SECTION_ORDER;
   protected readonly config = SECTION_CONFIG;
   protected readonly tab = signal<Tab>('a-valider');
-  protected readonly rubrique = signal<SectionCode | ''>('');
+  protected readonly rubrique = signal<SectionCode | ''>(SECTION_ORDER.includes(this.route.snapshot.queryParamMap.get('rubrique') as SectionCode) ? this.route.snapshot.queryParamMap.get('rubrique') as SectionCode : '');
   protected readonly auteur = signal('');
   protected readonly axe = signal('');
   protected readonly periode = signal('');

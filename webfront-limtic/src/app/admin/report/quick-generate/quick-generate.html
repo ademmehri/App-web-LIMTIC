@@ -15,10 +15,17 @@
               <span class="card__title">{{ c.title }}@if (!closed()) { <span class="draft">Provisoire</span> }</span>
               <span class="card__desc">{{ c.text }}</span>
             </span>
-            <span class="tip-wrap">
-              <button type="button" class="bo-btn bo-btn--sm gen-btn is-off" aria-disabled="true" [attr.aria-describedby]="'gen-tip-' + c.key">Générer</button>
-              <span class="tip" role="tooltip" [id]="'gen-tip-' + c.key">La génération sera disponible avec la page « Rapports », en préparation.</span>
-            </span>
+            @if (c.key !== 'fiche' && staff()) {
+              <span class="tip-wrap">
+                <a class="bo-btn bo-btn--sm gen-btn" [routerLink]="['/admin/rapport', year(), 'rapports']" [queryParams]="{ generer: closed() ? 'finale' : 'provisoire' }"
+                   [attr.aria-label]="'Générer : ' + c.title">Générer</a>
+              </span>
+            } @else {
+              <span class="tip-wrap">
+                <button type="button" class="bo-btn bo-btn--sm gen-btn is-off" aria-disabled="true" [attr.aria-describedby]="'gen-tip-' + c.key">Générer</button>
+                <span class="tip" role="tooltip" [id]="'gen-tip-' + c.key">Disponible quand le serveur de génération sera prêt.</span>
+              </span>
+            }
           </li>
         }
       </ul>

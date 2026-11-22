@@ -54,6 +54,6 @@
     </aside>
   </div>
 
-  <app-quick-generate [versions]="versions()" [error]="versionsError()" [staff]="staff" [closed]="closed()" />
+  <app-quick-generate [year]="year()" [versions]="versions()" [error]="versionsError()" [staff]="staff" [closed]="closed()" />
   @if (staff) { <app-recent-versions [versions]="versions()" [error]="versionsError()" [year]="y" /> }
 }

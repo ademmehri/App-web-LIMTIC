@@ -1,0 +1,63 @@
+@let y = year();
+<aside class="side" aria-label="Préparation et contrôles">
+  <fieldset class="opts">
+    <legend class="opts__title">Affichage</legend>
+    @if (canCin()) {
+      <label class="opt">
+        <span class="opt__text"><strong>Afficher les CIN</strong><span>Masqués par défaut (•••• 1234)</span></span>
+        <input type="checkbox" class="bo-switch" role="switch" [checked]="withCin()" (change)="withCin.set($any($event.target).checked)" />
+      </label>
+    }
+    @if (draft()) {
+      <label class="opt">
+        <span class="opt__text"><strong>Filigrane « Provisoire »</strong><span>Toujours présent dans les fichiers provisoires</span></span>
+        <input type="checkbox" class="bo-switch" role="switch" [checked]="watermark()" (change)="watermark.set($any($event.target).checked)" />
+      </label>
+    }
+  </fieldset>
+
+  <div class="tabs" role="tablist" aria-label="Panneau de l’aperçu">
+    <button type="button" role="tab" id="ptab-preparation" class="tab" [attr.aria-selected]="tab() === 'preparation'" [attr.tabindex]="tab() === 'preparation' ? 0 : -1"
+            aria-controls="ppanel" (click)="tab.set('preparation')" (keydown)="onTabKey($event)">Préparation</button>
+    <button type="button" role="tab" id="ptab-controles" class="tab" [attr.aria-selected]="tab() === 'controles'" [attr.tabindex]="tab() === 'controles' ? 0 : -1"
+            aria-controls="ppanel" (click)="tab.set('controles')" (keydown)="onTabKey($event)">
+      Contrôles @if (pageChecks()?.length) { <span class="tab__badge">{{ pageChecks()!.length }}</span> }
+    </button>
+  </div>
+
+  <div class="panel" id="ppanel" role="tabpanel" [attr.aria-labelledby]="'ptab-' + tab()">
+    @if (tab() === 'preparation') {
+      @if (steps(); as list) {
+        <p class="panel__lead">Étape {{ doneCount() }} sur {{ list.length }} terminée{{ doneCount() > 1 ? 's' : '' }} avant la version finale.</p>
+        <ol class="steps">
+          @for (s of list; track s.key; let i = $index) {
+            <li class="step" [class.is-done]="s.done">
+              <span class="step__mark" aria-hidden="true">@if (s.done) { <app-icon name="check" [size]="14" /> } @else { {{ i + 1 }} }</span>
+              <div class="step__text">
+                <p class="step__kicker">Étape {{ i + 1 }}/{{ list.length }}<span class="visually-hidden"> : {{ s.done ? 'terminée' : 'à faire' }}</span></p>
+                <p class="step__label">{{ s.label }}</p>
+                <p class="step__detail">{{ s.detail }}</p>
+                <a class="step__link" [routerLink]="s.link">{{ s.linkLabel }} <app-icon name="arrow" [size]="13" /></a>
+              </div>
+            </li>
+          }
+        </ol>
+      } @else {
+        @for (i of [1, 2, 3]; track i) { <span class="bo-skeleton sk" aria-hidden="true"></span> }
+      }
+    } @else {
+      <p class="panel__lead">Page {{ page() }}@if (pageSections().length) { · {{ pageSections().join(', ') }} } : {{ checksLabel() }}.</p>
+      @if (pageChecks() === null) {
+        <span class="bo-skeleton sk" aria-hidden="true"></span>
+      } @else {
+        <div class="checks">
+          @for (c of pageChecks()!; track c.id) { <app-check-row [result]="c" [year]="y" [compact]="true" /> }
+        </div>
+        @if (!pageChecks()!.length) {
+          <p class="ok"><app-icon name="check" [size]="16" /> Les rubriques de cette page ne signalent aucun problème.</p>
+        }
+        <a class="step__link" [routerLink]="['/admin/rapport', y, 'controles']">Tous les contrôles <app-icon name="arrow" [size]="13" /></a>
+      }
+    }
+  </div>
+</aside>

@@ -88,7 +88,7 @@
 
             @if (s.reopen) {
               @let v = campaign().versionFinale;
-              @if (v) { <p class="step__meta">Version finale générée le {{ dateTime(v.date) }} : elle reste archivée en cas de réouverture. <a routerLink="/admin/rapports">Voir les rapports</a></p> }
+              @if (v) { <p class="step__meta">Version finale générée le {{ dateTime(v.date) }} : elle reste archivée en cas de réouverture. <a [routerLink]="['/admin/rapport', campaign().annee, 'rapports']">Voir les rapports</a></p> }
               @if (r.reopen) {
                 <div class="step__actions">
                   <button type="button" class="bo-btn" [disabled]="busy()" (click)="reopen()"><app-icon name="undo" [size]="16" /> Rouvrir la campagne…</button>

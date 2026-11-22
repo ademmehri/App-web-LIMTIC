@@ -41,10 +41,9 @@
           @if (late().length) { <span class="badge">{{ late().length }}</span> }
         </button>
       }
-      <span class="tip-wrap">
-        <button type="button" class="bo-btn bo-btn--ghost is-off" aria-disabled="true" aria-describedby="gen-tip"><app-icon name="file" [size]="16" /> Générer un rapport provisoire</button>
-        <span class="tip" role="tooltip" id="gen-tip">Disponible avec l’écran de génération du rapport, en préparation.</span>
-      </span>
+      @if (canManage()) {
+        <a class="bo-btn bo-btn--ghost" [routerLink]="['/admin/rapport', year(), 'rapports']" [queryParams]="{ generer: 'provisoire' }"><app-icon name="file" [size]="16" /> Générer un rapport provisoire</a>
+      }
     </div>
   }
 </section>

@@ -1,0 +1,58 @@
+@let v = version();
+@let f = file();
+<article class="card" [class.is-final]="final()" [class.is-archived]="v.archivee" [attr.aria-labelledby]="uid + '-name'">
+  <header class="card__top">
+    <app-format-icon [format]="f.format" [size]="30" />
+    <h3 class="card__name" [id]="uid + '-name'" [attr.aria-label]="f.nom">{{ displayName() }}</h3>
+    <div class="menu-wrap">
+      <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost card__more" aria-haspopup="menu" [attr.aria-expanded]="menu()" [attr.aria-controls]="uid + '-menu'"
+              (click)="toggleMenu($event)" [attr.aria-label]="'Autres actions : ' + f.nom"><app-icon name="more" [size]="18" /></button>
+      @if (menu()) {
+        <ul class="menu" role="menu" [id]="uid + '-menu'">
+          <li role="none"><button type="button" role="menuitem" (click)="act('preview')"><app-icon name="eye" [size]="15" /> Aperçu</button></li>
+          <li role="none"><button type="button" role="menuitem" (click)="copyHash()"><app-icon name="copy" [size]="15" /> Copier l’empreinte</button></li>
+          @if (canManage()) { <li role="none"><button type="button" role="menuitem" (click)="act('history')"><app-icon name="history" [size]="15" /> Historique des téléchargements</button></li> }
+          @if (canManage() && !final() && !v.archivee) { <li role="none"><button type="button" role="menuitem" (click)="act('archive')"><app-icon name="archive" [size]="15" /> Archiver</button></li> }
+        </ul>
+      }
+    </div>
+  </header>
+
+  <div class="card__body">
+    <div class="pills">
+      <span class="bo-pill" [class]="final() ? 'bo-pill bo-pill--success' : 'bo-pill bo-pill--info'">{{ final() ? 'Finale' : 'Provisoire' }}</span>
+      <span class="bo-pill bo-pill--plain" [class.cin]="v.avecCin">{{ v.avecCin ? 'Avec CIN' : 'Sans CIN' }}</span>
+      @if (v.archivee) { <span class="bo-pill bo-pill--plain">Archivée</span> }
+    </div>
+    <dl class="meta">
+      <div><dt><app-icon name="paperclip" [size]="15" /><span class="visually-hidden">Taille</span></dt><dd>{{ size() }}</dd></div>
+      <div><dt><app-icon name="calendar" [size]="15" /><span class="visually-hidden">Générée le</span></dt><dd>{{ date() }}</dd></div>
+      <div><dt><app-icon name="user" [size]="15" /><span class="visually-hidden">Auteur</span></dt><dd>{{ v.auteur }} · v{{ v.numero }}</dd></div>
+      @if (final() && closedOn()) { <div><dt><app-icon name="lock" [size]="15" /><span class="visually-hidden">Clôture</span></dt><dd>Clôturée le {{ shortDay(closedOn()) }}</dd></div> }
+      <div class="hash">
+        <dt><app-icon name="shield" [size]="15" /><span class="visually-hidden">Empreinte SHA-256</span></dt>
+        <dd><code [attr.title]="f.sha256">{{ hash() }}</code>
+          <button type="button" class="copy" (click)="copyHash()" aria-label="Copier l’empreinte SHA-256" data-tip="Copier"><app-icon name="copy" [size]="13" /></button></dd>
+      </div>
+    </dl>
+
+    @if (signedHost()) {
+      @if (v.signe; as s) {
+        <div class="signed">
+          <app-format-icon format="PDF" [size]="22" />
+          <span class="signed__text"><strong>Version signée</strong><span>{{ formatSize(s.taille) }}</span></span>
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="download.emit(s)" [attr.aria-label]="'Télécharger la version signée ' + s.nom"><app-icon name="download" [size]="15" /></button>
+          @if (canManage()) { <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="removeSigned.emit(v)" aria-label="Retirer la version signée"><app-icon name="trash" [size]="15" /></button> }
+        </div>
+      } @else if (uploading()) {
+        <app-signed-version-upload [version]="v" (uploaded)="onUploaded($event)" (closed)="uploading.set(false)" />
+      } @else if (canManage()) {
+        <button type="button" class="bo-btn bo-btn--sm signed__add" (click)="uploading.set(true)"><app-icon name="upload" [size]="15" /> Déposer la version signée</button>
+      }
+    }
+
+    <button type="button" class="bo-btn card__dl" [disabled]="busy()" (click)="download.emit(f)" [attr.aria-label]="'Télécharger ' + f.nom">
+      <app-icon name="download" [size]="16" /> Télécharger
+    </button>
+  </div>
+</article>

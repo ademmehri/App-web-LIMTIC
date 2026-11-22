@@ -21,7 +21,7 @@ const FORMAT = { DOCX: 'Word', PDF: 'PDF', XLSX: 'Excel' } as const;
           <h2 class="bo-card__title" id="versions-title"><app-icon name="history" [size]="18" />Dernières versions</h2>
           <p class="bo-card__sub">Documents générés pour la campagne {{ year() }}.</p>
         </div>
-        <a class="more" routerLink="/admin/rapports">Tous les rapports <app-icon name="arrow" [size]="14" /></a>
+        <a class="more" [routerLink]="['/admin/rapport', year(), 'rapports']">Tous les rapports <app-icon name="arrow" [size]="14" /></a>
       </header>
       <div class="bo-card__body">
         @if (error()) {

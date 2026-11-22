@@ -1,12 +1,13 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, delay, forkJoin, from, map, of, throwError } from 'rxjs';
+import { Observable, catchError, concat, delay, filter, forkJoin, from, interval, map, of, take, throwError } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
   ActivityWeek, AttentionPoint, BudgetForm, BudgetLine, RecordDetail, ResumeForm, SectionRow, CampaignSettings, CampaignStatus, CampaignTask, CarryOverPreview, RecordPage, ReminderRequest,
   ReportCampaign, ReportCampaignDetail, ReportChecks, ReportEvent, ReportProgress, ReportRecord, ReportSummary, ReportTask,
-  ReportVersion, SectionCode, TransitionCheck,
+  ReportVersion, SectionCode, TransitionCheck, ReportChecksDetail, ReportSummaryDetail, ReportPreviewData, ReportVersionDetail,
+  GenerateRequest, GenerationTask, FileFormat, SignedLink, DownloadEvent,
 } from '../models/report.model';
 import { CampaignRights } from '../report/campaign-rules';
 import { AdminStudent, Doctorant, Masterien } from '../models/student.model';
@@ -21,6 +22,11 @@ import { HomeDataService } from './home-data.service';
 type MockModule = typeof import('../mocks/report.mock');
 type CampaignMock = typeof import('../mocks/report-campaign.mock');
 type FormsMock = typeof import('../mocks/report-forms.mock');
+type ChecksMock = typeof import('../mocks/report-checks.mock');
+type FilesMock = typeof import('../mocks/report-files.mock');
+
+/** Envoi d'un fichier : progression (0 à 100), puis la réponse du serveur. */
+export type UploadEvent<T> = { kind: 'progress'; value: number } | { kind: 'done'; body: T };
 
 /** Erreur des écrans du rapport tant que le back n'expose pas /api/report. */
 export class ReportUnavailableError extends Error {
@@ -223,6 +229,115 @@ export class ReportService {
     return this.fromMock(m => m.mockEvents(year)) ?? this.remote(() => this.http.get<ReportEvent[]>(`${this.api}/${year}/events`));
   }
 
+  // ── Contrôles ──────────────────────────────────────────────────────
+
+  /** GET /api/report/{year}/checks/details — résultat de chaque contrôle, rubrique par rubrique. */
+  checksDetail(year: number): Observable<ReportChecksDetail> {
+    return this.fromChecksMock(m => m.mockChecksDetail(year)) ?? this.remote(() => this.http.get<ReportChecksDetail>(`${this.api}/${year}/checks/details`));
+  }
+
+  /** POST /api/report/{year}/checks/run */
+  runChecks(year: number): Observable<ReportChecksDetail> {
+    return this.fromChecksMock(m => m.mockRunChecks(year), 900) ?? this.remote(() => this.http.post<ReportChecksDetail>(`${this.api}/${year}/checks/run`, {}));
+  }
+
+  /** PATCH /api/report/{year}/checks/{id}/ignore { motif } — `motif` nul : l'avertissement est rétabli. */
+  ignoreCheck(year: number, id: string, motif: string | null): Observable<ReportChecksDetail> {
+    return this.fromChecksMock(m => m.mockIgnoreCheck(year, id, motif))
+      ?? this.remote(() => this.http.patch<ReportChecksDetail>(`${this.api}/${year}/checks/${encodeURIComponent(id)}/ignore`, { motif }));
+  }
+
+  // ── Récapitulatif et aperçu ────────────────────────────────────────
+
+  /** GET /api/report/{year}/summary?detail=true — sans endpoint : valeurs de l'aperçu, sans liste d'éléments. */
+  summaryDetail(year: number): Observable<ReportSummaryDetail> {
+    const mock = this.fromChecksMock(m => m.mockSummaryDetail(year));
+    if (mock) return mock;
+    if (environment.reportApi) return this.http.get<ReportSummaryDetail>(`${this.api}/${year}/summary`, { params: { detail: true } });
+    return this.summary(year).pipe(map(s => ({ ...s, lignes: [], axes: null, calculeLe: new Date().toISOString() })));
+  }
+
+  /** GET /api/report/{year}/summary/export?format=csv|xlsx */
+  summaryExport(year: number, format: 'csv' | 'xlsx'): Observable<Blob> {
+    return this.remote(() => this.http.get(`${this.api}/${year}/summary/export`, { params: { format }, responseType: 'blob' }));
+  }
+
+  /** GET /api/report/{year}/preview?format=json — données validées du document. */
+  previewData(year: number): Observable<ReportPreviewData> {
+    return this.fromChecksMock(m => m.mockPreviewData(year)) ?? this.remote(() => this.http.get<ReportPreviewData>(`${this.api}/${year}/preview`, { params: { format: 'json' } }));
+  }
+
+  /** GET /api/report/{year}/preview.pdf?cin= — aperçu PDF produit par le serveur (`environment.reportPreviewPdf`). */
+  previewPdf(year: number, withCin: boolean): Observable<Blob> {
+    return this.remote(() => this.http.get(`${this.api}/${year}/preview.pdf`, { params: { cin: withCin }, responseType: 'blob' }));
+  }
+
+  // ── Versions, génération, téléchargements ──────────────────────────
+
+  /** GET /api/report/{year}/versions?detail=true — le serveur retire les versions avec CIN si le rôle ne le permet pas. */
+  versionDetails(year: number, me: string, canCin: boolean): Observable<ReportVersionDetail[]> {
+    return this.fromFilesMock(m => m.mockVersionDetails(year, me, canCin))
+      ?? this.remote(() => this.http.get<ReportVersionDetail[]>(`${this.api}/${year}/versions`, { params: { detail: true } }));
+  }
+
+  /** POST /api/report/{year}/generate { formats, final, withCin } → identifiant de tâche. */
+  generate(year: number, req: GenerateRequest, me: string): Observable<{ tacheId: string }> {
+    return this.fromFilesMock(m => m.mockGenerate(year, req, me)) ?? this.remote(() => this.http.post<{ tacheId: string }>(`${this.api}/${year}/generate`, req));
+  }
+
+  /** GET /api/report/tasks/{id} */
+  task(id: string): Observable<GenerationTask> {
+    return this.fromFilesMock(m => m.mockTask(id), 120) ?? this.remote(() => this.http.get<GenerationTask>(`${this.api}/tasks/${encodeURIComponent(id)}`));
+  }
+
+  /** DELETE /api/report/tasks/{id} */
+  cancelTask(id: string): Observable<GenerationTask> {
+    return this.fromFilesMock(m => m.mockCancelTask(id)) ?? this.remote(() => this.http.delete<GenerationTask>(`${this.api}/tasks/${encodeURIComponent(id)}`));
+  }
+
+  /** POST /api/report/tasks/{id}/files/{format}/retry */
+  retryFile(id: string, format: FileFormat): Observable<GenerationTask> {
+    return this.fromFilesMock(m => m.mockRetryFile(id, format))
+      ?? this.remote(() => this.http.post<GenerationTask>(`${this.api}/tasks/${encodeURIComponent(id)}/files/${format}/retry`, {}));
+  }
+
+  /** GET /api/report/files/{id}/download — lien signé valable 10 minutes ; 403 sans accès à la version. */
+  downloadLink(fileId: number, me: string, canCin: boolean): Observable<SignedLink> {
+    return this.fromFilesMock(m => m.mockDownload(fileId, me, canCin)) ?? this.remote(() => this.http.get<SignedLink>(`${this.api}/files/${fileId}/download`));
+  }
+
+  /** GET /api/report/files/{id}/downloads */
+  downloads(fileId: number): Observable<DownloadEvent[]> {
+    return this.fromFilesMock(m => m.mockDownloads(fileId)) ?? this.remote(() => this.http.get<DownloadEvent[]>(`${this.api}/files/${fileId}/downloads`));
+  }
+
+  /** POST /api/report/versions/{id}/signed (multipart, champ `fichier`) — PDF signé par le directeur. */
+  uploadSigned(versionId: number, file: File): Observable<UploadEvent<ReportVersionDetail>> {
+    if (environment.useMocks) {
+      const steps = interval(120).pipe(take(10), map(i => ({ kind: 'progress' as const, value: (i + 1) * 10 })));
+      const done = from(import('../mocks/report-files.mock')).pipe(map(m => ({ kind: 'done' as const, body: m.mockUploadSigned(versionId, file.name, file.size) })));
+      return concat(steps, done);
+    }
+    const body = new FormData();
+    body.append('fichier', file);
+    return this.remote(() => this.http.post<ReportVersionDetail>(`${this.api}/versions/${versionId}/signed`, body, { reportProgress: true, observe: 'events' }).pipe(
+      filter(e => e.type === HttpEventType.UploadProgress || e.type === HttpEventType.Response),
+      map((e): UploadEvent<ReportVersionDetail> => (e.type === HttpEventType.Response
+        ? { kind: 'done', body: e.body! }
+        : { kind: 'progress', value: e.type === HttpEventType.UploadProgress && e.total ? Math.round((e.loaded / e.total) * 100) : 0 })),
+    ));
+  }
+
+  /** DELETE /api/report/versions/{id}/signed */
+  removeSigned(versionId: number): Observable<ReportVersionDetail> {
+    return this.fromFilesMock(m => m.mockRemoveSigned(versionId)) ?? this.remote(() => this.http.delete<ReportVersionDetail>(`${this.api}/versions/${versionId}/signed`));
+  }
+
+  /** PATCH /api/report/versions/{id}/archive */
+  archive(versionId: number): Observable<ReportVersionDetail> {
+    return this.fromFilesMock(m => m.mockArchive(versionId)) ?? this.remote(() => this.http.patch<ReportVersionDetail>(`${this.api}/versions/${versionId}/archive`, {}));
+  }
+
   /** Sources de l'aperçu : chaque source indisponible vaut `null` (chiffre « — »). */
   private previewSources(): Observable<RuleSources> {
     const safe = <T>(o: Observable<T>) => o.pipe(catchError(() => of(null)));
@@ -246,11 +361,22 @@ export class ReportService {
       evenements: s.evenements,
       conventions: null,
       projets: s.projets,
+      ouvrages: null, brevets: null, obtentions: null, habilitations: null,
     })));
   }
 
   private remote<T>(call: () => Observable<T>): Observable<T> {
     return environment.reportApi ? call() : throwError(() => new ReportUnavailableError());
+  }
+
+  private fromChecksMock<T>(pick: (m: ChecksMock) => T, wait = 250): Observable<T> | null {
+    if (!environment.useMocks) return null;
+    return from(import('../mocks/report-checks.mock')).pipe(delay(wait), map(pick));
+  }
+
+  private fromFilesMock<T>(pick: (m: FilesMock) => T, wait = 250): Observable<T> | null {
+    if (!environment.useMocks) return null;
+    return from(import('../mocks/report-files.mock')).pipe(delay(wait), map(pick));
   }
 
   private fromFormsMock<T>(pick: (m: FormsMock) => T): Observable<T> | null {

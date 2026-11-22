@@ -1,0 +1,110 @@
+@let y = year();
+<app-report-screen-head id="files" [heading]="'Rapports ' + y" [year]="y" [years]="years()" (yearChange)="changeYear($event)"
+                        lead="Les versions générées du rapport, en Word, PDF, Excel ou archive ZIP. Chaque téléchargement passe par un lien sécurisé et est journalisé.">
+  <span head-actions class="tip-wrap">
+    <button type="button" class="bo-btn gen-btn" [class.is-off]="!available" [attr.aria-disabled]="!available" [attr.aria-describedby]="available ? null : 'gen-off'"
+            (click)="openGenerate()">
+      <app-icon name="file" [size]="16" /> Générer un rapport
+    </button>
+    @if (!available) { <span class="tip" role="tooltip" id="gen-off">Disponible quand le serveur de génération sera prêt.</span> }
+  </span>
+</app-report-screen-head>
+
+<app-report-tabs [year]="y" current="rapports" [staff]="true" />
+
+<ul class="tiles" aria-label="Versions du rapport">
+  @for (t of tiles() ?? [1, 2, 3, 4]; track $index) {
+    <li class="tile">
+      @if (tiles()) {
+        @let tt = $any(t);
+        <span class="tile__icon" [class.is-ok]="tt.tone === 'ok'" aria-hidden="true"><app-icon [name]="tt.icon" [size]="18" /></span>
+        <span class="tile__label">{{ tt.label }}</span>
+        <span class="tile__value">{{ tt.value }}</span>
+        <span class="tile__hint">{{ tt.hint }}</span>
+      } @else {
+        <span class="bo-skeleton tile__sk" aria-hidden="true"></span>
+      }
+    </li>
+  }
+</ul>
+
+<section class="bo-card list" aria-label="Fichiers générés">
+  <div class="list__bar">
+    <div class="tabs" role="tablist" aria-label="Filtrer les fichiers">
+      @for (t of tabs; track t.key; let i = $index) {
+        <button type="button" role="tab" class="tab" [id]="'ftab-' + t.key" [attr.aria-selected]="tab() === t.key" [attr.tabindex]="tab() === t.key ? 0 : -1"
+                aria-controls="fpanel" (click)="tab.set(t.key)" (keydown)="onTabKey($event, i)">
+          {{ t.label }} <span class="tab__count">{{ items() ? counts()[t.key] : '…' }}</span>
+        </button>
+      }
+    </div>
+    <div class="bo-segmented" role="group" aria-label="Présentation">
+      <button type="button" [attr.aria-pressed]="view() === 'cartes'" (click)="view.set('cartes')"><app-icon name="grid" [size]="14" /> Cartes</button>
+      <button type="button" [attr.aria-pressed]="view() === 'tableau'" (click)="view.set('tableau')"><app-icon name="list" [size]="14" /> Tableau</button>
+    </div>
+  </div>
+
+  <div id="fpanel" role="tabpanel" [attr.aria-labelledby]="'ftab-' + tab()">
+    @if (!available) {
+      <p class="bo-note"><app-icon name="info" [size]="18" /><span>Les versions apparaîtront ici quand le serveur de génération sera prêt.</span></p>
+    } @else if (error()) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span><strong>Les versions n’ont pas pu être chargées</strong>
+        <button type="button" class="bo-btn" (click)="reload()"><app-icon name="refresh" [size]="16" /> Réessayer</button></div>
+    } @else if (view() === 'cartes') {
+      @if (items() === null) {
+        <ul class="grid">@for (i of [1, 2, 3, 4]; track i) { <li><span class="bo-skeleton card-sk" aria-hidden="true"></span></li> }</ul>
+      } @else if (!shown().length) {
+        <div class="bo-empty">
+          <span class="bo-empty__icon"><app-icon name="file" [size]="22" /></span>
+          <strong>{{ tab() === 'miens' ? 'Aucun téléchargement' : 'Aucune version' }}</strong>
+          <p>{{ tab() === 'miens' ? 'Les fichiers que vous téléchargez apparaîtront ici.' : 'Générez une première version provisoire pour relire le rapport.' }}</p>
+          @if (tab() !== 'miens' && available) { <button type="button" class="bo-btn" (click)="openGenerate()"><app-icon name="file" [size]="16" /> Générer un rapport</button> }
+        </div>
+      } @else {
+        <ul class="grid">
+          @for (i of shown(); track i.key) {
+            <li>
+              <app-version-card [version]="i.version" [file]="i.file" [closedOn]="campaign()?.cloture ?? null" [signedHost]="i.signedHost" [canManage]="canManage()" [busy]="busy()"
+                                (download)="download($event)" (action)="onAction($event)" (versionChange)="reload()" (removeSigned)="removeSigned($event)" />
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <app-data-table id="report-files" caption="Fichiers générés" [rows]="items() === null ? null : shown()" [columns]="columns" [rowKey]="rowKey" [rowLabel]="rowLabel"
+                      [primary]="primary" [actions]="actions()" [selectable]="false" [syncUrl]="false" [itemNames]="['fichier', 'fichiers']"
+                      emptyTitle="Aucun fichier" exportName="rapports-{{ y }}" defaultSort="-date" (action)="onTableAction($event)">
+        <ng-template dtCell="nom" let-r>
+          <span class="cell-file"><app-format-icon [format]="r.file.format" [size]="20" /><span>{{ r.file.nom }}</span></span>
+        </ng-template>
+        <ng-template dtCell="nature" let-r>
+          <span class="bo-pill" [class]="r.version.nature === 'FINALE' ? 'bo-pill bo-pill--success' : 'bo-pill bo-pill--info'">{{ r.version.nature === 'FINALE' ? 'Finale' : 'Provisoire' }}</span>
+        </ng-template>
+        <ng-template dtCell="taille" let-r>{{ formatSize(r.file.taille) }}</ng-template>
+        <ng-template dtCell="date" let-r>{{ dateTime(r.version.date) }}</ng-template>
+        <ng-template dtCell="sha" let-r><code class="sha">{{ r.file.sha256.slice(0, 12) }}…</code></ng-template>
+      </app-data-table>
+    }
+  </div>
+</section>
+
+@if (dialog(); as d) {
+  <app-generate-dialog [year]="y" [me]="me" [blocking]="blocking()" [status]="campaign()?.statut ?? null" [canCin]="canCin()" [nextNumber]="nextNumber()"
+                       [preferFinal]="d.final" (closed)="dialog.set(null)" (downloadAll)="downloadAll($event)" />
+}
+
+@if (history(); as h) {
+  <app-side-panel heading="Historique des téléchargements" [subtitle]="h.file.nom" (closed)="history.set(null)">
+    @if (h.events === null) {
+      <span class="bo-skeleton hist-sk" aria-hidden="true"></span>
+    } @else if (!h.events.length) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="history" [size]="22" /></span><p>Ce fichier n’a encore jamais été téléchargé.</p></div>
+    } @else {
+      <ol class="hist">
+        @for (e of h.events; track $index) {
+          <li><span class="hist__who">{{ e.par }}</span><span class="hist__when">{{ dateTime(e.le) }}</span></li>
+        }
+      </ol>
+    }
+  </app-side-panel>
+}

@@ -1,0 +1,119 @@
+@let y = year();
+<section class="bo-card card" aria-labelledby="recap-title">
+  <header class="bar">
+    <h2 class="title" id="recap-title">Tableau récapitulatif <span class="title__count">{{ rows()?.length ?? '…' }}</span></h2>
+    <div class="tools">
+      @if (menu() === 'search' || q()) {
+        <label class="search">
+          <app-icon name="search" [size]="15" />
+          <span class="visually-hidden">Rechercher une ligne</span>
+          <input #search type="search" placeholder="Code, rubrique…" [value]="q()" (input)="q.set($any($event.target).value)" (keydown.escape)="q.set(''); menu.set(null)" />
+        </label>
+      } @else {
+        <button type="button" class="tool" (click)="openMenu('search', $event)"><app-icon name="search" [size]="15" /> Rechercher</button>
+      }
+      <div class="tool-wrap">
+        <button type="button" class="tool" aria-haspopup="true" [attr.aria-expanded]="menu() === 'columns'" aria-controls="recap-cols" (click)="openMenu('columns', $event)">
+          <app-icon name="eyeOff" [size]="15" /> Masquer
+        </button>
+        @if (menu() === 'columns') {
+          <fieldset class="pop" id="recap-cols">
+            <legend class="pop__title">Colonnes affichées</legend>
+            @for (c of cols; track c.key) {
+              <label class="pop__check" [class.is-off]="(c.key === 'prev' || c.key === 'delta') && !hasPrevious()">
+                <input type="checkbox" [checked]="!hidden().has(c.key)" [disabled]="(c.key === 'prev' || c.key === 'delta') && !hasPrevious()" (change)="toggleCol(c.key)" /> {{ c.label }}
+              </label>
+            }
+          </fieldset>
+        }
+      </div>
+      <div class="tool-wrap">
+        <button type="button" class="tool" aria-haspopup="true" [attr.aria-expanded]="menu() === 'custom'" aria-controls="recap-custom" (click)="openMenu('custom', $event)">
+          <app-icon name="settings" [size]="15" /> Personnaliser
+        </button>
+        @if (menu() === 'custom') {
+          <fieldset class="pop" id="recap-custom">
+            <legend class="pop__title">Présentation</legend>
+            <label class="pop__check"><input type="checkbox" [checked]="groupParts()" (change)="groupParts.set(!groupParts())" /> Regrouper par partie (I, II, III)</label>
+            <label class="pop__check"><input type="checkbox" [checked]="compact()" (change)="compact.set(!compact())" /> Lignes compactes</label>
+          </fieldset>
+        }
+      </div>
+      <div class="tool-wrap">
+        <button type="button" class="tool tool--export" aria-haspopup="menu" [attr.aria-expanded]="menu() === 'export'" aria-controls="recap-export" (click)="openMenu('export', $event)" [disabled]="!rows()">
+          <app-icon name="download" [size]="15" /> Exporter <app-icon name="chevron" [size]="13" />
+        </button>
+        @if (menu() === 'export') {
+          <ul class="pop pop--menu" id="recap-export" role="menu">
+            <li role="none"><button type="button" role="menuitem" class="pop__item" (click)="pickExport('csv')"><strong>CSV</strong><span>.csv, lisible par Excel</span></button></li>
+            <li role="none">
+              <button type="button" role="menuitem" class="pop__item" [disabled]="!excelAvailable()" [attr.aria-describedby]="excelAvailable() ? null : 'xlsx-tip'" (click)="pickExport('xlsx')">
+                <strong>Excel</strong><span>.xlsx, mis en forme</span>
+              </button>
+              @if (!excelAvailable()) { <span class="pop__tip" id="xlsx-tip">Disponible quand le serveur de génération sera prêt.</span> }
+            </li>
+          </ul>
+        }
+      </div>
+    </div>
+  </header>
+
+  <p class="notice"><app-icon name="info" [size]="14" />
+    Seuls les enregistrements validés sont comptés. {{ closed() ? 'Valeurs arrêtées à la clôture de la campagne.' : 'Valeurs provisoires tant que la campagne n’est pas clôturée.' }}
+    Pour corriger une valeur, corrigez les lignes de la rubrique source.
+  </p>
+
+  <div class="wrap">
+    <table class="tbl" [class.is-compact]="compact()">
+      <caption class="visually-hidden">Tableau récapitulatif du rapport d’activité {{ y }}, en lecture seule ; chaque ligne se déplie pour afficher sa règle de calcul</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="c-toggle"><span class="visually-hidden">Détail</span></th>
+          <th scope="col" class="c-code">Code</th>
+          <th scope="col">Rubrique</th>
+          <th scope="col" class="num">Valeur {{ y }}</th>
+          @if (show('prev')) { <th scope="col" class="num">{{ y - 1 }}</th> }
+          @if (show('delta')) { <th scope="col" class="num">Écart</th> }
+          @if (show('source')) { <th scope="col">Source</th> }
+          @if (show('state')) { <th scope="col">État</th> }
+        </tr>
+      </thead>
+      @if (rows() === null) {
+        <tbody>
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) { <tr><td [attr.colspan]="colCount()"><span class="bo-skeleton sk" aria-hidden="true"></span></td></tr> }
+        </tbody>
+      } @else {
+        @for (p of parts(); track p.key) {
+          <tbody [id]="'part-' + p.key">
+            @if (p.label) { <tr class="part"><th scope="rowgroup" [attr.colspan]="colCount()">{{ p.label }}</th></tr> }
+            @for (r of p.rows; track r.def.code) {
+              @let d = delta(r);
+              @let open = isOpen(r.def.code);
+              <tr class="line" [class.is-open]="open" [id]="'ligne-' + r.def.code">
+                <td class="c-toggle">
+                  <button type="button" class="toggle" [attr.aria-expanded]="open" [attr.aria-controls]="'det-' + r.def.code" (click)="toggle(r.def.code)">
+                    <app-icon name="next" [size]="14" /><span class="visually-hidden">{{ open ? 'Masquer' : 'Afficher' }} le détail de {{ r.def.code }} {{ r.def.intitule }}</span>
+                  </button>
+                </td>
+                <td class="c-code">{{ r.def.code }}</td>
+                <th scope="row" class="c-name">{{ r.def.intitule }}</th>
+                <td class="num value" [class.is-na]="r.line.valeur === null">{{ r.line.valeur ?? '—' }}</td>
+                @if (show('prev')) { <td class="num muted">{{ r.line.precedent ?? '—' }}</td> }
+                @if (show('delta')) { <td class="num"><span [class]="'delta is-' + (d?.sign ?? 'zero')">{{ d?.text ?? '—' }}</span></td> }
+                @if (show('source')) {
+                  <td><a class="source" [routerLink]="['/admin/rapport', y, 'formulaires', r.def.section]"><span class="source__code">{{ r.def.section }}</span> {{ sectionTitle(r.def.section) }}</a></td>
+                }
+                @if (show('state')) { <td><span class="bo-pill" [class]="'bo-pill bo-pill--' + stateMeta[r.state].tone">{{ stateMeta[r.state].label }}</span></td> }
+              </tr>
+              @if (open) {
+                <tr class="detail" [id]="'det-' + r.def.code"><td [attr.colspan]="colCount()"><app-summary-row-details [line]="r.line" [year]="y" [unavailable]="preview()" /></td></tr>
+              }
+            }
+          </tbody>
+        } @empty {
+          <tbody><tr><td [attr.colspan]="colCount()" class="empty">Aucune ligne ne correspond à « {{ q() }} ».</td></tr></tbody>
+        }
+      }
+    </table>
+  </div>
+</section>

@@ -1,0 +1,72 @@
+@let y = year();
+<section class="top bo-card" aria-labelledby="preview-title">
+  <div class="top__text">
+    <div class="title-row">
+      <h2 class="title" id="preview-title">Rapport d’activité {{ y }}</h2>
+      <span class="bo-pill" [class]="isFinal() ? 'bo-pill bo-pill--success' : 'bo-pill bo-pill--info'">{{ isFinal() ? 'Finale' : 'Provisoire' }}</span>
+      <label class="year">
+        <span class="visually-hidden">Année du rapport</span>
+        <select (change)="changeYear($event)">
+          @for (yy of years(); track yy) { <option [value]="yy" [selected]="yy === y">{{ yy }}</option> }
+        </select>
+        <app-icon class="year__chevron" name="chevron" [size]="14" />
+      </label>
+    </div>
+    <p class="updated"><app-icon name="refresh" [size]="14" />
+      @if (updated(); as u) { Dernière mise à jour des données : {{ u }} } @else { Données en cours de chargement… }
+    </p>
+  </div>
+  <div class="top__actions">
+    <a class="bo-btn" [routerLink]="['/admin/rapport', y, 'rapports']"><app-icon name="history" [size]="16" /> Historique</a>
+    <button type="button" class="bo-btn" (click)="reload()" [disabled]="refreshing()">
+      @if (refreshing()) { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="refresh" [size]="16" /> } Actualiser l’aperçu
+    </button>
+    <span class="tip-wrap">
+      <button type="button" class="bo-btn" [class.is-off]="!!finalReason()" [attr.aria-disabled]="!!finalReason()" [attr.aria-describedby]="finalReason() ? 'final-tip' : null"
+              (click)="!finalReason() && generate(true)"><app-icon name="lock" [size]="16" /> Version finale</button>
+      @if (finalReason(); as r) { <span class="tip" role="tooltip" id="final-tip">{{ r }}.</span> }
+    </span>
+    <button type="button" class="bo-btn go" (click)="generate(false)"><app-icon name="file" [size]="16" /> Générer</button>
+    <button type="button" class="bo-btn drawer-btn" [attr.aria-expanded]="drawer()" aria-controls="preview-side" (click)="drawer.set(!drawer())">
+      <app-icon name="sidebar" [size]="16" /> Préparation @if (pageChecks()?.length) { <span class="badge">{{ pageChecks()!.length }}</span> }
+    </button>
+  </div>
+</section>
+
+<app-report-tabs [year]="y" current="apercu" [staff]="true" />
+
+@if (!data() && !error()) {
+  <div class="layout">
+    <span class="bo-skeleton sk-thumbs" aria-hidden="true"></span>
+    <span class="bo-skeleton sk-doc" aria-hidden="true"></span>
+    <span class="bo-skeleton sk-side" aria-hidden="true"></span>
+    <span class="visually-hidden" role="status">Chargement de l’aperçu</span>
+  </div>
+} @else if (error()) {
+  <section class="bo-card bo-empty">
+    <span class="bo-empty__icon"><app-icon name="file" [size]="22" /></span>
+    <strong>L’aperçu n’est pas disponible</strong>
+    <p>Le serveur ne fournit pas encore les données du rapport {{ y }}, ou aucune campagne n’existe pour cette année.</p>
+  </section>
+} @else {
+  <div class="layout" [class.is-drawer]="drawer()">
+    <app-page-thumbnails class="layout__thumbs" [pages]="pages()" [current]="page()" (pick)="goTo($event)" />
+    <div class="layout__doc">
+      @if (pdfMode) {
+        @if (pdfUrl(); as url) { <iframe class="pdf" [src]="url" [title]="'Aperçu PDF du rapport ' + y"></iframe> }
+        @else { <span class="bo-skeleton sk-doc" aria-hidden="true"></span> }
+      } @else {
+        <app-document-viewer [pages]="pages()" [data]="data()!" [draft]="!isFinal()" [watermark]="watermark()" [withCin]="canCin() && withCin()" [(current)]="page" />
+      }
+    </div>
+    @if (drawer()) { <div class="scrim" (click)="drawer.set(false)"></div> }
+    <app-preview-side-panel id="preview-side" class="layout__side" [year]="y" [steps]="steps()" [pageChecks]="pageChecks()" [page]="page()"
+                            [pageSections]="currentPage()?.sections ?? []" [canCin]="canCin()" [draft]="!isFinal()"
+                            [(withCin)]="withCin" [(watermark)]="watermark" />
+  </div>
+}
+
+@if (dialog(); as d) {
+  <app-generate-dialog [year]="y" [me]="me" [blocking]="blocking()" [status]="campaign()?.statut ?? null" [canCin]="canCin()" [nextNumber]="nextNumber()"
+                       [preferFinal]="d.final" (closed)="dialog.set(null)" (downloadAll)="dialog.set(null)" />
+}

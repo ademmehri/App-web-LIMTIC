@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, filter, switchMap } from 'rxjs';
@@ -96,6 +96,15 @@ export class ReportFormsPage {
   });
   protected readonly config = computed(() => (this.code() ? SECTION_CONFIG.get(this.code()!)! : null));
 
+  /** Lignes signalées par les contrôles : `?lignes=a,b` filtre le tableau, `?ligne=a` ouvre la ligne. */
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  protected readonly focusIds = computed(() => {
+    const q = this.query();
+    const list = q.get('lignes') ?? q.get('ligne');
+    return list ? new Set(list.split(',').filter(Boolean)) : null;
+  });
+  private openedFor = '';
+
   private readonly refresh = signal(0);
   protected readonly busy = signal(false);
   protected readonly pending = signal<Pending>(null);
@@ -144,6 +153,11 @@ export class ReportFormsPage {
   protected readonly progress = computed(() => this.allSections()?.find(s => s.code === this.code()) ?? null);
   protected readonly rows = computed(() => dataOf(this.rowsState()));
   protected readonly rowsError = computed(() => this.rowsState().status === 'error');
+  protected readonly tableRows = computed(() => {
+    const rows = this.rows();
+    const ids = this.focusIds();
+    return rows && ids ? rows.filter(r => ids.has(r.id)) : rows;
+  });
   protected readonly linked = computed(() => this.config()?.source.kind === 'site');
   protected readonly responsible = computed(() => norm(this.progress()?.responsable?.nom ?? '') === norm(this.me));
 
@@ -178,6 +192,29 @@ export class ReportFormsPage {
   protected readonly previewColumns = computed(() => this.config()?.colonnes.liste ?? []);
   protected readonly stateLabel = RECORD_STATE_LABEL;
   protected readonly shortDay = shortDay;
+
+  constructor() {
+    effect(() => {
+      const id = this.query().get('ligne');
+      const rows = this.rows();
+      if (!id || !rows || this.openedFor === id) return;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      this.openedFor = id;
+      untracked(() => this.openRow(row));
+    });
+  }
+
+  /** Ouvre la ligne demandée par un contrôle : fiche du membre, formulaire de saisie ou ligne seule dans le tableau. */
+  private openRow(row: SectionRow): void {
+    const kind = MEMBER_KIND[row.code];
+    if (kind && row.origine && typeof row.origine.id === 'number') { this.member.set({ kind, id: row.origine.id }); return; }
+    if (!this.linked()) this.panel.set({ row, readOnly: !this.permissions(row).edit });
+  }
+
+  protected showAll(): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { lignes: null, ligne: null }, queryParamsHandling: 'merge' });
+  }
 
   // ── Navigation ─────────────────────────────────────────────────────
   protected go(code: SectionCode): void {

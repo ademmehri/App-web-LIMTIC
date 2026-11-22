@@ -1,0 +1,59 @@
+@let r = result();
+@let ic = icon();
+<div class="row" [class]="'row row--' + ic.tone">
+  <span class="row__state" [class]="'row__state row__state--' + ic.tone"><app-icon [name]="ic.name" [size]="14" /><span class="visually-hidden">{{ ic.label }}</span></span>
+
+  <div class="row__main">
+    <p class="row__title">{{ rule().titre }}</p>
+    @if (failed()) {
+      <p class="row__msg">{{ r.message }}. <span class="row__fix">{{ rule().correction }}</span></p>
+      @if (r.ignore; as ig) {
+        <p class="row__ignored"><app-icon name="eyeOff" [size]="13" /> Ignoré par {{ ig.par }} le {{ dateTime(ig.le) }} : « {{ ig.motif }} »</p>
+      }
+    } @else {
+      <p class="row__msg row__msg--ok">{{ rule().regle }}</p>
+    }
+  </div>
+
+  @if (failed()) {
+    <span class="row__count">{{ count() }}</span>
+    <div class="row__actions">
+      @if (r.etat === 'ECHEC') {
+        @let t = target();
+        <a class="bo-btn bo-btn--sm row__fixbtn" [routerLink]="t.link" [queryParams]="t.query" [fragment]="t.fragment"
+           [attr.aria-label]="'Corriger : ' + rule().titre + ', ' + r.section">Corriger</a>
+      }
+      @if (canIgnore() && r.niveau === 'AVERTISSEMENT') {
+        @if (r.etat === 'ECHEC') {
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="ignore.emit(r)">Ignorer</button>
+        } @else if (r.etat === 'IGNORE') {
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="restore.emit(r)">Rétablir</button>
+        }
+      }
+      @if (!compact() && r.elements.length) {
+        <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost row__toggle" [class.is-open]="open()" [attr.aria-expanded]="open()" [attr.aria-controls]="uid"
+                (click)="open.set(!open())">
+          <app-icon name="chevron" [size]="16" /><span class="visually-hidden">{{ open() ? 'Masquer' : 'Afficher' }} les éléments concernés</span>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (open() && !compact()) {
+  <ul class="items" [id]="uid">
+    @for (e of preview(); track $index) {
+      <li class="item">
+        @if (e.ligne) {
+          <a class="item__label" [routerLink]="['/admin/rapport', year(), 'formulaires', r.section]" [queryParams]="{ ligne: e.ligne }">{{ e.libelle }}</a>
+        } @else {
+          <span class="item__label is-plain">{{ e.libelle }}</span>
+        }
+        @if (e.detail) { <span class="item__detail">{{ e.detail }}</span> }
+      </li>
+    }
+    @if (r.elements.length > preview().length) {
+      <li class="item item--more">Et {{ r.elements.length - preview().length }} autres : utilisez « Corriger » pour voir toutes les lignes.</li>
+    }
+  </ul>
+}

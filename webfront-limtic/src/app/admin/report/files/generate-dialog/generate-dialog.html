@@ -1,0 +1,88 @@
+@let t = task();
+<div class="scrim" (click)="close()"></div>
+<section class="dlg" role="dialog" aria-modal="true" aria-labelledby="gen-title" aria-describedby="gen-sub" (keydown)="trap($event)">
+  <header class="dlg__head">
+    <div>
+      <h2 id="gen-title">Générer un rapport</h2>
+      <p id="gen-sub">Rapport d’activité {{ year() }} · fichiers produits par le serveur, au format du modèle 2025.</p>
+    </div>
+    <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" (click)="close()" aria-label="Fermer la fenêtre"><app-icon name="close" [size]="18" /></button>
+  </header>
+
+  <div class="dlg__body">
+    @if (t) {
+      <app-generation-progress [task]="t" (retry)="gen.retry($event)" />
+    } @else {
+      <fieldset class="group">
+        <legend>Nature</legend>
+        <div class="choices">
+          <label class="choice" [class.is-on]="!final()">
+            <input type="radio" name="gen-nature" [checked]="!final()" (change)="final.set(false)" />
+            <span class="choice__text"><strong>Provisoire</strong><span>Toujours possible. Filigrane « PROVISOIRE – NON VALIDÉ » sur chaque page.</span></span>
+          </label>
+          <label class="choice" [class.is-on]="final()" [class.is-off]="!!finalBlocked()">
+            <input type="radio" name="gen-nature" [checked]="final()" [disabled]="!!finalBlocked()" (change)="final.set(true)" aria-describedby="final-why" />
+            <span class="choice__text"><strong>Finale</strong><span id="final-why">{{ finalBlocked() ?? 'Aucun contrôle bloquant : document officiel, sans filigrane.' }}</span></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Formats</legend>
+        <div class="formats">
+          @for (f of formats; track f) {
+            <label class="format" [class.is-on]="chosen().has(f)">
+              <input type="checkbox" [checked]="chosen().has(f)" (change)="toggle(f, $any($event.target).checked)" />
+              <app-format-icon [format]="f" [size]="22" />
+              <span>{{ meta[f].long }}</span>
+            </label>
+          }
+        </div>
+        @if (tried() && !chosen().size) { <p class="bo-field__error" role="alert">Choisissez au moins un format.</p> }
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>CIN</legend>
+        <div class="choices">
+          <label class="choice" [class.is-on]="!withCin()">
+            <input type="radio" name="gen-cin" [checked]="!withCin()" (change)="withCin.set(false)" />
+            <span class="choice__text"><strong>Sans CIN</strong><span>Numéros masqués (•••• 1234). Recommandé pour toute diffusion.</span></span>
+          </label>
+          @if (canCin()) {
+            <label class="choice" [class.is-on]="withCin()">
+              <input type="radio" name="gen-cin" [checked]="withCin()" (change)="withCin.set(true)" />
+              <span class="choice__text"><strong>Avec CIN</strong><span>Réservé à la transmission officielle.</span></span>
+            </label>
+          }
+        </div>
+        @if (withCin()) {
+          <p class="warn" role="note"><app-icon name="alert" [size]="15" /> Ce fichier contient des données personnelles : ne le diffusez qu’aux destinataires officiels. Seuls le directeur et le super-administrateur pourront le télécharger.</p>
+        }
+      </fieldset>
+
+      <div class="rules">
+        <p><app-icon name="file" [size]="14" /> Nom des fichiers : <code>{{ example() }}</code></p>
+        <p><app-icon name="history" [size]="14" /> Chaque génération et chaque téléchargement sont enregistrés dans le journal d’audit.</p>
+      </div>
+    }
+  </div>
+
+  <footer class="dlg__foot">
+    @if (!t) {
+      <button type="button" class="bo-btn" (click)="close()">Annuler</button>
+      <button type="button" class="bo-btn dlg__go" [disabled]="sending()" (click)="submit()">
+        @if (sending()) { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="file" [size]="16" /> }
+        Générer{{ final() ? ' la version finale' : '' }}
+      </button>
+    } @else if (running()) {
+      <button type="button" class="bo-btn" (click)="gen.cancel()">Annuler la génération</button>
+      <button type="button" class="bo-btn dlg__go" (click)="close()">Continuer en arrière-plan</button>
+    } @else {
+      <button type="button" class="bo-btn" (click)="again()">Nouvelle génération</button>
+      @if (readyIds().length) {
+        <button type="button" class="bo-btn" (click)="downloadAll.emit(readyIds())"><app-icon name="download" [size]="16" /> Télécharger tout</button>
+      }
+      <button type="button" class="bo-btn dlg__go" (click)="close()">Fermer</button>
+    }
+  </footer>
+</section>

@@ -1,0 +1,71 @@
+@let y = year();
+<app-report-screen-head id="checks" heading="Contrôles avant génération" [year]="y" [years]="years()" (yearChange)="changeYear($event)"
+                        lead="Ce qui empêche la version finale et ce qui mérite une vérification. Chaque contrôle mène directement aux lignes à corriger.">
+  @if (lastRun(); as lr) { <p head-meta class="meta"><app-icon name="clock" [size]="14" /> Dernier contrôle : {{ lr }}</p> }
+  <button head-actions type="button" class="bo-btn" [disabled]="running() || unavailable()" (click)="rerun()" [attr.aria-busy]="running()">
+    @if (running()) { <span class="bo-spinner" aria-hidden="true"></span> Contrôle en cours… } @else { <app-icon name="refresh" [size]="16" /> Relancer les contrôles }
+  </button>
+</app-report-screen-head>
+
+<app-report-tabs [year]="y" current="controles" [staff]="true" />
+
+@if (unavailable()) {
+  <p class="bo-note" role="status"><app-icon name="info" [size]="18" />
+    <span><strong>Les contrôles ne sont pas encore disponibles :</strong> le serveur ne fournit pas encore les données du rapport.</span></p>
+} @else if (error()) {
+  <section class="bo-card bo-empty">
+    <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+    <strong>Les contrôles n’ont pas pu être chargés</strong>
+    <p>Vérifiez votre connexion puis réessayez.</p>
+    <button type="button" class="bo-btn" (click)="retry()"><app-icon name="refresh" [size]="16" /> Réessayer</button>
+  </section>
+} @else {
+  <app-checks-verdict [totals]="totals()" [finalAllowed]="finalAllowed()" [busy]="running()" (generate)="generateFinal()" (pick)="setTab($event)" />
+
+  <section class="bo-card list" aria-label="Liste des contrôles">
+    <div class="list__bar">
+      <div class="tabs" role="tablist" aria-label="Filtrer par résultat">
+        @for (t of tabs; track t.key; let i = $index) {
+          <button type="button" role="tab" class="tab" [id]="'ctab-' + t.key" [attr.aria-selected]="tab() === t.key" [attr.tabindex]="tab() === t.key ? 0 : -1"
+                  aria-controls="cpanel" (click)="setTab(t.key)" (keydown)="onTabKey($event, i)">
+            {{ t.label }} <span class="tab__count" [class]="'tab__count tab__count--' + t.key">{{ results() ? counts()[t.key] : '…' }}</span>
+          </button>
+        }
+      </div>
+      <div class="tools">
+        <label class="filter">
+          <span class="visually-hidden">Rubrique</span>
+          <select [value]="rubrique()" (change)="rubrique.set($any($event.target).value)">
+            <option value="">Toutes les rubriques</option>
+            @for (o of sectionOptions; track o.code) { <option [value]="o.code">{{ o.label }}</option> }
+          </select>
+          <app-icon class="filter__chevron" name="chevron" [size]="14" />
+        </label>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="setAll(true)">Tout déplier</button>
+        <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="setAll(false)">Tout replier</button>
+      </div>
+    </div>
+
+    <div id="cpanel" role="tabpanel" [attr.aria-labelledby]="'ctab-' + tab()" class="groups">
+      @if (results() === null) {
+        @for (i of [1, 2, 3]; track i) { <span class="bo-skeleton sk-group" aria-hidden="true"></span> }
+      } @else {
+        @for (g of groups(); track g.code) {
+          <app-check-group [code]="g.code" [results]="g.shown" [all]="g.all" [year]="y" [canIgnore]="canIgnore()"
+                           [open]="isOpen(g.code)" (openChange)="toggleGroup(g.code, $event)"
+                           (ignore)="ignoring.set($event)" (restore)="restore($event)" />
+        } @empty {
+          <div class="bo-empty">
+            <span class="bo-empty__icon"><app-icon [name]="tab() === 'bloquants' ? 'check' : 'info'" [size]="22" /></span>
+            <p>{{ emptyText() }}</p>
+          </div>
+        }
+      }
+    </div>
+    <p class="list__note"><app-icon name="info" [size]="14" /> Un contrôle bloquant ne peut jamais être ignoré. Un avertissement ignoré reste visible dans l’onglet « Ignorés », avec son motif.</p>
+  </section>
+}
+
+@if (ignoring(); as r) {
+  <app-ignore-check-dialog [result]="r" [busy]="busy()" (confirm)="confirmIgnore($event)" (cancel)="ignoring.set(null)" />
+}

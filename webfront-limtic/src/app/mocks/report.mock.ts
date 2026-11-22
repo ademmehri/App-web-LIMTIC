@@ -10,8 +10,13 @@ import {
   ActivityWeek, CampaignStatus, RecordEvent, ReminderRequest, ReportCampaign, ReportChecks, ReportEvent, ReportProgress, ReportSummary,
   ReportTask, ReportVersion, SectionCode, SectionOwner,
 } from '../models/report.model';
-import { RuleSources, computeSummary } from '../report/report-rules';
-import { SECTIONS, isDone, stateOf } from '../report/report-sections';
+import { CORPS_A, CORPS_B } from '../report/report-rules';
+import { SUMMARY_LINES } from '../report/report-sections.config';
+import { checkCounts } from '../report/report-checks';
+import { CHECK_RULE, CheckCode } from '../report/report-checks.config';
+import { mockCheckResults } from './report-checks.mock';
+import { mockVersionSummaries } from './report-files.mock';
+import { SECTIONS } from '../report/report-sections';
 import { Doctorant, Masterien } from '../models/student.model';
 import { PEOPLE, mockAllPublications } from './researchers.mock';
 import { mockAdminList as mockStudents } from './students.mock';
@@ -92,7 +97,6 @@ const day = (iso: string, plus: number) => {
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 interface Sources {
-  rules: RuleSources;
   /** Éléments par rubrique : [clé, libellé, auteur de la saisie, personne concernée, axe]. */
   items: Partial<Record<SectionCode, [string, string, string, (string | null)?, (string | null)?][]>>;
 }
@@ -118,16 +122,6 @@ function sources(year: number): Sources {
   const owner = (code: SectionCode) => OWNERS[code]!.nom;
 
   return {
-    rules: {
-      chercheurs: chercheurs.map(p => ({ grade: p.grade, statut: p.statut ?? 'ACTIF' })),
-      doctorants: enrolled(doctorants),
-      masteriens: enrolled(masteriens),
-      cadres,
-      publications: pubs.map(p => ({ annee: year, type: p.type, indexee: p.classement?.systeme === 'SJR' })),
-      evenements: events,
-      conventions,
-      projets: projects,
-    },
     items: {
       F1: [['f1', 'Fiche d’identité du laboratoire', owner('F1')]],
       F2: [['f2', 'Résumé (historique, thématiques, bilan)', owner('F2')]],
@@ -234,29 +228,9 @@ export function mockProgress(year: number, me: string): ReportProgress {
   };
 }
 
-interface CheckItem { level: 'ERREUR' | 'AVERTISSEMENT'; section: SectionCode; text: string; date: string }
-
-function checkItems(year: number): CheckItem[] {
-  const progress = mockProgress(year, '').sections;
-  const now = new Date().toISOString();
-  const items: CheckItem[] = [];
-  for (const s of progress) {
-    if (stateOf(s) === 'NON_COMMENCEE') items.push({ level: 'ERREUR', section: s.code, text: 'Rubrique vide : saisir les éléments ou la marquer « Néant »', date: now });
-  }
-  const budget = progress.find(s => s.code === 'F18');
-  if (budget && !isDone(budget)) items.push({ level: 'ERREUR', section: 'F18', text: 'Budget non validé : la version finale ne peut pas être générée', date: now });
-  const weekAgo = Date.now() - 7 * 86_400_000;
-  for (const l of lines(year)) {
-    if (l.status === 'SOUMIS' && Date.parse(l.created) < weekAgo) {
-      items.push({ level: 'AVERTISSEMENT', section: l.section, text: `${l.element} : soumis depuis plus de 7 jours`, date: l.created });
-    }
-  }
-  return items;
-}
-
 export function mockChecks(year: number): ReportChecks {
-  const items = checkItems(year);
-  return { bloquants: items.filter(i => i.level === 'ERREUR').length, avertissements: items.filter(i => i.level === 'AVERTISSEMENT').length };
+  const { bloquants, avertissements } = checkCounts(mockCheckResults(year));
+  return { bloquants, avertissements };
 }
 
 export function mockActivity(year: number): ActivityWeek[] {
@@ -280,40 +254,35 @@ export function mockActivity(year: number): ActivityWeek[] {
 }
 
 // ── Récapitulatif ────────────────────────────────────────────────────
-function validatedSources(year: number): RuleSources {
-  const src = sources(year);
-  const ok = new Set(lines(year).filter(l => l.status === 'VALIDE').map(l => `${l.section}:${l.ref}`));
-  const keep = <T>(list: T[] | null, code: SectionCode) => {
-    const refs = (src.items[code] ?? []).map(([ref]) => ok.has(`${code}:${ref}`));
-    return list ? list.filter((_, i) => refs[i]) : null;
-  };
-  const pubs = src.rules.publications ?? [];
-  const validatedPubs = mockAllPublications()
-    .filter(p => p.date.slice(0, 4) === String(year))
-    .map((p, i) => ({ p, rule: pubs[i] }))
-    .filter(({ p }) => ok.has(`F7:p-${p.id}`) || ok.has(`F9:p-${p.id}`))
-    .map(({ rule }) => rule);
-  return {
-    ...src.rules,
-    chercheurs: keep(src.rules.chercheurs, 'F3'),
-    doctorants: keep(src.rules.doctorants, 'F4'),
-    cadres: keep(src.rules.cadres, 'F5'),
-    masteriens: keep(src.rules.masteriens, 'F6'),
-    publications: validatedPubs,
-    evenements: keep(src.rules.evenements, 'F15'),
-    conventions: keep(src.rules.conventions, 'F16'),
-    projets: keep(src.rules.projets, 'F17'),
-  };
+/**
+ * Lignes comptées par ligne du récapitulatif : lignes validées de la rubrique source ; corps A et B
+ * selon le grade (F3) ; F8, F10, F11, F12 : année ou date saisie dans l'année du rapport.
+ */
+export function countedLines(year: number): Map<string, Line[]> | null {
+  if (!CAMPAIGNS.some(c => c.annee === year)) return null;
+  const ok = lines(year).filter(l => l.status === 'VALIDE');
+  const grade = (l: Line) => PEOPLE.find(p => `c-${p.slug}` === l.ref)?.grade;
+  const inYear = (l: Line, key: string) => (l.valeurs?.[key] ?? '').startsWith(String(year));
+  const out = new Map<string, Line[]>();
+  for (const def of SUMMARY_LINES) {
+    let list = ok.filter(l => l.section === def.section);
+    if (def.key === 'corpsA') list = list.filter(l => CORPS_A.includes(grade(l)!));
+    if (def.key === 'corpsB') list = list.filter(l => CORPS_B.includes(grade(l)!));
+    if (def.key === 'ouvrages') list = list.filter(l => inYear(l, 'annee'));
+    if (def.key === 'brevets' || def.key === 'obtentions' || def.key === 'habilitations') list = list.filter(l => inYear(l, 'date'));
+    out.set(def.code, list);
+  }
+  return out;
 }
 
+const valuesOf = (counted: Map<string, Line[]>) =>
+  Object.fromEntries(SUMMARY_LINES.map(l => [l.key, counted.get(l.code)!.length])) as ReportSummary['valeurs'];
+
 export function mockSummary(year: number): ReportSummary {
-  const hasPrevious = CAMPAIGNS.some(c => c.annee === year - 1);
-  return {
-    annee: year,
-    valeurs: computeSummary(year, validatedSources(year)),
-    precedent: hasPrevious ? computeSummary(year - 1, validatedSources(year - 1)) : null,
-    source: 'serveur',
-  };
+  const cur = countedLines(year);
+  if (!cur) throw new Error('404');
+  const prev = countedLines(year - 1);
+  return { annee: year, valeurs: valuesOf(cur), precedent: prev ? valuesOf(prev) : null, source: 'serveur' };
 }
 
 // ── Tâches, rubriques « Néant », relances ────────────────────────────
@@ -326,8 +295,10 @@ export function mockTasks(year: number, me: string | null): ReportTask[] {
     if (l.status === 'REJETE' && mine(l)) tasks.push({ id: l.id, tab: 'rejets', section: l.section, element: l.element, etat: 'REJETE', date: l.created, motif: l.motif, proprietaire: l.owner });
   }
   if (me === null) {
-    checkItems(year).forEach((c, i) => tasks.push({
-      id: `check-${i}`, tab: 'controles', section: c.section, element: c.text, etat: c.level === 'ERREUR' ? 'ERREUR' : 'AVERTISSEMENT', date: c.date, motif: null, proprietaire: null,
+    const now = new Date().toISOString();
+    mockCheckResults(year).filter(c => c.etat === 'ECHEC').forEach(c => tasks.push({
+      id: `check-${c.id}`, tab: 'controles', section: c.section, element: `${CHECK_RULE.get(c.code as CheckCode)!.titre} : ${c.message}`,
+      etat: c.niveau === 'BLOQUANT' ? 'ERREUR' : 'AVERTISSEMENT', date: now, motif: null, proprietaire: null,
     }));
   }
   return tasks.sort((a, b) => b.date.localeCompare(a.date));
@@ -347,19 +318,7 @@ export function mockReminders(year: number, r: ReminderRequest): { envoyes: numb
 
 // ── Versions et activité ─────────────────────────────────────────────
 export function mockVersions(year: number): ReportVersion[] {
-  if (year === 2025) {
-    return [
-      { id: 3, nom: 'Rapport d’activité 2025', nature: 'FINALE', formats: ['DOCX', 'PDF', 'XLSX'], date: '2026-01-20T15:10:00Z', auteur: 'Karim Mansouri', etat: 'PRETE', telechargements: 9 },
-      { id: 2, nom: 'Rapport d’activité 2025 (provisoire)', nature: 'PROVISOIRE', formats: ['PDF'], date: '2025-12-12T10:30:00Z', auteur: 'Administration', etat: 'PRETE', telechargements: 4 },
-    ];
-  }
-  if (year === 2026) {
-    return [
-      { id: 5, nom: 'Rapport d’activité 2026 (provisoire)', nature: 'PROVISOIRE', formats: ['PDF', 'XLSX'], date: day(todayIso(), -3), auteur: 'Administration', etat: 'PRETE', telechargements: 2 },
-      { id: 4, nom: 'Tableaux 2026 (provisoire)', nature: 'PROVISOIRE', formats: ['XLSX'], date: day(todayIso(), -12), auteur: 'Leïla Haddad', etat: 'PRETE', telechargements: 1 },
-    ];
-  }
-  return [];
+  return mockVersionSummaries(year);
 }
 
 export function mockEvents(year: number): ReportEvent[] {

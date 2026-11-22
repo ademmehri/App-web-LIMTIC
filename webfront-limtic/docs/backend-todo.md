@@ -741,3 +741,88 @@ Règles (à appliquer côté serveur ; le front masque seulement les actions) :
 - **Brahim (événements, projets)** : `organiseParLabo` obligatoire à la création d'un événement (F15) ; `financement` /
   programme renseigné sur les projets (F17) ; `validation` et `anneeReference` sur événements et projets ;
 - **Yassine (paramètres)** : **code de la structure** (ex. « LR… ») dans l'identité du site (F1, absent aujourd'hui).
+
+### Y-20. Rapport d'activité : « Contrôles », « Récapitulatif », « Aperçu » et « Rapports » · P2
+`/admin/rapport/:annee/controles`, `/recapitulatif`, `/apercu` et `/rapports`. Activés avec `reportApi: true` (et
+`reportPreviewPdf: true` pour l'aperçu PDF). **Sources uniques** côté front, à reproduire côté serveur :
+- contrôles : `src/app/report/report-checks.config.ts` (code, niveau, rubriques, message, correction, règle) et
+  `src/app/report/report-checks.ts` (évaluation de référence, fonction pure) ;
+- récapitulatif : `SUMMARY_LINES` dans `src/app/report/report-sections.config.ts` (codes I-1 à III-3, intitulés, rubrique source)
+  et `SUMMARY_RULES` dans `src/app/report/report-rules.ts` (règles de calcul en français) ;
+- gabarit du document : `src/app/report/report-document.ts` (ordre des parties, numérotation, intitulés, « Néant », CIN masqués,
+  filigrane) : **le Word et le PDF générés doivent suivre la même structure que l'aperçu**.
+Données fictives : `src/app/mocks/report-checks.mock.ts` et `src/app/mocks/report-files.mock.ts`.
+
+**Codes II-4 à III-3 à confirmer** sur le rapport 2025 (absent du dépôt) : `origine: 'a-confirmer'` dans `SUMMARY_LINES`.
+
+```json
+// ── Contrôles ──────────────────────────────────────────────────────────────────────────────
+// GET   /api/report/{year}/checks            { "bloquants": 3, "avertissements": 7 }   (inchangé, Y-17 : compte les contrôles en échec)
+// GET   /api/report/{year}/checks/details
+// POST  /api/report/{year}/checks/run        (relance l'évaluation ; même réponse)
+{ "annee": 2026, "executeLe": "2026-11-22T15:40:00Z",
+  "resultats": [ { "id": "CIN:F4", "code": "CIN", "niveau": "BLOQUANT" | "AVERTISSEMENT", "section": "F4",
+                   "etat": "ECHEC" | "REUSSI" | "IGNORE",
+                   "message": "2 CIN sont invalides ou en double",          // vide si réussi
+                   "elements": [ { "libelle": "Doctorant : A. Belhaj", "detail": "CIN invalide : 8 chiffres attendus", "ligne": "2026-F4-d-12" | null } ],
+                   "ignore": { "motif": "…", "par": "Salma Riahi", "le": "…" } | null } ] }
+// PATCH /api/report/{year}/checks/{id}/ignore   { "motif": "…" }  (≥ 10 caractères ; null = rétablir)  → même réponse que /details
+//        403 si le contrôle est BLOQUANT ; contrôle sans objet (données absentes) : omis de la liste
+
+// ── Récapitulatif ──────────────────────────────────────────────────────────────────────────
+// GET   /api/report/{year}/summary?detail=true     (sans detail : format Y-17 inchangé)
+{ "annee": 2026, "source": "serveur", "calculeLe": "…",
+  "valeurs":   { "corpsA": 9, "corpsB": 6, "doctorants": 21, "masteriens": 8, "cadres": 3, "publications": 14, "ouvrages": 0,
+                 "chapitres": 2, "brevets": 0, "obtentions": 0, "habilitations": 1, "theses": 3, "masteres": 4,
+                 "seminaires": 5, "conventions": 2, "projets": 6 },
+  "precedent": { …mêmes clés… } | null,                  // rapport N-1 importé ou clôturé
+  "lignes": [ { "code": "I-1", "valeur": 9, "precedent": 8, "elements": [ { "ligne": "2026-F3-c-leila-haddad", "libelle": "Enseignant-chercheur : L. Haddad" } ] } ],
+  "axes": [ { "axe": "Intelligence artificielle", "publications": 6 } ] | null }   // une publication compte pour chacun de ses axes
+// GET   /api/report/{year}/summary/export?format=csv|xlsx    → fichier (mêmes colonnes que l'écran + règle de calcul)
+
+// ── Aperçu ─────────────────────────────────────────────────────────────────────────────────
+// GET   /api/report/{year}/preview?format=json    données validées du document (lignes VALIDE ou VERROUILLE seulement)
+{ "annee": 2026, "miseAJour": "2026-11-22T16:42:00Z",
+  "identite": { "denomination": "…", "acronyme": "LIMTIC", "code": "LR…" | null, "etablissement": "…", "universite": "…",
+                "chef": "…", "fonction": "Directeur du laboratoire", "telephone": "…", "email": "…", "adresse": "…", "logo": "…" | null },
+  "resume": { "historique": "…", "thematiques": "…", "bilan": "…" } | null,
+  "sections": [ { "code": "F4", "neant": false, "lignes": [ …lignes au format Y-19… ] } ],
+  "budget": [ { "rubrique": "Équipement", "alloue": 12500.25, "engage": 9800 } ],
+  "recapitulatif": [ …"lignes" du récapitulatif… ] }
+// GET   /api/report/{year}/preview.pdf?cin=false  → application/pdf (même gabarit que la génération, filigrane si provisoire)
+//        cin=true refusé (403) hors directeur et super-administrateur
+
+// ── Génération et fichiers ─────────────────────────────────────────────────────────────────
+// POST  /api/report/{year}/generate   { "formats": ["DOCX", "PDF", "XLSX", "ZIP"], "final": false, "withCin": false }  → { "tacheId": "t1a2b3" }
+//        final=true refusé (409) s'il reste un contrôle bloquant ou si la campagne n'est ni en revue ni clôturée ;
+//        withCin=true refusé (403) hors directeur et super-administrateur
+// GET   /api/report/tasks/{id}
+{ "id": "t1a2b3", "annee": 2026, "etat": "EN_COURS" | "TERMINEE" | "ANNULEE", "versionId": 6 | null,
+  "fichiers": [ { "format": "DOCX", "nom": "LIMTIC_Rapport_activite_2026_v3_provisoire.docx", "progression": 64,
+                  "etat": "EN_ATTENTE" | "EN_COURS" | "PRET" | "ECHEC" | "ANNULE", "taille": 412800 | null,
+                  "erreur": "…" | null, "fichierId": 17 | null } ] }
+// DELETE /api/report/tasks/{id}                          annule (fichiers non conservés)
+// POST   /api/report/tasks/{id}/files/{format}/retry     relance un fichier en échec
+// GET    /api/report/{year}/versions?detail=true         (sans detail : format Y-17 inchangé)
+[ { "id": 6, "numero": 3, "annee": 2026, "nature": "PROVISOIRE" | "FINALE", "avecCin": false, "date": "…", "auteur": "…", "archivee": false,
+    "fichiers": [ { "id": 17, "versionId": 6, "format": "DOCX", "nom": "…docx", "taille": 412800, "sha256": "…64 hex…",
+                    "telechargements": 2, "telechargeParMoi": true } ],
+    "signe": { …fichier… } | null } ]
+//        les versions avecCin=true ne sont renvoyées qu'au directeur et au super-administrateur
+// GET    /api/report/files/{id}/download     → { "url": "https://…signé…", "expireLe": "…" }  (lien valable 10 minutes ; 403 sans accès)
+//        « {versionId} » du cahier des charges = identifiant d'un fichier généré (une version × un format)
+// GET    /api/report/files/{id}/downloads    → [ { "par": "Karim Mansouri", "le": "…" } ]   (directeur et administrateurs)
+// POST   /api/report/versions/{id}/signed    multipart « fichier » (PDF ≤ 20 Mo, version finale seulement) → version
+// DELETE /api/report/versions/{id}/signed
+// PATCH  /api/report/versions/{id}/archive   (refusé pour la version finale, qui ne se supprime jamais)
+```
+Règles :
+- **fichiers produits par le serveur** : Word conforme au modèle 2025 (Apache POI ou docx4j), PDF, Excel (un onglet par tableau
+  + le récapitulatif), ZIP de tous les fichiers ; nom `LIMTIC_Rapport_activite_{année}_v{n}_{provisoire|finale}[_avec_CIN].{ext}` ;
+  filigrane « PROVISOIRE – NON VALIDÉ » sur chaque page d'une version provisoire ; CIN masqués (•••• 1234) sauf `withCin` ;
+- **empreinte SHA-256** calculée à la génération et conservée ; un fichier généré n'est jamais modifié ;
+- **journal** (`entite: RAPPORT`) : relance des contrôles, avertissement ignoré ou rétabli (avec motif), génération
+  (version, formats, avec ou sans CIN, utilisateur), annulation, chaque téléchargement (version, format, CIN, utilisateur),
+  dépôt ou retrait de la version signée, archivage ;
+- **commentaires internes** par page de l'aperçu : onglet masqué tant que le serveur ne les gère pas (proposition :
+  `GET/POST /api/report/{year}/comments { page, section, texte }`, visibles du back-office seulement).

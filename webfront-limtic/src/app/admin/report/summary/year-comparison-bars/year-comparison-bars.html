@@ -1,0 +1,67 @@
+@let y = year();
+<section class="bo-card card" aria-labelledby="evo-title">
+  <header class="bo-card__head">
+    <div class="head-text">
+      <h2 class="bo-card__title" id="evo-title"><app-icon name="chart" [size]="18" />Évolution</h2>
+      <p class="bo-card__sub">Principaux indicateurs, rapport {{ y - 1 }} et année {{ y }}.</p>
+    </div>
+    <ul class="legend" aria-label="Légende">
+      <li><span class="sw sw--prev" aria-hidden="true"></span>{{ y - 1 }}</li>
+      <li><span class="sw sw--cur" aria-hidden="true"></span>{{ y }}</li>
+    </ul>
+    <div class="bo-segmented" role="group" aria-label="Présentation">
+      <button type="button" [attr.aria-pressed]="!asTable()" (click)="asTable.set(false)">Graphique</button>
+      <button type="button" [attr.aria-pressed]="asTable()" (click)="asTable.set(true)">Tableau</button>
+    </div>
+  </header>
+  <div class="bo-card__body">
+    @if (summary() === null) {
+      <span class="bo-skeleton sk" aria-hidden="true"></span>
+    } @else if (!rows().length) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="chart" [size]="22" /></span>
+        <p>Aucune donnée pour {{ y - 1 }} : la comparaison apparaîtra quand le rapport précédent sera importé ou clôturé.</p></div>
+    } @else if (asTable()) {
+      <table class="tbl">
+        <caption class="visually-hidden">Indicateurs {{ y - 1 }} et {{ y }}</caption>
+        <thead><tr><th scope="col">Indicateur</th><th scope="col" class="num">{{ y - 1 }}</th><th scope="col" class="num">{{ y }}</th><th scope="col" class="num">Écart</th></tr></thead>
+        <tbody>
+          @for (r of rows(); track r.key) {
+            <tr><th scope="row"><span class="code">{{ r.code }}</span> {{ r.label }}</th><td class="num">{{ r.prev ?? '—' }}</td><td class="num strong">{{ r.cur ?? '—' }}</td>
+              <td class="num"><span [class]="'delta is-' + (r.delta?.sign ?? 'zero')">{{ r.delta?.text ?? '—' }}</span></td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      @let c = chart();
+      <div class="plot">
+        <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="'Barres groupées ' + (y - 1) + ' et ' + y + ' : utilisez la vue Tableau pour lire les valeurs.'" (mouseleave)="hovered.set(null)">
+          @for (t of c.ticks; track t.v) {
+            <line class="grid" [attr.x1]="c.left" [attr.x2]="c.right" [attr.y1]="t.y" [attr.y2]="t.y" />
+            <text class="tick" [attr.x]="c.left - 8" [attr.y]="t.y + 4">{{ t.v }}</text>
+          }
+          @for (g of c.groups; track g.key) {
+            <g class="group" [class.is-dim]="hovered() !== null && hovered() !== g.key" tabindex="0"
+               [attr.aria-label]="g.label + ' : ' + (g.prev ?? '—') + ' en ' + (y - 1) + ', ' + (g.cur ?? '—') + ' en ' + y"
+               (mouseenter)="hovered.set(g.key)" (focus)="hovered.set(g.key)" (blur)="hovered.set(null)">
+              <rect class="hit" [attr.x]="g.slotX" y="0" [attr.width]="g.slotW" [attr.height]="base" />
+              <path class="bar bar--prev" [attr.d]="g.prevPath" />
+              <path class="bar bar--cur" [attr.d]="g.curPath" />
+              <text class="xlabel" [attr.x]="g.cx" [attr.y]="base + 20">{{ g.short }}</text>
+            </g>
+          }
+          @for (g of c.groups; track g.key) {
+            @if (hovered() === g.key) {
+              <g class="tip" aria-hidden="true">
+                <rect [attr.x]="g.tip.x" [attr.y]="g.tip.y" [attr.width]="g.tip.w" height="58" rx="8" />
+                <text class="tip__title" [attr.x]="g.tip.x + 12" [attr.y]="g.tip.y + 19">{{ g.code }} · {{ g.short }}</text>
+                <text class="tip__line" [attr.x]="g.tip.x + 12" [attr.y]="g.tip.y + 36">{{ y - 1 }} : {{ g.prev ?? '—' }}</text>
+                <text class="tip__line tip__line--cur" [attr.x]="g.tip.x + 12" [attr.y]="g.tip.y + 50">{{ y }} : {{ g.cur ?? '—' }}  ({{ g.delta?.text ?? '—' }})</text>
+              </g>
+            }
+          }
+          <line class="axis" [attr.x1]="c.left" [attr.x2]="c.right" [attr.y1]="base" [attr.y2]="base" />
+        </svg>
+      </div>
+    }
+  </div>
+</section>
