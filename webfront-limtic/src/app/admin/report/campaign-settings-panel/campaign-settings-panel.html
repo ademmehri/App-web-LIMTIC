@@ -1,0 +1,106 @@
+@let c = campaign();
+<app-side-panel [heading]="'Paramètres de la campagne ' + c.annee" subtitle="Dates, responsables des rubriques, relances et reprise des données."
+                [dirty]="dirty()" [busy]="busy()" [wide]="true" (closed)="closed.emit()">
+  @if (form(); as f) {
+    <form class="form" novalidate (submit)="$event.preventDefault(); submit()">
+      <fieldset class="group">
+        <legend class="group__title">Dates</legend>
+        <div class="bo-form-grid">
+          @for (d of dates; track d.key) {
+            @let err = submitted() ? errors()[d.key] : undefined;
+            <div class="bo-field" [class.is-invalid]="err">
+              <label [for]="'set-' + d.key">{{ d.label }}</label>
+              <input type="date" [id]="'set-' + d.key" [value]="f[d.key] ?? ''" (change)="setDate(d.key, $event)"
+                     [attr.aria-invalid]="!!err" [attr.aria-describedby]="err ? 'set-' + d.key + '-err' : d.hint ? 'set-' + d.key + '-hint' : null" />
+              @if (err) { <p class="bo-field__error" [id]="'set-' + d.key + '-err'">{{ err }}</p> }
+              @else if (d.hint) { <p class="bo-field__hint" [id]="'set-' + d.key + '-hint'">{{ d.hint }}</p> }
+            </div>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend class="group__title">Responsables des rubriques <span class="group__count">{{ assignedCount() }} / {{ f.rubriques.length }}</span></legend>
+        <p class="group__hint">Chaque rubrique a un responsable (chercheur ou administration), ou est marquée « Néant » si elle ne contient rien cette année.</p>
+        <ul class="owners">
+          @for (r of f.rubriques; track r.code) {
+            @let n = counts()(r.code);
+            <li class="owner" [class.is-missing]="!r.responsable && !r.neant">
+              <span class="owner__code">{{ r.code }}</span>
+              <span class="owner__name">{{ label(r.code) }}</span>
+              <label class="owner__select">
+                <span class="visually-hidden">Responsable de {{ r.code }}</span>
+                <select [value]="ownerKey(r)" (change)="setOwner(r.code, $event)">
+                  <option value="" [selected]="!r.responsable">Aucun responsable</option>
+                  <option value="__admin" [selected]="ownerKey(r) === '__admin'">{{ administration }}</option>
+                  @if (extraOption(r); as x) { <option [value]="x.key" selected>{{ x.name }}</option> }
+                  @for (p of people(); track p.key) { <option [value]="p.key" [selected]="p.key === ownerKey(r)">{{ p.name }}</option> }
+                </select>
+                <app-icon class="owner__chevron" name="chevron" [size]="13" />
+              </label>
+              <label class="owner__neant" [class.is-off]="n > 0">
+                <input type="checkbox" [checked]="r.neant" [disabled]="n > 0" (change)="setNeant(r.code, $event)"
+                       [attr.aria-describedby]="n > 0 ? 'neant-' + r.code : null" />
+                Néant
+                @if (n > 0) { <span class="visually-hidden" [id]="'neant-' + r.code">Impossible : la rubrique contient {{ n }} ligne(s).</span> }
+              </label>
+            </li>
+          }
+        </ul>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend class="group__title">Relances automatiques</legend>
+        @if (!c.relancesDisponibles) {
+          <p class="bo-note"><app-icon name="info" [size]="16" /><span>Le serveur n’envoie pas encore les e-mails : les relances automatiques seront activables plus tard.</span></p>
+        }
+        <label class="bo-switch">
+          <input type="checkbox" [checked]="f.relances.actives" [disabled]="!c.relancesDisponibles" (change)="toggleReminders($event)" />
+          Rappeler les responsables avant l’échéance de saisie
+        </label>
+        @if (f.relances.actives && c.relancesDisponibles) {
+          <div class="days" role="group" aria-label="Moments des rappels">
+            @for (d of reminderDays; track d) {
+              <button type="button" class="day" [attr.aria-pressed]="f.relances.joursAvant.includes(d)" (click)="toggleDay(d)">
+                {{ d === 1 ? 'La veille' : d + ' jours avant' }}
+              </button>
+            }
+          </div>
+          @if (submitted() && errors().relances) { <p class="bo-field__error">{{ errors().relances }}</p> }
+          <p class="group__hint">Seuls les responsables dont la rubrique est incomplète reçoivent le rappel.</p>
+        }
+      </fieldset>
+
+      <fieldset class="group">
+        <legend class="group__title">Reprise des données</legend>
+        <p class="group__hint">Reprend de {{ c.annee - 1 }} les données permanentes : membres toujours actifs et identité de la structure. Aucune donnée annuelle (publications, thèses, événements…) n’est copiée.</p>
+        @if (preview(); as p) {
+          <div class="preview" role="region" aria-label="Aperçu de la reprise">
+            <p class="preview__title">Seront repris de {{ p.source }} :</p>
+            <ul>@for (e of p.elements; track e.label) { <li><span>{{ e.label }}</span><strong>{{ e.nombre }}</strong></li> }</ul>
+            @if (p.dejaRepris) { <p class="group__hint">Une reprise a déjà été faite le {{ dateTime(p.dejaRepris) }} ; les fiches déjà présentes ne sont pas dupliquées.</p> }
+            <div class="preview__actions">
+              <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" [disabled]="carrying()" (click)="confirmCarryOver()">Confirmer la reprise</button>
+              <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [disabled]="carrying()" (click)="preview.set(null)">Annuler</button>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="bo-btn bo-btn--sm" [disabled]="carrying()" (click)="loadPreview()">
+            @if (carrying()) { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="refresh" [size]="15" /> }
+            Reprendre les données permanentes de {{ c.annee - 1 }}
+          </button>
+          @if (previewError()) { <p class="bo-field__error" role="alert">{{ previewError() }}</p> }
+        }
+      </fieldset>
+    </form>
+  }
+
+  <div panel-footer class="foot">
+    @if (submitted() && hasErrors()) { <p class="bo-field__error foot__err" role="alert">Corrigez les champs signalés.</p> }
+    <button type="button" class="bo-btn" [disabled]="busy()" (click)="closed.emit()">Annuler</button>
+    <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy() || !dirty()" (click)="submit()">
+      @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> }
+      Enregistrer
+    </button>
+  </div>
+</app-side-panel>

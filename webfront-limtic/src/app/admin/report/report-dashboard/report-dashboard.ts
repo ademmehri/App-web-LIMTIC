@@ -7,7 +7,7 @@ import { Icon, IconName } from '../../../shared/icon/icon';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { AuthService } from '../../../services/auth-service';
 import { ReportService, ReportUnavailableError } from '../../../services/report.service';
-import { CampaignStatus, ReportCampaign, ReportEvent, SectionCode } from '../../../models/report.model';
+import { ReportCampaign, ReportEvent, SectionCode } from '../../../models/report.model';
 import { LOADING, Loadable, toLoadable } from '../../../researchers/loadable';
 import { SECTION_COUNT, daysLeft, isDone, pct } from '../../../report/report-sections';
 import { AdminAccess } from '../../core/admin-access.service';
@@ -24,6 +24,7 @@ import { DeadlinesCard } from '../deadlines-card/deadlines-card';
 import { ContributorsCard, contributorsOf, lateTargets } from '../contributors-card/contributors-card';
 import { QuickGenerate } from '../quick-generate/quick-generate';
 import { RecentVersions } from '../recent-versions/recent-versions';
+import { ReportTabs } from '../report-tabs/report-tabs';
 import { num, plural, shortDay } from '../report-format';
 
 const EVENT_STYLE: Record<ReportEvent['type'], [IconName, ActivityTone, string]> = {
@@ -47,7 +48,7 @@ const failed = (l: Loadable<unknown>) => l.status === 'error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, Icon, ActivityFeed, CampaignHeader, ReportStatTiles, SectionsProgress, CompletionDonut, EntryActivityChart,
-    YearComparison, SummaryPreview, ReportTasks, DeadlinesCard, ContributorsCard, QuickGenerate, RecentVersions,
+    YearComparison, SummaryPreview, ReportTasks, DeadlinesCard, ContributorsCard, QuickGenerate, RecentVersions, ReportTabs,
   ],
   templateUrl: './report-dashboard.html',
   styleUrl: './report-dashboard.css',
@@ -183,13 +184,6 @@ export class ReportDashboard {
 
   protected createCampaign(): void {
     this.run(this.service.createCampaign(this.year()), `Campagne ${this.year()} créée : fixez les dates puis ouvrez la saisie.`);
-  }
-
-  protected transition(e: { to: CampaignStatus; motif: string | null }): void {
-    const labels: Record<CampaignStatus, string> = {
-      PREPARATION: 'en préparation', SAISIE: 'ouverte à la saisie', REVUE: e.motif ? 'rouverte (revue)' : 'en revue', CLOTUREE: 'clôturée et verrouillée',
-    };
-    this.run(this.service.setStatus(this.year(), e.to, e.motif), `Campagne ${this.year()} ${labels[e.to]}.`);
   }
 
   protected setNeant(e: { code: SectionCode; value: boolean }): void {

@@ -1,0 +1,105 @@
+@let y = year();
+@let c = campaign();
+@let r = rights();
+<section class="head bo-card" aria-labelledby="campaign-page-title">
+  <div class="head__titles">
+    <p class="eyebrow">Rapport d’activité</p>
+    <div class="title-row">
+      <h2 class="title" id="campaign-page-title">Campagne {{ y }}</h2>
+      @if (pill(); as p) { <app-status-pill [label]="p[0]" [tone]="p[1]" /> }
+      <label class="year">
+        <span class="visually-hidden">Année de la campagne</span>
+        <select (change)="changeYear($event)">
+          @for (yy of years(); track yy) { <option [value]="yy" [selected]="yy === y">{{ yy }}</option> }
+        </select>
+        <app-icon class="year__chevron" name="chevron" [size]="14" />
+      </label>
+      @if (readOnly() && c) { <span class="ro"><app-icon name="lock" [size]="13" /> Lecture seule</span> }
+    </div>
+    <p class="lead">
+      @if (r.steps) { Pilotez les étapes de la campagne et suivez chaque ligne jusqu’à son verrouillage. }
+      @else if (staff()) { Validez les lignes soumises et suivez l’avancement de la campagne. }
+      @else { Suivez vos lignes du rapport, de la saisie à la validation. }
+    </p>
+  </div>
+
+  <div class="head__side">
+    @if (c) {
+      @let g = ring();
+      <div class="ring" role="img" [attr.aria-label]="'Avancement : ' + (g.value === null ? 'indisponible' : g.value + ' %') + '. ' + g.label + '. ' + g.foot">
+        <svg viewBox="0 0 36 36" width="52" height="52" aria-hidden="true">
+          <circle class="ring__track" cx="18" cy="18" r="15.915" />
+          @if (g.value) { <circle class="ring__fill" cx="18" cy="18" r="15.915" [attr.stroke-dasharray]="g.dash" transform="rotate(-90 18 18)" /> }
+        </svg>
+        <span class="ring__value" aria-hidden="true">{{ g.value === null ? '—' : g.value + ' %' }}</span>
+        <span class="ring__text" aria-hidden="true"><strong>Avancement</strong><span>{{ g.foot }}</span></span>
+      </div>
+    }
+    @if (c && r.settings && !readOnly()) {
+      <button type="button" class="bo-btn" (click)="openSettings()"><app-icon name="settings" [size]="16" /> Paramètres de la campagne</button>
+    }
+  </div>
+</section>
+
+<app-report-tabs [year]="y" current="campagne" [staff]="staff()" />
+
+@if (unavailable()) {
+  <p class="bo-note" role="status">
+    <app-icon name="info" [size]="18" />
+    <span><strong>Le pilotage de la campagne n’est pas encore disponible :</strong> le serveur ne fournit pas encore les données du rapport.
+      <a routerLink="/admin/rapport">Voir l’aperçu du récapitulatif</a>.</span>
+  </p>
+} @else if (loading()) {
+  <div class="sk" aria-hidden="true"><span class="bo-skeleton"></span><span class="bo-skeleton"></span><span class="bo-skeleton"></span></div>
+  <p class="visually-hidden" role="status">Chargement de la campagne</p>
+} @else if (!c) {
+  <section class="bo-card empty">
+    <span class="empty__icon"><app-icon name="calendar" [size]="24" /></span>
+    <h2 class="empty__title">Aucune campagne pour {{ y }}</h2>
+    <p class="empty__text">La campagne se crée depuis la vue d’ensemble du rapport ; ses étapes se pilotent ensuite ici.</p>
+    <a class="bo-btn bo-btn--primary" [routerLink]="['/admin/rapport', y]"><app-icon name="back" [size]="16" /> Vue d’ensemble {{ y }}</a>
+  </section>
+} @else {
+  <app-report-stat-tiles [tiles]="tiles()" />
+
+  <div class="layout">
+    <div class="main">
+      <app-campaign-pipeline heading="Cycle de la campagne" [total]="cycleTotal()" [segments]="cycle()" />
+      <app-campaign-pipeline heading="Enregistrements par état" [total]="stateTotal()" [segments]="stateSegments()" [proportional]="true"
+                             [selectable]="true" [selected]="etat()" unit="enregistrements" (pick)="pickState($event)">
+        <label class="rub" pipeline-tools>
+          <span class="visually-hidden">Rubrique</span>
+          <select (change)="rubrique.set($any($event.target).value)">
+            <option value="" [selected]="!rubrique()">Toutes les rubriques</option>
+            @for (s of (sections() ?? []); track s.code) { <option [value]="s.code" [selected]="s.code === rubrique()">{{ s.code }}</option> }
+          </select>
+          <app-icon class="rub__chevron" name="chevron" [size]="13" />
+        </label>
+      </app-campaign-pipeline>
+
+      <div class="duo" [class.duo--single]="!staff()">
+        @if (staff()) { <app-attention-points [points]="alerts()" [error]="alertsError()" (openPoint)="openPoint($event)" /> }
+        <app-my-tasks [tasks]="tasks()" [error]="tasksError()" [emptyText]="closed() ? 'Campagne clôturée : plus aucune tâche.' : 'Aucune tâche pour le moment.'" (openTask)="openTask($event)" />
+      </div>
+    </div>
+
+    <aside class="side" aria-label="Étapes et échéances de la campagne">
+      <app-campaign-steps [campaign]="c" [checks]="transitions()" [checksError]="transitionsError()" [rights]="r" [readOnly]="readOnly()" [busy]="busy()"
+                          (request)="pending.set($event)" />
+      <app-campaign-meetings [campaign]="c" />
+    </aside>
+  </div>
+
+  <app-records-board [records]="records()" [error]="recordsError()" [year]="y" [status]="c.statut" [readOnly]="readOnly()" [rights]="r" [busy]="busy()"
+                     [sectionsDone]="done()" [weeks]="weeks()" [weeksError]="weeksError()" [deadline]="c.finSaisie"
+                     [(rubrique)]="rubrique" [(etat)]="etat" (move)="onMove($event)" (bulkValidate)="onBulk($event)" (open)="openRecord($event.section)" />
+
+  @if (pending(); as p) {
+    <app-transition-dialog [request]="p" [campaign]="c" [check]="pendingCheck()" [stats]="stats()" [busy]="busy()"
+                           (confirm)="confirmTransition($event)" (cancel)="pending.set(null)" />
+  }
+  @if (settingsOpen()) {
+    <app-campaign-settings-panel [campaign]="c" [sections]="sections()" [people]="people()" [busy]="busy()"
+                                 (save)="saveSettings($event)" (closed)="settingsOpen.set(false)" />
+  }
+}

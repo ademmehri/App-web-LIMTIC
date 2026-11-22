@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { Icon } from '../../../shared/icon/icon';
-import { CampaignStatus, ReportCampaign } from '../../../models/report.model';
+import { ReportCampaign } from '../../../models/report.model';
 import { daysLeft } from '../../../report/report-sections';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { CampaignStepper } from '../campaign-stepper/campaign-stepper';
@@ -12,22 +13,16 @@ export interface ReminderTarget {
   retard: number;
 }
 
-type Pending = { kind: 'transition'; to: CampaignStatus } | { kind: 'reopen' } | { kind: 'remind' } | null;
-
-const TRANSITIONS: Partial<Record<CampaignStatus, { to: CampaignStatus; label: string; heading: string; message: string }>> = {
-  PREPARATION: { to: 'SAISIE', label: 'Ouvrir la campagne', heading: 'Ouvrir la saisie ?', message: 'Les contributeurs pourront saisir leurs lignes dans les 18 rubriques.' },
-  SAISIE: { to: 'REVUE', label: 'Passer en revue', heading: 'Passer la campagne en revue ?', message: 'La saisie se termine : seules les corrections demandées restent possibles.' },
-  REVUE: { to: 'CLOTUREE', label: 'Clôturer et verrouiller', heading: 'Clôturer et verrouiller la campagne ?', message: '' },
-};
+type Pending = { kind: 'remind' } | null;
 
 /**
  * En-tête de la campagne : titre et année (années précédentes en lecture seule), frise des étapes,
- * compte à rebours, actions selon le rôle et l'étape (avec confirmation).
+ * compte à rebours, relance des contributeurs ; les étapes se pilotent depuis l'écran « Campagne ».
  */
 @Component({
   selector: 'app-campaign-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, ConfirmDialog, CampaignStepper],
+  imports: [RouterLink, Icon, ConfirmDialog, CampaignStepper],
   templateUrl: './campaign-header.html',
   styleUrls: ['./campaign-header.css', './campaign-header-actions.css'],
 })
@@ -36,22 +31,18 @@ export class CampaignHeader {
   readonly years = input.required<number[]>();
   readonly campaign = input<ReportCampaign | null>(null);
   readonly firstName = input('');
-  /** Administrateur ou directeur : changer l'étape de la campagne. */
+  /** Administrateur ou directeur : lien vers le pilotage de la campagne. */
   readonly canManage = input(false);
   /** Relancer les contributeurs en retard. */
   readonly canRemind = input(false);
   readonly readOnly = input(false);
-  readonly blocking = input<number | null>(null);
   readonly late = input<ReminderTarget[]>([]);
   readonly busy = input(false);
 
   readonly yearChange = output<number>();
-  readonly transition = output<{ to: CampaignStatus; motif: string | null }>();
   readonly remind = output<{ destinataires: string[]; message: string }>();
 
   protected readonly pending = signal<Pending>(null);
-  protected readonly motif = signal('');
-  protected readonly motifError = signal(false);
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly message = signal('');
 
@@ -68,26 +59,12 @@ export class CampaignHeader {
     return { text: `Saisie terminée depuis ${plural(-d, 'jour', 'jours')}`, detail: date, tone: 'late' };
   });
 
-  protected readonly next = computed(() => {
-    const c = this.campaign();
-    return c && !this.readOnly() && this.canManage() ? TRANSITIONS[c.statut] ?? null : null;
-  });
-  protected readonly canReopen = computed(() => this.campaign()?.statut === 'CLOTUREE' && this.canManage() && !this.readOnly());
   protected readonly showRemind = computed(() => {
     const s = this.campaign()?.statut;
     return this.canRemind() && !this.readOnly() && (s === 'SAISIE' || s === 'REVUE');
   });
 
-  protected readonly closeMessage = computed(() => {
-    const b = this.blocking();
-    const base = 'Les données seront verrouillées et la version finale pourra être générée.';
-    if (b === null) return `${base} Les contrôles n’ont pas pu être vérifiés.`;
-    return b > 0 ? `Attention : ${plural(b, 'contrôle bloquant reste', 'contrôles bloquants restent')} à corriger. ${base}` : `Aucun contrôle bloquant. ${base}`;
-  });
-
   protected ask(p: Pending): void {
-    this.motif.set('');
-    this.motifError.set(false);
     if (p?.kind === 'remind') {
       this.selected.set(new Set(this.late().map(l => l.nom)));
       this.message.set(`Bonjour,\n\nLa saisie du rapport d’activité ${this.year()} se termine le ${shortDay(this.campaign()?.finSaisie)}. `
@@ -104,11 +81,6 @@ export class CampaignHeader {
   protected confirm(): void {
     const p = this.pending();
     if (!p) return;
-    if (p.kind === 'transition') this.transition.emit({ to: p.to, motif: null });
-    if (p.kind === 'reopen') {
-      if (!this.motif().trim()) { this.motifError.set(true); return; }
-      this.transition.emit({ to: 'REVUE', motif: this.motif().trim() });
-    }
     if (p.kind === 'remind') {
       const dest = [...this.selected()];
       if (!dest.length) return;

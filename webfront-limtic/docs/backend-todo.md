@@ -597,3 +597,83 @@ Règles :
   boutons « Générer » sont désactivés en attendant ;
 - chaque création ou transition de campagne, marquage « Néant », validation, rejet, relance et génération crée une
   entrée du journal (`entite: RAPPORT`).
+
+### Y-18. Rapport d'activité : écran « Campagne » (`/admin/rapport/:annee/campagne`) · P2
+Pilotage du cycle de la campagne (PREPARATION → SAISIE → REVUE → CLOTUREE) et du cycle de chaque ligne F1 à F18
+(BROUILLON → SOUMIS → VALIDE → VERROUILLE ; un rejet renvoie en BROUILLON avec motif, état `REJETE`). Activé avec
+`reportApi: true` (mêmes conditions que Y-17). Formats complets : `src/app/models/report.model.ts` ; règles de référence
+(à reproduire côté serveur) : `src/app/report/campaign-rules.ts`. Données fictives : `src/app/mocks/report-campaign.mock.ts`.
+```json
+// La campagne porte deux dates de plus (aussi dans GET /api/report/campaigns) :
+{ "finRevue": "2026-12-18" | null, "cloturePrevue": "2027-01-15" | null }
+
+// GET   /api/report/campaigns/{year}            → campagne + détail
+{ "annee": 2026, "statut": "SAISIE", "ouverture": "…", "finSaisie": "…", "finRevue": "…", "cloturePrevue": "…",
+  "arreteBudget": "2026-10-31", "cloture": null, "verrouillee": false,
+  "parametres": { "ouverture": "…", "finSaisie": "…", "finRevue": "…", "cloturePrevue": "…", "arreteBudget": "…",
+                  "rubriques": [ { "code": "F4", "responsable": { "nom": "Hichem Trabelsi", "slug": "hichem-trabelsi" } | null, "neant": false } ],
+                  "relances": { "actives": true, "joursAvant": [7, 2] } },
+  "historique": [ { "etape": "SAISIE", "date": "…", "auteur": "Leïla Haddad", "motif": null, "force": false, "compteRendu": "https://…" | null } ],
+  "reunions": [ { "id": "revue", "titre": "Revue avec la direction", "date": "2026-12-10", "debut": "10:00", "fin": "12:00", "lieu": "Salle du conseil" } ],
+  "relancesDisponibles": true,
+  "versionFinale": { "id": 3, "date": "…" } | null }
+// PATCH /api/report/campaigns/{year}/status      { "statut": "REVUE", "motif": "…" | null, "force": false }  → détail
+//   (le champ s'appelle « statut » comme dans Y-17 ; « etape » accepté en alias si plus simple)
+// GET   /api/report/campaigns/{year}/transition-checks
+[ { "from": "SAISIE", "to": "REVUE", "mode": "toutes" | "une", "pret": false, "forcable": true,
+    "conditions": [ { "key": "echeance", "label": "Échéance de saisie atteinte", "ok": false, "detail": "Fin de la saisie : 3 déc. 2026", "imperative": false } ] } ]
+// PUT   /api/report/campaigns/{year}/settings    { …objet « parametres » ci-dessus… }  → détail
+// POST  /api/report/campaigns/{year}/carry-over  { "apercu": true | false }
+{ "source": 2025, "elements": [ { "label": "Enseignants-chercheurs toujours actifs", "nombre": 12 } ], "dejaRepris": "…" | null }
+// GET   /api/report/{year}/records?mine=&etat=&rubrique=&auteur=&page=&size=
+{ "items": [ { "id": "…", "section": "F13", "intitule": "Thèse : A. Trabelsi", "personne": { "nom": "…", "photoUrl": null } | null,
+               "axe": "Science des données" | null, "auteur": "Hichem Trabelsi", "etat": "SOUMIS",
+               "creeLe": "…", "soumisLe": "…" | null, "valideLe": "…" | null, "motif": null, "mienne": true } ],
+  "total": 412, "page": 0, "size": 1000 }
+// PATCH /api/report/{year}/records/{id}/status   { "etat": "SOUMIS" | "VALIDE" | "REJETE", "motif": "…" | null }  → ligne
+// POST  /api/report/{year}/records/bulk-validate { "ids": ["…"] }  → { "valides": 5 }
+// GET   /api/report/{year}/alerts    [ { "key": "cin", "label": "CIN manquants ou invalides", "detail": "2 doctorants, 1 cadre", "nombre": 3 } ]
+// GET   /api/report/{year}/my-tasks  [ { "id": "valider-F13", "titre": "Valider 5 thèses (F13)", "detail": "…",
+//                                       "etat": "FAIT" | "EN_COURS" | "A_FAIRE", "echeance": "2026-12-03" | null, "section": "F13" | null } ]
+//   (distinct de GET /tasks de Y-17, qui reste la file de travail ligne par ligne)
+```
+Conditions de passage (`transitionChecks`) :
+- **PREPARATION → SAISIE** (toutes) : ouverture, fin de saisie, fin de revue et clôture prévue renseignées ; chaque
+  rubrique a un responsable ou est marquée « Néant » ; F1 saisie, sans brouillon ni rejet ;
+- **SAISIE → REVUE** (au moins une) : date du jour ≥ fin de la saisie ; ou toutes les rubriques sans brouillon ni rejet
+  (et non vides) ou marquées « Néant » ;
+- **REVUE → CLOTUREE** (toutes) : 0 contrôle bloquant (**impératif**) ; 0 ligne SOUMIS ; F2 et F18 non vides et
+  entièrement validées — **à vérifier : validées par le directeur** (le validateur de chaque ligne doit être enregistré) ;
+- **passage forcé** : super-administrateur seulement, `motif` obligatoire, refusé si une condition impérative n'est pas
+  remplie (clôture avec contrôles bloquants) ; journalisé avec `force: true` ;
+- **réouverture** CLOTUREE → REVUE : super-administrateur, motif obligatoire ; les lignes VERROUILLE redeviennent
+  VALIDE ; la version finale déjà générée reste archivée (jamais supprimée) ;
+- à la **clôture** : les lignes VALIDE passent VERROUILLE ; les autres ne figurent pas dans la version finale.
+
+Cycle des lignes (`moveTo`), à contrôler côté serveur :
+- BROUILLON / REJETE → SOUMIS : auteur de la ligne uniquement ; pendant la saisie (pendant la revue : lignes rejetées seulement) ;
+- SOUMIS → VALIDE ou → REJETE (motif obligatoire) : droit de validation, pendant la saisie ou la revue ;
+- aucune écriture manuelle vers VERROUILLE ; aucune écriture sur une campagne clôturée ou en préparation ;
+- `records?mine=true` (et tout appel d'un chercheur) : seulement ses lignes, quel que soit le paramètre.
+
+Points d'attention (`attentionPoints`, seuls les nombres non nuls sont renvoyés) : doctorants inscrits dans l'année sans
+établissement ; publications de l'année sans aucun auteur membre du laboratoire ; CIN absents ou ne faisant pas 8 chiffres
+(doctorants, mastériens, cadres actifs) ; rubriques sans responsable et non « Néant » ; lignes SOUMIS depuis plus de 7 jours.
+
+Tâches (`campaignTasks`) : « Valider N … (Fx) » par rubrique ayant des lignes soumises (droit de validation) ;
+« Soumettre N brouillons » et « Corriger N lignes rejetées » (lignes du compte) ; une tâche par rubrique dont le compte
+est responsable (F2 : « Compléter le résumé F2 », F18 : « Saisir le budget F18 avant l'arrêté du … »), FAIT si complète.
+Échéance : arrêté du budget pour F18, fin de la revue pendant la revue, sinon fin de la saisie. Aucune tâche en
+préparation ni après la clôture.
+
+Rôles : le front distingue **super-administrateur** (ROLE_ADMIN : étapes, passage forcé, réouverture, paramètres,
+validation), **directeur** (étapes, paramètres, validation ; voir Y-6), **administrateur** (validation, rejet, relances ;
+pas de changement d'étape) et **chercheur** (ses lignes et ses tâches, soumission de ses brouillons). Le rôle
+« administrateur » sans droit de pilotage n'existe pas encore côté back : prévoir un rôle (ex. `ROLE_GESTIONNAIRE`)
+renvoyé à la connexion. Tous ces droits sont à appliquer côté serveur (le front masque seulement les actions).
+
+Relances : envoi automatique `joursAvant` jours avant la fin de la saisie, aux seuls responsables de rubriques
+incomplètes ; `relancesDisponibles: false` tant que le serveur n'envoie pas d'e-mails (le front désactive l'option).
+Reprise N-1 : copie uniquement les données permanentes (membres toujours actifs, identité F1), sans doublon ; jamais de
+données annuelles. Journal (`entite: RAPPORT`) : passage d'étape (avec `motif` et `force`), réouverture, paramètres,
+reprise, soumission, validation, validation en lot, rejet (avec motif).

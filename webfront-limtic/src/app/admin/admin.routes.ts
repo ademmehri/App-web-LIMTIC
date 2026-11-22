@@ -47,6 +47,8 @@ export const ADMIN_ROUTES: Routes = [
       // ── Rapport annuel ─────────────────────────────────────────────
       { path: 'rapport', data: { title: 'Rapport d’activité', section: 'Rapport annuel' }, loadComponent: reportDashboard },
       { path: 'rapport/:annee', data: { title: 'Rapport d’activité', section: 'Rapport annuel' }, loadComponent: reportDashboard },
+      { path: 'rapport/:annee/campagne', data: { title: 'Campagne {annee}', section: 'Rapport d’activité' },
+        loadComponent: () => import('./report/campaign-page/campaign-page').then(m => m.CampaignPage) },
       { path: 'rapport/:annee/formulaires', data: { title: 'Formulaires du rapport', section: 'Rapport d’activité', screen: 'formulaires' }, loadComponent: reportPlaceholder },
       { path: 'rapport/:annee/formulaires/:code', data: { title: 'Formulaire du rapport', section: 'Rapport d’activité', screen: 'formulaires' }, loadComponent: reportPlaceholder },
       { path: 'rapport/:annee/validation', canActivate: [staffGuard], data: { title: 'Validation', section: 'Rapport d’activité', screen: 'validation' }, loadComponent: reportPlaceholder },

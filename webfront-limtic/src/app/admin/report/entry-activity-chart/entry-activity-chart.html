@@ -1,8 +1,8 @@
-<section class="bo-card" aria-labelledby="activity-chart-title">
+<section class="bo-card" [class.is-plain]="plain()" [attr.aria-labelledby]="id + '-title'">
   <header class="bo-card__head head">
     <div>
-      <h2 class="bo-card__title" id="activity-chart-title"><app-icon name="chart" [size]="18" />Activité de saisie</h2>
-      <p class="bo-card__sub">Lignes saisies et validées par semaine depuis l’ouverture de la campagne.</p>
+      <h2 class="bo-card__title" [id]="id + '-title'">@if (!plain()) {<app-icon name="chart" [size]="18" />}{{ heading() }}</h2>
+      <p class="bo-card__sub">{{ subtitle() }}</p>
     </div>
     @if (!isEmpty() && weeks()) {
       <dl class="totals">
@@ -25,7 +25,7 @@
     } @else if (asTable()) {
       <div class="bo-table-wrap">
         <table class="bo-table">
-          <caption class="visually-hidden">Activité de saisie par semaine</caption>
+          <caption class="visually-hidden">{{ heading() }}</caption>
           <thead><tr><th scope="col">Semaine</th><th scope="col" class="is-end">Saisies</th><th scope="col" class="is-end">Validations</th></tr></thead>
           <tbody>
             @for (w of list(); track w.semaine) {
@@ -42,7 +42,7 @@
       </ul>
       <div class="plot" #plot>
         <svg [attr.viewBox]="'0 0 ' + width() + ' ' + height" [attr.width]="width()" [attr.height]="height"
-             role="group" aria-label="Activité de saisie par semaine. Utilisez Tab pour parcourir les semaines.">
+             role="group" [attr.aria-label]="heading() + '. Utilisez Tab pour parcourir les semaines.'">
           @for (t of scale().ticks; track t) {
             <line class="grid" [class.grid--base]="t === 0" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="yOf(t)" [attr.y2]="yOf(t)" />
             <text class="tick" [attr.x]="pad.left - 8" [attr.y]="yOf(t) + 4" text-anchor="end">{{ t }}</text>

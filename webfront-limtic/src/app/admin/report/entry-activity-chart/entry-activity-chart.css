@@ -17,3 +17,7 @@
 .swatch--line { width: 2px; height: 12px; border-radius: 1px; background: var(--limtic-amber); }
 
 .sk { display: block; height: 232px; border-radius: 12px; }
+
+.is-plain { border: 0; background: none; box-shadow: none; }
+.is-plain .head { padding-top: 0; min-height: 0; }
+.is-plain .bo-card__body { padding-bottom: 0; }

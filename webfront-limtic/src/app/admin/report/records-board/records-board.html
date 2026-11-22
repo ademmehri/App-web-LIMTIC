@@ -1,0 +1,142 @@
+@let r = rights();
+<section class="bo-card board" aria-labelledby="board-title" id="enregistrements">
+  <header class="board__head">
+    <div>
+      <h2 class="bo-card__title" id="board-title"><app-icon name="kanban" [size]="18" />Suivi des enregistrements</h2>
+      <p class="bo-card__sub">Cycle de chaque ligne des formulaires F1 à F18 : brouillon, soumis, validé, verrouillé à la clôture.</p>
+    </div>
+    <div class="board__tools">
+      <div class="bo-segmented" role="group" aria-label="Affichage des cartes">
+        <button type="button" [attr.aria-pressed]="!condensed()" (click)="condensed.set(false)">Vue étendue</button>
+        <button type="button" [attr.aria-pressed]="condensed()" (click)="condensed.set(true)">Vue condensée</button>
+      </div>
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!visible().length" (click)="exportCsv()"><app-icon name="download" [size]="15" /> Exporter</button>
+    </div>
+  </header>
+
+  <div class="band" [class.band--solo]="!r.seeAll">
+    <app-progress-gauges class="band__gauges" [validated]="gauge().validated" [total]="gauge().total" [sectionsDone]="sectionsDone()" />
+    @if (r.seeAll) {
+    <app-entry-activity-chart class="band__chart" [plain]="true" heading="Saisies et validations par semaine"
+                              subtitle="Lignes saisies et validées chaque semaine depuis l’ouverture." [weeks]="weeks()" [error]="weeksError()" [deadline]="deadline()" />
+    }
+  </div>
+
+  <div class="filters" role="search" aria-label="Filtrer les enregistrements">
+    <label class="bo-search filters__search">
+      <span class="visually-hidden">Rechercher un enregistrement</span>
+      <app-icon name="search" [size]="16" />
+      <input class="bo-input" type="search" placeholder="Rechercher un intitulé, une personne…" [value]="query()" (input)="setText(query, $event)" />
+    </label>
+    <label class="filter">
+      <span class="visually-hidden">Rubrique</span>
+      <select [value]="rubrique()" (change)="setRubrique($event)">
+        <option value="">Toutes les rubriques</option>
+        @for (s of sections; track s.code) { <option [value]="s.code" [selected]="s.code === rubrique()">{{ s.code }} · {{ s.nom }}</option> }
+      </select>
+      <app-icon class="filter__chevron" name="chevron" [size]="13" />
+    </label>
+    <label class="filter">
+      <span class="visually-hidden">Axe</span>
+      <select [value]="axe()" (change)="setText(axe, $event)" [disabled]="!axes().length">
+        <option value="">Tous les axes</option>
+        @for (a of axes(); track a) { <option [value]="a" [selected]="a === axe()">{{ a }}</option> }
+      </select>
+      <app-icon class="filter__chevron" name="chevron" [size]="13" />
+    </label>
+    @if (r.seeAll) {
+      <label class="filter">
+        <span class="visually-hidden">Auteur de la saisie</span>
+        <select [value]="auteur()" (change)="setText(auteur, $event)">
+          <option value="">Tous les auteurs</option>
+          @for (a of authors(); track a) { <option [value]="a" [selected]="a === auteur()">{{ a }}</option> }
+        </select>
+        <app-icon class="filter__chevron" name="chevron" [size]="13" />
+      </label>
+      <label class="mine">
+        <input type="checkbox" [checked]="mineOnly()" (change)="mineOnly.set($any($event.target).checked)" />
+        Seulement mes enregistrements
+      </label>
+    }
+    @if (etat(); as e) {
+      <button type="button" class="chip" (click)="etat.set(null)" [attr.aria-label]="'Retirer le filtre d’état : ' + stateLabel[e]">
+        État : {{ stateLabel[e] }} <app-icon name="close" [size]="12" />
+      </button>
+    }
+    @if (filtersOn()) { <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="resetFilters()">Réinitialiser</button> }
+  </div>
+
+  @if (selectedSubmitted().length) {
+    <div class="bulk" role="region" aria-label="Sélection">
+      <span><strong>{{ selectedSubmitted().length }}</strong> {{ selectedSubmitted().length > 1 ? 'lignes sélectionnées' : 'ligne sélectionnée' }}</span>
+      <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" [disabled]="busy()" (click)="validateSelection()"><app-icon name="check" [size]="15" /> Valider la sélection</button>
+      <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="clearSelection()">Tout désélectionner</button>
+    </div>
+  }
+
+  <p class="visually-hidden" id="board-help">
+    Espace pour saisir la carte, flèches gauche et droite pour choisir la colonne, Entrée pour déposer, Échap pour annuler. Entrée sans saisir ouvre l’enregistrement.
+  </p>
+  <p class="visually-hidden" aria-live="polite">{{ live() }}</p>
+
+  @if (error()) {
+    <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="kanban" [size]="22" /></span><p>Les enregistrements ne sont pas disponibles pour le moment.</p></div>
+  } @else if (records() === null) {
+    <div class="cols" aria-hidden="true">
+      @for (c of [1, 2, 3, 4]; track c) { <div class="col col--sk"><span class="bo-skeleton"></span><span class="bo-skeleton"></span><span class="bo-skeleton"></span></div> }
+    </div>
+  } @else {
+    <div class="cols" [class.cols--single]="columns().length === 1" [class.is-condensed]="condensed()">
+      @for (col of columns(); track col.key) {
+        <section class="col" [class]="'col col--' + (etat() === 'REJETE' ? 'rejected' : col.key.toLowerCase())" [attr.aria-labelledby]="'col-' + col.key"
+                 [class.is-target]="isTarget(col.key)" [class.is-droppable]="!!dragging() && !!allowed(dragging(), col.key)"
+                 [class.is-blocked]="isBlocked(col.key)"
+                 (dragover)="onDragOver($event, col.key)" (dragleave)="over.set(null)" (drop)="onDrop($event, col.key)">
+          <header class="col__head">
+            @if (col.selectable && col.items.length) {
+              <label class="col__pick">
+                <input type="checkbox" [checked]="selectedSubmitted().length === col.items.length" (change)="toggleColumn(col.items, $any($event.target).checked)" />
+                <span class="visually-hidden">Sélectionner toutes les lignes soumises affichées</span>
+              </label>
+            }
+            <h3 class="col__title" [id]="'col-' + col.key">{{ col.label }}</h3>
+            <span class="col__count">{{ plural(col.total, 'enregistrement', 'enregistrements') }}</span>
+          </header>
+          @if (col.key === 'VERROUILLE' && !col.total) {
+            <p class="col__empty">Les lignes validées sont verrouillées à la clôture de la campagne.</p>
+          } @else if (!col.total) {
+            <p class="col__empty">{{ filtersOn() ? 'Aucun enregistrement pour ces filtres.' : 'Aucun enregistrement.' }}</p>
+          }
+          <ul class="col__list">
+            @for (rec of col.items; track rec.id) {
+              <li>
+                <app-record-card [record]="rec" [condensed]="condensed()" [moves]="movesOf(rec)" [selectable]="col.selectable"
+                                 [selected]="selected().has(rec.id)" [grabbed]="grab()?.record?.id === rec.id" describedBy="board-help"
+                                 (selectChange)="toggle(rec.id, $event)" (action)="cardAction(rec, $event)"
+                                 (dragStart)="onDragStart(rec)" (dragEnd)="onDragEnd()" (keydown)="onCardKey($event, rec)" />
+              </li>
+            }
+          </ul>
+          @if (col.more) {
+            <button type="button" class="col__more" appInView (inView)="showMore(col.key)" (click)="showMore(col.key)">
+              Afficher plus ({{ col.more }} restants)
+            </button>
+          }
+        </section>
+      }
+    </div>
+  }
+</section>
+
+@if (rejecting(); as rec) {
+  <app-confirm-dialog heading="Rejeter la ligne ?" [message]="rec.intitule + ' (' + rec.section + ') retourne en brouillon chez ' + rec.auteur + ', avec le motif ci-dessous.'"
+                      confirmLabel="Rejeter" icon="close" tone="danger" [busy]="busy()" (confirm)="confirmReject()" (cancel)="rejecting.set(null)">
+    <div class="bo-field" [class.is-invalid]="motifError()">
+      <label for="reject-motif">Motif du rejet<span class="bo-req" aria-hidden="true">*</span></label>
+      <textarea id="reject-motif" rows="3" maxlength="400" required [value]="motif()" (input)="motif.set($any($event.target).value); motifError.set(false)"
+                [attr.aria-invalid]="motifError()" [attr.aria-describedby]="motifError() ? 'reject-err' : 'reject-hint'"></textarea>
+      @if (motifError()) { <p class="bo-field__error" id="reject-err" role="alert">Indiquez le motif : il est affiché à l’auteur de la saisie.</p> }
+      @else { <p class="bo-field__hint" id="reject-hint">Affiché à l’auteur sur sa ligne et conservé dans le journal d’audit.</p> }
+    </div>
+  </app-confirm-dialog>
+}

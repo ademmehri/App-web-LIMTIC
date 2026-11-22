@@ -33,6 +33,10 @@ interface Line {
   motif: string | null;
   /** Clé de l'élément source (calcul du récapitulatif sur les seules lignes validées). */
   ref: string;
+  submitted: string | null;
+  /** Personne concernée (doctorant, chercheur…), `null` pour une publication, un événement… */
+  person: string | null;
+  axe: string | null;
 }
 
 const person = (slug: string): SectionOwner => {
@@ -40,13 +44,20 @@ const person = (slug: string): SectionOwner => {
   return { nom: `${p.prenom} ${p.nom}`, slug };
 };
 
-const OWNERS: Partial<Record<SectionCode, SectionOwner>> = {
+export const OWNERS: Partial<Record<SectionCode, SectionOwner>> = {
   F1: person('karim-mansouri'), F2: person('leila-haddad'), F3: person('nadia-chaabane'), F4: person('hichem-trabelsi'),
   F5: person('walid-jlassi'), F6: person('sonia-ferchichi'), F7: person('leila-haddad'), F8: person('olfa-mejri'),
   F9: person('olfa-mejri'), F10: person('mehdi-bouaziz'), F11: person('mehdi-bouaziz'), F12: person('nadia-chaabane'),
   F13: person('hichem-trabelsi'), F14: person('sonia-ferchichi'), F15: person('amira-gharbi'), F16: person('karim-mansouri'),
   F17: person('rim-saidi'), F18: person('karim-mansouri'),
 };
+
+/** Responsables par année : modifiables dans les paramètres de la campagne. */
+const RESPONSABLES = new Map<number, Map<SectionCode, SectionOwner | null>>();
+export function ownersOf(year: number): Map<SectionCode, SectionOwner | null> {
+  if (!RESPONSABLES.has(year)) RESPONSABLES.set(year, new Map(SECTIONS.map(s => [s.code, OWNERS[s.code] ?? null])));
+  return RESPONSABLES.get(year)!;
+}
 
 const MOTIFS = [
   'Date de soutenance manquante : la compléter avant validation.',
@@ -60,11 +71,11 @@ const CONVENTIONS = [
   { nom: 'Accord de partenariat avec un service hospitalier', dateSignature: '2026-02-02', dateFin: null },
 ];
 
-const CAMPAIGNS: ReportCampaign[] = [
-  { annee: 2025, statut: 'CLOTUREE', ouverture: '2025-10-06', finSaisie: '2025-12-05', arreteBudget: '2025-10-31', cloture: '2026-01-20', verrouillee: true },
-  { annee: 2026, statut: 'SAISIE', ouverture: '2026-10-05', finSaisie: '2026-12-03', arreteBudget: '2026-10-31', cloture: null, verrouillee: false },
+export const CAMPAIGNS: ReportCampaign[] = [
+  { annee: 2025, statut: 'CLOTUREE', ouverture: '2025-10-06', finSaisie: '2025-12-05', arreteBudget: '2025-10-31', finRevue: '2025-12-19', cloturePrevue: '2026-01-15', cloture: '2026-01-20', verrouillee: true },
+  { annee: 2026, statut: 'SAISIE', ouverture: '2026-10-05', finSaisie: '2026-12-03', arreteBudget: '2026-10-31', finRevue: '2026-12-18', cloturePrevue: '2027-01-15', cloture: null, verrouillee: false },
 ];
-const NEANT: Record<number, Set<SectionCode>> = { 2025: new Set(['F10', 'F11']), 2026: new Set(['F10', 'F11']) };
+export const NEANT: Record<number, Set<SectionCode>> = { 2025: new Set(['F10', 'F11']), 2026: new Set(['F10', 'F11']) };
 
 const short = (prenom: string, nom: string) => `${prenom.charAt(0)}. ${nom}`;
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -77,8 +88,8 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 interface Sources {
   rules: RuleSources;
-  /** Éléments par rubrique : [clé, libellé, propriétaire]. */
-  items: Partial<Record<SectionCode, [string, string, string][]>>;
+  /** Éléments par rubrique : [clé, libellé, auteur de la saisie, personne concernée, axe]. */
+  items: Partial<Record<SectionCode, [string, string, string, (string | null)?, (string | null)?][]>>;
 }
 
 function sources(year: number): Sources {
@@ -115,14 +126,14 @@ function sources(year: number): Sources {
     items: {
       F1: [['f1', 'Fiche d’identité du laboratoire', owner('F1')]],
       F2: [['f2-h', 'Historique', owner('F2')], ['f2-t', 'Thématiques', owner('F2')], ['f2-b', 'Bilan de l’année', owner('F2')]],
-      F3: chercheurs.map(p => [`c-${p.slug}`, `Enseignant-chercheur : ${short(p.prenom, p.nom)}`, `${p.prenom} ${p.nom}`]),
-      F4: enrolled(doctorants).map(d => [`d-${d.id}`, `Doctorant : ${short(d.prenom, d.nom)}`, d.directeurs[0] ? `${d.directeurs[0].prenom} ${d.directeurs[0].nom}` : owner('F4')]),
-      F5: cadres.map(c => [`k-${c.id}`, `Cadre : ${short(c.prenom, c.nom)}`, owner('F5')]),
-      F6: enrolled(masteriens).map(m => [`m-${m.id}`, `Mastérien : ${short(m.prenom, m.nom)}`, `${m.encadrant.prenom} ${m.encadrant.nom}`]),
+      F3: chercheurs.map(p => [`c-${p.slug}`, `Enseignant-chercheur : ${short(p.prenom, p.nom)}`, `${p.prenom} ${p.nom}`, `${p.prenom} ${p.nom}`, p.axes[0]?.nom ?? null]),
+      F4: enrolled(doctorants).map(d => [`d-${d.id}`, `Doctorant : ${short(d.prenom, d.nom)}`, d.directeurs[0] ? `${d.directeurs[0].prenom} ${d.directeurs[0].nom}` : owner('F4'), `${d.prenom} ${d.nom}`, d.axe?.nom ?? null]),
+      F5: cadres.map(c => [`k-${c.id}`, `Cadre : ${short(c.prenom, c.nom)}`, owner('F5'), `${c.prenom} ${c.nom}`, c.axe?.nom ?? null]),
+      F6: enrolled(masteriens).map(m => [`m-${m.id}`, `Mastérien : ${short(m.prenom, m.nom)}`, `${m.encadrant.prenom} ${m.encadrant.nom}`, `${m.prenom} ${m.nom}`, m.axe?.nom ?? null]),
       F7: pubs.filter(p => p.type === 'REVUE' && p.classement?.systeme === 'SJR').map(p => [`p-${p.id}`, `Article : ${p.titre}`, firstAuthor(p)]),
       F9: pubs.filter(p => p.type === 'CHAPITRE').map(p => [`p-${p.id}`, `Chapitre : ${p.titre}`, firstAuthor(p)]),
-      F13: doctorants.filter(d => d.dateSoutenance?.startsWith(y)).map(d => [`t-${d.id}`, `Thèse : ${short(d.prenom, d.nom)}`, owner('F13')]),
-      F14: masteriens.filter(m => m.dateSoutenance?.startsWith(y)).map(m => [`s-${m.id}`, `Mastère : ${short(m.prenom, m.nom)}`, owner('F14')]),
+      F13: doctorants.filter(d => d.dateSoutenance?.startsWith(y)).map(d => [`t-${d.id}`, `Thèse : ${short(d.prenom, d.nom)}`, owner('F13'), `${d.prenom} ${d.nom}`, d.axe?.nom ?? null]),
+      F14: masteriens.filter(m => m.dateSoutenance?.startsWith(y)).map(m => [`s-${m.id}`, `Mastère : ${short(m.prenom, m.nom)}`, owner('F14'), `${m.prenom} ${m.nom}`, m.axe?.nom ?? null]),
       F15: events.map(e => [`e-${e.id}`, `Événement : ${e.titre}`, owner('F15')]),
       F16: conventions.map((c, i) => [`v-${i}`, `Convention : ${c.nom}`, owner('F16')]),
       F17: projects.map(p => [`j-${p.id}`, `Projet : ${p.acronyme ?? p.titre}`, p.coordinateur ? `${p.coordinateur.prenom} ${p.coordinateur.nom}` : owner('F17')]),
@@ -141,7 +152,7 @@ function statusFor(key: string, code: SectionCode, closed: boolean): LineStatus 
 
 const cache = new Map<number, Line[]>();
 
-function lines(year: number): Line[] {
+export function lines(year: number): Line[] {
   const campaign = CAMPAIGNS.find(c => c.annee === year);
   if (!campaign) return [];
   if (cache.has(year)) return cache.get(year)!;
@@ -151,15 +162,16 @@ function lines(year: number): Line[] {
   const out: Line[] = [];
   const src = sources(year).items;
   for (const s of SECTIONS) {
-    for (const [ref, element, owner] of src[s.code] ?? []) {
+    for (const [ref, element, owner, personName = null, axe = null] of src[s.code] ?? []) {
       const key = `${year}-${s.code}-${ref}`;
       const status = statusFor(key, s.code, closed);
       const createdOffset = hash(key + 'c') % Math.max(1, span - 3);
       const created = day(open, createdOffset);
       const validatedOffset = createdOffset + 2 + (hash(key + 'v') % 7);
       const validated = status === 'VALIDE' ? day(open, Math.min(validatedOffset, span)) : null;
+      const submitted = status === 'BROUILLON' ? null : day(open, Math.min(createdOffset + (hash(key + 's') % 2), span));
       out.push({
-        id: key, section: s.code, element, owner, status, created, validated, ref,
+        id: key, section: s.code, element, owner, status, created, validated, ref, submitted, person: personName, axe,
         motif: status === 'REJETE' ? MOTIFS[hash(key) % MOTIFS.length] : null,
       });
     }
@@ -176,7 +188,7 @@ export function mockCampaigns(): ReportCampaign[] {
 }
 
 export function mockCreateCampaign(year: number): ReportCampaign {
-  const c: ReportCampaign = { annee: year, statut: 'PREPARATION', ouverture: null, finSaisie: null, arreteBudget: `${year}-10-31`, cloture: null, verrouillee: false };
+  const c: ReportCampaign = { annee: year, statut: 'PREPARATION', ouverture: null, finSaisie: null, arreteBudget: `${year}-10-31`, finRevue: null, cloturePrevue: null, cloture: null, verrouillee: false };
   CAMPAIGNS.push(c);
   pushAudit({ action: 'CREATION', entite: 'RAPPORT', libelle: `Campagne du rapport d’activité ${year}`, entiteId: year });
   return { ...c };
@@ -192,7 +204,6 @@ export function mockSetCampaignStatus(year: number, statut: CampaignStatus, moti
     c.finSaisie = day(today, 45).slice(0, 10);
   }
   if (statut === 'CLOTUREE') c.cloture = today;
-  cache.delete(year);
   pushAudit({ action: 'MODIFICATION', entite: 'RAPPORT', libelle: `Campagne ${year} : ${statut.toLowerCase()}`, entiteId: year, motif });
   return { ...c };
 }
@@ -210,7 +221,7 @@ export function mockProgress(year: number, me: string): ReportProgress {
       const last = l.map(x => x.validated ?? x.created).sort().pop() ?? null;
       return {
         code: s.code, total: l.length, validees: n('VALIDE'), soumises: n('SOUMIS'), brouillons: n('BROUILLON'), rejetees: n('REJETE'),
-        neant: (neant.has(s.code) || closed) && l.length === 0, responsable: OWNERS[s.code] ?? null,
+        neant: (neant.has(s.code) || closed) && l.length === 0, responsable: ownersOf(year).get(s.code) ?? null,
         mesLignes: me ? l.filter(x => norm(x.owner) === norm(me)).length : 0, miseAJour: last,
       };
     }),

@@ -4,9 +4,11 @@ import { Observable, catchError, delay, forkJoin, from, map, of, throwError } fr
 
 import { environment } from '../../environments/environment';
 import {
-  ActivityWeek, CampaignStatus, ReminderRequest, ReportCampaign, ReportChecks, ReportEvent, ReportProgress, ReportSummary,
-  ReportTask, ReportVersion, SectionCode,
+  ActivityWeek, AttentionPoint, CampaignSettings, CampaignStatus, CampaignTask, CarryOverPreview, RecordPage, ReminderRequest,
+  ReportCampaign, ReportCampaignDetail, ReportChecks, ReportEvent, ReportProgress, ReportRecord, ReportSummary, ReportTask,
+  ReportVersion, SectionCode, TransitionCheck,
 } from '../models/report.model';
+import { CampaignRights } from '../report/campaign-rules';
 import { AdminStudent, Doctorant, Masterien } from '../models/student.model';
 import { RuleSources, computeSummary } from '../report/report-rules';
 import { ResearcherService } from './researcher.service';
@@ -17,6 +19,7 @@ import { ProjectService } from './project.service';
 import { HomeDataService } from './home-data.service';
 
 type MockModule = typeof import('../mocks/report.mock');
+type CampaignMock = typeof import('../mocks/report-campaign.mock');
 
 /** Erreur des écrans du rapport tant que le back n'expose pas /api/report. */
 export class ReportUnavailableError extends Error {
@@ -53,10 +56,65 @@ export class ReportService {
     return this.fromMock(m => m.mockCreateCampaign(year)) ?? this.remote(() => this.http.post<ReportCampaign>(`${this.api}/campaigns`, { annee: year }));
   }
 
-  /** PATCH /api/report/campaigns/{year}/status { statut, motif } — motif obligatoire pour rouvrir. */
-  setStatus(year: number, statut: CampaignStatus, motif: string | null): Observable<ReportCampaign> {
-    return this.fromMock(m => m.mockSetCampaignStatus(year, statut, motif))
-      ?? this.remote(() => this.http.patch<ReportCampaign>(`${this.api}/campaigns/${year}/status`, { statut, motif }));
+  /**
+   * PATCH /api/report/campaigns/{year}/status { statut, motif, force } — motif obligatoire pour rouvrir et pour
+   * forcer un passage dont les conditions ne sont pas remplies.
+   */
+  setStatus(year: number, statut: CampaignStatus, motif: string | null, force = false): Observable<ReportCampaignDetail> {
+    return this.fromCampaignMock(m => m.mockSetStatus(year, statut, motif, force))
+      ?? this.remote(() => this.http.patch<ReportCampaignDetail>(`${this.api}/campaigns/${year}/status`, { statut, motif, force }));
+  }
+
+  /** GET /api/report/campaigns/{year} — dates, responsables, relances, historique des étapes, réunions. */
+  campaign(year: number): Observable<ReportCampaignDetail> {
+    return this.fromCampaignMock(m => m.mockCampaignDetail(year)) ?? this.remote(() => this.http.get<ReportCampaignDetail>(`${this.api}/campaigns/${year}`));
+  }
+
+  /** GET /api/report/campaigns/{year}/transition-checks */
+  transitionChecks(year: number): Observable<TransitionCheck[]> {
+    return this.fromCampaignMock(m => m.mockTransitionChecks(year))
+      ?? this.remote(() => this.http.get<TransitionCheck[]>(`${this.api}/campaigns/${year}/transition-checks`));
+  }
+
+  /** PUT /api/report/campaigns/{year}/settings */
+  saveSettings(year: number, settings: CampaignSettings): Observable<ReportCampaignDetail> {
+    return this.fromCampaignMock(m => m.mockSaveSettings(year, settings))
+      ?? this.remote(() => this.http.put<ReportCampaignDetail>(`${this.api}/campaigns/${year}/settings`, settings));
+  }
+
+  /** POST /api/report/campaigns/{year}/carry-over { apercu } — reprise des données permanentes de l'année précédente. */
+  carryOver(year: number, apercu: boolean): Observable<CarryOverPreview> {
+    return this.fromCampaignMock(m => m.mockCarryOver(year, apercu))
+      ?? this.remote(() => this.http.post<CarryOverPreview>(`${this.api}/campaigns/${year}/carry-over`, { apercu }));
+  }
+
+  /** GET /api/report/{year}/records?mine= — un chercheur ne reçoit que ses lignes. */
+  records(year: number, me: string, mine: boolean): Observable<RecordPage> {
+    return this.fromCampaignMock(m => m.mockRecords(year, me, mine))
+      ?? this.remote(() => this.http.get<RecordPage>(`${this.api}/${year}/records`, { params: { mine, size: 1000 } }));
+  }
+
+  /** PATCH /api/report/{year}/records/{id}/status { etat, motif } — motif obligatoire pour un rejet. */
+  setRecordStatus(year: number, id: string, etat: 'SOUMIS' | 'VALIDE' | 'REJETE', motif: string | null): Observable<ReportRecord> {
+    return this.fromCampaignMock(m => m.mockSetRecordStatus(year, id, etat, motif))
+      ?? this.remote(() => this.http.patch<ReportRecord>(`${this.api}/${year}/records/${encodeURIComponent(id)}/status`, { etat, motif }));
+  }
+
+  /** POST /api/report/{year}/records/bulk-validate { ids } */
+  bulkValidate(year: number, ids: string[]): Observable<{ valides: number }> {
+    return this.fromCampaignMock(m => m.mockBulkValidate(year, ids))
+      ?? this.remote(() => this.http.post<{ valides: number }>(`${this.api}/${year}/records/bulk-validate`, { ids }));
+  }
+
+  /** GET /api/report/{year}/alerts */
+  alerts(year: number): Observable<AttentionPoint[]> {
+    return this.fromCampaignMock(m => m.mockAlerts(year)) ?? this.remote(() => this.http.get<AttentionPoint[]>(`${this.api}/${year}/alerts`));
+  }
+
+  /** GET /api/report/{year}/my-tasks — tâches du compte connecté (le serveur connaît son rôle). */
+  campaignTasks(year: number, me: string, rights: CampaignRights): Observable<CampaignTask[]> {
+    return this.fromCampaignMock(m => m.mockCampaignTasks(year, me, rights))
+      ?? this.remote(() => this.http.get<CampaignTask[]>(`${this.api}/${year}/my-tasks`));
   }
 
   /** GET /api/report/{year}/progress — `me` : nom du compte connecté (lignes « à moi »). */
@@ -137,6 +195,11 @@ export class ReportService {
 
   private remote<T>(call: () => Observable<T>): Observable<T> {
     return environment.reportApi ? call() : throwError(() => new ReportUnavailableError());
+  }
+
+  private fromCampaignMock<T>(pick: (m: CampaignMock) => T): Observable<T> | null {
+    if (!environment.useMocks) return null;
+    return from(import('../mocks/report-campaign.mock')).pipe(map(pick), delay(250));
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {

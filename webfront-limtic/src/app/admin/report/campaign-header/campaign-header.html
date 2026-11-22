@@ -32,13 +32,8 @@
     <app-campaign-stepper class="stepper" [campaign]="c" />
 
     <div class="actions">
-      @if (next(); as n) {
-        <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy()" (click)="ask({ kind: 'transition', to: n.to })">
-          <app-icon [name]="n.to === 'CLOTUREE' ? 'lock' : 'check'" [size]="16" /> {{ n.label }}
-        </button>
-      }
-      @if (canReopen()) {
-        <button type="button" class="bo-btn" [disabled]="busy()" (click)="ask({ kind: 'reopen' })"><app-icon name="undo" [size]="16" /> Rouvrir</button>
+      @if (canManage()) {
+        <a class="bo-btn bo-btn--primary" [routerLink]="['/admin/rapport', year(), 'campagne']"><app-icon name="timeline" [size]="16" /> Piloter la campagne</a>
       }
       @if (showRemind()) {
         <button type="button" class="bo-btn" [disabled]="busy() || !late().length" (click)="ask({ kind: 'remind' })">
@@ -55,23 +50,6 @@
 </section>
 
 @switch (pending()?.kind) {
-  @case ('transition') {
-    @let t = next()!;
-    <app-confirm-dialog [heading]="t.heading" [message]="t.to === 'CLOTUREE' ? closeMessage() : t.message" [confirmLabel]="t.label"
-                        [tone]="t.to === 'CLOTUREE' && (blocking() ?? 0) > 0 ? 'danger' : 'primary'" [icon]="t.to === 'CLOTUREE' ? 'lock' : 'check'"
-                        [busy]="busy()" (confirm)="confirm()" (cancel)="pending.set(null)" />
-  }
-  @case ('reopen') {
-    <app-confirm-dialog heading="Rouvrir la campagne ?" message="La campagne repasse en revue : les données sont déverrouillées et la version finale devra être régénérée."
-                        confirmLabel="Rouvrir" tone="primary" icon="undo" [busy]="busy()" (confirm)="confirm()" (cancel)="pending.set(null)">
-      <div class="bo-field" [class.is-invalid]="motifError()">
-        <label for="reopen-motif">Motif de la réouverture<span class="bo-req" aria-hidden="true">*</span></label>
-        <textarea id="reopen-motif" rows="3" maxlength="400" required [value]="motif()" (input)="motif.set($any($event.target).value); motifError.set(false)"
-                  [attr.aria-invalid]="motifError()" [attr.aria-describedby]="motifError() ? 'reopen-err' : null"></textarea>
-        @if (motifError()) { <p class="bo-field__error" id="reopen-err" role="alert">Indiquez le motif : il est conservé dans le journal d’audit.</p> }
-      </div>
-    </app-confirm-dialog>
-  }
   @case ('remind') {
     <app-confirm-dialog heading="Relancer les contributeurs" message="Un e-mail sera envoyé aux contributeurs sélectionnés, qui ont des rubriques en retard."
                         confirmLabel="Envoyer la relance" tone="primary" icon="mail" [busy]="busy()" (confirm)="confirm()" (cancel)="pending.set(null)">

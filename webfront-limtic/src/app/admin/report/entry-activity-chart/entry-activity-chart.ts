@@ -10,6 +10,7 @@ import { dayMonth } from '../report-format';
 const HEIGHT = 232;
 const PAD = { top: 16, right: 16, bottom: 30, left: 36 };
 const TIP_W = 196;
+let seq = 0;
 
 function niceStep(max: number): number {
   const raw = Math.max(max, 1) / 4;
@@ -34,7 +35,13 @@ export class EntryActivityChart {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly plot = viewChild<ElementRef<HTMLElement>>('plot');
 
+  protected readonly id = `activity-chart-${++seq}`;
+
   readonly weeks = input<ActivityWeek[] | null>(null);
+  readonly heading = input('Activité de saisie');
+  readonly subtitle = input('Lignes saisies et validées par semaine depuis l’ouverture de la campagne.');
+  /** Intégré à une autre carte : sans bordure ni ombre. */
+  readonly plain = input(false);
   readonly error = input(false);
   /** Fin de la saisie (AAAA-MM-JJ) : repère vertical. */
   readonly deadline = input<string | null>(null);

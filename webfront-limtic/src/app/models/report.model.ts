@@ -14,6 +14,10 @@ export interface ReportCampaign {
   finSaisie: string | null;
   /** Date d'arrêté du budget (F18). */
   arreteBudget: string | null;
+  /** Fin de la revue et clôture prévue (paramètres de la campagne). */
+  finRevue: string | null;
+  cloturePrevue: string | null;
+  /** Date réelle de clôture. */
   cloture: string | null;
   /** Campagne clôturée : aucune modification possible sans réouverture motivée. */
   verrouillee: boolean;
@@ -124,4 +128,139 @@ export interface ReportEvent {
 export interface ReminderRequest {
   destinataires: string[];
   message: string;
+}
+
+// ── Écran « Campagne » (/admin/rapport/:annee/campagne) ──────────────
+
+/**
+ * Cycle d'un enregistrement : BROUILLON → SOUMIS → VALIDE → VERROUILLE (à la clôture).
+ * Un rejet renvoie la ligne en brouillon avec un motif : état REJETE, affiché dans la colonne « Brouillon ».
+ */
+export type RecordState = 'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'VERROUILLE' | 'REJETE';
+
+/** GET /api/report/{year}/records — une ligne d'une rubrique F1 à F18. */
+export interface ReportRecord {
+  id: string;
+  section: SectionCode;
+  /** « Thèse : A. Trabelsi ». */
+  intitule: string;
+  /** Personne concernée (doctorant, enseignant-chercheur…) ; `null` pour une publication, une convention… */
+  personne: { nom: string; photoUrl: string | null } | null;
+  axe: string | null;
+  /** Auteur de la saisie. */
+  auteur: string;
+  etat: RecordState;
+  creeLe: string;
+  soumisLe: string | null;
+  valideLe: string | null;
+  /** Motif du dernier rejet (état REJETE). */
+  motif: string | null;
+  /** Ligne saisie par le compte connecté. */
+  mienne: boolean;
+}
+
+export interface RecordPage {
+  items: ReportRecord[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+/** Passage d'une étape à l'autre, tel qu'enregistré par le serveur (et dans le journal d'audit). */
+export interface CampaignMilestone {
+  etape: CampaignStatus;
+  date: string;
+  auteur: string;
+  motif: string | null;
+  force: boolean;
+  /** Compte rendu de la réunion associée, s'il a été déposé. */
+  compteRendu: string | null;
+}
+
+export interface CampaignMeeting {
+  id: string;
+  titre: string;
+  date: string;
+  /** « 09:30 » ; `null` : toute la journée. */
+  debut: string | null;
+  fin: string | null;
+  lieu: string | null;
+}
+
+export interface SectionAssignment {
+  code: SectionCode;
+  responsable: SectionOwner | null;
+  /** « Néant cette année ». */
+  neant: boolean;
+}
+
+/** PUT /api/report/campaigns/{year}/settings */
+export interface CampaignSettings {
+  ouverture: string | null;
+  finSaisie: string | null;
+  finRevue: string | null;
+  cloturePrevue: string | null;
+  arreteBudget: string | null;
+  rubriques: SectionAssignment[];
+  relances: { actives: boolean; joursAvant: number[] };
+}
+
+/** GET /api/report/campaigns/{year} */
+export interface ReportCampaignDetail extends ReportCampaign {
+  parametres: CampaignSettings;
+  historique: CampaignMilestone[];
+  reunions: CampaignMeeting[];
+  /** Le serveur sait envoyer les e-mails de relance automatique. */
+  relancesDisponibles: boolean;
+  /** Version finale générée : conservée (archivée) même après une réouverture. */
+  versionFinale: { id: number; date: string } | null;
+}
+
+export interface TransitionCondition {
+  key: string;
+  label: string;
+  ok: boolean;
+  detail: string | null;
+  /** Condition qui ne peut pas être contournée, même par un passage forcé. */
+  imperative: boolean;
+}
+
+/** GET /api/report/campaigns/{year}/transition-checks — une entrée par passage possible. */
+export interface TransitionCheck {
+  from: CampaignStatus;
+  to: CampaignStatus;
+  /** `toutes` : toutes les conditions ; `une` : au moins une. */
+  mode: 'toutes' | 'une';
+  conditions: TransitionCondition[];
+  pret: boolean;
+  /** Passage forcé possible (super-admin, motif obligatoire). */
+  forcable: boolean;
+}
+
+/** POST /api/report/campaigns/{year}/carry-over { apercu } */
+export interface CarryOverPreview {
+  source: number;
+  elements: { label: string; nombre: number }[];
+  /** Date d'une reprise déjà faite pour cette campagne. */
+  dejaRepris: string | null;
+}
+
+export type AttentionKey = 'doctorants-etablissement' | 'publications-auteur' | 'cin' | 'rubriques-responsable' | 'soumis-7j';
+
+/** GET /api/report/{year}/alerts — points calculés à partir des données, jamais une liste figée. */
+export interface AttentionPoint {
+  key: AttentionKey;
+  label: string;
+  detail: string;
+  nombre: number;
+}
+
+/** GET /api/report/{year}/my-tasks */
+export interface CampaignTask {
+  id: string;
+  titre: string;
+  detail: string;
+  etat: 'FAIT' | 'EN_COURS' | 'A_FAIRE';
+  echeance: string | null;
+  section: SectionCode | null;
 }

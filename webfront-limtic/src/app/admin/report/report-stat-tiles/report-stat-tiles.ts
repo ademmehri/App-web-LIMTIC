@@ -15,6 +15,7 @@ export interface ReportTile {
   tone: 'default' | 'warn' | 'danger' | 'ok';
   link: string[];
   query?: Record<string, string>;
+  fragment?: string;
 }
 
 /** Tuiles d'indicateurs du rapport : grand chiffre, phrase courte, barre fine ; chacune ouvre l'écran correspondant. */
@@ -26,7 +27,7 @@ export interface ReportTile {
     <ul class="tiles">
       @for (t of tiles(); track t.key) {
         <li>
-          <a class="tile" [class]="'tile tile--' + t.tone" [routerLink]="t.link" [queryParams]="t.query ?? null">
+          <a class="tile" [class]="'tile tile--' + t.tone" [routerLink]="t.link" [queryParams]="t.query ?? null" [fragment]="t.fragment">
             <span class="tile__head">
               <span class="tile__label">{{ t.label }}</span>
               <span class="tile__icon"><app-icon [name]="t.icon" [size]="18" /></span>

@@ -1,8 +1,9 @@
 @let y = year();
 @let c = campaign();
 <app-campaign-header [year]="y" [years]="years()" [campaign]="c" [firstName]="firstName" [canManage]="canManage" [canRemind]="staff"
-                     [readOnly]="readOnly()" [blocking]="checks()?.bloquants ?? null" [late]="late()" [busy]="busy()"
-                     (yearChange)="changeYear($event)" (transition)="transition($event)" (remind)="remind($event)" />
+                     [readOnly]="readOnly()" [late]="late()" [busy]="busy()"
+                     (yearChange)="changeYear($event)" (remind)="remind($event)" />
+<app-report-tabs [year]="y" current="overview" [staff]="staff" />
 
 @if (unavailable()) {
   <p class="bo-note notice" role="status">

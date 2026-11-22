@@ -1,0 +1,103 @@
+@let r = rights();
+<section class="bo-card" aria-labelledby="steps-title">
+  <header class="bo-card__head">
+    <h2 class="bo-card__title" id="steps-title"><app-icon name="timeline" [size]="18" />Étapes de la campagne</h2>
+  </header>
+
+  <ol class="steps">
+    @for (s of steps(); track s.key; let i = $index) {
+      @let expanded = open().has(s.key);
+      <li class="step" [class]="'step step--' + s.state">
+        <span class="step__mark" aria-hidden="true">
+          @switch (s.state) {
+            @case ('done') { <app-icon name="check" [size]="14" /> }
+            @case ('current') { <span class="step__spin"></span> }
+          }
+        </span>
+
+        <div class="step__main">
+          <h3 class="step__heading">
+            <button type="button" class="step__toggle" [id]="'step-h-' + s.key" [attr.aria-expanded]="expanded" [attr.aria-controls]="'step-p-' + s.key"
+                    (click)="toggle(s.key)" (keydown)="onKey($event, i)">
+              <span class="step__titles">
+                <span class="step__title">Étape {{ s.n }} : {{ s.label }}<span class="visually-hidden">, {{ s.state === 'done' ? 'terminée' : s.state === 'current' ? 'en cours' : 'à venir' }}</span></span>
+                <span class="step__dates">{{ s.dates }}</span>
+              </span>
+              <app-icon class="step__chevron" name="chevron" [size]="16" />
+            </button>
+          </h3>
+          @if (s.milestone?.compteRendu; as cr) {
+            <a class="step__link" [href]="cr" target="_blank" rel="noopener"><app-icon name="download" [size]="14" /> Télécharger le compte rendu</a>
+          }
+
+          <div class="step__panel" role="region" [id]="'step-p-' + s.key" [attr.aria-labelledby]="'step-h-' + s.key" [hidden]="!expanded">
+            <p class="step__about">{{ s.about }}</p>
+
+            @if (s.milestone; as m) {
+              <p class="step__meta">
+                Ouverte le {{ dateTime(m.date) }} par {{ m.auteur }}
+                @if (m.force) { <span class="bo-pill bo-pill--warning bo-pill--plain">Passage forcé</span> }
+              </p>
+              @if (m.motif) { <p class="step__motif"><span>Motif :</span> {{ m.motif }}</p> }
+            }
+
+            @if (s.check; as ck) {
+              @if (s.state !== 'done') {
+                <h4 class="step__sub">Conditions pour passer à l’étape suivante</h4>
+                @if (ck.mode === 'une') { <p class="step__hint">Au moins une des conditions suivantes :</p> }
+                <ul class="conds">
+                  @for (c of ck.conditions; track c.key) {
+                    <li class="cond" [class.is-ok]="c.ok">
+                      <span class="cond__icon" aria-hidden="true"><app-icon [name]="c.ok ? 'check' : 'close'" [size]="12" /></span>
+                      <span class="cond__text">
+                        <span><span class="visually-hidden">{{ c.ok ? 'Remplie : ' : 'Non remplie : ' }}</span>{{ c.label }}</span>
+                        @if (c.detail) { <span class="cond__detail">{{ c.detail }}</span> }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            } @else if (s.state === 'current' && !s.reopen) {
+              @if (checksError()) { <p class="step__hint">Les conditions de passage ne sont pas disponibles pour le moment.</p> }
+              @else { <span class="bo-skeleton cond-sk" aria-hidden="true"></span> }
+            }
+
+            @if (s.action && s.check && !readOnly()) {
+              @let ck = s.check;
+              <div class="step__actions">
+                @if (r.steps) {
+                  <span class="tip-wrap">
+                    <button type="button" class="bo-btn bo-btn--primary" [class.is-off]="!ck.pret" [attr.aria-disabled]="!ck.pret || busy()"
+                            [attr.aria-describedby]="ck.pret ? null : 'tip-' + s.key" (click)="advance(ck)">
+                      <app-icon [name]="s.action.icon" [size]="16" /> {{ s.action.label }}
+                    </button>
+                    @if (!ck.pret) { <span class="tip" role="tooltip" [id]="'tip-' + s.key">{{ missing(ck) }}</span> }
+                  </span>
+                  @if (!ck.pret && r.force) {
+                    @if (ck.forcable) {
+                      <button type="button" class="bo-btn bo-btn--ghost" [disabled]="busy()" (click)="force(ck)"><app-icon name="alert" [size]="16" /> Forcer le passage…</button>
+                    } @else {
+                      <p class="step__hint step__hint--warn">Passage forcé impossible : des contrôles bloquants restent à corriger.</p>
+                    }
+                  }
+                } @else {
+                  <p class="step__hint"><app-icon name="lock" [size]="13" /> Le passage d’étape est réservé à la direction et au super-administrateur.</p>
+                }
+              </div>
+            }
+
+            @if (s.reopen) {
+              @let v = campaign().versionFinale;
+              @if (v) { <p class="step__meta">Version finale générée le {{ dateTime(v.date) }} : elle reste archivée en cas de réouverture. <a routerLink="/admin/rapports">Voir les rapports</a></p> }
+              @if (r.reopen) {
+                <div class="step__actions">
+                  <button type="button" class="bo-btn" [disabled]="busy()" (click)="reopen()"><app-icon name="undo" [size]="16" /> Rouvrir la campagne…</button>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </li>
+    }
+  </ol>
+</section>

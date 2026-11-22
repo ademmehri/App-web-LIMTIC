@@ -1,0 +1,11 @@
+/* Couleurs des états du rapport (étapes de campagne, cycle des enregistrements) : charte et --chart-1 à --chart-4. */
+:host {
+  --st-past: rgb(var(--limtic-green-rgb) / 0.38);
+  --st-current: var(--chart-1);
+  --st-future: var(--bo-line);
+  --st-draft: #B3BDBC;
+  --st-submitted: var(--chart-4);
+  --st-validated: var(--chart-1);
+  --st-locked: var(--limtic-petrol);
+  --st-rejected: #D0675C;
+}

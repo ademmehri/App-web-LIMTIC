@@ -73,10 +73,13 @@ export class AdminTopbar {
   private deepest(): AdminRouteData {
     let r: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
     let data: Partial<AdminRouteData> = {};
+    let params: Record<string, string> = {};
     while (r) {
       data = { ...data, ...(r.data as Partial<AdminRouteData>) };
+      params = { ...params, ...r.params };
       r = r.firstChild;
     }
-    return { title: data.title ?? 'Tableau de bord', section: data.section };
+    const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => params[k] ?? (k === 'annee' ? String(new Date().getFullYear()) : ''));
+    return { title: fill(data.title ?? 'Tableau de bord'), section: data.section && fill(data.section) };
   }
 }

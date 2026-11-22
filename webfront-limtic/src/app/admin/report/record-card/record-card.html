@@ -1,0 +1,59 @@
+@let r = record();
+@let v = view();
+<article class="card" [class.is-condensed]="condensed()" [class.is-rejected]="v.rejected" [class.is-selected]="selected()" [class.is-grabbed]="grabbed()"
+         [class.is-draggable]="draggable()" tabindex="0" [attr.aria-label]="v.label" [attr.aria-describedby]="describedBy()"
+         [attr.draggable]="draggable() ? 'true' : null" (dragstart)="onDragStart($event)" (dragend)="dragEnd.emit()">
+  @if (selectable()) {
+    <label class="pick">
+      <input type="checkbox" [checked]="selected()" (change)="selectChange.emit($any($event.target).checked)" (keydown)="$event.stopPropagation()" />
+      <span class="visually-hidden">Sélectionner {{ r.intitule }}</span>
+    </label>
+  }
+
+  @if (!condensed()) {
+    @if (r.personne; as p) {
+      <app-avatar class="who" [name]="p.nom" [photo]="p.photoUrl" [size]="32" />
+    } @else {
+      <span class="who who--type" aria-hidden="true"><app-icon [name]="v.icon" [size]="16" /></span>
+    }
+  }
+
+  <div class="body">
+    <p class="title">{{ r.intitule }}</p>
+    @if (!condensed()) {
+      <p class="tags">
+        <span class="tag tag--code">{{ r.section }}</span>
+        @if (r.axe) { <span class="tag">{{ r.axe }}</span> }
+        @if (v.stale) { <span class="tag tag--late" [attr.title]="'Soumis depuis plus de 7 jours'"><app-icon name="clock" [size]="12" />{{ v.stale }}</span> }
+      </p>
+      <p class="by"><span class="by__who">{{ v.author }}</span><span class="by__date" [attr.title]="v.dateVerb + ' ' + v.date">{{ v.date }}</span></p>
+      @if (v.rejected && r.motif) {
+        <p class="motif"><app-icon name="alert" [size]="13" /><span><strong>Rejeté :</strong> {{ r.motif }}</span></p>
+      }
+    }
+  </div>
+
+  @if (condensed()) {
+    <span class="tag tag--code">{{ r.section }}</span>
+    <span class="by by--inline">{{ v.author }}</span>
+    @if (v.stale) { <span class="tag tag--late"><app-icon name="clock" [size]="12" />{{ v.stale }}</span> }
+    @else if (v.rejected) { <span class="tag tag--rejected">Rejeté</span> }
+    @else { <span class="by by--date">{{ v.date }}</span> }
+  }
+
+  <div class="menu-wrap">
+    <button type="button" class="menu-btn" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="'Actions : ' + r.intitule"
+            (click)="toggleMenu($event)" (keydown)="$event.stopPropagation()">
+      <app-icon name="more" [size]="16" />
+    </button>
+    @if (menuOpen()) {
+      <ul class="menu" role="menu" [attr.aria-label]="'Actions : ' + r.intitule" (keydown)="onMenuKey($event)">
+        @for (a of items(); track a) {
+          <li role="none">
+            <button type="button" role="menuitem" tabindex="-1" [class.is-danger]="a === 'reject'" (click)="run(a)">{{ actionLabel[a] }}</button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</article>

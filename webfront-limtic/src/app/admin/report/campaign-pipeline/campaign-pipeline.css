@@ -1,0 +1,52 @@
+:host { display: block; }
+
+.pipe { padding: 18px 20px 20px; }
+.pipe__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.pipe__head .bo-card__title { flex: 1 1 auto; }
+.pipe__total { margin: 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.segs { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.seg { flex: 1 1 0; min-width: 0; }
+.segs.is-prop .seg { flex: 0 1 auto; min-width: 76px; }
+.segs.is-prop .seg.w0 { min-width: 64px; }
+
+.seg__in {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.seg__in { cursor: pointer; }
+button.seg__in:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.3); outline-offset: 4px; }
+
+.seg__bar { display: block; height: 10px; margin-bottom: 10px; border-radius: 5px; background: var(--st-future); transition: opacity 0.15s ease, box-shadow 0.15s ease; }
+.seg--past .seg__bar { background: var(--st-past); }
+.seg--current .seg__bar { background: var(--st-current); }
+.seg--draft .seg__bar { background: var(--st-draft); }
+.seg--submitted .seg__bar { background: var(--st-submitted); }
+.seg--validated .seg__bar { background: var(--st-validated); }
+.seg--locked .seg__bar { background: var(--st-locked); }
+.seg--rejected .seg__bar { background: var(--st-rejected); }
+.seg.w0 .seg__bar { height: 8px; margin-top: 1px; border: 1.5px dashed var(--st-future); background: none; }
+.seg.w0 .seg__value { color: var(--bo-faint); }
+
+.seg__value { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.seg__label { overflow: hidden; color: var(--limtic-text-muted); font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.seg--current .seg__label { color: var(--limtic-green-ink); font-weight: 700; }
+.seg__caption { overflow: hidden; color: var(--bo-faint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+
+button.seg__in:hover .seg__bar { box-shadow: 0 0 0 3px rgb(var(--limtic-dark-rgb) / 0.06); }
+.has-pick .seg:not(.is-picked) .seg__bar { opacity: 0.3; }
+.has-pick .seg:not(.is-picked) .seg__value { color: var(--bo-faint); }
+.seg.is-picked .seg__label { color: var(--limtic-text); font-weight: 700; }
+
+@media (max-width: 640px) {
+  .segs { flex-wrap: wrap; row-gap: 14px; }
+  .seg, .segs.is-prop .seg { flex: 1 1 calc(50% - 8px); min-width: 0; }
+}
