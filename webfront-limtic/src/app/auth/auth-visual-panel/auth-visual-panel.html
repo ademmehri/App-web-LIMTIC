@@ -1,0 +1,32 @@
+@let s = story();
+<section class="panel" aria-roledescription="carrousel" aria-label="Le laboratoire en images">
+  <div class="media">
+    @for (sl of slides; track sl.src; let i = $index) {
+      <img class="media__img" [class.is-on]="i === image()" [src]="sl.src + '-1280.webp'" [attr.srcset]="sl.src + '-1280.webp 1280w, ' + sl.src + '-1920.webp 1920w'"
+           sizes="(max-width: 1024px) 100vw, 55vw" width="1920" height="1080" [alt]="i === image() ? sl.alt : ''" [attr.aria-hidden]="i !== image()"
+           [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : null" decoding="async" />
+    }
+    <span class="media__shade" aria-hidden="true"></span>
+  </div>
+
+  @if (s) {
+    <div class="card">
+      <div class="card__text" [attr.aria-live]="manual() ? 'polite' : 'off'" aria-atomic="true">
+        <p class="card__kicker">{{ s.kicker }}</p>
+        <p class="card__title">{{ s.title }}</p>
+        @if (s.text) { <p class="card__body">{{ s.text }}</p> }
+      </div>
+      <div class="card__nav">
+        <span class="card__dots" aria-hidden="true">
+          @for (d of dots(); track d) { <span class="dot" [class.is-on]="d === index()"></span> }
+        </span>
+        <button type="button" class="arrow" (click)="go(-1)" aria-label="Précédent">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        </button>
+        <button type="button" class="arrow" (click)="go(1)" aria-label="Suivant">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+      </div>
+    </div>
+  }
+</section>

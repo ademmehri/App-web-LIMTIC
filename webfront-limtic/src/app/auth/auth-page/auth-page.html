@@ -1,0 +1,66 @@
+@let h = heading();
+<div class="auth">
+  <main class="side">
+    <header class="top">
+      <a class="brand" routerLink="/home" [attr.aria-label]="site.identity().acronyme + ', accueil du site'">
+        <img [src]="site.logo()" width="200" height="200" alt="" class="brand__logo" />
+      </a>
+      <a class="back" routerLink="/home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        Retour au site
+      </a>
+    </header>
+
+    <div class="body">
+      <div class="box">
+        @if (step() !== 'google-interests') {
+          <app-auth-mode-switch [mode]="mode()" (change)="setMode($event)" />
+        }
+
+        <div class="intro">
+          <h1 class="title" id="auth-title">{{ h.title }}</h1>
+          <p class="lead">{{ h.text }}</p>
+        </div>
+
+        @switch (step()) {
+          @case ('interests') {
+            <app-interests-step context="inscription" [busy]="busy()" [error]="stepError()" (confirm)="register($event)" (back)="backToForm()" />
+          }
+          @case ('google-interests') {
+            <app-interests-step context="google" [busy]="busy()" [error]="stepError()" (confirm)="saveGoogleInterests($event)" (skip)="finishGoogle()" />
+          }
+          @default {
+            @if (mode() === 'connexion') {
+              <app-login-form (done)="loggedIn($event)" />
+            } @else {
+              <app-register-form [draft]="draft()" (next)="toInterests($event)" />
+            }
+
+            @if (googleEnabled) {
+              <div class="or" role="separator"><span>ou</span></div>
+              <app-google-signin-button [class.is-busy]="googleBusy()" (credential)="google($event)" />
+              @if (googleBusy()) { <p class="g-status" role="status">Connexion avec Google en cours…</p> }
+              @if (googleError(); as e) { <p class="g-error" role="alert">{{ e }}</p> }
+            }
+
+            <p class="switch">
+              @if (mode() === 'connexion') {
+                Pas encore de compte ? <button type="button" class="switch__link" (click)="setMode('inscription')">Créer un compte</button>
+              } @else {
+                Déjà un compte ? <button type="button" class="switch__link" (click)="setMode('connexion')">Se connecter</button>
+              }
+            </p>
+          }
+        }
+      </div>
+    </div>
+
+    <footer class="foot">
+      <a routerLink="/confidentialite">Confidentialité</a>
+      <span aria-hidden="true">·</span>
+      <a routerLink="/mentions-legales">Mentions légales</a>
+    </footer>
+  </main>
+
+  <app-auth-visual-panel class="visual" />
+</div>

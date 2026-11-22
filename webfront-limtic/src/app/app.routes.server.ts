@@ -25,6 +25,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'publications', renderMode: RenderMode.Server },
   { path: 'publications/:id', renderMode: RenderMode.Server },
   { path: 'chercheurs/:slug', renderMode: RenderMode.Server },
+  // Connexion : rendue à la demande pour respecter ?mode=inscription dès le premier affichage
+  { path: 'auth', renderMode: RenderMode.Server },
   // Espace d'administration : rendu côté navigateur uniquement (session locale)
   { path: 'admin', renderMode: RenderMode.Client },
   { path: 'admin/**', renderMode: RenderMode.Client },
@@ -32,7 +34,6 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'dashboardRechercheur', renderMode: RenderMode.Client },
   // Pages statiques : prérendues au build
   { path: 'home', renderMode: RenderMode.Prerender },
-  { path: 'auth', renderMode: RenderMode.Prerender },
   // Toute autre adresse : page introuvable, rendue à la demande (statut 404 posé par NotFoundPage)
   { path: '**', renderMode: RenderMode.Server },
 ];

@@ -2,13 +2,14 @@ import { Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
 
 import { Homepage } from './homepage/homepage';
-import { Login } from './login/login';
+import { guestGuard } from './guards/auth.guard';
 import { Publications } from './publications/publications';
 
 export const routes: Routes = [
   { path: '',                     redirectTo: 'home', pathMatch: 'full' },
   { path: 'home',                 component: Homepage },
-  { path: 'auth',                 component: Login },
+  { path: 'auth', canActivate: [guestGuard],
+    loadComponent: () => import('./auth/auth-page/auth-page').then(m => m.AuthPage) },
   { path: 'publications',         component: Publications },
   // Ancienne adresse : /projects?projet={id} → /projets/{id}, /projects → /projets (filtres conservés)
   { path: 'projects', redirectTo: ({ queryParams }) => {

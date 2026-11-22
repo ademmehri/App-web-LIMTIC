@@ -7,6 +7,7 @@ import { StorageHelper } from '../helpers/storage.helper';  // ← déjà import
 import {
   AuthResponse,
   ConnexionRequest,
+  GoogleConnexionRequest,
   InscriptionRequest,
   RefreshTokenRequest,
   TOKEN_KEYS,
@@ -36,6 +37,16 @@ readonly isAdmin = computed(() => {
 
   connecter(payload: ConnexionRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.BASE}/connexion`, payload).pipe(
+      tap(res => this.saveSession(res))
+    );
+  }
+
+  /**
+   * POST /api/auth/google : le serveur vérifie le jeton Google et renvoie les mêmes jetons que la connexion
+   * classique. Aucune session n'est créée à partir du seul jeton Google.
+   */
+  connecterAvecGoogle(payload: GoogleConnexionRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.BASE}/google`, payload).pipe(
       tap(res => this.saveSession(res))
     );
   }

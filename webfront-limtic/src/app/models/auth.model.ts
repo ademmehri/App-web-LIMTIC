@@ -13,6 +13,11 @@ export interface ConnexionRequest {
   motDePasse: string;
 }
 
+/** POST /api/auth/google : jeton d'identité renvoyé par Google Identity Services. */
+export interface GoogleConnexionRequest {
+  credential: string;
+}
+
 export interface RefreshTokenRequest {
   refreshToken: string;
 }
@@ -28,6 +33,8 @@ export interface AuthResponse {
   nom: string;
   prenom: string;
   role: 'ROLE_MODERATEUR' | 'ADMIN' | 'ROLE_UTILISATEUR';
+  /** Connexion Google : compte créé à cette occasion (étape « centres d'intérêt »). */
+  nouveauCompte?: boolean;
 }
 
 // ── TOKEN STORAGE KEYS ───────────────────────────────────────────────────────

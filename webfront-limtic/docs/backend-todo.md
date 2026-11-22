@@ -826,3 +826,45 @@ Règles :
   dépôt ou retrait de la version signée, archivage ;
 - **commentaires internes** par page de l'aperçu : onglet masqué tant que le serveur ne les gère pas (proposition :
   `GET/POST /api/report/{year}/comments { page, section, texte }`, visibles du back-office seulement).
+
+### Y-21. Authentification : connexion Google, mot de passe oublié, messages d'erreur · P1 (sécurité)
+Page `/auth` (`src/app/auth/`). Le front n'affiche jamais le texte brut du serveur pour une connexion refusée et
+ne crée aucune session sans réponse du back. Notice de configuration Google : `docs/google-login.md`.
+
+**1. Connexion avec Google** : `POST /api/auth/google` (activé côté front dès que `environment.googleClientId` est renseigné).
+```json
+// POST /api/auth/google   { "credential": "<jeton d'identité Google (JWT)>" }
+// → 200 : même réponse que POST /api/auth/connexion, plus « nouveauCompte »
+{ "accessToken": "…", "refreshToken": "…", "tokenType": "Bearer", "expiresIn": 900,
+  "email": "…", "nom": "…", "prenom": "…", "role": "ROLE_UTILISATEUR", "nouveauCompte": true }
+// → 401 : jeton invalide ou expiré · 403 { "code": "COMPTE_DESACTIVE" } ou { "code": "GOOGLE_REFUSE" } · 429 : trop de tentatives
+```
+- **vérifier le jeton côté serveur** avec la bibliothèque officielle `com.google.api-client:google-api-client`
+  (`GoogleIdTokenVerifier`) : signature Google, `aud` = notre identifiant client (configuration, pas dans le code),
+  `iss` ∈ { `accounts.google.com`, `https://accounts.google.com` }, expiration, `email_verified = true` ;
+- retrouver le compte par `sub` Google, sinon par e-mail ; à défaut, le **créer avec `ROLE_UTILISATEUR`** (jamais
+  administrateur, modérateur ou chercheur automatiquement ; l'administrateur change le rôle ensuite), nom et prénom
+  repris de `family_name` / `given_name`, sans mot de passe utilisable ;
+- **lier `sub`** au compte (nouvelle colonne `google_sub`, unique) ; un compte existant lié à un autre `sub` est refusé ;
+- refuser les comptes désactivés (403 `COMPTE_DESACTIVE`) ; renvoyer les JWT habituels et `nouveauCompte` ;
+- journal (`entite: COMPTE`) : « Connexion Google », « Création de compte via Google » ;
+- le premier passage enchaîne sur `PUT /api/compte/domaines { domaineIds }` (existant) pour les centres d'intérêt.
+
+**2. Contrat d'erreur de `POST /api/auth/connexion`** (aujourd'hui `DisabledException` / `LockedException` ne sont
+pas traitées par `GlobalExceptionHandler`) :
+- identifiants invalides ou e-mail inconnu : **401** avec un message unique, sans dire si l'e-mail existe ;
+- compte désactivé (`actif = false`) : **403** `{ "code": "COMPTE_DESACTIVE", "message": "…" }` ;
+- **limitation des tentatives** (par adresse IP et par e-mail, ex. 5 échecs en 15 minutes) : **429** avec l'en-tête
+  `Retry-After` ; même limitation sur `/inscription`, `/google`, `/mot-de-passe-oublie`.
+
+**3. Mot de passe oublié** : aucun endpoint aujourd'hui, le lien « Mot de passe oublié ? » est donc **masqué**.
+```json
+// POST /api/auth/mot-de-passe-oublie   { "email": "…" }
+// → 202 toujours (même si l'e-mail est inconnu) : le front affiche « Si un compte existe pour cet e-mail, vous recevrez un lien »
+// POST /api/auth/reinitialiser          { "token": "…", "nouveauMotDePasse": "…" }
+// → 204 · 400 { "code": "JETON_INVALIDE" } (inconnu, expiré ou déjà utilisé) · 400 { "code": "MOT_DE_PASSE_FAIBLE" }
+```
+- jeton aléatoire (≥ 32 octets), stocké **haché**, valable 30 minutes, à usage unique ; lien envoyé par e-mail :
+  `https://<site>/auth/reinitialisation?token=…` ;
+- après réinitialisation : invalider tous les refresh tokens du compte ; journaliser la demande et la réinitialisation ;
+- dès que ces endpoints existent, le front ajoute le lien, la fenêtre de demande et la page `/auth/reinitialisation`.

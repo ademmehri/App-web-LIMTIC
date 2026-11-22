@@ -7,10 +7,10 @@ import { ToastService } from '../../shared/toast/toast.service';
 import { AdminAccess, AdminRole } from './admin-access.service';
 
 function allow(roles: readonly AdminRole[] | null): CanActivateFn {
-  return (): boolean | UrlTree | Observable<boolean | UrlTree> => {
+  return (_route, state): boolean | UrlTree | Observable<boolean | UrlTree> => {
     const router = inject(Router);
     const toast = inject(ToastService);
-    if (!inject(AuthService).isLogged()) return router.createUrlTree(['/auth']);
+    if (!inject(AuthService).isLogged()) return router.createUrlTree(['/auth'], { queryParams: { redirect: state.url } });
     return inject(AdminAccess).resolve().pipe(map(role => {
       if (role === null) {
         toast.info('L’espace d’administration est réservé aux membres du laboratoire.');

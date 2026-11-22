@@ -1,0 +1,55 @@
+@let s = strength();
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate aria-labelledby="auth-title">
+  <p class="step">Étape 1 sur 2 : votre compte</p>
+
+  <div class="row">
+    <div class="field">
+      <label class="label" for="reg-nom">Nom</label>
+      <input class="input" id="reg-nom" type="text" formControlName="nom" autocomplete="family-name" [attr.aria-invalid]="invalid('nom')" aria-describedby="reg-nom-error" />
+      <p class="error" id="reg-nom-error" aria-live="polite">{{ message('nom') }}</p>
+    </div>
+    <div class="field">
+      <label class="label" for="reg-prenom">Prénom</label>
+      <input class="input" id="reg-prenom" type="text" formControlName="prenom" autocomplete="given-name" [attr.aria-invalid]="invalid('prenom')" aria-describedby="reg-prenom-error" />
+      <p class="error" id="reg-prenom-error" aria-live="polite">{{ message('prenom') }}</p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="label" for="reg-email">Adresse e-mail</label>
+    <input class="input" id="reg-email" type="email" formControlName="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
+           placeholder="nom@exemple.com" [attr.aria-invalid]="invalid('email')" aria-describedby="reg-email-error" />
+    <p class="error" id="reg-email-error" aria-live="polite">{{ message('email') }}</p>
+  </div>
+
+  <div class="field">
+    <label class="label" for="reg-password">Mot de passe</label>
+    <app-password-field inputId="reg-password" [control]="form.controls.motDePasse" autocomplete="new-password" placeholder="8 caractères minimum"
+                        [invalid]="invalid('motDePasse')" describedBy="reg-password-strength reg-password-error" />
+    <div class="meter" [class]="'meter is-' + s.score" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <p class="hint" id="reg-password-strength" aria-live="polite">
+      @if (s.label) { Solidité : <strong>{{ s.label }}</strong>. }
+      @if (s.score < 3) { Mélangez lettres, chiffres et symboles ; 12 caractères ou plus de préférence. }
+    </p>
+    <p class="error" id="reg-password-error" aria-live="polite">{{ message('motDePasse') }}</p>
+  </div>
+
+  <div class="field">
+    <label class="label" for="reg-confirm">Confirmer le mot de passe</label>
+    <app-password-field inputId="reg-confirm" [control]="form.controls.confirmation" autocomplete="new-password"
+                        [invalid]="invalid('confirmation')" describedBy="reg-confirm-error" />
+    <p class="error" id="reg-confirm-error" aria-live="polite">{{ message('confirmation') }}</p>
+  </div>
+
+  <div class="field">
+    <label class="check">
+      <input type="checkbox" formControlName="confidentialite" [attr.aria-invalid]="invalid('confidentialite')" aria-describedby="reg-privacy-error" />
+      <span>J’accepte la <a routerLink="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a> du laboratoire.</span>
+    </label>
+    <p class="error" id="reg-privacy-error" aria-live="polite">{{ message('confidentialite') }}</p>
+  </div>
+
+  <button type="submit" class="submit">Continuer
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+  </button>
+</form>
