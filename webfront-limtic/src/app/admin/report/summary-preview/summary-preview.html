@@ -1,0 +1,35 @@
+<section class="bo-card" aria-labelledby="summary-title">
+  <header class="bo-card__head head">
+    <div>
+      <h2 class="bo-card__title" id="summary-title"><app-icon name="table" [size]="18" />Récapitulatif (calculé)</h2>
+      <p class="bo-card__sub">{{ closed() ? 'Valeurs arrêtées à la clôture de la campagne.' : 'Valeurs provisoires : seules les lignes validées sont comptées.' }}</p>
+    </div>
+    <a class="more" [routerLink]="['/admin/rapport', year(), 'recapitulatif']">Voir le récapitulatif complet <app-icon name="arrow" [size]="14" /></a>
+  </header>
+  <div class="bo-card__body">
+    @if (error()) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="table" [size]="22" /></span><p>Le récapitulatif n’a pas pu être calculé.</p></div>
+    } @else {
+      <dl class="grid">
+        @for (f of figures(); track f.key; let i = $index) {
+          <div class="fig">
+            <dt class="fig__label">
+              {{ f.label }}
+              <span class="info">
+                <button type="button" class="info__btn" [attr.aria-describedby]="'rule-' + i"><app-icon name="info" [size]="14" /><span class="visually-hidden">Comment ce chiffre est calculé</span></button>
+                <span class="info__tip" role="tooltip" [id]="'rule-' + i"><strong>{{ f.section }}</strong> · {{ f.regle }}</span>
+              </span>
+            </dt>
+            <dd class="fig__value" [class.is-na]="f.na">
+              @if (f.value === null) { <span class="bo-skeleton fig__sk" aria-hidden="true"></span><span class="visually-hidden">Chargement</span> }
+              @else { {{ f.value }}@if (f.na) {<span class="visually-hidden"> donnée indisponible</span>} }
+            </dd>
+          </div>
+        }
+      </dl>
+      @if (summary()?.source === 'apercu') {
+        <p class="note"><app-icon name="info" [size]="14" /> Aperçu calculé dans le navigateur à partir des fiches existantes ; le calcul de référence sera fait par le serveur. « — » : donnée indisponible.</p>
+      }
+    }
+  </div>
+</section>

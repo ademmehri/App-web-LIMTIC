@@ -1,0 +1,36 @@
+:host { display: block; }
+
+.head { display: grid; gap: 24px; padding: 24px; }
+.head__top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; }
+.head__titles { min-width: 0; }
+.eyebrow { margin: 0; color: var(--limtic-green-ink); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 6px; }
+.title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.welcome { margin: 8px 0 0; color: var(--limtic-text-muted); font-size: 14px; }
+
+.year { position: relative; display: inline-flex; align-items: center; }
+.year select {
+  height: 34px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--bo-line);
+  border-radius: 10px;
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+.year select:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.25); border-color: var(--limtic-green-ink); }
+.year__chevron { position: absolute; right: 10px; color: var(--limtic-text-muted); pointer-events: none; }
+.ro { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--bo-hover); color: var(--limtic-text-muted); font-size: 12.5px; font-weight: 600; }
+
+.countdown { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; }
+.countdown > span { display: grid; gap: 1px; }
+.countdown__date { color: inherit; font-size: 12px; opacity: 0.8; }
+.countdown--ok { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.countdown--warn { background: var(--bo-amber-soft); color: var(--bo-amber); }
+.countdown--late { background: var(--bo-danger-soft); color: var(--limtic-danger); }
+
+.stepper { padding-top: 20px; border-top: 1px solid var(--bo-line); }

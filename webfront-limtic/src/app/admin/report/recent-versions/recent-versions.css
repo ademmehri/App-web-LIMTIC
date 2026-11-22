@@ -1,0 +1,14 @@
+:host { display: block; }
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.more { display: inline-flex; align-items: center; gap: 6px; color: var(--limtic-green-ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.name { font-weight: 600; text-align: left; }
+.nature { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--bo-amber-soft); color: var(--bo-amber); font-size: 12px; font-weight: 600; }
+.nature.is-final { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.formats { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.fmt { padding: 2px 8px; border: 1px solid var(--bo-line); border-radius: var(--radius-pill); color: var(--limtic-text-muted); font-size: 12px; font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.end { text-align: right; }
+.sk { display: block; height: 120px; border-radius: 12px; }

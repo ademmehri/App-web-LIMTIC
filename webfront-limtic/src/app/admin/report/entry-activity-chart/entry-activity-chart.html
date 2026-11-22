@@ -1,0 +1,78 @@
+<section class="bo-card" aria-labelledby="activity-chart-title">
+  <header class="bo-card__head head">
+    <div>
+      <h2 class="bo-card__title" id="activity-chart-title"><app-icon name="chart" [size]="18" />Activité de saisie</h2>
+      <p class="bo-card__sub">Lignes saisies et validées par semaine depuis l’ouverture de la campagne.</p>
+    </div>
+    @if (!isEmpty() && weeks()) {
+      <dl class="totals">
+        <div><dt>Saisies</dt><dd>{{ totals().saisies }}</dd></div>
+        <div><dt>Validations</dt><dd>{{ totals().validations }}</dd></div>
+      </dl>
+    }
+    <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [attr.aria-pressed]="asTable()" (click)="asTable.set(!asTable())">
+      <app-icon [name]="asTable() ? 'chart' : 'list'" [size]="16" /> {{ asTable() ? 'Graphique' : 'Tableau' }}
+    </button>
+  </header>
+
+  <div class="bo-card__body">
+    @if (error()) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="chart" [size]="22" /></span><p>L’activité de saisie n’est pas disponible pour le moment.</p></div>
+    } @else if (weeks() === null) {
+      <span class="bo-skeleton sk" aria-hidden="true"></span><p class="visually-hidden" role="status">Chargement du graphique</p>
+    } @else if (isEmpty()) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="chart" [size]="22" /></span><p>Aucune saisie depuis l’ouverture de la campagne.</p></div>
+    } @else if (asTable()) {
+      <div class="bo-table-wrap">
+        <table class="bo-table">
+          <caption class="visually-hidden">Activité de saisie par semaine</caption>
+          <thead><tr><th scope="col">Semaine</th><th scope="col" class="is-end">Saisies</th><th scope="col" class="is-end">Validations</th></tr></thead>
+          <tbody>
+            @for (w of list(); track w.semaine) {
+              <tr><th scope="row">Semaine {{ w.semaine }} · {{ dayMonth(w.debut) }}</th><td class="is-end is-num">{{ w.saisies }}</td><td class="is-end is-num">{{ w.validations }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <ul class="legend" aria-label="Légende">
+        <li><span class="swatch tone-1" aria-hidden="true"></span>Saisies</li>
+        <li><span class="swatch tone-2" aria-hidden="true"></span>Validations</li>
+        @if (deadlineX() !== null) { <li><span class="swatch swatch--line" aria-hidden="true"></span>Fin de la saisie</li> }
+      </ul>
+      <div class="plot" #plot>
+        <svg [attr.viewBox]="'0 0 ' + width() + ' ' + height" [attr.width]="width()" [attr.height]="height"
+             role="group" aria-label="Activité de saisie par semaine. Utilisez Tab pour parcourir les semaines.">
+          @for (t of scale().ticks; track t) {
+            <line class="grid" [class.grid--base]="t === 0" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="yOf(t)" [attr.y2]="yOf(t)" />
+            <text class="tick" [attr.x]="pad.left - 8" [attr.y]="yOf(t) + 4" text-anchor="end">{{ t }}</text>
+          }
+          <path class="area" [attr.d]="area()" />
+          @if (deadlineX(); as dx) {
+            <line class="deadline" [attr.x1]="dx" [attr.x2]="dx" [attr.y1]="pad.top" [attr.y2]="pad.top + plotH" />
+            <text class="deadline__label" [attr.x]="dx - 6" [attr.y]="pad.top + 10" text-anchor="end">Échéance</text>
+          }
+          <path class="line line--s" [attr.d]="lineS()" />
+          <path class="line line--v" [attr.d]="lineV()" />
+          @if (tip(); as t) { <line class="cursor" [attr.x1]="t.px" [attr.x2]="t.px" [attr.y1]="pad.top" [attr.y2]="pad.top + plotH" /> }
+          @for (p of points(); track p.i) {
+            <g class="pt" tabindex="0" role="img" [attr.aria-label]="p.aria"
+               (mouseenter)="hovered.set(p.i)" (mouseleave)="hovered.set(null)" (focus)="hovered.set(p.i)" (blur)="hovered.set(null)">
+              <rect class="hit" [attr.x]="p.x - 14" [attr.y]="pad.top" width="28" [attr.height]="plotH" />
+              <circle class="dot dot--s" [class.is-on]="hovered() === p.i" [attr.cx]="p.x" [attr.cy]="p.ys" r="3.5" />
+              <circle class="dot dot--v" [class.is-on]="hovered() === p.i" [attr.cx]="p.x" [attr.cy]="p.yv" r="3.5" />
+              @if (p.showLabel) { <text class="tick" [attr.x]="p.x" [attr.y]="height - 8" text-anchor="middle">{{ p.label }}</text> }
+            </g>
+          }
+          @if (tip(); as t) {
+            <g class="tip" [attr.transform]="'translate(' + t.x + ',' + t.y + ')'" aria-hidden="true">
+              <rect class="tip__bg" [attr.width]="t.w" height="58" rx="10" />
+              <text class="tip__title" x="12" y="20">{{ t.title }}</text>
+              <text class="tip__row" x="12" y="42">{{ t.s }} saisies · {{ t.v }} validations</text>
+            </g>
+          }
+        </svg>
+      </div>
+    }
+  </div>
+</section>

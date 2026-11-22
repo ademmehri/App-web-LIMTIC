@@ -1,0 +1,42 @@
+<section class="bo-card" aria-labelledby="compare-title">
+  <header class="bo-card__head">
+    <div>
+      <h2 class="bo-card__title" id="compare-title"><app-icon name="columns" [size]="18" />Comparaison avec {{ year() - 1 }}</h2>
+      <p class="bo-card__sub">Valeurs {{ closed() ? 'arrêtées' : 'provisoires' }} de {{ year() }} et valeurs du rapport {{ year() - 1 }}.</p>
+    </div>
+  </header>
+  <div class="bo-card__body">
+    @if (error()) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="columns" [size]="22" /></span><p>Comparaison indisponible pour le moment.</p></div>
+    } @else if (summary() === null) {
+      <span class="bo-skeleton sk" aria-hidden="true"></span>
+    } @else if (!rows().length) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="columns" [size]="22" /></span>
+        <p>Aucune donnée pour {{ year() - 1 }} : importez le rapport précédent pour comparer.</p></div>
+    } @else {
+      <table class="cmp">
+        <caption class="visually-hidden">Indicateurs {{ year() - 1 }} et {{ year() }}, avec l’écart</caption>
+        <thead>
+          <tr><th scope="col">Indicateur</th><th scope="col" class="num">{{ year() - 1 }}</th><th scope="col" class="num">{{ year() }}</th><th scope="col" class="num">Écart</th></tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.key) {
+            <tr>
+              <th scope="row">
+                <span class="cmp__label">{{ r.label }}</span>
+                <span class="pair" aria-hidden="true">
+                  <span class="bar bar--prev"><span [class]="'bar__fill w' + r.wPrev"></span></span>
+                  <span class="bar"><span [class]="'bar__fill w' + r.wCur"></span></span>
+                </span>
+              </th>
+              <td class="num muted">{{ r.prev }}</td>
+              <td class="num strong">{{ r.cur }}</td>
+              <td class="num"><span class="delta" [class]="'delta delta--' + r.sign">{{ r.delta }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="legend"><span class="sw sw--prev" aria-hidden="true"></span>{{ year() - 1 }}<span class="sw" aria-hidden="true"></span>{{ year() }}@if (!closed()) { (provisoire)}</p>
+    }
+  </div>
+</section>

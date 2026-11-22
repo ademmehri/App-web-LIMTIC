@@ -540,3 +540,60 @@ Brouillons de départ : `src/app/legal/legal-drafts.ts` ; format complet : `src/
   écran : l'ajouter à `PUT /api/admin/parametres/contact`, et appliquer la suppression automatique à l'échéance ;
 - formulaire de contact : nouvel objet `donnees-personnelles` (« Données personnelles », lien « Nous écrire » de la
   politique de confidentialité) à accepter par `POST /api/contact`.
+
+### Y-17. Rapport d'activité : campagnes, avancement, récapitulatif (`/admin/rapport`) · P2
+Tableau de bord du rapport annuel (Partie 2 du cahier des charges). Tant que ces endpoints n'existent pas
+(`reportApi: false`), l'écran affiche « Le suivi de la campagne n'est pas encore disponible » et seulement un
+récapitulatif provisoire calculé dans le navigateur (`src/app/report/report-rules.ts`). Format complet :
+`src/app/models/report.model.ts`. Rubriques F1 à F18 : `src/app/report/report-sections.ts`.
+```json
+// GET  /api/report/campaigns
+[ { "annee": 2026, "statut": "PREPARATION" | "SAISIE" | "REVUE" | "CLOTUREE",
+    "ouverture": "2026-10-05" | null, "finSaisie": "2026-12-03" | null, "arreteBudget": "2026-10-31" | null,
+    "cloture": "2027-01-20" | null, "verrouillee": false } ]
+// POST /api/report/campaigns                         { "annee": 2027 }  → campagne au statut PREPARATION
+// PATCH /api/report/campaigns/{year}/status          { "statut": "SAISIE" | "REVUE" | "CLOTUREE", "motif": "…" | null }  → campagne
+
+// GET  /api/report/{year}/progress    (une entrée par rubrique ; « mesLignes » : lignes du compte connecté)
+{ "annee": 2026, "sections": [ { "code": "F4", "total": 21, "validees": 14, "soumises": 4, "brouillons": 2, "rejetees": 1,
+    "neant": false, "responsable": { "nom": "Hichem Trabelsi", "slug": "hichem-trabelsi" } | null, "mesLignes": 3,
+    "miseAJour": "2026-11-20T10:12:00Z" | null } ] }
+// GET  /api/report/{year}/checks      { "bloquants": 5, "avertissements": 8 }
+// GET  /api/report/{year}/activity    [ { "semaine": 1, "debut": "2026-10-05", "saisies": 12, "validations": 7 } ]
+// GET  /api/report/{year}/summary
+{ "annee": 2026, "source": "serveur",
+  "valeurs":   { "corpsA": 5, "corpsB": 7, "doctorants": 14, "cadres": 5, "masteriens": 8, "publications": 0, "chapitres": 0,
+                 "theses": 2, "masteres": 3, "seminaires": 6, "conventions": 0, "projets": 0 },
+  "precedent": { …mêmes clés pour l'année précédente (rapport clôturé ou importé)… } | null }
+// GET  /api/report/{year}/tasks?role=admin|chercheur
+[ { "id": "…", "tab": "mes-rubriques" | "a-valider" | "controles" | "rejets", "section": "F4",
+    "element": "Doctorant : S. Ben Ali", "etat": "BROUILLON" | "SOUMIS" | "REJETE" | "ERREUR" | "AVERTISSEMENT",
+    "date": "…", "motif": "…" | null, "proprietaire": "…" | null } ]
+// PATCH /api/report/{year}/sections/{code}   { "neant": true }  → progress
+// POST  /api/report/{year}/reminders         { "destinataires": ["Hichem Trabelsi"], "message": "…" }  → { "envoyes": 1 }
+// GET   /api/report/{year}/versions
+[ { "id": 5, "nom": "Rapport d’activité 2026 (provisoire)", "nature": "PROVISOIRE" | "FINALE", "formats": ["DOCX", "PDF", "XLSX"],
+    "date": "…", "auteur": "…", "etat": "PRETE" | "EN_COURS" | "ECHEC", "telechargements": 2 } ]
+// GET   /api/report/{year}/events     [ { "id": "…", "type": "SAISIE" | "VALIDATION" | "REJET" | "GENERATION" | "CAMPAGNE", "libelle": "…", "auteur": "…", "date": "…" } ]
+```
+Règles :
+- **rubrique complète** : toutes ses lignes validées, **ou** marquée « Néant » par un administrateur (aucun élément) ;
+  une rubrique vide n'est jamais complète sans ce marquage ; « Néant » refusé si la rubrique contient des lignes ;
+- transitions : PREPARATION → SAISIE → REVUE → CLOTUREE (administrateur ou directeur) ; CLOTUREE → REVUE seulement avec
+  un **motif** (journalisé) ; une campagne clôturée est verrouillée (aucune écriture) ; les années précédentes sont en
+  lecture seule ;
+- **récapitulatif** : calcul de référence côté serveur, sur les **seules lignes validées**, avec les règles affichées
+  dans l'infobulle de chaque chiffre (`SUMMARY_RULES` de `report-rules.ts`) :
+  corps A = actifs au 31/12 de grade PR, MC ou MT ; corps B = MA, TE ou AS ; doctorants et mastériens = inscrits au plus
+  tard le 31/12 et non soutenus (diplômés) avant le 1er janvier ; cadres = actifs recrutés au plus tard le 31/12 ;
+  publications impactées = articles de revue indexée (classement SJR) de l'année ; chapitres de l'année ; thèses et
+  mastères soutenus dans l'année ; séminaires = séminaires, journées, conférences et ateliers organisés par le
+  laboratoire (soutenances exclues) ; conventions et projets en vigueur pendant l'année ;
+- **contrôles bloquants** (au minimum) : rubrique vide non marquée « Néant », budget (F18) non validé ; avertissements :
+  lignes soumises depuis plus de 7 jours ;
+- `tasks?role=chercheur` : uniquement les lignes du compte connecté (ses publications, doctorants, projets…) et ses rejets ;
+- **relances** : envoi réel des e-mails par le serveur (le front prépare la liste et le message) ;
+- **génération** (Word, PDF, Excel, fiche d'activité sans CIN) : endpoints à définir avec l'écran « Rapports » ; les
+  boutons « Générer » sont désactivés en attendant ;
+- chaque création ou transition de campagne, marquage « Néant », validation, rejet, relance et génération crée une
+  entrée du journal (`entite: RAPPORT`).

@@ -1,0 +1,58 @@
+@let y = year();
+@let c = campaign();
+<app-campaign-header [year]="y" [years]="years()" [campaign]="c" [firstName]="firstName" [canManage]="canManage" [canRemind]="staff"
+                     [readOnly]="readOnly()" [blocking]="checks()?.bloquants ?? null" [late]="late()" [busy]="busy()"
+                     (yearChange)="changeYear($event)" (transition)="transition($event)" (remind)="remind($event)" />
+
+@if (unavailable()) {
+  <p class="bo-note notice" role="status">
+    <app-icon name="info" [size]="18" />
+    <span><strong>Le suivi de la campagne n’est pas encore disponible :</strong> le serveur ne fournit pas encore les données du rapport.
+      Le récapitulatif ci-dessous est un aperçu calculé à partir des fiches existantes.</span>
+  </p>
+  <app-summary-preview [summary]="summary()" [error]="summaryError()" [year]="y" />
+} @else if (campaignsLoading()) {
+  <div class="sk" aria-hidden="true"><span class="bo-skeleton"></span><span class="bo-skeleton"></span></div>
+} @else if (!c) {
+  <section class="bo-card empty">
+    <span class="empty__icon"><app-icon name="calendar" [size]="24" /></span>
+    <h2 class="empty__title">Aucune campagne pour {{ y }}</h2>
+    <p class="empty__text">
+      @if (readOnly()) { Aucun rapport n’a été préparé dans l’application pour cette année. }
+      @else { La campagne encadre la saisie des 18 rubriques, leur validation et la génération du rapport transmis à la DGRS. }
+    </p>
+    @if (canManage && !readOnly()) {
+      <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy()" (click)="createCampaign()"><app-icon name="plus" [size]="16" /> Ouvrir la campagne {{ y }}</button>
+    }
+    <p class="empty__hint">Les données du rapport précédent peuvent être reprises avec l’<a routerLink="/admin/import">assistant d’import</a> (modèle du rapport d’activité).</p>
+  </section>
+} @else {
+  <app-report-stat-tiles [tiles]="tiles()" />
+
+  <div class="layout">
+    <div class="main">
+      <app-sections-progress [sections]="sections()" [error]="progressError()" [year]="y" [campaign]="c" [canManage]="canManage && !readOnly() && !closed()"
+                             [heading]="staff ? 'Avancement par rubrique' : 'Mes rubriques'" [busy]="busy()"
+                             [emptyText]="staff ? 'Aucune rubrique à afficher.' : 'Aucune rubrique ne vous est attribuée pour le moment.'"
+                             (neant)="setNeant($event)" (remind)="remindOwner($event)" />
+      <div class="charts">
+        <app-completion-donut [sections]="sections()" [error]="progressError()" />
+        <app-entry-activity-chart [weeks]="activity()" [error]="activityError()" [deadline]="c.finSaisie" />
+      </div>
+      <app-summary-preview [summary]="summary()" [error]="summaryError()" [year]="y" [closed]="closed()" />
+      <app-year-comparison [summary]="summary()" [error]="summaryError()" [year]="y" [closed]="closed()" />
+      <app-report-tasks [tasks]="tasks()" [error]="tasksError()" [year]="y" [staff]="staff" />
+    </div>
+
+    <aside class="side" aria-label="Échéances, contributeurs et activité">
+      <app-deadlines-card [campaign]="c" />
+      @if (staff) { <app-contributors-card [list]="contributors()" [canRemind]="!readOnly() && !closed()" (remind)="openRemind()" /> }
+      <app-activity-feed [heading]="staff ? 'Activité récente' : 'Mon activité'" [items]="feed()" [moreLink]="staff ? '/admin/journal' : null"
+                         [note]="staff ? 'Saisies, validations, rejets et générations du rapport.' : 'Vos saisies dans le rapport.'"
+                         [emptyText]="staff ? 'Aucune activité pour cette campagne.' : 'Aucune saisie de votre part pour le moment.'" />
+    </aside>
+  </div>
+
+  <app-quick-generate [versions]="versions()" [error]="versionsError()" [staff]="staff" [closed]="closed()" />
+  @if (staff) { <app-recent-versions [versions]="versions()" [error]="versionsError()" [year]="y" /> }
+}

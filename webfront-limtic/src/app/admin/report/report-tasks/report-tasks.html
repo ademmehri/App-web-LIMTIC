@@ -1,0 +1,36 @@
+<section class="bo-card" aria-labelledby="tasks-title">
+  <header class="bo-card__head head">
+    <div>
+      <h2 class="bo-card__title" id="tasks-title"><app-icon name="check" [size]="18" />{{ staff() ? 'File de travail' : 'Mes tâches' }}</h2>
+      <p class="bo-card__sub">{{ staff() ? 'Lignes à valider, contrôles et rejets de toutes les rubriques.' : 'Vos lignes à compléter et les rejets à corriger.' }}</p>
+    </div>
+    <a class="more" [routerLink]="moreLink()">Voir tout <app-icon name="arrow" [size]="14" /></a>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Tâches">
+    @for (t of tabs(); track t.key; let i = $index) {
+      <button type="button" role="tab" class="tab" [attr.aria-selected]="tab() === t.key" aria-controls="tasks-panel" [id]="'task-tab-' + t.key"
+              [tabindex]="tab() === t.key ? 0 : -1" (click)="tab.set(t.key)" (keydown)="onTabKey($event, i)">
+        {{ t.label }}@if (tasks() !== null) { <span class="count">{{ t.count }}</span> }
+      </button>
+    }
+  </div>
+
+  <div class="panel" id="tasks-panel" role="tabpanel" [attr.aria-labelledby]="'task-tab-' + tab()">
+    <app-data-table [id]="'rapport-taches-' + tab()" caption="Tâches du rapport" [rows]="rows()" [error]="error()" [columns]="columns"
+                    [rowKey]="key" [rowLabel]="label" [primary]="primary" [selectable]="false" [searchable]="false" [canExport]="false"
+                    [syncUrl]="false" [sortMenu]="false" [itemNames]="['tâche', 'tâches']" [emptyTitle]="emptyTitle()" defaultSort="-date"
+                    (action)="onAction($event)">
+      <ng-template dtCell="section" let-t><span class="code" [title]="sectionName(t.section)">{{ t.section }}</span></ng-template>
+      <ng-template dtCell="element" let-t>
+        <span class="el">
+          <strong class="dt-clamp">{{ t.element }}</strong>
+          @if (t.motif) { <span class="el__motif">Motif : {{ t.motif }}</span> }
+          @else if (staff() && t.proprietaire) { <span class="el__owner">{{ t.proprietaire }}</span> }
+        </span>
+      </ng-template>
+      <ng-template dtCell="etat" let-t><app-status-pill [status]="t.etat" [label]="stateLabel(t)" [tone]="stateTone(t)" /></ng-template>
+      <ng-template dtCell="date" let-t><span class="nowrap">{{ day(t.date) }}</span></ng-template>
+    </app-data-table>
+  </div>
+</section>

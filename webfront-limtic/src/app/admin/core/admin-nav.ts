@@ -40,6 +40,10 @@ const STAFF_MENU: NavSection[] = [
     ],
   },
   {
+    label: 'Rapport annuel',
+    items: [{ label: 'Rapport d’activité', icon: 'chart', link: '/admin/rapport' }],
+  },
+  {
     label: 'Vie du laboratoire',
     items: [
       { label: 'Événements', icon: 'calendar', link: '/admin/evenements' },
@@ -66,6 +70,7 @@ const RESEARCHER_MENU: NavSection[] = [
       { label: 'Mes publications', icon: 'file', link: '/admin/mes-publications', counter: 'myPendingPublications' },
       { label: 'Mes étudiants', icon: 'cap', link: '/admin/mes-etudiants' },
       { label: 'Mes projets', icon: 'flask', link: '/admin/projets' },
+      { label: 'Rapport d’activité', icon: 'chart', link: '/admin/rapport' },
       { label: 'Mes événements et actualités', icon: 'news', link: '/admin/actualites' },
       { label: 'Mon compte', icon: 'user', link: '/admin/parametres/compte' },
     ],

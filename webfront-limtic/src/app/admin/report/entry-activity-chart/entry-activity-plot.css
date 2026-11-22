@@ -1,0 +1,27 @@
+.plot { position: relative; width: 100%; overflow: hidden; }
+.plot svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+
+.grid { stroke: var(--bo-line); stroke-width: 1; stroke-dasharray: 3 4; }
+.grid--base { stroke-dasharray: none; }
+.tick { fill: var(--bo-faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+.area { fill: rgb(var(--limtic-green-rgb) / 0.08); }
+.line { fill: none; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.line--s { stroke: var(--chart-1); }
+.line--v { stroke: var(--chart-2); }
+
+.deadline { stroke: var(--limtic-amber); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.deadline__label { fill: var(--bo-amber); font-size: 11px; font-weight: 600; }
+
+.cursor { stroke: rgb(var(--limtic-dark-rgb) / 0.18); stroke-width: 1; }
+.hit { fill: transparent; }
+.pt { cursor: default; outline: none; }
+.pt:focus-visible .hit { fill: rgb(var(--limtic-green-rgb) / 0.08); }
+.dot { fill: var(--limtic-white); stroke-width: 2; opacity: 0; transition: opacity 0.12s ease; }
+.dot--s { stroke: var(--chart-1); }
+.dot--v { stroke: var(--chart-2); }
+.dot.is-on { opacity: 1; }
+
+.tip__bg { fill: var(--limtic-dark); }
+.tip__title { fill: rgb(var(--limtic-white-rgb) / 0.7); font-size: 11.5px; }
+.tip__row { fill: var(--limtic-white); font-size: 13px; font-weight: 600; }

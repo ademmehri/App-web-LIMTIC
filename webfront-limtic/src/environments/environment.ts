@@ -25,6 +25,11 @@ export const environment = {
    * Sinon : /api/moderateur/news, filtré côté navigateur (slug et chapeau calculés, champs absents masqués).
    */
   newsApi: false,
+  /**
+   * true dès que le back expose /api/report/… (docs/backend-todo.md, Y-17). Sinon le tableau de bord du
+   * rapport n'affiche que le récapitulatif provisoire, calculé dans le navigateur.
+   */
+  reportApi: false,
   useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

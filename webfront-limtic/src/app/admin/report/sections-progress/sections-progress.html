@@ -1,0 +1,45 @@
+<section class="bo-card" aria-labelledby="sections-title">
+  <header class="bo-card__head head">
+    <div>
+      <h2 class="bo-card__title" id="sections-title"><app-icon name="layers" [size]="18" />{{ heading() }}</h2>
+      <p class="bo-card__sub">{{ subtitle() }}</p>
+    </div>
+    <label class="sort">
+      <span>Trier</span>
+      <select (change)="setSort($event)">
+        <option value="ordre" [selected]="sort() === 'ordre'">Ordre du rapport</option>
+        <option value="avancement" [selected]="sort() === 'avancement'">Avancement</option>
+        <option value="etat" [selected]="sort() === 'etat'">État</option>
+      </select>
+    </label>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Regroupement des rubriques">
+    @for (g of groups; track g.key; let i = $index) {
+      <button type="button" role="tab" class="tab" [attr.aria-selected]="group() === g.key" aria-controls="sections-panel"
+              [tabindex]="group() === g.key ? 0 : -1" (click)="group.set(g.key)" (keydown)="onTabKey($event, i)">{{ g.label }}</button>
+    }
+  </div>
+
+  <div class="panel" id="sections-panel" role="tabpanel" aria-labelledby="sections-title">
+    @if (error()) {
+      <div class="bo-empty">
+        <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+        <p>L’avancement des rubriques n’est pas disponible pour le moment.</p>
+      </div>
+    } @else if (sections() === null) {
+      @for (i of [0, 1, 2, 3, 4]; track i) { <div class="sk"><span class="bo-skeleton"></span></div> }
+    } @else if (!rows().length) {
+      <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="layers" [size]="22" /></span><p>{{ emptyText() }}</p></div>
+    } @else {
+      @for (s of rows(); track s.code) {
+        <app-section-progress-row [section]="s" [year]="year()" [late]="late(s)" [canManage]="canManage()" (action)="onAction(s, $event)" />
+      }
+    }
+  </div>
+</section>
+
+@if (confirming()) {
+  <app-confirm-dialog heading="Marquer la rubrique comme Néant ?" [message]="confirmName() + ' : aucun élément cette année. La rubrique comptera comme complète ; vous pourrez retirer ce marquage tant que la campagne n’est pas clôturée.'"
+                      confirmLabel="Marquer comme Néant" tone="primary" icon="ban" [busy]="busy()" (confirm)="confirmNeant()" (cancel)="confirming.set(null)" />
+}

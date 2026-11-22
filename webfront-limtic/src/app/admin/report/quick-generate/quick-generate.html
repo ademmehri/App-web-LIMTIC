@@ -1,0 +1,40 @@
+<div class="wrap" [class.wrap--solo]="!staff()">
+  <section class="bo-card gen" aria-labelledby="gen-title">
+    <header class="bo-card__head">
+      <div>
+        <h2 class="bo-card__title" id="gen-title"><app-icon name="download" [size]="18" />Génération rapide</h2>
+        <p class="bo-card__sub">{{ closed() ? 'Documents de la version finale.' : 'Documents provisoires tant que la campagne n’est pas clôturée.' }}</p>
+      </div>
+    </header>
+    <div class="bo-card__body">
+      <ul class="cards">
+        @for (c of cards(); track c.key) {
+          <li class="card">
+            <span class="card__icon"><app-icon [name]="c.icon" [size]="18" /></span>
+            <span class="card__text">
+              <span class="card__title">{{ c.title }}@if (!closed()) { <span class="draft">Provisoire</span> }</span>
+              <span class="card__desc">{{ c.text }}</span>
+            </span>
+            <span class="tip-wrap">
+              <button type="button" class="bo-btn bo-btn--sm gen-btn is-off" aria-disabled="true" [attr.aria-describedby]="'gen-tip-' + c.key">Générer</button>
+              <span class="tip" role="tooltip" [id]="'gen-tip-' + c.key">La génération sera disponible avec la page « Rapports », en préparation.</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  @if (staff()) {
+  <ul class="stats" aria-label="Versions générées">
+    @for (s of stats(); track s.label) {
+      <li class="stat">
+        <span class="stat__label">{{ s.label }}</span>
+        @if (s.value === undefined) { <span class="bo-skeleton stat__sk" aria-hidden="true"></span> }
+        @else { <span class="stat__value" [class.is-na]="s.value === null">{{ s.value ?? '—' }}</span> }
+        @if (s.hint) { <span class="stat__hint">{{ s.hint }}</span> }
+      </li>
+    }
+  </ul>
+  }
+</div>

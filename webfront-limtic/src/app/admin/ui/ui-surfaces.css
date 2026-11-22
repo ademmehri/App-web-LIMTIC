@@ -38,7 +38,7 @@
 .bo-page-head__text p { margin: 0; color: var(--limtic-text-muted); font-size: 14px; }
 .bo-page-head h2 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
 
-.bo-table-wrap { overflow-x: auto; }
+.bo-table-wrap { position: relative; overflow-x: auto; }
 .bo-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .bo-table th {
   position: sticky;

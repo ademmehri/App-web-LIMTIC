@@ -7,6 +7,8 @@ const students = () => import('./members/students-admin/students-admin').then(m 
 const publications = () => import('./publications/publications-admin/publications-admin').then(m => m.PublicationsAdmin);
 const wizard = () => import('./publications/publication-wizard/publication-wizard').then(m => m.PublicationWizard);
 const settings = () => import('./settings/settings-page/settings-page').then(m => m.SettingsPage);
+const reportDashboard = () => import('./report/report-dashboard/report-dashboard').then(m => m.ReportDashboard);
+const reportPlaceholder = () => import('./report/report-placeholder/report-placeholder').then(m => m.ReportPlaceholder);
 const projectEditor = () => import('./projects/project-editor/project-editor').then(m => m.ProjectEditor);
 
 /** Espace d'administration : `/admin/...`, un seul layout, menu et accès selon le rôle. */
@@ -41,6 +43,16 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'projets/:id', data: { title: 'Projet', section: 'Projets' },
         loadComponent: () => import('./projects/project-admin-page/project-admin-page').then(m => m.ProjectAdminPage) },
       { path: 'projets/:id/modifier', canDeactivate: [unsavedSettingsGuard], data: { title: 'Modifier un projet', section: 'Projets' }, loadComponent: projectEditor },
+
+      // ── Rapport annuel ─────────────────────────────────────────────
+      { path: 'rapport', data: { title: 'Rapport d’activité', section: 'Rapport annuel' }, loadComponent: reportDashboard },
+      { path: 'rapport/:annee', data: { title: 'Rapport d’activité', section: 'Rapport annuel' }, loadComponent: reportDashboard },
+      { path: 'rapport/:annee/formulaires', data: { title: 'Formulaires du rapport', section: 'Rapport d’activité', screen: 'formulaires' }, loadComponent: reportPlaceholder },
+      { path: 'rapport/:annee/formulaires/:code', data: { title: 'Formulaire du rapport', section: 'Rapport d’activité', screen: 'formulaires' }, loadComponent: reportPlaceholder },
+      { path: 'rapport/:annee/validation', canActivate: [staffGuard], data: { title: 'Validation', section: 'Rapport d’activité', screen: 'validation' }, loadComponent: reportPlaceholder },
+      { path: 'rapport/:annee/controles', canActivate: [staffGuard], data: { title: 'Contrôles', section: 'Rapport d’activité', screen: 'controles' }, loadComponent: reportPlaceholder },
+      { path: 'rapport/:annee/recapitulatif', data: { title: 'Récapitulatif', section: 'Rapport d’activité', screen: 'recapitulatif' }, loadComponent: reportPlaceholder },
+      { path: 'rapports', canActivate: [staffGuard], data: { title: 'Rapports', section: 'Rapport annuel', screen: 'rapports' }, loadComponent: reportPlaceholder },
 
       // ── Vie du laboratoire ─────────────────────────────────────────
       { path: 'evenements', canActivate: [staffGuard], data: { title: 'Événements', section: 'Vie du laboratoire' },

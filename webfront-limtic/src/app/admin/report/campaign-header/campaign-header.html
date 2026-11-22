@@ -1,0 +1,94 @@
+@let c = campaign();
+<section class="head bo-card" aria-labelledby="campaign-title">
+  <div class="head__top">
+    <div class="head__titles">
+      <p class="eyebrow">Rapport d’activité</p>
+      <div class="title-row">
+        <h2 class="title" id="campaign-title">Campagne {{ year() }}</h2>
+        <label class="year">
+          <span class="visually-hidden">Année du rapport</span>
+          <select [value]="year()" (change)="onYear($event)">
+            @for (y of years(); track y) { <option [value]="y" [selected]="y === year()">{{ y }}</option> }
+          </select>
+          <app-icon class="year__chevron" name="chevron" [size]="14" />
+        </label>
+        @if (readOnly()) { <span class="ro"><app-icon name="lock" [size]="13" /> Lecture seule</span> }
+      </div>
+      <p class="welcome">
+        @if (firstName()) { Bonjour, {{ firstName() }}. }
+        @if (c) { Voici l’avancement du rapport {{ year() }}. } @else { Aucune campagne n’est encore ouverte pour {{ year() }}. }
+      </p>
+    </div>
+
+    @if (countdown(); as cd) {
+      <p class="countdown" [class]="'countdown countdown--' + cd.tone">
+        <app-icon name="clock" [size]="16" />
+        <span><strong>{{ cd.text }}</strong><span class="countdown__date">{{ cd.detail }}</span></span>
+      </p>
+    }
+  </div>
+
+  @if (c) {
+    <app-campaign-stepper class="stepper" [campaign]="c" />
+
+    <div class="actions">
+      @if (next(); as n) {
+        <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy()" (click)="ask({ kind: 'transition', to: n.to })">
+          <app-icon [name]="n.to === 'CLOTUREE' ? 'lock' : 'check'" [size]="16" /> {{ n.label }}
+        </button>
+      }
+      @if (canReopen()) {
+        <button type="button" class="bo-btn" [disabled]="busy()" (click)="ask({ kind: 'reopen' })"><app-icon name="undo" [size]="16" /> Rouvrir</button>
+      }
+      @if (showRemind()) {
+        <button type="button" class="bo-btn" [disabled]="busy() || !late().length" (click)="ask({ kind: 'remind' })">
+          <app-icon name="mail" [size]="16" /> Relancer les contributeurs
+          @if (late().length) { <span class="badge">{{ late().length }}</span> }
+        </button>
+      }
+      <span class="tip-wrap">
+        <button type="button" class="bo-btn bo-btn--ghost is-off" aria-disabled="true" aria-describedby="gen-tip"><app-icon name="file" [size]="16" /> Générer un rapport provisoire</button>
+        <span class="tip" role="tooltip" id="gen-tip">Disponible avec l’écran de génération du rapport, en préparation.</span>
+      </span>
+    </div>
+  }
+</section>
+
+@switch (pending()?.kind) {
+  @case ('transition') {
+    @let t = next()!;
+    <app-confirm-dialog [heading]="t.heading" [message]="t.to === 'CLOTUREE' ? closeMessage() : t.message" [confirmLabel]="t.label"
+                        [tone]="t.to === 'CLOTUREE' && (blocking() ?? 0) > 0 ? 'danger' : 'primary'" [icon]="t.to === 'CLOTUREE' ? 'lock' : 'check'"
+                        [busy]="busy()" (confirm)="confirm()" (cancel)="pending.set(null)" />
+  }
+  @case ('reopen') {
+    <app-confirm-dialog heading="Rouvrir la campagne ?" message="La campagne repasse en revue : les données sont déverrouillées et la version finale devra être régénérée."
+                        confirmLabel="Rouvrir" tone="primary" icon="undo" [busy]="busy()" (confirm)="confirm()" (cancel)="pending.set(null)">
+      <div class="bo-field" [class.is-invalid]="motifError()">
+        <label for="reopen-motif">Motif de la réouverture<span class="bo-req" aria-hidden="true">*</span></label>
+        <textarea id="reopen-motif" rows="3" maxlength="400" required [value]="motif()" (input)="motif.set($any($event.target).value); motifError.set(false)"
+                  [attr.aria-invalid]="motifError()" [attr.aria-describedby]="motifError() ? 'reopen-err' : null"></textarea>
+        @if (motifError()) { <p class="bo-field__error" id="reopen-err" role="alert">Indiquez le motif : il est conservé dans le journal d’audit.</p> }
+      </div>
+    </app-confirm-dialog>
+  }
+  @case ('remind') {
+    <app-confirm-dialog heading="Relancer les contributeurs" message="Un e-mail sera envoyé aux contributeurs sélectionnés, qui ont des rubriques en retard."
+                        confirmLabel="Envoyer la relance" tone="primary" icon="mail" [busy]="busy()" (confirm)="confirm()" (cancel)="pending.set(null)">
+      <fieldset class="recipients">
+        <legend class="bo-label">Destinataires</legend>
+        @for (l of late(); track l.nom) {
+          <label class="recipient">
+            <input type="checkbox" [checked]="selected().has(l.nom)" (change)="toggle(l.nom, $any($event.target).checked)" />
+            <span>{{ l.nom }}</span><span class="recipient__late">{{ l.retard }} en retard</span>
+          </label>
+        }
+      </fieldset>
+      <div class="bo-field">
+        <label for="remind-msg">Message</label>
+        <textarea id="remind-msg" rows="6" [value]="message()" (input)="message.set($any($event.target).value)"></textarea>
+      </div>
+      @if (!selected().size) { <p class="bo-field__error" role="alert">Choisissez au moins un destinataire.</p> }
+    </app-confirm-dialog>
+  }
+}

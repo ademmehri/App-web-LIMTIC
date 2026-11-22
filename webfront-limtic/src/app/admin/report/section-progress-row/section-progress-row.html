@@ -1,0 +1,48 @@
+@let s = section();
+<div class="row">
+  <span class="code" aria-hidden="true">{{ s.code }}</span>
+  <div class="main">
+    <a class="name" [routerLink]="['/admin/rapport', year(), 'formulaires', s.code]">
+      <span class="visually-hidden">{{ s.code }} : </span>{{ def().nom }}
+    </a>
+    <p class="meta">
+      @if (s.responsable) { <span>{{ s.responsable.nom }}</span><span class="sep" aria-hidden="true">·</span> }
+      <span>{{ lines() }}</span>
+    </p>
+  </div>
+  <div class="progress">
+    <span class="bar" role="progressbar" [attr.aria-valuenow]="percent()" aria-valuemin="0" aria-valuemax="100"
+          [attr.aria-label]="'Avancement de ' + s.code">
+      <span [class]="'bar__fill w' + percent()" [class.is-done]="percent() === 100" [class.is-warn]="late()"></span>
+    </span>
+    <span class="progress__pct">{{ percent() }} %</span>
+  </div>
+  <div class="state">
+    <app-status-pill [status]="state()" [label]="stateLabel()" [tone]="tone()" />
+    @if (late()) { <app-status-pill status="RETARD" label="En retard" tone="warning" /> }
+  </div>
+  <div class="tools">
+    @if (canManage()) {
+      <div class="more">
+        <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()"
+                [attr.aria-label]="'Actions pour ' + s.code" (click)="menuOpen.set(!menuOpen())">
+          <app-icon name="more" [size]="16" />
+        </button>
+        @if (menuOpen()) {
+          <ul class="menu" role="menu">
+            @if (canNeant()) {
+              <li role="none"><button type="button" role="menuitem" (click)="emit('neant')"><app-icon name="ban" [size]="15" /> Marquer comme Néant</button></li>
+            }
+            @if (s.neant) {
+              <li role="none"><button type="button" role="menuitem" (click)="emit('unneant')"><app-icon name="undo" [size]="15" /> Retirer « Néant »</button></li>
+            }
+            <li role="none">
+              <button type="button" role="menuitem" [disabled]="!s.responsable" (click)="emit('remind')"><app-icon name="mail" [size]="15" /> Relancer le responsable</button>
+            </li>
+          </ul>
+        }
+      </div>
+    }
+    <a class="go" [routerLink]="['/admin/rapport', year(), 'formulaires', s.code]" tabindex="-1" aria-hidden="true"><app-icon name="chevron" [size]="16" /></a>
+  </div>
+</div>

@@ -20,6 +20,8 @@ export class DonutCard {
   readonly subtitle = input('');
   readonly slices = input.required<DonutSlice[]>();
   readonly caption = input('au total');
+  /** Valeur affichée au centre à la place du total (« 74 % »). */
+  readonly centerValue = input<string | null>(null);
   readonly loading = input(false);
   readonly emptyText = input('Aucune donnée à répartir.');
 
