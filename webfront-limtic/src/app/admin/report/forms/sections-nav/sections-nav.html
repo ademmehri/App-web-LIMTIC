@@ -1,0 +1,51 @@
+<label class="picker">
+  <span class="picker__label">Rubrique</span>
+  <span class="picker__field">
+    <select (change)="onSelect($event)">
+      @if (!current()) { <option value="" selected>Choisir une rubrique…</option> }
+      @for (o of options(); track o.code) { <option [value]="o.code" [selected]="o.code === current()">{{ o.label }}</option> }
+    </select>
+    <app-icon class="picker__chevron" name="chevron" [size]="14" />
+  </span>
+</label>
+
+<nav class="nav" aria-labelledby="sections-nav-title">
+  <header class="nav__head">
+    <h2 class="nav__title" id="sections-nav-title"><app-icon name="layers" [size]="17" />Rubriques {{ year() }}</h2>
+    <label class="bo-search nav__search">
+      <span class="visually-hidden">Rechercher une rubrique</span>
+      <app-icon name="search" [size]="15" />
+      <input class="bo-input" type="search" placeholder="Rechercher une rubrique" [value]="query()" (input)="query.set($any($event.target).value)" />
+    </label>
+    @if (canFilterMine()) {
+      <label class="nav__mine">
+        <input type="checkbox" [checked]="mineOnly()" (change)="mineOnly.set($any($event.target).checked)" />
+        Seulement mes rubriques
+      </label>
+    }
+  </header>
+
+  <div class="nav__list">
+    @if (sections() === null) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) { <span class="bo-skeleton nav__sk" aria-hidden="true"></span> }
+    } @else if (!groups().length) {
+      <p class="nav__empty">{{ query() || mineOnly() ? 'Aucune rubrique ne correspond.' : 'Aucune rubrique ne vous est attribuée.' }}</p>
+    } @else {
+      @for (g of groups(); track g.key) {
+        <p class="nav__group" [id]="'nav-g-' + g.key">{{ g.label }}</p>
+        <ul [attr.aria-labelledby]="'nav-g-' + g.key">
+          @for (i of g.items; track i.code) {
+            <li><app-section-nav-item [code]="i.code" [label]="i.label" [sub]="i.sub" [state]="i.state" [active]="i.code === current()" [link]="i.link" /></li>
+          }
+        </ul>
+      }
+    }
+  </div>
+
+  <footer class="nav__foot">
+    <p class="nav__progress"><strong>{{ done() ?? '—' }} / {{ total() }}</strong> rubriques complètes</p>
+    <span class="bar" role="progressbar" aria-label="Rubriques complètes" [attr.aria-valuenow]="done() ?? 0" aria-valuemin="0" [attr.aria-valuemax]="total()">
+      <span class="bar__fill" [class]="'bar__fill w' + ratio()"></span>
+    </span>
+  </footer>
+</nav>

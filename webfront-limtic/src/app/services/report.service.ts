@@ -4,7 +4,7 @@ import { Observable, catchError, delay, forkJoin, from, map, of, throwError } fr
 
 import { environment } from '../../environments/environment';
 import {
-  ActivityWeek, AttentionPoint, CampaignSettings, CampaignStatus, CampaignTask, CarryOverPreview, RecordPage, ReminderRequest,
+  ActivityWeek, AttentionPoint, BudgetForm, BudgetLine, RecordDetail, ResumeForm, SectionRow, CampaignSettings, CampaignStatus, CampaignTask, CarryOverPreview, RecordPage, ReminderRequest,
   ReportCampaign, ReportCampaignDetail, ReportChecks, ReportEvent, ReportProgress, ReportRecord, ReportSummary, ReportTask,
   ReportVersion, SectionCode, TransitionCheck,
 } from '../models/report.model';
@@ -20,6 +20,7 @@ import { HomeDataService } from './home-data.service';
 
 type MockModule = typeof import('../mocks/report.mock');
 type CampaignMock = typeof import('../mocks/report-campaign.mock');
+type FormsMock = typeof import('../mocks/report-forms.mock');
 
 /** Erreur des écrans du rapport tant que le back n'expose pas /api/report. */
 export class ReportUnavailableError extends Error {
@@ -95,9 +96,64 @@ export class ReportService {
   }
 
   /** PATCH /api/report/{year}/records/{id}/status { etat, motif } — motif obligatoire pour un rejet. */
-  setRecordStatus(year: number, id: string, etat: 'SOUMIS' | 'VALIDE' | 'REJETE', motif: string | null): Observable<ReportRecord> {
-    return this.fromCampaignMock(m => m.mockSetRecordStatus(year, id, etat, motif))
+  setRecordStatus(year: number, id: string, etat: 'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'REJETE', motif: string | null, actor = ''): Observable<ReportRecord> {
+    return this.fromCampaignMock(m => m.mockSetRecordStatus(year, id, etat, motif, actor || undefined))
       ?? this.remote(() => this.http.patch<ReportRecord>(`${this.api}/${year}/records/${encodeURIComponent(id)}/status`, { etat, motif }));
+  }
+
+  /** GET /api/report/{year}/sections/{code}/records?mine= — lignes d'une rubrique avec les cellules du tableau du rapport. */
+  sectionRows(year: number, code: SectionCode, me: string, mine: boolean): Observable<SectionRow[]> {
+    return this.fromFormsMock(m => m.mockSectionRows(year, code, me, mine))
+      ?? this.remote(() => this.http.get<SectionRow[]>(`${this.api}/${year}/sections/${code}/records`, { params: { mine } }));
+  }
+
+  /** GET /api/report/{year}/records/{id} (ligne, problèmes) et /history (historique), réunis par le serveur. */
+  recordDetail(year: number, id: string, me: string): Observable<RecordDetail> {
+    return this.fromFormsMock(m => m.mockRecordDetail(year, id, me))
+      ?? this.remote(() => this.http.get<RecordDetail>(`${this.api}/${year}/records/${encodeURIComponent(id)}`));
+  }
+
+  /** POST /api/forms/{code} (création) ou PUT /api/forms/{code}/{id} : rubriques propres au rapport. */
+  saveFormRecord(year: number, code: SectionCode, valeurs: Record<string, string | null>, id: string | null, me: string): Observable<SectionRow> {
+    const body = { annee: year, valeurs };
+    return this.fromFormsMock(m => m.mockSaveFormRecord(year, code, valeurs, id, me))
+      ?? this.remote(() => (id
+        ? this.http.put<SectionRow>(`${environment.apiUrl}/forms/${code}/${encodeURIComponent(id)}`, body)
+        : this.http.post<SectionRow>(`${environment.apiUrl}/forms/${code}`, body)));
+  }
+
+  /** DELETE /api/forms/{code}/{id} */
+  deleteFormRecord(year: number, code: SectionCode, id: string): Observable<void> {
+    return this.fromFormsMock(m => m.mockDeleteFormRecord(year, id))
+      ?? this.remote(() => this.http.delete<void>(`${environment.apiUrl}/forms/${code}/${encodeURIComponent(id)}`, { params: { annee: year } }));
+  }
+
+  /** GET /api/forms/F2?annee= */
+  resume(year: number): Observable<ResumeForm> {
+    return this.fromFormsMock(m => m.mockResume(year)) ?? this.remote(() => this.http.get<ResumeForm>(`${environment.apiUrl}/forms/F2`, { params: { annee: year } }));
+  }
+
+  /** PUT /api/forms/F2 { annee, historique, thematiques, bilan, soumettre } */
+  saveResume(year: number, form: Pick<ResumeForm, 'historique' | 'thematiques' | 'bilan'>, submit: boolean, me: string): Observable<ResumeForm> {
+    return this.fromFormsMock(m => m.mockSaveResume(year, form, submit, me))
+      ?? this.remote(() => this.http.put<ResumeForm>(`${environment.apiUrl}/forms/F2`, { annee: year, ...form, soumettre: submit }));
+  }
+
+  /** GET /api/forms/F18?annee= */
+  budget(year: number): Observable<BudgetForm> {
+    return this.fromFormsMock(m => m.mockBudget(year)) ?? this.remote(() => this.http.get<BudgetForm>(`${environment.apiUrl}/forms/F18`, { params: { annee: year } }));
+  }
+
+  /** PUT /api/forms/F18 { annee, lignes, soumettre } */
+  saveBudget(year: number, lignes: BudgetLine[], submit: boolean, me: string): Observable<BudgetForm> {
+    return this.fromFormsMock(m => m.mockSaveBudget(year, lignes, submit, me))
+      ?? this.remote(() => this.http.put<BudgetForm>(`${environment.apiUrl}/forms/F18`, { annee: year, lignes, soumettre: submit }));
+  }
+
+  /** POST /api/report/{year}/records/bulk-status { ids, etat, motif } — motif commun obligatoire pour un rejet. */
+  bulkStatus(year: number, ids: string[], etat: 'VALIDE' | 'REJETE', motif: string | null, actor = ''): Observable<{ traites: number }> {
+    return this.fromFormsMock(m => m.mockBulkStatus(year, ids, etat, motif, actor))
+      ?? this.remote(() => this.http.post<{ traites: number }>(`${this.api}/${year}/records/bulk-status`, { ids, etat, motif }));
   }
 
   /** POST /api/report/{year}/records/bulk-validate { ids } */
@@ -147,9 +203,9 @@ export class ReportService {
   }
 
   /** PATCH /api/report/{year}/sections/{code} { neant } */
-  setNeant(year: number, code: SectionCode, neant: boolean): Observable<ReportProgress> {
-    return this.fromMock(m => m.mockSetNeant(year, code, neant))
-      ?? this.remote(() => this.http.patch<ReportProgress>(`${this.api}/${year}/sections/${code}`, { neant }));
+  setNeant(year: number, code: SectionCode, neant: boolean, motif: string | null = null): Observable<ReportProgress> {
+    return this.fromMock(m => m.mockSetNeant(year, code, neant, motif))
+      ?? this.remote(() => this.http.patch<ReportProgress>(`${this.api}/${year}/sections/${code}`, { neant, motif }));
   }
 
   /** POST /api/report/{year}/reminders */
@@ -195,6 +251,11 @@ export class ReportService {
 
   private remote<T>(call: () => Observable<T>): Observable<T> {
     return environment.reportApi ? call() : throwError(() => new ReportUnavailableError());
+  }
+
+  private fromFormsMock<T>(pick: (m: FormsMock) => T): Observable<T> | null {
+    if (!environment.useMocks) return null;
+    return from(import('../mocks/report-forms.mock')).pipe(map(pick), delay(250));
   }
 
   private fromCampaignMock<T>(pick: (m: CampaignMock) => T): Observable<T> | null {

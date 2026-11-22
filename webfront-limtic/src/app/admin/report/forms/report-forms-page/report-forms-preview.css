@@ -1,0 +1,11 @@
+/* Aperçu « document » du tableau d'une rubrique, tel qu'il figurera dans le rapport. */
+.doc { display: grid; gap: 12px; padding: 24px; border: 1px solid var(--bo-line); border-radius: 6px; background: var(--limtic-white); box-shadow: 0 10px 30px -22px rgb(var(--limtic-dark-rgb) / 0.4); }
+.doc__kicker { margin: 0; color: var(--limtic-text-muted); font-family: var(--font-serif); font-size: 13px; font-style: italic; }
+.doc__title { margin: 0; font-family: var(--font-serif); font-size: 19px; font-weight: 700; }
+.doc__wrap { overflow-x: auto; }
+.doc__table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.doc__table th, .doc__table td { padding: 7px 9px; border: 1px solid #C9D0CF; text-align: left; vertical-align: top; }
+.doc__table th { background: var(--bo-bg); font-weight: 700; }
+.doc__empty { color: var(--limtic-text-muted); font-style: italic; text-align: center; }
+.doc__nil { margin: 8px 0; font-family: var(--font-serif); font-size: 16px; font-style: italic; }
+.doc__note { margin: 0; color: var(--limtic-text-muted); font-size: 12.5px; }

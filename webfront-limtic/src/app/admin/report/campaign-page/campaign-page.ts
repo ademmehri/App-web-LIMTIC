@@ -12,7 +12,7 @@ import {
   AttentionKey, CampaignSettings, CampaignStatus, CampaignTask, RecordState, ReportCampaignDetail, SectionCode,
 } from '../../../models/report.model';
 import { LOADING, Loadable, toLoadable } from '../../../researchers/loadable';
-import { CampaignRole, RECORD_STATE_LABEL, isStale, rightsFor, visibleTo } from '../../../report/campaign-rules';
+import { RECORD_STATE_LABEL, isStale, rightsFor, roleOf, visibleTo } from '../../../report/campaign-rules';
 import { CAMPAIGN_STEPS, SECTION_COUNT, isDone, pct } from '../../../report/report-sections';
 import { AdminAccess } from '../../core/admin-access.service';
 import { MemberOptionsService } from '../../core/member-options.service';
@@ -33,7 +33,6 @@ import { num, plural, shortDay } from '../report-format';
 const dataOf = <T>(l: Loadable<T>): T | null => (l.status === 'ok' ? l.data : null);
 const failed = (l: Loadable<unknown>) => l.status === 'error';
 
-const ROLE: Record<string, CampaignRole> = { admin: 'super-admin', director: 'directeur', researcher: 'chercheur' };
 const STATUS_PILL: Record<CampaignStatus, [string, PillTone]> = {
   PREPARATION: ['Préparation', 'neutral'], SAISIE: ['Saisie ouverte', 'success'], REVUE: ['Revue', 'teal'], CLOTUREE: ['Clôturée', 'forest'],
 };
@@ -74,7 +73,7 @@ export class CampaignPage {
     const u = inject(AuthService).user();
     return u ? `${u.prenom} ${u.nom}`.trim() : '';
   })();
-  protected readonly rights = computed(() => rightsFor(ROLE[this.access.role() ?? ''] ?? 'chercheur'));
+  protected readonly rights = computed(() => rightsFor(roleOf(this.access.role())));
   protected readonly staff = computed(() => this.rights().seeAll);
 
   protected readonly year = toSignal(this.route.paramMap.pipe(map(p => {

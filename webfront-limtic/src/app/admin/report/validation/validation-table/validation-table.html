@@ -1,0 +1,81 @@
+@if (error()) {
+  <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="check" [size]="22" /></span><p>La file de validation n’est pas disponible pour le moment.</p></div>
+} @else if (rows() === null) {
+  <div class="sk" aria-hidden="true">@for (i of [1, 2, 3, 4, 5]; track i) { <span class="bo-skeleton"></span> }</div>
+} @else if (!rows()!.length) {
+  <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="check" [size]="22" /></span><p>{{ emptyText() }}</p></div>
+} @else {
+  <div class="wrap">
+    <table class="vt">
+      <caption class="visually-hidden">Lignes du rapport à valider</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="vt__pick">
+            @if (selectableIds().length) {
+              <input type="checkbox" [checked]="allSelected()" (change)="toggleAll.emit({ ids: selectableIds(), on: $any($event.target).checked })"
+                     aria-label="Sélectionner toutes les lignes soumises affichées" />
+            }
+          </th>
+          @for (c of columns; track c.key) {
+            <th scope="col" [attr.aria-sort]="ariaSort(c.key)" [class.is-end]="c.key === 'etat'">
+              <button type="button" class="sort" (click)="setSort(c.key)">
+                <app-icon [name]="c.icon" [size]="14" />{{ c.label }}
+                <span class="sort__arrow" [class.is-on]="sort().key === c.key" [class.is-desc]="sort().key === c.key && sort().desc" aria-hidden="true"></span>
+              </button>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of visible(); track r.id) {
+          @let a = ability()(r);
+          <tr [class.is-updated]="flash() === r.id" [class.is-active]="activeId() === r.id" [class.is-selected]="selected().has(r.id)" (click)="rowClick($event, r)">
+            <td class="vt__pick">
+              @if (r.etat === 'SOUMIS') {
+                <input type="checkbox" [checked]="selected().has(r.id)" (change)="toggle.emit({ id: r.id, on: $any($event.target).checked })" [attr.aria-label]="'Sélectionner ' + r.intitule" />
+              }
+            </td>
+            <td class="vt__title">
+              <button type="button" class="link" (click)="open.emit(r)">{{ r.intitule }}</button>
+              @if (r.motif && r.etat === 'REJETE') { <span class="vt__sub">{{ r.motif }}</span> }
+            </td>
+            <td><span class="code" [attr.title]="sectionName(r.section)">{{ r.section }}</span></td>
+            <td><span class="who"><app-avatar [name]="r.auteur" [size]="24" /><span>{{ r.auteur }}</span>@if (r.mienne) {<span class="you">vous</span>}</span></td>
+            <td class="is-num">{{ r.soumisLe ? shortDay(r.soumisLe) : '—' }}</td>
+            <td>
+              @if (r.pieceJointe; as f) { <a class="file" [href]="f.url" target="_blank" rel="noopener" [attr.title]="f.nom"><app-icon name="paperclip" [size]="13" /><span>{{ f.nom }}</span></a> }
+              @else { <span class="bo-muted">—</span> }
+            </td>
+            <td class="is-end">
+              @if (r.etat === 'SOUMIS') {
+                <span class="act">
+                  @if (a.reject) {
+                    <button type="button" class="act__x" [disabled]="busy()" [attr.aria-label]="'Rejeter : ' + subject(r)" data-tip="Rejeter" (click)="reject.emit(r)"><app-icon name="close" [size]="14" /></button>
+                  }
+                  @if (a.validate) {
+                    <button type="button" class="act__ok" [disabled]="busy()" [attr.aria-label]="'Valider : ' + subject(r)" (click)="validate.emit(r)"><app-icon name="check" [size]="14" /> Valider</button>
+                  } @else if (a.self) {
+                    <span class="self" tabindex="0" [attr.aria-label]="'Vous avez saisi cette ligne : un autre validateur doit la valider'">
+                      <app-icon name="lock" [size]="13" /> Votre saisie
+                      <span class="self__tip" role="tooltip">Vous avez saisi cette ligne : un autre validateur doit la valider.</span>
+                    </span>
+                  } @else {
+                    <span class="pill pill--wait">À valider</span>
+                  }
+                </span>
+              } @else {
+                <span class="pill" [class]="'pill pill--' + r.etat.toLowerCase()" tabindex="0" [attr.aria-label]="decision(r) || stateLabel[r.etat]">
+                  <app-icon [name]="r.etat === 'REJETE' ? 'close' : r.etat === 'BROUILLON' ? 'edit' : 'check'" [size]="12" />{{ stateLabel[r.etat] }}
+                  @if (decision(r)) { <span class="pill__tip" role="tooltip">{{ decision(r) }}</span> }
+                </span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (sorted().length > visible().length) {
+    <button type="button" class="more" (click)="more()">Afficher plus ({{ sorted().length - visible().length }} restantes)</button>
+  }
+}

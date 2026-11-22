@@ -1,0 +1,30 @@
+@let c = config();
+<app-data-table [id]="'rapport-' + c.code" [caption]="c.code + ' — ' + c.titre" [rows]="rows()" [error]="error()" [columns]="columns()"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()" [filters]="filters" [primary]="primary" [actions]="actions()"
+                [addLabel]="null" [canExport]="false" [selectable]="false" [syncUrl]="false" [itemNames]="[c.unite[0], c.unite[1]]"
+                [searchPlaceholder]="'Rechercher dans ' + c.code + '…'" [emptyTitle]="'Aucune ligne dans ' + c.code" exportName="rubrique"
+                (action)="onAction($event)" (retry)="retry.emit()">
+  <ng-template dtCell="cin" let-r><app-cin-mask [cin]="r.cellules['cin']" /></ng-template>
+  @for (k of dateKeys; track k) {
+    <ng-template [dtCell]="k" let-r>{{ r.cellules[k] ? shortDay(r.cellules[k]) : '—' }}</ng-template>
+  }
+  <ng-template dtCell="fichier" let-r>
+    @if (r.pieceJointe; as f) { <a class="file" [href]="f.url" target="_blank" rel="noopener"><app-icon name="paperclip" [size]="14" />PDF</a> }
+    @else { <span class="bo-muted">—</span> }
+  </ng-template>
+  <ng-template dtCell="etat" let-r>
+    @let m = missing(r);
+    <span class="state">
+      <span class="state__row">
+        <app-status-pill [label]="stateText(r)" [tone]="toneOf(r)" />
+        @if (m.length) {
+          <span class="gap" tabindex="0" [attr.aria-label]="'Ligne incomplète : ' + m.join(', ')">
+            <app-icon name="alert" [size]="14" />
+            <span class="gap__tip" role="tooltip">{{ m.join(' · ') }}</span>
+          </span>
+        }
+      </span>
+      @if (r.etat === 'REJETE' && r.motif) { <span class="state__motif" [attr.title]="r.motif">{{ r.motif }}</span> }
+    </span>
+  </ng-template>
+</app-data-table>

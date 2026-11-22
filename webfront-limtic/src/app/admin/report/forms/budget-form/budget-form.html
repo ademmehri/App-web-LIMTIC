@@ -1,0 +1,88 @@
+@let d = data();
+<section class="bo-card form" aria-label="Budget de la structure">
+  @if (error()) {
+    <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="chart" [size]="22" /></span><p>Le budget n’est pas disponible pour le moment.</p></div>
+  } @else if (!d) {
+    <span class="bo-skeleton sk" aria-hidden="true"></span>
+  } @else {
+    <div class="status">
+      <app-status-pill [label]="stateLabel[d.etat]" [tone]="stateTone[d.etat]" />
+      @if (d.misAJourLe) { <span class="status__by">Modifié le {{ dateTime(d.misAJourLe) }}@if (d.misAJourPar) { par {{ d.misAJourPar }} }</span> }
+    </div>
+    @if (d.etat === 'REJETE' && d.motif) { <p class="rejected"><app-icon name="close" [size]="15" /><span><strong>Rejeté :</strong> {{ d.motif }}</span></p> }
+    @if (d.etat === 'SOUMIS') { <p class="info"><app-icon name="clock" [size]="15" /><span>Soumis : en attente de validation.</span></p> }
+    @if (!canEdit() && !readOnly()) { <p class="info"><app-icon name="lock" [size]="15" /><span>Le budget est saisi par la direction.</span></p> }
+    @if (overCount()) {
+      <p class="warn" role="alert"><app-icon name="alert" [size]="15" /><span>{{ overCount() > 1 ? overCount() + ' rubriques ont' : '1 rubrique a' }} plus de crédits engagés qu’alloués : vérifiez les montants.</span></p>
+    }
+
+    <div class="bo-table-wrap">
+      <table class="bo-table budget">
+        <caption class="visually-hidden">Budget {{ year() }} par rubrique budgétaire, en dinars</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="budget__name">Rubrique budgétaire</th>
+            <th scope="col" class="is-end">Crédits alloués (TND)</th>
+            <th scope="col" class="is-end">Crédits engagés (TND)</th>
+            <th scope="col" class="is-end">Reliquat (TND)</th>
+            @if (editable()) { <th scope="col"><span class="visually-hidden">Actions</span></th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of view(); track $index; let i = $index) {
+            <tr [class.is-over]="r.over">
+              <td>
+                @if (editable()) {
+                  <input class="cell" [id]="'budget-r-' + i" [value]="r.rubrique" (input)="set(i, 'rubrique', $event)" placeholder="Équipement, fonctionnement…"
+                         [attr.aria-label]="'Rubrique, ligne ' + (i + 1)" [attr.aria-invalid]="!!r.noName" />
+                } @else { {{ r.rubrique || '—' }} }
+              </td>
+              <td class="is-end">
+                @if (editable()) {
+                  <input class="cell cell--num" inputmode="decimal" [value]="r.alloue" (input)="set(i, 'alloue', $event)" (blur)="tidy(i, 'alloue')"
+                         [attr.aria-label]="'Crédits alloués, ' + (r.rubrique || 'ligne ' + (i + 1))" [attr.aria-invalid]="r.aBad" />
+                } @else { {{ money(r.a) }} }
+              </td>
+              <td class="is-end">
+                @if (editable()) {
+                  <input class="cell cell--num" inputmode="decimal" [value]="r.engage" (input)="set(i, 'engage', $event)" (blur)="tidy(i, 'engage')"
+                         [attr.aria-label]="'Crédits engagés, ' + (r.rubrique || 'ligne ' + (i + 1))" [attr.aria-invalid]="r.eBad" />
+                } @else { {{ money(r.e) }} }
+              </td>
+              <td class="is-end is-num reliquat">{{ r.bad ? 'Montant invalide' : money(r.reliquat) }}</td>
+              @if (editable()) {
+                <td class="is-end">
+                  <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost bo-btn--danger-text" [attr.aria-label]="'Supprimer la ligne ' + (r.rubrique || i + 1)" (click)="remove(i)">
+                    <app-icon name="trash" [size]="15" />
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td class="is-end is-num">{{ money(totals().a) }}</td>
+            <td class="is-end is-num">{{ money(totals().e) }}</td>
+            <td class="is-end is-num" [class.is-neg]="totals().r < 0">{{ money(totals().r) }}</td>
+            @if (editable()) { <td></td> }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    @if (editable()) {
+      <footer class="foot">
+        <button type="button" class="bo-btn bo-btn--sm" (click)="add()"><app-icon name="plus" [size]="15" /> Ajouter une rubrique</button>
+        <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy() || invalid() || !named()" (click)="save(true)">
+          <app-icon name="upload" [size]="15" /> Soumettre pour validation
+        </button>
+      </footer>
+    }
+  }
+</section>
+
+@if (dirty() && editable()) {
+  <app-unsaved-changes-bar [busy]="busy()" [valid]="!invalid()" (save)="save()" (discard)="discard()" />
+}

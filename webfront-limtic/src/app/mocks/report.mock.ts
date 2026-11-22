@@ -7,7 +7,7 @@
  * 2025 : campagne clôturée (rapport importé), toutes les lignes validées. 2026 : saisie ouverte.
  */
 import {
-  ActivityWeek, CampaignStatus, ReminderRequest, ReportCampaign, ReportChecks, ReportEvent, ReportProgress, ReportSummary,
+  ActivityWeek, CampaignStatus, RecordEvent, ReminderRequest, ReportCampaign, ReportChecks, ReportEvent, ReportProgress, ReportSummary,
   ReportTask, ReportVersion, SectionCode, SectionOwner,
 } from '../models/report.model';
 import { RuleSources, computeSummary } from '../report/report-rules';
@@ -37,6 +37,11 @@ interface Line {
   /** Personne concernée (doctorant, chercheur…), `null` pour une publication, un événement… */
   person: string | null;
   axe: string | null;
+  /** Valeurs saisies (rubriques propres au rapport : F2, F8, F10, F11, F12, F16, F18). */
+  valeurs?: Record<string, string | null> | null;
+  validator?: string | null;
+  /** Changements d'état faits pendant la session (historique). */
+  history?: RecordEvent[];
 }
 
 const person = (slug: string): SectionOwner => {
@@ -66,7 +71,7 @@ const MOTIFS = [
 ];
 
 /** Conventions signées par le laboratoire (seules données propres à ce jeu). */
-const CONVENTIONS = [
+export const CONVENTIONS = [
   { nom: 'Convention de coopération avec une université méditerranéenne', dateSignature: '2025-03-12', dateFin: '2028-03-11' },
   { nom: 'Accord de partenariat avec un service hospitalier', dateSignature: '2026-02-02', dateFin: null },
 ];
@@ -125,7 +130,7 @@ function sources(year: number): Sources {
     },
     items: {
       F1: [['f1', 'Fiche d’identité du laboratoire', owner('F1')]],
-      F2: [['f2-h', 'Historique', owner('F2')], ['f2-t', 'Thématiques', owner('F2')], ['f2-b', 'Bilan de l’année', owner('F2')]],
+      F2: [['f2', 'Résumé (historique, thématiques, bilan)', owner('F2')]],
       F3: chercheurs.map(p => [`c-${p.slug}`, `Enseignant-chercheur : ${short(p.prenom, p.nom)}`, `${p.prenom} ${p.nom}`, `${p.prenom} ${p.nom}`, p.axes[0]?.nom ?? null]),
       F4: enrolled(doctorants).map(d => [`d-${d.id}`, `Doctorant : ${short(d.prenom, d.nom)}`, d.directeurs[0] ? `${d.directeurs[0].prenom} ${d.directeurs[0].nom}` : owner('F4'), `${d.prenom} ${d.nom}`, d.axe?.nom ?? null]),
       F5: cadres.map(c => [`k-${c.id}`, `Cadre : ${short(c.prenom, c.nom)}`, owner('F5'), `${c.prenom} ${c.nom}`, c.axe?.nom ?? null]),
@@ -145,7 +150,7 @@ function sources(year: number): Sources {
 /** Statut d'une ligne : tout est validé pour une campagne clôturée ; sinon réparti de façon stable. */
 function statusFor(key: string, code: SectionCode, closed: boolean): LineStatus {
   if (closed || code === 'F1' || code === 'F3') return 'VALIDE';
-  if (code === 'F18') return 'BROUILLON';
+  if (code === 'F18' || code === 'F2') return 'BROUILLON';
   const h = hash(key) % 100;
   return h < 64 ? 'VALIDE' : h < 80 ? 'SOUMIS' : h < 93 ? 'BROUILLON' : 'REJETE';
 }
@@ -173,6 +178,7 @@ export function lines(year: number): Line[] {
       out.push({
         id: key, section: s.code, element, owner, status, created, validated, ref, submitted, person: personName, axe,
         motif: status === 'REJETE' ? MOTIFS[hash(key) % MOTIFS.length] : null,
+        validator: status === 'VALIDE' ? 'Salma Riahi' : null,
       });
     }
   }
@@ -327,10 +333,10 @@ export function mockTasks(year: number, me: string | null): ReportTask[] {
   return tasks.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function mockSetNeant(year: number, code: SectionCode, neant: boolean): ReportProgress {
+export function mockSetNeant(year: number, code: SectionCode, neant: boolean, motif: string | null = null): ReportProgress {
   const set = (NEANT[year] ??= new Set());
   if (neant) set.add(code); else set.delete(code);
-  pushAudit({ action: 'MODIFICATION', entite: 'RAPPORT', libelle: `Rapport ${year} : rubrique ${code} ${neant ? 'marquée « Néant »' : 'rouverte'}`, entiteId: year });
+  pushAudit({ action: 'MODIFICATION', entite: 'RAPPORT', libelle: `Rapport ${year} : rubrique ${code} ${neant ? 'marquée « Néant »' : 'rouverte'}`, entiteId: year, motif });
   return mockProgress(year, '');
 }
 

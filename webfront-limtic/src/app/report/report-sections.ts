@@ -1,6 +1,7 @@
 import { CampaignStatus, ReportCampaign, SectionCode, SectionProgress, SectionState } from '../models/report.model';
+import { SECTION_CONFIG, SECTION_GROUPS, SECTION_ORDER, SectionGroupKey } from './report-sections.config';
 
-export type SectionGroup = 'effectifs' | 'production' | 'ouverture' | 'structure';
+export type SectionGroup = SectionGroupKey;
 
 export interface SectionDef {
   code: SectionCode;
@@ -8,38 +9,16 @@ export interface SectionDef {
   groupe: SectionGroup;
 }
 
-/** Les 18 rubriques du rapport, dans l'ordre du document transmis à la DGRS. */
-export const SECTIONS: SectionDef[] = [
-  { code: 'F1', nom: 'Identité de la structure', groupe: 'structure' },
-  { code: 'F2', nom: 'Résumé (historique, thématiques, bilan)', groupe: 'structure' },
-  { code: 'F3', nom: 'Enseignants-chercheurs (corps A et B)', groupe: 'effectifs' },
-  { code: 'F4', nom: 'Doctorants', groupe: 'effectifs' },
-  { code: 'F5', nom: 'Cadres équivalents assistant', groupe: 'effectifs' },
-  { code: 'F6', nom: 'Étudiants en mastère', groupe: 'effectifs' },
-  { code: 'F7', nom: 'Publications impactées et indexées', groupe: 'production' },
-  { code: 'F8', nom: 'Ouvrages', groupe: 'production' },
-  { code: 'F9', nom: 'Chapitres d’ouvrage', groupe: 'production' },
-  { code: 'F10', nom: 'Brevets', groupe: 'production' },
-  { code: 'F11', nom: 'Obtentions végétales', groupe: 'production' },
-  { code: 'F12', nom: 'Habilitations', groupe: 'effectifs' },
-  { code: 'F13', nom: 'Thèses soutenues', groupe: 'production' },
-  { code: 'F14', nom: 'Mastères soutenus', groupe: 'production' },
-  { code: 'F15', nom: 'Séminaires et journées organisés', groupe: 'ouverture' },
-  { code: 'F16', nom: 'Conventions', groupe: 'ouverture' },
-  { code: 'F17', nom: 'Projets', groupe: 'ouverture' },
-  { code: 'F18', nom: 'Budget', groupe: 'structure' },
-];
+/** Les 18 rubriques du rapport, dans l'ordre du document transmis à la DGRS (définies dans `report-sections.config.ts`). */
+export const SECTIONS: SectionDef[] = SECTION_ORDER.map(code => {
+  const c = SECTION_CONFIG.get(code)!;
+  return { code, nom: c.titre, groupe: c.groupe };
+});
 
 export const SECTION_BY_CODE = new Map(SECTIONS.map(s => [s.code, s]));
 export const SECTION_COUNT = SECTIONS.length;
 
-export const GROUPS: { key: SectionGroup | ''; label: string }[] = [
-  { key: '', label: 'Toutes' },
-  { key: 'effectifs', label: 'Effectifs' },
-  { key: 'production', label: 'Production' },
-  { key: 'ouverture', label: 'Ouverture' },
-  { key: 'structure', label: 'Structure et budget' },
-];
+export const GROUPS: { key: SectionGroup | ''; label: string }[] = [{ key: '', label: 'Toutes' }, ...SECTION_GROUPS];
 
 export const STATE_LABEL: Record<SectionState, string> = {
   NON_COMMENCEE: 'Non commencée',

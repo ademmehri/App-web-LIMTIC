@@ -1,0 +1,24 @@
+.act { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.act__x { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--bo-line); border-radius: 9px; background: var(--limtic-white); color: var(--limtic-danger); cursor: pointer; }
+.act__x:hover { border-color: #F2C7C2; background: var(--bo-danger-soft); }
+.act__ok { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--limtic-green-ink); color: var(--limtic-white); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.act__ok:hover { background: #24661A; }
+.act__x:disabled, .act__ok:disabled { opacity: 0.55; cursor: not-allowed; }
+.act__x:focus-visible, .act__ok:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.35); outline-offset: 1px; }
+
+.pill { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--bo-hover); color: var(--limtic-text-muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.pill--valide, .pill--verrouille { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+.pill--rejete { background: var(--bo-danger-soft); color: var(--limtic-danger); }
+.pill--wait { background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); }
+.pill:focus-visible, .self:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.3); }
+.pill__tip, .self__tip {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20; display: none; width: max-content; max-width: 280px; padding: 7px 10px;
+  border-radius: 9px; background: var(--limtic-dark); color: var(--limtic-white); font-size: 12.5px; font-weight: 500; line-height: 1.45; text-align: left; white-space: normal;
+}
+.pill:hover .pill__tip, .pill:focus-visible .pill__tip, .self:hover .self__tip, .self:focus-visible .self__tip { display: block; }
+.self { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border: 1px dashed #C3CBCA; border-radius: 9px; color: var(--limtic-text-muted); font-size: 12.5px; font-weight: 600; cursor: help; }
+
+.more { display: block; margin: 12px auto 0; padding: 8px 14px; border: 0; border-radius: 10px; background: none; color: var(--limtic-green-ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.more:hover { background: var(--bo-hover); }
+.sk { display: grid; gap: 10px; }
+.sk span { height: 48px; border-radius: 10px; }

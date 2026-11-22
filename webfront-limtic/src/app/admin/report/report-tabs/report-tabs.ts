@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-export type ReportTab = 'overview' | 'campagne';
+export type ReportTab = 'overview' | 'campagne' | 'formulaires' | 'validation';
 
 /**
  * Onglets du rapport d'activité : navigation entre écrans (liens, `aria-current`), pas un `tablist`.
@@ -60,7 +60,8 @@ export class ReportTabs {
     const list = [
       { key: 'overview', label: 'Vue d’ensemble', link: ['/admin/rapport', y], soon: false, staff: false },
       { key: 'campagne', label: 'Campagne', link: ['/admin/rapport', y, 'campagne'], soon: false, staff: false },
-      { key: 'formulaires', label: 'Formulaires', link: ['/admin/rapport', y, 'formulaires'], soon: true, staff: false },
+      { key: 'formulaires', label: 'Formulaires', link: ['/admin/rapport', y, 'formulaires'], soon: false, staff: false },
+      { key: 'validation', label: 'Validation', link: ['/admin/rapport', y, 'validation'], soon: false, staff: true },
       { key: 'controles', label: 'Contrôles', link: ['/admin/rapport', y, 'controles'], soon: true, staff: true },
       { key: 'rapports', label: 'Rapports', link: ['/admin/rapports'], soon: true, staff: true },
     ];

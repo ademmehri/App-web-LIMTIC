@@ -1,0 +1,84 @@
+@let d = detail();
+@let a = ability();
+<app-side-panel [heading]="d ? d.row.intitule : 'Détail de la ligne'" [subtitle]="config() ? config()!.code + ' — ' + config()!.titre : ''" [busy]="busy()" (closed)="closed.emit()">
+  @if (failed()) {
+    <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="file" [size]="22" /></span><p>Le détail de cette ligne n’est pas disponible.</p></div>
+  } @else if (!d) {
+    <span class="bo-skeleton sk" aria-hidden="true"></span><span class="bo-skeleton sk" aria-hidden="true"></span>
+  } @else {
+    <div class="top">
+      <app-status-pill [label]="stateLabel[d.row.etat]" [tone]="stateTone[d.row.etat]" />
+      @if (position()) { <span class="pos">{{ position() }}</span> }
+      <span class="keys" aria-hidden="true"><kbd>V</kbd> valider · <kbd>R</kbd> rejeter · <kbd>↑</kbd><kbd>↓</kbd> naviguer</span>
+    </div>
+
+    <section class="block">
+      <h3 class="block__title">Saisie</h3>
+      <dl class="facts">
+        <div><dt>Saisi par</dt><dd class="who"><app-avatar [name]="d.row.auteur" [size]="24" />{{ d.row.auteur }}@if (d.row.mienne) { <span class="you">vous</span> }</dd></div>
+        <div><dt>Soumis le</dt><dd>{{ d.row.soumisLe ? dateTime(d.row.soumisLe) : '—' }}</dd></div>
+        <div><dt>Année de référence</dt><dd>{{ d.row.annee }}</dd></div>
+        <div><dt>Origine</dt><dd>{{ d.row.origine ? 'Écran ' + d.row.origine.ecran : 'Saisie dans le rapport' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="block">
+      <h3 class="block__title">Dans le tableau du rapport</h3>
+      <dl class="facts facts--one">
+        @for (c of cells(); track c.key) {
+          <div>
+            <dt>{{ c.label }}</dt>
+            <dd [class.is-empty]="!c.value && c.kind !== 'file'">
+              @switch (c.kind) {
+                @case ('cin') { <app-cin-mask [cin]="c.value" /> }
+                @case ('file') {
+                  @if (d.row.pieceJointe; as f) { <a class="file" [href]="f.url" target="_blank" rel="noopener"><app-icon name="paperclip" [size]="13" />{{ f.nom }}</a> } @else { <span class="is-empty">Non renseigné</span> }
+                }
+                @default { {{ c.value || 'Non renseigné' }} }
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+      @if (d.row.pieceJointe && config()?.code !== 'F16') {
+        <a class="file file--block" [href]="d.row.pieceJointe.url" target="_blank" rel="noopener"><app-icon name="paperclip" [size]="14" />{{ d.row.pieceJointe.nom }}</a>
+      }
+    </section>
+
+    <section class="block">
+      <h3 class="block__title">Problèmes détectés</h3>
+      @if (problems().length) {
+        <ul class="issues">@for (p of problems(); track p) { <li><app-icon name="alert" [size]="14" />{{ p }}</li> }</ul>
+      } @else {
+        <p class="ok"><app-icon name="check" [size]="14" /> Aucun champ manquant ni doublon détecté.</p>
+      }
+    </section>
+
+    <section class="block">
+      <h3 class="block__title">Historique</h3>
+      <ol class="timeline">
+        @for (h of d.historique; track $index) {
+          <li [class]="'ev ev--' + h.etat.toLowerCase()">
+            <span class="ev__dot" aria-hidden="true"></span>
+            <span class="ev__text"><strong>{{ eventLabel[h.etat] }}</strong> par {{ h.auteur }}<span class="ev__date">{{ dateTime(h.date) }}</span>
+              @if (h.motif) { <span class="ev__motif">{{ h.motif }}</span> }</span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  <div panel-footer class="foot">
+    <span class="nav">
+      <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" aria-label="Ligne précédente" (click)="prev.emit()"><app-icon name="chevron" [size]="16" class="up" /></button>
+      <button type="button" class="bo-btn bo-btn--icon bo-btn--ghost" aria-label="Ligne suivante" (click)="next.emit()"><app-icon name="chevron" [size]="16" /></button>
+    </span>
+    @if (d?.row?.etat === 'SOUMIS') {
+      @if (a.self && !a.validate) {
+        <p class="self"><app-icon name="lock" [size]="13" /> Vous avez saisi cette ligne : un autre validateur doit la valider.</p>
+      }
+      @if (a.reject) { <button type="button" class="bo-btn reject" [disabled]="busy()" (click)="reject.emit()"><app-icon name="close" [size]="15" /> Rejeter</button> }
+      @if (a.validate) { <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy()" (click)="validate.emit()"><app-icon name="check" [size]="15" /> Valider</button> }
+    }
+  </div>
+</app-side-panel>

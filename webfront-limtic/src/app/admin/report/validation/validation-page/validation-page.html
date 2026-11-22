@@ -1,0 +1,93 @@
+@let y = year();
+<section class="head bo-card" aria-labelledby="validation-title">
+  <p class="eyebrow">Rapport d’activité</p>
+  <div class="title-row">
+    <h2 class="title" id="validation-title">Validation</h2>
+    <label class="year">
+      <span class="visually-hidden">Année du rapport</span>
+      <select (change)="changeYear($event)">
+        @for (yy of [currentYear, currentYear - 1]; track yy) { <option [value]="yy" [selected]="yy === y">{{ yy }}</option> }
+      </select>
+      <app-icon class="year__chevron" name="chevron" [size]="14" />
+    </label>
+  </div>
+  <p class="lead">Les lignes soumises par les contributeurs, à valider ou à rejeter avec un motif. Une ligne validée compte dans le récapitulatif du rapport {{ y }}.</p>
+</section>
+
+<app-report-tabs [year]="y" current="validation" [staff]="true" />
+
+@if (unavailable()) {
+  <p class="bo-note" role="status"><app-icon name="info" [size]="18" />
+    <span><strong>La file de validation n’est pas encore disponible :</strong> le serveur ne fournit pas encore les données du rapport.</span></p>
+} @else {
+  @if (readOnly()) { <p class="lock" role="status"><app-icon name="lock" [size]="16" /><span>Campagne {{ y }} clôturée ou année passée : la file est consultable, aucune décision n’est possible.</span></p> }
+
+  <app-report-stat-tiles [tiles]="tiles()" />
+
+  <section class="bo-card queue" aria-label="File de validation">
+    <div class="tabs" role="tablist" aria-label="Filtrer par état">
+      @for (t of tabs; track t.key; let i = $index) {
+        <button type="button" role="tab" class="tab" [id]="'vtab-' + t.key" [attr.aria-selected]="tab() === t.key" [attr.tabindex]="tab() === t.key ? 0 : -1"
+                aria-controls="vpanel" (click)="setTab(t.key)" (keydown)="onTabKey($event, i)">
+          {{ t.label }} <span class="tab__count">{{ counts()[t.key] }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="filters" role="search" aria-label="Filtrer la file">
+      <label class="bo-search filters__search">
+        <span class="visually-hidden">Rechercher</span>
+        <app-icon name="search" [size]="16" />
+        <input class="bo-input" type="search" placeholder="Rechercher un intitulé, un auteur…" [value]="query()" (input)="setText(query, $event)" />
+      </label>
+      <label class="filter"><span class="visually-hidden">Rubrique</span>
+        <select (change)="setRubrique($event)">
+          <option value="" [selected]="!rubrique()">Toutes les rubriques</option>
+          @for (c of sectionCodes; track c) { <option [value]="c" [selected]="c === rubrique()">{{ c }} · {{ config.get(c)!.titreCourt }}</option> }
+        </select><app-icon class="filter__chevron" name="chevron" [size]="13" />
+      </label>
+      <label class="filter"><span class="visually-hidden">Auteur de la saisie</span>
+        <select (change)="setText(auteur, $event)">
+          <option value="" [selected]="!auteur()">Tous les auteurs</option>
+          @for (a of authors(); track a) { <option [value]="a" [selected]="a === auteur()">{{ a }}</option> }
+        </select><app-icon class="filter__chevron" name="chevron" [size]="13" />
+      </label>
+      <label class="filter"><span class="visually-hidden">Axe</span>
+        <select (change)="setText(axe, $event)" [disabled]="!axes().length">
+          <option value="" [selected]="!axe()">Tous les axes</option>
+          @for (a of axes(); track a) { <option [value]="a" [selected]="a === axe()">{{ a }}</option> }
+        </select><app-icon class="filter__chevron" name="chevron" [size]="13" />
+      </label>
+      <label class="filter"><span class="visually-hidden">Date de soumission</span>
+        <select (change)="setText(periode, $event)">
+          @for (p of periods; track p.key) { <option [value]="p.key" [selected]="p.key === periode()">{{ p.label }}</option> }
+        </select><app-icon class="filter__chevron" name="chevron" [size]="13" />
+      </label>
+      @if (filtersOn()) { <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="resetFilters()">Réinitialiser</button> }
+    </div>
+
+    @if (selectedRows().length) {
+      <app-bulk-actions-bar class="bulk" [count]="selectedRows().length" [validateCount]="bulkValidatable().length" [rejectCount]="bulkRejectable().length"
+                            [blocked]="selectedRows().length - bulkValidatable().length" [busy]="busy()"
+                            (validate)="bulkValidate()" (reject)="askReject(bulkRejectable())" (clear)="clearSelection()" />
+    }
+
+    <div id="vpanel" role="tabpanel" [attr.aria-labelledby]="'vtab-' + tab()">
+      <app-validation-table [rows]="rows()" [ability]="ability" [selected]="selected()" [busy]="busy()" [flash]="flash()" [activeId]="detailId()"
+                            [emptyText]="tab() === 'a-valider' ? (filtersOn() ? 'Aucune ligne à valider pour ces filtres.' : 'Rien à valider : toutes les lignes soumises ont été traitées.') : 'Aucune ligne pour ces critères.'"
+                            (open)="open($event)" (validate)="validate($event)" (reject)="askReject([$event])" (toggle)="toggle($event)" (toggleAll)="toggleAll($event)" />
+    </div>
+  </section>
+}
+
+@if (detailId(); as id) {
+  @if (detailRow(); as r) {
+    <app-record-detail-panel [id]="id" [year]="y" [me]="me" [ability]="ability(r)" [showCin]="true" [busy]="busy()" [position]="detailPosition()" [refresh]="detailRefresh()"
+                             (validate)="decideFromDetail('validate')" (reject)="decideFromDetail('reject')" (prev)="step(-1)" (next)="step(1)" (closed)="detailId.set(null)" />
+  }
+}
+@if (rejecting(); as list) {
+  <app-reject-dialog [count]="list.length" [busy]="busy()"
+                     [message]="list.length > 1 ? 'Les lignes retournent en brouillon chez leurs auteurs, avec le même motif.' : list[0].intitule + ' retourne en brouillon chez ' + list[0].auteur + ', avec le motif ci-dessous.'"
+                     (confirm)="confirmReject($event)" (cancel)="rejecting.set(null)" />
+}

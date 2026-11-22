@@ -1,0 +1,58 @@
+@let i = identity();
+@let k = contact();
+<section class="bo-card form">
+  <app-form-section heading="Structure" help="Dénomination et rattachement, lus dans les paramètres généraux du site.">
+    <div class="tile">
+      <span class="tile__icon" aria-hidden="true"><app-icon name="building" [size]="18" /></span>
+      <dl class="tile__body">
+        <div class="tile__row"><dt>Dénomination</dt><dd>{{ i.nom || '—' }}@if (i.acronyme) { <span class="muted">({{ i.acronyme }})</span> }</dd></div>
+        <div class="tile__row"><dt>Code</dt><dd class="is-missing"><app-icon name="alert" [size]="13" />Non disponible dans les paramètres</dd></div>
+        <div class="tile__row"><dt>Établissement</dt><dd>{{ i.etablissement || '—' }}</dd></div>
+        <div class="tile__row"><dt>Université</dt><dd>{{ i.universite || '—' }}</dd></div>
+      </dl>
+      <a class="tile__edit" routerLink="/admin/parametres/general" aria-label="Modifier l’identité dans les paramètres généraux"><app-icon name="edit" [size]="16" /></a>
+    </div>
+  </app-form-section>
+
+  <app-form-section heading="Chef de la structure" help="Directeur ou directrice du laboratoire, tel que désigné dans la page Direction.">
+    @if (director() === undefined) {
+      <span class="bo-skeleton sk" aria-hidden="true"></span>
+    } @else if (chief(); as c) {
+      <div class="tile">
+        <app-avatar [name]="c.nom" [photo]="c.photo" [size]="40" />
+        <dl class="tile__body">
+          <div class="tile__row"><dt class="visually-hidden">Nom</dt><dd class="tile__name">{{ c.nom }}</dd></div>
+          <div class="tile__row"><dt class="visually-hidden">Fonction</dt><dd class="muted">{{ c.fonction }}@if (c.grade) { · {{ c.grade }} }</dd></div>
+          @if (c.email) { <div class="tile__row"><dt class="visually-hidden">E-mail</dt><dd class="muted">{{ c.email }}</dd></div> }
+        </dl>
+        <a class="tile__edit" routerLink="/admin/parametres/direction" aria-label="Modifier la direction"><app-icon name="edit" [size]="16" /></a>
+      </div>
+    } @else {
+      <p class="empty"><app-icon name="alert" [size]="15" /> Aucun directeur n’est désigné. <a routerLink="/admin/parametres/direction">Désigner le directeur</a></p>
+    }
+  </app-form-section>
+
+  <app-form-section heading="Coordonnées" help="Téléphone, e-mail et adresse, lus dans les coordonnées du site.">
+    <div class="tile">
+      <span class="tile__icon" aria-hidden="true"><app-icon name="pin" [size]="18" /></span>
+      <dl class="tile__body">
+        <div class="tile__row"><dt>Téléphone</dt><dd>{{ k.telephone || '—' }}</dd></div>
+        <div class="tile__row"><dt>E-mail</dt><dd>{{ k.email || '—' }}</dd></div>
+        <div class="tile__row"><dt>Adresse</dt><dd>{{ address() || '—' }}</dd></div>
+      </dl>
+      <a class="tile__edit" routerLink="/admin/parametres/coordonnees" aria-label="Modifier les coordonnées"><app-icon name="edit" [size]="16" /></a>
+    </div>
+  </app-form-section>
+
+  <footer class="foot">
+    <div class="foot__state">
+      @if (etat(); as e) { <app-status-pill [label]="stateLabel[e]" [tone]="stateTone[e]" /> }
+      @if (missing().length) { <span class="foot__gap"><app-icon name="alert" [size]="14" />{{ missing().join(' · ') }}</span> }
+      @else { <span class="foot__ok"><app-icon name="check" [size]="14" />Toutes les informations du tableau F1 sont renseignées.</span> }
+    </div>
+    @if (motif()) { <p class="foot__motif"><strong>Rejetée :</strong> {{ motif() }}</p> }
+    @if (canSubmit()) {
+      <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy()" (click)="submit.emit()"><app-icon name="upload" [size]="15" /> Soumettre pour validation</button>
+    }
+  </footer>
+</section>

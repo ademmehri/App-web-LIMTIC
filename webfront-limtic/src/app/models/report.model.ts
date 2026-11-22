@@ -157,6 +157,8 @@ export interface ReportRecord {
   motif: string | null;
   /** Ligne saisie par le compte connecté. */
   mienne: boolean;
+  validePar?: string | null;
+  pieceJointe?: RecordAttachment | null;
 }
 
 export interface RecordPage {
@@ -263,4 +265,84 @@ export interface CampaignTask {
   etat: 'FAIT' | 'EN_COURS' | 'A_FAIRE';
   echeance: string | null;
   section: SectionCode | null;
+}
+
+// ── Écrans « Formulaires » et « Validation » ─────────────────────────
+
+/** Pièce justificative d'une ligne (PDF de la publication, convention signée, attestation…). */
+export interface RecordAttachment {
+  nom: string;
+  url: string;
+}
+
+/**
+ * GET /api/report/{year}/sections/{code}/records — une ligne d'une rubrique, avec les cellules du tableau
+ * du rapport (clés des colonnes de `report-sections.config.ts`) et son cycle de validation.
+ */
+export interface SectionRow {
+  id: string;
+  code: SectionCode;
+  intitule: string;
+  /** Valeurs affichées, par colonne ; `null` : non renseignée. Le CIN arrive en clair et est masqué à l'affichage. */
+  cellules: Record<string, string | null>;
+  /** Valeurs de saisie des rubriques propres au rapport (formulaire), `null` pour les données du site. */
+  valeurs: Record<string, string | null> | null;
+  etat: RecordState;
+  auteur: string;
+  creeLe: string;
+  soumisLe: string | null;
+  validePar: string | null;
+  valideLe: string | null;
+  motif: string | null;
+  mienne: boolean;
+  /** Fiche d'origine (rubriques liées aux données du site). */
+  origine: { ecran: string; route: string; id: string | number } | null;
+  pieceJointe: RecordAttachment | null;
+  /** Année de référence de la ligne. */
+  annee: number;
+}
+
+/** GET /api/report/{year}/records/{id}/history */
+export interface RecordEvent {
+  etat: RecordState | 'CREE' | 'MODIFIE';
+  date: string;
+  auteur: string;
+  motif: string | null;
+}
+
+/** GET /api/report/{year}/records/{id} — ligne, historique et problèmes détectés par le serveur. */
+export interface RecordDetail {
+  row: SectionRow;
+  historique: RecordEvent[];
+  /** Ligne probablement en double (même intitulé dans la rubrique). */
+  doublon: string | null;
+}
+
+/** GET/PUT /api/forms/F2 */
+export interface ResumeForm {
+  historique: string;
+  thematiques: string;
+  bilan: string;
+  etat: RecordState;
+  motif: string | null;
+  misAJourPar: string | null;
+  misAJourLe: string | null;
+}
+
+export interface BudgetLine {
+  rubrique: string;
+  /** Montants en dinars (TND). */
+  alloue: number | null;
+  engage: number | null;
+}
+
+/** GET/PUT /api/forms/F18 */
+export interface BudgetForm {
+  lignes: BudgetLine[];
+  /** Date d'arrêté, lue dans la campagne (31/10 par défaut). */
+  arrete: string | null;
+  etat: RecordState;
+  motif: string | null;
+  misAJourPar: string | null;
+  misAJourLe: string | null;
 }

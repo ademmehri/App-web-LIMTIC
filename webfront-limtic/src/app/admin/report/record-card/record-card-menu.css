@@ -1,0 +1,44 @@
+.menu-wrap { position: relative; }
+.menu-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text-muted);
+  cursor: pointer;
+}
+.menu-btn:hover, .menu-btn[aria-expanded='true'] { background: var(--bo-hover); color: var(--limtic-text); }
+.menu-btn:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.35); }
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 168px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--bo-line);
+  border-radius: 12px;
+  background: var(--bo-card);
+  box-shadow: 0 12px 32px -16px rgb(var(--limtic-dark-rgb) / 0.35);
+  list-style: none;
+}
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover, .menu button:focus-visible { background: var(--bo-hover); outline: none; }
+.menu button.is-danger { color: var(--limtic-danger); }

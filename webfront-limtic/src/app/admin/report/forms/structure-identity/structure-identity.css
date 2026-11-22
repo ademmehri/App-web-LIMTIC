@@ -1,0 +1,30 @@
+:host { display: block; }
+
+.form { padding: 24px; }
+.tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 14px; max-width: 720px; padding: 16px; border: 1px solid var(--bo-line); border-radius: 14px; }
+.tile__icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--bo-line); border-radius: 50%; color: var(--limtic-text-muted); }
+.tile__body { display: grid; gap: 8px; margin: 0; }
+.tile__row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; font-size: 13.5px; }
+.tile__row dt { color: var(--limtic-text-muted); font-weight: 600; }
+.tile__row dd { margin: 0; }
+.tile__row:has(.visually-hidden) { grid-template-columns: minmax(0, 1fr); }
+.tile__name { font-size: 14.5px; font-weight: 700; }
+.tile__edit { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--limtic-text-muted); }
+.tile__edit:hover { background: var(--bo-hover); color: var(--limtic-text); }
+.tile__edit:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.3); }
+.muted { color: var(--limtic-text-muted); }
+.is-missing { display: inline-flex; align-items: center; gap: 6px; color: var(--limtic-amber-ink); font-weight: 600; }
+.empty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--limtic-amber-ink); font-size: 13.5px; }
+.empty a { color: var(--limtic-green-ink); font-weight: 650; text-underline-offset: 3px; }
+.sk { height: 76px; max-width: 720px; border-radius: 14px; }
+
+.foot { display: grid; gap: 12px; justify-items: start; padding-top: 20px; border-top: 1px solid var(--bo-line); }
+.foot__state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; }
+.foot__gap { display: inline-flex; align-items: center; gap: 6px; color: var(--limtic-amber-ink); font-weight: 600; }
+.foot__ok { display: inline-flex; align-items: center; gap: 6px; color: var(--limtic-green-ink); }
+.foot__motif { margin: 0; color: var(--limtic-danger); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .form { padding: 18px 16px; }
+  .tile__row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

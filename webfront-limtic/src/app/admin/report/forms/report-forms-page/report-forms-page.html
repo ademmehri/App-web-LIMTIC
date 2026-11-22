@@ -1,0 +1,141 @@
+@let y = year();
+@let c = config();
+@let p = progress();
+<section class="head bo-card" aria-labelledby="forms-title">
+  <div>
+    <p class="eyebrow">Rapport d’activité</p>
+    <div class="title-row">
+      <h2 class="title" id="forms-title">Formulaires {{ y }}</h2>
+      <label class="year">
+        <span class="visually-hidden">Année du rapport</span>
+        <select (change)="changeYear($event)">
+          @for (yy of years(); track yy) { <option [value]="yy" [selected]="yy === y">{{ yy }}</option> }
+        </select>
+        <app-icon class="year__chevron" name="chevron" [size]="14" />
+      </label>
+    </div>
+    <p class="lead">Un formulaire par tableau du rapport. Les rubriques liées aux données du site les reprennent : rien n’est saisi deux fois.</p>
+  </div>
+</section>
+
+<app-report-tabs [year]="y" current="formulaires" [staff]="staff()" />
+
+@if (unavailable()) {
+  <p class="bo-note" role="status"><app-icon name="info" [size]="18" />
+    <span><strong>Les formulaires du rapport ne sont pas encore disponibles :</strong> le serveur ne fournit pas encore les données du rapport.</span></p>
+} @else {
+  @if (lockNotice(); as n) { <p class="lock" role="status"><app-icon name="lock" [size]="16" /><span>{{ n }}</span></p> }
+
+  <div class="layout" [class.has-section]="!!c">
+    <app-sections-nav class="layout__nav" [sections]="sections()" [year]="y" [current]="code()" [canFilterMine]="staff()" [me]="me" (pick)="go($event)" />
+
+    <div class="layout__main">
+      @if (!c) {
+        <section class="bo-card welcome">
+          <span class="welcome__icon" aria-hidden="true"><app-icon name="layers" [size]="22" /></span>
+          <h2 class="welcome__title">Choisissez une rubrique</h2>
+          <p class="welcome__text">Les rubriques sont regroupées comme dans le rapport transmis à la DGRS. Commencez par celles qui demandent une action :</p>
+          @if (todo().length) {
+            <ul class="welcome__list">
+              @for (t of todo(); track t.s.code) {
+                <li><button type="button" class="welcome__item" (click)="go(t.s.code)">
+                  <span class="welcome__code">{{ t.s.code }}</span><span>{{ t.c.titre }}</span><app-icon name="next" [size]="14" />
+                </button></li>
+              }
+            </ul>
+          } @else if (sections()) {
+            <p class="welcome__ok"><app-icon name="check" [size]="16" /> Toutes vos rubriques sont complètes.</p>
+          }
+        </section>
+      } @else {
+        <div class="section">
+          <app-section-header [config]="c" [progress]="p" [year]="y" [campaign]="campaign()" [staff]="staff()" [canAdd]="canAdd()" [readOnly]="readOnly()" (action)="onHeader($event)" />
+
+          @switch (c.code) {
+            @case ('F1') {
+              <app-structure-identity [etat]="formRow()?.etat ?? null" [motif]="formRow()?.motif ?? null" [busy]="busy()"
+                                      [canSubmit]="!readOnly() && !!formRow() && permissions(formRow()!).submit" (submit)="submitForm()" />
+            }
+            @case ('F2') { <app-resume-form [year]="y" [me]="me" [canEdit]="canEditForm()" [readOnly]="readOnly()" (changed)="reload()" /> }
+            @case ('F18') { <app-budget-form [year]="y" [me]="me" [canEdit]="canEditForm()" [readOnly]="readOnly()" (changed)="reload()" /> }
+            @default {
+              @if (p?.neant) {
+                <section class="bo-card empty">
+                  <span class="empty__icon empty__icon--nil" aria-hidden="true"><app-icon name="flag" [size]="22" /></span>
+                  <h3 class="empty__title">Néant cette année</h3>
+                  <p class="empty__text">Le rapport indiquera « Néant » pour {{ c.titre.toLowerCase() }}. La rubrique compte comme complète.</p>
+                  @if (staff() && !readOnly()) { <button type="button" class="bo-btn" (click)="pending.set({ kind: 'neant' })">Retirer « Néant »</button> }
+                </section>
+              } @else if (rows() && !rows()!.length && !rowsError()) {
+                <section class="bo-card empty">
+                  <span class="empty__icon" aria-hidden="true"><app-icon [name]="c.icone" [size]="22" /></span>
+                  <h3 class="empty__title">Aucune ligne dans {{ c.code }}</h3>
+                  <p class="empty__text">
+                    @if (linked()) { Aucune fiche de l’écran d’origine ne correspond à {{ y }}. }
+                    @else { Ajoutez les {{ c.unite[1] }} de {{ y }}, ou indiquez qu’il n’y en a pas cette année. }
+                  </p>
+                  <div class="empty__actions">
+                    @if (canAdd()) { <button type="button" class="bo-btn bo-btn--primary" (click)="add(c.code)"><app-icon name="plus" [size]="16" /> Ajouter</button> }
+                    @if (staff() && !readOnly()) { <button type="button" class="bo-btn" (click)="pending.set({ kind: 'neant' })"><app-icon name="flag" [size]="16" /> Néant cette année</button> }
+                  </div>
+                </section>
+              } @else {
+                <app-section-table [config]="c" [rows]="rows()" [error]="rowsError()" [showCin]="staff()" [permissions]="permissions" [linked]="linked()"
+                                   (action)="onRow($event)" (retry)="reload()" />
+              }
+            }
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+@if (panel(); as pn) {
+  <app-section-form-panel [config]="c!" [row]="pn.row" [year]="y" [dynamicLists]="lists()" [busy]="busy()" [readOnly]="pn.readOnly"
+                          (save)="saveForm($event)" (closed)="panel.set(null)" />
+}
+@if (member(); as m) {
+  <app-section-member-panel [kind]="m.kind" [id]="m.id" [subtitle]="c ? c.code + ' — ' + c.titre : ''" [showCin]="staff()" (saved)="memberSaved()" (closed)="member.set(null)" />
+}
+@switch (pending()?.kind) {
+  @case ('reject') { <app-reject-dialog [busy]="busy()" (confirm)="confirmReject($event)" (cancel)="pending.set(null)" /> }
+  @case ('remove') {
+    <app-confirm-dialog heading="Supprimer la ligne ?" message="Elle disparaît de la rubrique et du rapport. La suppression est conservée dans le journal d’audit."
+                        confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmRemove()" (cancel)="pending.set(null)" />
+  }
+  @case ('neant') {
+    <app-nil-section-dialog [code]="c!.code" [title]="c!.titre.toLowerCase()" [year]="y" [remove]="!!p?.neant" [busy]="busy()"
+                            (confirm)="confirmNeant($event)" (cancel)="pending.set(null)" />
+  }
+}
+@if (preview() && c) {
+  <app-side-panel [heading]="'Aperçu du tableau ' + c.code" subtitle="Lignes validées, telles qu’elles figureront dans le rapport." [wide]="true" (closed)="preview.set(false)">
+    <div class="doc">
+      <p class="doc__kicker">Rapport d’activité {{ y }}</p>
+      <h3 class="doc__title">Formulaire {{ c.code }} — {{ c.titre }}</h3>
+      @if (p?.neant) {
+        <p class="doc__nil">Néant</p>
+      } @else if (c.disposition === 'form') {
+        <p class="doc__note">Cette rubrique est un formulaire : son aperçu complet sera disponible avec l’écran « Rapports ».</p>
+      } @else {
+        <div class="doc__wrap">
+          <table class="doc__table">
+            <caption class="visually-hidden">Tableau {{ c.code }} du rapport</caption>
+            <thead><tr>@for (col of previewColumns(); track col.key) { <th scope="col">{{ col.label }}</th> }</tr></thead>
+            <tbody>
+              @for (r of previewRows(); track r.id) {
+                <tr>@for (col of previewColumns(); track col.key) {
+                  <td>{{ col.kind === 'cin' ? (r.cellules[col.key] ? '•••• ' + r.cellules[col.key]!.slice(-4) : '') : col.kind === 'date' ? (r.cellules[col.key] ? shortDay(r.cellules[col.key]) : '') : col.kind === 'file' ? (r.pieceJointe ? 'Jointe' : '') : r.cellules[col.key] ?? '' }}</td>
+                }</tr>
+              } @empty {
+                <tr><td [attr.colspan]="previewColumns().length" class="doc__empty">Aucune ligne validée pour le moment.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="doc__note">{{ plural(previewRows().length, 'ligne validée', 'lignes validées') }} sur {{ rows()?.length ?? 0 }}. Les lignes non validées n’apparaissent pas dans le rapport.</p>
+      }
+    </div>
+  </app-side-panel>
+}

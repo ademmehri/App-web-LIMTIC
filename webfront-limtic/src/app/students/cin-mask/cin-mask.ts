@@ -19,7 +19,7 @@ import { Icon } from '../../shared/icon/icon';
   `,
   styles: `
     :host { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; }
-    .value { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+    .value { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; white-space: nowrap; }
     .missing { color: var(--limtic-text-muted); }
     .toggle {
       display: grid; place-items: center; width: 28px; height: 28px; padding: 0;

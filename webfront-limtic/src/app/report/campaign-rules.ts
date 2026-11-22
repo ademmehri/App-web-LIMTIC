@@ -3,6 +3,7 @@ import {
   SectionProgress, TransitionCheck, TransitionCondition,
 } from '../models/report.model';
 import { SECTIONS, SECTION_BY_CODE, isDone } from './report-sections';
+import { SECTION_CONFIG } from './report-sections.config';
 
 /**
  * Règles de l'écran « Campagne » : droits, conditions de passage entre étapes, points d'attention et
@@ -28,6 +29,9 @@ export interface CampaignRights {
   /** Voir toutes les lignes (sinon : seulement les siennes). */
   seeAll: boolean;
 }
+
+/** Rôle du rapport à partir du rôle du back-office (`admin` = super-administrateur). */
+export const roleOf = (r: string | null): CampaignRole => ({ admin: 'super-admin', director: 'directeur', researcher: 'chercheur' } as Record<string, CampaignRole>)[r ?? ''] ?? 'chercheur';
 
 export function rightsFor(role: CampaignRole): CampaignRights {
   const top = role === 'super-admin' || role === 'directeur';
@@ -56,16 +60,8 @@ export const BOARD_COLUMNS: { key: Exclude<RecordState, 'REJETE'>; label: string
 
 export const columnOf = (s: RecordState): Exclude<RecordState, 'REJETE'> => (s === 'REJETE' ? 'BROUILLON' : s);
 
-/** Unité de chaque rubrique, pour les tâches (« Valider 5 thèses (F13) »). */
-const UNITS: Record<SectionCode, [string, string]> = {
-  F1: ['fiche d’identité', 'fiches d’identité'], F2: ['partie du résumé', 'parties du résumé'],
-  F3: ['enseignant-chercheur', 'enseignants-chercheurs'], F4: ['doctorant', 'doctorants'], F5: ['cadre', 'cadres'],
-  F6: ['mastérien', 'mastériens'], F7: ['publication', 'publications'], F8: ['ouvrage', 'ouvrages'], F9: ['chapitre', 'chapitres'],
-  F10: ['brevet', 'brevets'], F11: ['obtention végétale', 'obtentions végétales'], F12: ['habilitation', 'habilitations'],
-  F13: ['thèse', 'thèses'], F14: ['mastère', 'mastères'], F15: ['événement', 'événements'], F16: ['convention', 'conventions'],
-  F17: ['projet', 'projets'], F18: ['ligne de budget', 'lignes de budget'],
-};
-export const unitOf = (code: SectionCode, n: number) => `${n} ${UNITS[code][n > 1 ? 1 : 0]}`;
+/** « 5 thèses (F13) » : unité définie dans la configuration des rubriques. */
+export const unitOf = (code: SectionCode, n: number) => `${n} ${SECTION_CONFIG.get(code)!.unite[n > 1 ? 1 : 0]}`;
 
 const count = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 const frDay = (iso: string) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T12:00:00`));
@@ -92,7 +88,7 @@ export type RecordMove = 'submit' | 'validate' | 'reject';
  * - Soumis → Validé ou → Brouillon (rejet motivé) : droit de validation, pendant la saisie ou la revue ;
  * - aucune ligne n'est déposée dans « Verrouillé » (verrouillage à la clôture) ; une campagne clôturée est en lecture seule.
  */
-export function moveTo(r: ReportRecord, target: RecordState, rights: CampaignRights, status: CampaignStatus, readOnly: boolean): RecordMove | null {
+export function moveTo(r: Pick<ReportRecord, 'etat' | 'mienne'>, target: RecordState, rights: CampaignRights, status: CampaignStatus, readOnly: boolean): RecordMove | null {
   if (readOnly || status === 'CLOTUREE' || status === 'PREPARATION' || target === 'VERROUILLE') return null;
   const from = r.etat;
   if (target === 'SOUMIS' && (from === 'BROUILLON' || from === 'REJETE') && r.mienne) {

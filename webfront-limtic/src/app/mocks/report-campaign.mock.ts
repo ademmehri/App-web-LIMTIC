@@ -6,7 +6,7 @@
  * Seuls l'historique des étapes et les deux réunions sont saisis à la main.
  */
 import {
-  CampaignMeeting, CampaignMilestone, CampaignSettings, CampaignStatus, CampaignTask, CarryOverPreview, RecordState,
+  CampaignMeeting, CampaignMilestone, RecordAttachment, CampaignSettings, CampaignStatus, CampaignTask, CarryOverPreview, RecordState,
   ReportCampaignDetail, ReportRecord, AttentionPoint, TransitionCheck, RecordPage,
 } from '../models/report.model';
 import { Doctorant, Masterien } from '../models/student.model';
@@ -153,8 +153,18 @@ function toRecord(l: Line, locked: boolean, me: string): ReportRecord {
   return {
     id: l.id, section: l.section, intitule: l.element, personne: l.person ? { nom: l.person, photoUrl: null } : null, axe: l.axe,
     auteur: l.owner, etat, creeLe: l.created, soumisLe: l.submitted, valideLe: l.validated, motif: l.status === 'REJETE' ? l.motif : null,
-    mienne: !!me && norm(l.owner) === norm(me),
+    mienne: !!me && norm(l.owner) === norm(me), validePar: l.validator ?? null, pieceJointe: attachmentOf(l),
   };
+}
+
+/** Pièce justificative : PDF de la publication (F7, F9) ou convention signée (F16). */
+export function attachmentOf(l: Line): RecordAttachment | null {
+  if (l.section === 'F16' && l.valeurs?.['fichier']) return { nom: 'Convention signée.pdf', url: l.valeurs['fichier']! };
+  if ((l.section === 'F7' || l.section === 'F9') && l.ref.startsWith('p-')) {
+    const p = mockAllPublications().find(x => `p-${x.id}` === l.ref);
+    return p?.pdfUrl ? { nom: `${p.titre.slice(0, 40)}.pdf`, url: p.pdfUrl } : null;
+  }
+  return null;
 }
 
 /** `mine` : seulement les lignes du compte connecté (chercheur). */
@@ -164,18 +174,21 @@ export function mockRecords(year: number, me: string, mine: boolean): RecordPage
   return { items, total: items.length, page: 0, size: items.length };
 }
 
-export function mockSetRecordStatus(year: number, id: string, etat: 'SOUMIS' | 'VALIDE' | 'REJETE', motif: string | null): ReportRecord {
+export function mockSetRecordStatus(year: number, id: string, etat: 'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'REJETE', motif: string | null, actor = ADMINISTRATION): ReportRecord {
   const c = campaignOf(year);
   if (c.verrouillee) throw new Error('verrouillee');
   const l = lines(year).find(x => x.id === id);
   if (!l) throw new Error('404');
   if (etat === 'REJETE' && !motif?.trim()) throw new Error('motif');
   const now = new Date().toISOString();
+  const undo = etat === 'SOUMIS' && (l.status === 'VALIDE' || l.status === 'REJETE');
   l.status = etat;
-  if (etat === 'SOUMIS') { l.submitted = now; l.motif = null; }
-  if (etat === 'VALIDE') l.validated = now;
-  if (etat === 'REJETE') { l.motif = motif!.trim(); l.validated = null; }
-  const verb = { SOUMIS: 'soumis', VALIDE: 'validé', REJETE: 'rejeté' }[etat];
+  if (etat === 'SOUMIS') { if (!undo) l.submitted = now; l.motif = null; l.validated = null; l.validator = null; }
+  if (etat === 'VALIDE') { l.validated = now; l.validator = actor; }
+  if (etat === 'REJETE') { l.motif = motif!.trim(); l.validated = null; l.validator = null; }
+  if (etat === 'BROUILLON') { l.submitted = null; }
+  l.history = [...(l.history ?? []), { etat, date: now, auteur: actor, motif: etat === 'REJETE' ? l.motif : undo ? 'Action annulée' : null }];
+  const verb = { BROUILLON: 'retiré (brouillon)', SOUMIS: undo ? 'remis en attente' : 'soumis', VALIDE: 'validé', REJETE: 'rejeté' }[etat];
   pushAudit({
     action: etat === 'VALIDE' ? 'VALIDATION' : etat === 'REJETE' ? 'REJET' : 'MODIFICATION', entite: 'RAPPORT',
     libelle: `Rapport ${year} · ${l.section} · ${l.element} ${verb}`, entiteId: year, motif,
@@ -187,7 +200,10 @@ export function mockBulkValidate(year: number, ids: string[]): { valides: number
   if (campaignOf(year).verrouillee) throw new Error('verrouillee');
   const now = new Date().toISOString();
   const list = lines(year).filter(l => ids.includes(l.id) && l.status === 'SOUMIS');
-  list.forEach(l => { l.status = 'VALIDE'; l.validated = now; });
+  list.forEach(l => {
+    l.status = 'VALIDE'; l.validated = now; l.validator = ADMINISTRATION;
+    l.history = [...(l.history ?? []), { etat: 'VALIDE', date: now, auteur: ADMINISTRATION, motif: null }];
+  });
   pushAudit({ action: 'VALIDATION', entite: 'RAPPORT', libelle: `Rapport ${year} : validation en lot de ${list.length} ligne(s)`, entiteId: year });
   return { valides: list.length };
 }

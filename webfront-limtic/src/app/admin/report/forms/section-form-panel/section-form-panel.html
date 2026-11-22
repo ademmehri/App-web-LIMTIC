@@ -1,0 +1,81 @@
+@let c = config();
+@let r = row();
+<app-side-panel #side [heading]="r ? 'Modifier · ' + c.unite[0] : 'Ajouter · ' + c.unite[0]" [subtitle]="c.code + ' — ' + c.titre"
+                [dirty]="dirty()" [busy]="busy()" [wide]="true" (closed)="closed.emit()">
+  <form class="sfp" id="section-form" novalidate (submit)="$event.preventDefault(); submit()">
+    @if (wasValidated()) {
+      <p class="warn" role="note"><app-icon name="alert" [size]="16" /><span>Cette ligne est validée : l’enregistrer la repasse « Soumis » et elle devra être validée à nouveau.</span></p>
+    }
+    @if (r?.etat === 'REJETE' && r?.motif) {
+      <p class="rejected" role="note"><app-icon name="close" [size]="16" /><span><strong>Rejetée :</strong> {{ r!.motif }}</span></p>
+    }
+    @if (submitted() && errorCount()) {
+      <p class="bo-field__error summary" role="alert">{{ errorCount() > 1 ? errorCount() + ' champs à corriger.' : '1 champ à corriger.' }}</p>
+    }
+
+    @for (s of sections(); track s.key) {
+      <app-form-section [heading]="s.title" [help]="s.help">
+        <div class="bo-form-grid">
+          @for (f of s.champs; track f.key) {
+            @let e = err(f.key);
+            @let id = 'f-' + f.key;
+            <div class="bo-field" [class.is-full]="f.full" [class.is-invalid]="e">
+              <label [for]="id">{{ f.label }}@if (f.required) {<span class="bo-req" aria-hidden="true">*</span>}@if (f.hint) {<app-field-hint [text]="f.hint" [label]="f.label" />}</label>
+              @switch (f.kind) {
+                @case ('long') {
+                  <textarea [id]="id" rows="3" [value]="v()[f.key]" (input)="set(f.key, $event)" [disabled]="readOnly()"
+                            [attr.aria-invalid]="!!e" [attr.aria-required]="f.required" [attr.aria-describedby]="e ? id + '-err' : null"></textarea>
+                }
+                @case ('select') {
+                  <select [id]="id" (change)="set(f.key, $event)" [disabled]="readOnly()" [attr.aria-invalid]="!!e" [attr.aria-required]="f.required" [attr.aria-describedby]="e ? id + '-err' : null">
+                    <option value="" [selected]="!v()[f.key]">Choisir…</option>
+                    @for (o of optionsOf(f); track o) { <option [value]="o" [selected]="o === v()[f.key]">{{ o }}</option> }
+                  </select>
+                }
+                @case ('file') {
+                  <span class="file">
+                    @if (files()[f.key]; as file) { <span class="file__name"><app-icon name="paperclip" [size]="14" />{{ file.name }}</span> }
+                    @else if (v()[f.key]) { <a class="file__name" [href]="v()[f.key]" target="_blank" rel="noopener"><app-icon name="paperclip" [size]="14" />Document actuel</a> }
+                    @else { <span class="file__none">Aucun fichier</span> }
+                    <label class="bo-btn bo-btn--sm file__pick" [class.is-off]="readOnly()">
+                      <app-icon name="upload" [size]="14" /> {{ files()[f.key] || v()[f.key] ? 'Remplacer' : 'Choisir un PDF' }}
+                      <input [id]="id" type="file" accept="application/pdf" class="visually-hidden" [disabled]="readOnly()" (change)="pickFile(f.key, $event)"
+                             [attr.aria-invalid]="!!e" [attr.aria-describedby]="e ? id + '-err' : null" />
+                    </label>
+                  </span>
+                }
+                @default {
+                  <input [id]="id" [type]="f.kind === 'date' ? 'date' : f.kind === 'year' || f.kind === 'number' ? 'number' : 'text'"
+                         [attr.inputmode]="f.kind === 'year' ? 'numeric' : null" [attr.min]="f.kind === 'year' ? 1950 : null" [attr.max]="f.kind === 'year' ? 2100 : null"
+                         [placeholder]="f.placeholder ?? ''" [value]="v()[f.key]" (input)="set(f.key, $event)" [disabled]="readOnly()"
+                         [attr.aria-invalid]="!!e" [attr.aria-required]="f.required" [attr.aria-describedby]="e ? id + '-err' : null" />
+                }
+              }
+              @if (e) { <p class="bo-field__error" [id]="id + '-err'">{{ e }}</p> }
+            </div>
+          }
+        </div>
+      </app-form-section>
+    }
+
+    <app-form-section heading="Suivi de la ligne" help="Renseigné automatiquement ; conservé dans le journal d’audit.">
+      <dl class="meta">
+        <div><dt>Année de référence</dt><dd>{{ r?.annee ?? year() }}</dd></div>
+        <div><dt>État</dt><dd>{{ r ? stateLabel[r.etat] : 'Brouillon (à l’enregistrement)' }}</dd></div>
+        <div><dt>Créée par</dt><dd>{{ r ? r.auteur + ', le ' + dateTime(r.creeLe) : '—' }}</dd></div>
+        <div><dt>Validée par</dt><dd>{{ r?.validePar && r?.valideLe ? r!.validePar + ', le ' + dateTime(r!.valideLe!) : '—' }}</dd></div>
+        <div class="is-full"><dt>Motif du dernier rejet</dt><dd>{{ r?.motif ?? '—' }}</dd></div>
+      </dl>
+    </app-form-section>
+  </form>
+
+  <div panel-footer class="foot">
+    <button type="button" class="bo-btn" [disabled]="busy()" (click)="side.requestClose()">Annuler</button>
+    @if (!readOnly()) {
+      <button type="submit" form="section-form" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> }
+        {{ wasValidated() ? 'Enregistrer et soumettre' : 'Enregistrer' }}
+      </button>
+    }
+  </div>
+</app-side-panel>

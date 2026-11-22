@@ -1,0 +1,31 @@
+:host { display: block; }
+
+.form { padding: 24px; }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 18px; }
+.status__date { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.status__by { color: var(--limtic-text-muted); font-size: 12.5px; }
+.rejected, .info, .warn { display: flex; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; }
+.rejected { background: var(--bo-danger-soft); color: var(--limtic-danger); }
+.info { background: var(--bo-bg); color: var(--limtic-text-muted); }
+.warn { background: var(--limtic-amber-soft); color: var(--limtic-amber-ink); }
+.rejected app-icon, .info app-icon, .warn app-icon { flex: none; margin-top: 1px; }
+
+.budget td { height: 56px; }
+.budget tfoot th, .budget tfoot td { height: auto; padding: 12px 16px; border-top: 2px solid var(--bo-line); border-radius: 0; background: none; color: var(--limtic-text); font-size: 14px; font-weight: 750; }
+.budget__name { width: 36%; }
+.budget tr.is-over td { background: #FFFBF3; }
+.reliquat { font-weight: 650; }
+tr.is-over .reliquat, .is-neg { color: var(--limtic-amber-ink); }
+.cell {
+  width: 100%; min-width: 120px; height: 38px; padding: 0 10px; border: 1px solid transparent; border-radius: 9px; background: var(--bo-field);
+  color: var(--limtic-text); font: inherit; font-size: 13.5px;
+}
+.cell:hover { border-color: var(--bo-line); }
+.cell:focus { border-color: var(--limtic-green-ink); outline: 3px solid rgb(var(--limtic-green-rgb) / 0.16); background: var(--limtic-white); }
+.cell[aria-invalid='true'] { border-color: var(--limtic-danger); background: var(--limtic-white); }
+.cell--num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--bo-line); }
+.sk { height: 220px; border-radius: 12px; }
+
+@media (max-width: 640px) { .form { padding: 18px 16px; } }

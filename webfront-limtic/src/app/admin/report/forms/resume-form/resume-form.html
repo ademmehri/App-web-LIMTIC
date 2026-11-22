@@ -1,0 +1,48 @@
+@let d = data();
+<section class="bo-card form" aria-label="Résumé de la structure">
+  @if (error()) {
+    <div class="bo-empty"><span class="bo-empty__icon"><app-icon name="file" [size]="22" /></span><p>Le résumé n’est pas disponible pour le moment.</p></div>
+  } @else if (!d) {
+    <span class="bo-skeleton sk" aria-hidden="true"></span><span class="bo-skeleton sk" aria-hidden="true"></span>
+  } @else {
+    <div class="status">
+      <app-status-pill [label]="stateLabel[d.etat]" [tone]="stateTone[d.etat]" />
+      @if (d.misAJourLe) { <span class="status__by">Modifié le {{ dateTime(d.misAJourLe) }}@if (d.misAJourPar) { par {{ d.misAJourPar }} }</span> }
+    </div>
+    @if (d.etat === 'REJETE' && d.motif) { <p class="rejected"><app-icon name="close" [size]="15" /><span><strong>Rejeté :</strong> {{ d.motif }}</span></p> }
+    @if (d.etat === 'SOUMIS') { <p class="info"><app-icon name="clock" [size]="15" /><span>Soumis : en attente de validation. Il n’est plus modifiable jusqu’à la décision.</span></p> }
+    @if (!canEdit() && !readOnly()) { <p class="info"><app-icon name="lock" [size]="15" /><span>Le résumé est rédigé par la direction.</span></p> }
+
+    @for (p of parts; track p.key) {
+      @let len = v()[p.key].length;
+      <app-form-section [heading]="p.title" [help]="p.help">
+        <div class="bo-field" [class.is-invalid]="len > limit">
+          <label class="visually-hidden" [for]="'resume-' + p.key">{{ p.title }}</label>
+          <textarea [id]="'resume-' + p.key" rows="5" [value]="v()[p.key]" (input)="set(p.key, $event)" [readOnly]="!editable()"
+                    [attr.aria-invalid]="len > limit" [attr.aria-describedby]="'resume-' + p.key + '-count'"></textarea>
+          <div class="field-foot">
+            @if (p.key === 'thematiques' && editable()) {
+              <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [disabled]="loadingAxes()" (click)="takeAxes()"><app-icon name="refresh" [size]="14" /> Reprendre les axes</button>
+            }
+            <span class="count" [class.is-over]="len > limit" [class.is-near]="len > limit - 50 && len <= limit" [id]="'resume-' + p.key + '-count'" aria-live="polite">
+              {{ len }} / {{ limit }}@if (len > limit) {<span> · {{ len - limit }} de trop</span>}
+            </span>
+          </div>
+        </div>
+      </app-form-section>
+    }
+
+    @if (editable()) {
+      <footer class="foot">
+        <p class="foot__hint">{{ empty() ? empty() + (empty() > 1 ? ' parties restent à rédiger.' : ' partie reste à rédiger.') : 'Les trois parties sont rédigées.' }}</p>
+        <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy() || !!over().length || !!empty()" (click)="save(true)">
+          <app-icon name="upload" [size]="15" /> Soumettre pour validation
+        </button>
+      </footer>
+    }
+  }
+</section>
+
+@if (dirty() && editable()) {
+  <app-unsaved-changes-bar [busy]="busy()" [valid]="!over().length" (save)="save()" (discard)="discard()" />
+}

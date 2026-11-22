@@ -25,7 +25,7 @@ const ACTION_LABEL: Record<CardAction, string> = { open: 'Ouvrir', submit: 'Soum
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, Avatar],
   templateUrl: './record-card.html',
-  styleUrl: './record-card.css',
+  styleUrls: ['./record-card.css', './record-card-menu.css'],
   host: { '(document:click)': 'onDocClick($event)' },
 })
 export class RecordCard {

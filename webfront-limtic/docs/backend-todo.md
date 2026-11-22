@@ -677,3 +677,67 @@ incomplètes ; `relancesDisponibles: false` tant que le serveur n'envoie pas d'e
 Reprise N-1 : copie uniquement les données permanentes (membres toujours actifs, identité F1), sans doublon ; jamais de
 données annuelles. Journal (`entite: RAPPORT`) : passage d'étape (avec `motif` et `force`), réouverture, paramètres,
 reprise, soumission, validation, validation en lot, rejet (avec motif).
+
+### Y-19. Rapport d'activité : écrans « Formulaires » et « Validation » · P2
+`/admin/rapport/:annee/formulaires/:code` (les 18 rubriques) et `/admin/rapport/:annee/validation` (file de
+validation). Activés avec `reportApi: true`. **Source unique des rubriques** : `src/app/report/report-sections.config.ts`
+(titre, groupe, colonnes du tableau du rapport, champs de saisie, source des données, règles de complétude) ; cellules
+calculées à partir des fiches du site : `src/app/report/section-cells.ts` ; droits par ligne : `src/app/report/form-rules.ts`.
+Données fictives : `src/app/mocks/report-forms.mock.ts`.
+
+**Colonnes à confirmer** : le rapport 2025 n'est pas dans le dépôt. Seules les colonnes de F4 (Nom et prénom · CIN ·
+Établissement · Université) viennent du rapport ; F8, F10, F11, F12 et F16 reprennent les champs du cahier des charges ;
+les autres sont `origine: 'a-confirmer'`. Les ajuster dans la configuration (un seul fichier) dès réception du rapport 2025.
+
+```json
+// GET  /api/report/{year}/sections        même contenu que GET /progress (Y-17) : état, compteurs, responsable par rubrique
+// GET  /api/report/{year}/sections/{code}/records?mine=
+[ { "id": "2026-F4-d-12", "code": "F4", "intitule": "Doctorant : A. Belhaj",
+    "cellules": { "nom": "Asma Belhaj", "cin": "04107919", "etablissement": "ISI", "universite": "Université de Tunis El Manar" },
+    "valeurs": null,                     // rubriques propres au rapport : valeurs saisies, clés = colonnes
+    "etat": "BROUILLON" | "SOUMIS" | "VALIDE" | "VERROUILLE" | "REJETE",
+    "auteur": "Leïla Haddad", "creeLe": "…", "soumisLe": "…" | null, "validePar": "…" | null, "valideLe": "…" | null,
+    "motif": "…" | null, "mienne": false,
+    "origine": { "ecran": "Doctorants", "route": "/admin/doctorants", "id": 12 } | null,
+    "pieceJointe": { "nom": "convention.pdf", "url": "…" } | null, "annee": 2026 } ]
+// POST   /api/forms/{code}          { "annee": 2026, "valeurs": { "titre": "…", "isbn": "…" } }   → ligne (état BROUILLON)
+// PUT    /api/forms/{code}/{id}     { "annee": 2026, "valeurs": { … } }   → ligne ; une ligne VALIDE repasse SOUMIS
+// DELETE /api/forms/{code}/{id}?annee=2026      (BROUILLON ou REJETE seulement)
+// POST   /api/forms/{code}/{id}/fichiers/{champ}  multipart « fichier » (PDF ≤ 10 Mo, F16)  → { "url": "…" }
+// PATCH  /api/report/{year}/sections/{code}       { "neant": true, "motif": "…" | null }   (refusé si la rubrique a des lignes)
+// PATCH  /api/report/{year}/records/{id}/status   { "etat": "BROUILLON" | "SOUMIS" | "VALIDE" | "REJETE", "motif": "…" | null }
+// POST   /api/report/{year}/records/bulk-status   { "ids": ["…"], "etat": "VALIDE" | "REJETE", "motif": "…" | null }  → { "traites": 12 }
+// GET    /api/report/{year}/validation-queue?onglet=a-valider|valides|rejetes|tous&rubrique=&auteur=&axe=&depuis=&q=&page=
+//        (aujourd'hui le front filtre GET /records ; mêmes lignes que /records, avec « validePar » et « pieceJointe »)
+// GET    /api/report/{year}/records/{id}          { "row": { …ligne… }, "historique": [ …voir /history… ], "doublon": "…" | null }
+// GET    /api/report/{year}/records/{id}/history  [ { "etat": "CREE" | "MODIFIE" | "SOUMIS" | "BROUILLON" | "VALIDE" | "REJETE" | "VERROUILLE",
+//                                                    "date": "…", "auteur": "…", "motif": "…" | null } ]
+// GET/PUT /api/forms/F2?annee=   { "historique": "…", "thematiques": "…", "bilan": "…", "soumettre": false }
+//         → { …textes…, "etat": "BROUILLON", "motif": null, "misAJourPar": "…", "misAJourLe": "…" }   (500 caractères au plus par texte, refusé au-delà)
+// GET/PUT /api/forms/F18?annee=  { "lignes": [ { "rubrique": "Équipement", "alloue": 12500.25, "engage": 9800 } ], "soumettre": false }
+//         → { "lignes": […], "arrete": "2026-10-31", "etat": "…", "motif": null, "misAJourPar": "…", "misAJourLe": "…" }   (montants en TND, 3 décimales)
+```
+Règles (à appliquer côté serveur ; le front masque seulement les actions) :
+- **cycle** : BROUILLON (modifiable par son auteur) → SOUMIS ; l'auteur peut **retirer** une ligne soumise (→ BROUILLON)
+  tant que la saisie est ouverte ; SOUMIS → VALIDE ou REJETE (**motif obligatoire**, notification à l'auteur) ; modifier une
+  ligne VALIDE la repasse SOUMIS ; VERROUILLE à la clôture ; campagne en préparation ou clôturée : aucune écriture ; en revue :
+  seules les lignes rejetées se corrigent ;
+- **auto-validation interdite** : une ligne ne peut pas être validée ni rejetée par son auteur, sauf super-administrateur ;
+- **rubriques liées** (F1, F3, F4, F5, F6, F7, F9, F13, F14, F15, F17) : les lignes sont les fiches du site filtrées sur l'année
+  (`source.filtre` de la configuration), jamais une seconde saisie ; le cycle de validation porte sur la ligne du rapport ;
+- **complétude** d'une ligne : colonnes `completude` renseignées (CIN : 8 chiffres) ; « doublon probable » : même intitulé
+  dans la rubrique ;
+- **F2** : rédigé par la direction (ou le responsable de F2) ; **F18** : saisi par la direction, date d'arrêté = celle de la campagne ;
+- **pièce jointe** : PDF de la publication (F7, F9), convention signée (F16), attestation de soutenance (F13, à prévoir) ;
+- journal (`entite: RAPPORT`) : création, modification, suppression, soumission, retrait, validation, rejet (avec motif),
+  validation ou rejet en lot, « Néant » (avec motif).
+
+**Champs à ajouter sur les entités existantes** (statut de validation et année de référence sur chaque enregistrement) :
+- **Iheb (membres)** : `universite` sur doctorants, mastériens, cadres et chercheurs (aujourd'hui lue seulement si
+  l'établissement la nomme : « ISI, Université de Tunis El Manar ») ; `cin` sur les chercheurs (absent du modèle) ;
+  `validation` et `anneeReference` sur cadres et chercheurs ; attestation de soutenance (PDF) sur les doctorants soutenus ;
+- **Ahmed (publications)** : `editeur` et titre de l'ouvrage pour les chapitres (F9) ; indexation explicite (Scopus, Web of
+  Science…) en plus du classement SJR (F7) ; `validation` et `anneeReference` ;
+- **Brahim (événements, projets)** : `organiseParLabo` obligatoire à la création d'un événement (F15) ; `financement` /
+  programme renseigné sur les projets (F17) ; `validation` et `anneeReference` sur événements et projets ;
+- **Yassine (paramètres)** : **code de la structure** (ex. « LR… ») dans l'identité du site (F1, absent aujourd'hui).

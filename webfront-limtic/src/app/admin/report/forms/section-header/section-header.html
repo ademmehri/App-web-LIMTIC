@@ -1,0 +1,55 @@
+@let c = config();
+@let p = progress();
+<header class="head">
+  <a class="back" [routerLink]="['/admin/rapport', year(), 'formulaires']"><app-icon name="back" [size]="15" /> Rubriques</a>
+
+  <div class="head__main">
+    <div class="head__titles">
+      <p class="eyebrow">{{ group() }}</p>
+      <h2 class="title"><span class="title__code">{{ c.code }}</span> {{ c.titre }}</h2>
+      <p class="help">{{ c.aide }}</p>
+      <p class="meta">
+        @if (p?.responsable; as r) {
+          <span class="meta__who"><app-avatar [name]="r.nom" [size]="24" /><span><span class="visually-hidden">Responsable : </span>{{ r.nom }}</span></span>
+        } @else {
+          <span class="meta__missing"><app-icon name="alert" [size]="13" /> Aucun responsable désigné</span>
+        }
+        @if (deadline()) { <span class="meta__date"><app-icon name="calendar" [size]="13" />{{ deadline() }}</span> }
+      </p>
+    </div>
+
+    <div class="head__side">
+      <div class="actions">
+        @if (c.disposition === 'table') { <app-status-pill class="actions__state" [label]="pill().label" [tone]="pill().tone" /> }
+        @if (canAdd()) {
+          <button type="button" class="bo-btn bo-btn--primary bo-btn--sm" (click)="run('add')"><app-icon name="plus" [size]="15" /> Ajouter</button>
+        }
+        @if (canImport()) {
+          <button type="button" class="bo-btn bo-btn--sm" (click)="run('import')"><app-icon name="upload" [size]="15" /> Importer (CSV)</button>
+        }
+        @if (canExport() && c.disposition === 'table') {
+          <button type="button" class="bo-btn bo-btn--sm" (click)="run('export')"><app-icon name="download" [size]="15" /> Exporter</button>
+        }
+        <span class="menu-wrap">
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--icon more" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" aria-label="Autres actions sur la rubrique"
+                  (click)="toggleMenu($event)"><app-icon name="more" [size]="16" /></button>
+          @if (menuOpen()) {
+            <ul class="menu" role="menu" aria-label="Autres actions sur la rubrique" (keydown)="onMenuKey($event)">
+              @for (m of menuItems(); track m.key) {
+                <li role="none"><button type="button" role="menuitem" tabindex="-1" (click)="run(m.key)">{{ m.label }}</button></li>
+              }
+            </ul>
+          }
+        </span>
+      </div>
+    </div>
+  </div>
+
+  @if (linked(); as l) {
+    <p class="bo-note linked">
+      <app-icon name="link" [size]="16" />
+      <span>Ces lignes viennent de l’écran <strong>{{ l.ecran }}</strong> ({{ l.filtre.toLowerCase() }}). Pour ajouter ou modifier une fiche, utilisez cet écran :
+        elle apparaît ensuite dans la rubrique. <a [routerLink]="l.route">Ouvrir l’écran {{ l.ecran }}</a></span>
+    </p>
+  }
+</header>
