@@ -1,8 +1,10 @@
+
 package org.projetweb.projetweb.dto.ModeratorDto;
 
 import java.time.LocalDate;
 
 public class ProjectDto {
+
     private String title;
     private String description;
     private LocalDate startDate;
@@ -11,6 +13,12 @@ public class ProjectDto {
     private String imageUrl;
     private String technologies;
     private String projectUrl;
+
+    // Nouveaux champs F17
+    private String coordinator;
+    private String type;
+    private String funder;
+    private String researchAxis;
 
     public ProjectDto() {
     }
@@ -77,5 +85,39 @@ public class ProjectDto {
 
     public void setProjectUrl(String projectUrl) {
         this.projectUrl = projectUrl;
+    }
+
+    // Getters et setters F17
+
+    public String getCoordinator() {
+        return coordinator;
+    }
+
+    public void setCoordinator(String coordinator) {
+        this.coordinator = coordinator;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public String getFunder() {
+        return funder;
+    }
+
+    public void setFunder(String funder) {
+        this.funder = funder;
+    }
+
+    public String getResearchAxis() {
+        return researchAxis;
+    }
+
+    public void setResearchAxis(String researchAxis) {
+        this.researchAxis = researchAxis;
     }
 }

@@ -1,0 +1,36 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Test CAPTCHA LIMTIC</title>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+    <h2>Test CAPTCHA LIMTIC</h2>
+
+    <form>
+        <div class="cf-turnstile"
+             data-sitekey="0x4AAAAAAGJHJEkvZTPZlQgL">
+        </div>
+    </form>
+
+    <button onclick="copierToken()">Copier le token</button>
+
+    <script>
+        function copierToken() {
+            const token = document.querySelector(
+                '[name="cf-turnstile-response"]'
+            )?.value;
+
+            if (!token) {
+                alert("Valide d'abord le CAPTCHA.");
+                return;
+            }
+
+            navigator.clipboard.writeText(token);
+            alert("Token copié !");
+        }
+    </script>
+</body>
+</html>

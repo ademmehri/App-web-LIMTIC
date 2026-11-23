@@ -15,3 +15,18 @@ backend/__pycache__/
 # Secrets
 .env
 **/application-local.properties
+# Backend réel
+backendweb-limtic/target/
+backendweb-limtic/uploads/
+backendweb-limtic/*.log
+
+# Frontend réel
+webfront-limtic/node_modules/
+webfront-limtic/dist/
+webfront-limtic/.angular/cache/
+
+# Fichiers sensibles
+**/application.properties
+**/application-local.properties
+.env
+.env.*
