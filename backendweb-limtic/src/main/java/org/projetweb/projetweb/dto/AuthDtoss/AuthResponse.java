@@ -12,6 +12,7 @@ public class AuthResponse {
     private String prenom;
     private String email;
     private String role;
+    private boolean motDePasseProvisoire;
 
     public AuthResponse(String accessToken, String refreshToken,
                         Long id, String nom, String prenom,

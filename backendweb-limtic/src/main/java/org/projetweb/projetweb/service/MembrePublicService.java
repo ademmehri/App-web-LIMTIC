@@ -1,0 +1,184 @@
+package org.projetweb.projetweb.service;
+
+import lombok.RequiredArgsConstructor;
+import org.projetweb.projetweb.dto.DomaineDtos.DomaineSimpleDto;
+import org.projetweb.projetweb.dto.MembreDtos.*;
+import org.projetweb.projetweb.exception.ResourceNotFoundException;
+import org.projetweb.projetweb.model.*;
+import org.projetweb.projetweb.model.enums.StatutChercheur;
+import org.projetweb.projetweb.model.enums.StatutDoctorant;
+import org.projetweb.projetweb.model.enums.StatutMasterien;
+import org.projetweb.projetweb.repository.ChercheurRepository;
+import org.projetweb.projetweb.repository.DoctorantRepository;
+import org.projetweb.projetweb.repository.DomaineRepository;
+import org.projetweb.projetweb.repository.MasterienRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.projetweb.projetweb.model.enums.Corps;
+
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class MembrePublicService {
+
+    private final ChercheurRepository chercheurRepository;
+    private final DoctorantRepository doctorantRepository;
+    private final MasterienRepository masterienRepository;
+    private final DomaineRepository domaineRepository;
+    private final GradeCorpsService gradeCorpsService;
+
+    // ─── Chercheurs ────────────────────────────────────────────────────────
+
+    public List<ChercheurListeDto> listerChercheurs(Long axeId, String grade,
+                                                    StatutChercheur statut, Corps corps) {
+        return chercheurRepository.findAll().stream()
+                .filter(c -> axeId == null
+                        || c.getDomaines().stream().anyMatch(d -> axeId.equals(d.getId())))
+                .filter(c -> grade == null || grade.isBlank() || grade.equalsIgnoreCase(c.getGrade()))
+                .filter(c -> statut == null || statut == statutDe(c))
+                .filter(c -> corps == null || corps == gradeCorpsService.corpsDe(c.getGrade()))
+                .sorted(Comparator.comparing((Chercheur c) -> nomTri(c), String.CASE_INSENSITIVE_ORDER))
+                .map(this::versListe)
+                .toList();
+    }
+
+    public ChercheurDetailDto detailChercheur(Long id) {
+        Chercheur c = chercheurRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Chercheur", id));
+        return versDetail(c);
+    }
+
+    public ChercheurDetailDto directeur() {
+        Chercheur c = chercheurRepository.findFirstByDirecteurTrue()
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun directeur n'est défini."));
+        return versDetail(c);
+    }
+
+    // ─── Doctorants / Mastériens ───────────────────────────────────────────
+
+    public List<DoctorantPublicDto> listerDoctorants(Long directeurId, Long axeId,
+                                                     Integer annee, StatutDoctorant statut) {
+        return doctorantRepository.findAll().stream()
+                .filter(d -> directeurId == null
+                        || d.getDirecteurs().stream().anyMatch(x -> directeurId.equals(x.getId())))
+                .filter(d -> axeId == null || (d.getAxe() != null && axeId.equals(d.getAxe().getId())))
+                .filter(d -> annee == null || annee.equals(d.getAnneePremiereInscription()))
+                .filter(d -> statut == null || statut == d.getStatut())
+                .sorted(Comparator.comparing((Doctorant d) -> d.getNom(), String.CASE_INSENSITIVE_ORDER))
+                .map(d -> new DoctorantPublicDto(
+                        d.getId(), d.getNom(), d.getPrenom(), d.getPhotoUrl(), d.getSujetThese(),
+                        d.getDirecteurs().stream().map(this::simple).toList(),
+                        d.getDateInscription(), d.getAnneePremiereInscription(), d.getStatut(),
+                        d.getDateSoutenance(), d.getMention(), axeDto(d.getAxe())))
+                .toList();
+    }
+
+    public List<MasterienPublicDto> listerMasteriens(Long encadrantId, String promotion,
+                                                     StatutMasterien statut) {
+        return masterienRepository.findAll().stream()
+                .filter(m -> encadrantId == null
+                        || m.getEncadrants().stream().anyMatch(x -> encadrantId.equals(x.getId())))
+                .filter(m -> promotion == null || promotion.isBlank()
+                        || promotion.equalsIgnoreCase(m.getPromotion()))
+                .filter(m -> statut == null || statut == m.getStatut())
+                .sorted(Comparator.comparing((Masterien m) -> m.getNom(), String.CASE_INSENSITIVE_ORDER))
+                .map(m -> new MasterienPublicDto(
+                        m.getId(), m.getNom(), m.getPrenom(), m.getPhotoUrl(), m.getSujetMemoire(),
+                        m.getEncadrants().stream().map(this::simple).toList(),
+                        m.getPromotion(), m.getStatut(), m.getDateSoutenance(),
+                        m.getMention(), axeDto(m.getAxe())))
+                .toList();
+    }
+
+    // ─── Axes de recherche ─────────────────────────────────────────────────
+
+    public List<AxeDetailDto> listerAxes() {
+        return domaineRepository.findAll().stream().map(this::versAxe).toList();
+    }
+
+    public AxeDetailDto axe(Long id) {
+        return domaineRepository.findById(id)
+                .map(this::versAxe)
+                .orElseThrow(() -> new ResourceNotFoundException("Axe", id));
+    }
+
+    // ─── Conversions ───────────────────────────────────────────────────────
+
+    private ChercheurListeDto versListe(Chercheur c) {
+        return new ChercheurListeDto(
+                c.getId(), nom(c), prenom(c), c.getGrade(),
+                gradeCorpsService.corpsDe(c.getGrade()),
+                c.getSpecialite(), c.getPhotoUrl(), statutDe(c),
+                nomEtablissement(c.getEtablissement()), axes(c.getDomaines()));
+    }
+
+    private ChercheurDetailDto versDetail(Chercheur c) {
+        List<EncadrementDto> doctorants = doctorantRepository.findByDirecteurs_Id(c.getId()).stream()
+                .map(d -> new EncadrementDto(d.getId(),
+                        nomComplet(d.getNom(), d.getPrenom()), d.getSujetThese(), d.getStatut().name()))
+                .toList();
+        List<EncadrementDto> masteriens = masterienRepository.findByEncadrants_Id(c.getId()).stream()
+                .map(m -> new EncadrementDto(m.getId(),
+                        nomComplet(m.getNom(), m.getPrenom()), m.getSujetMemoire(), m.getStatut().name()))
+                .toList();
+
+        return new ChercheurDetailDto(
+                c.getId(), nom(c), prenom(c), c.getGrade(),
+                gradeCorpsService.corpsDe(c.getGrade()),
+                c.getSpecialite(), c.getBureau(),
+                c.getCompte() != null ? c.getCompte().getEmail() : null,
+                c.getTelephone(), c.getPhotoUrl(), statutDe(c),
+                nomEtablissement(c.getEtablissement()), c.getBiographie(),
+                c.getOrcid(), c.getGoogleScholarUrl(), c.getResearchGateUrl(), c.getLinkedinUrl(),
+                c.getMotDuDirecteur(), axes(c.getDomaines()), doctorants, masteriens);
+    }
+
+    private AxeDetailDto versAxe(Domaine d) {
+        List<MembreSimpleDto> responsables = d.getResponsables().stream().map(this::simple).toList();
+        List<MembreSimpleDto> membres = chercheurRepository.findByDomainesContaining(d).stream()
+                .map(this::simple).toList();
+        return new AxeDetailDto(d.getId(), d.getNom(), d.getDescription(), responsables, membres);
+    }
+
+    private MembreSimpleDto simple(Chercheur c) {
+        return new MembreSimpleDto(c.getId(), nomComplet(nom(c), prenom(c)));
+    }
+
+    private List<DomaineSimpleDto> axes(List<Domaine> domaines) {
+        return domaines.stream().map(this::axeDto).toList();
+    }
+
+    private DomaineSimpleDto axeDto(Domaine d) {
+        return d == null ? null : new DomaineSimpleDto(d.getId(), d.getNom(), d.getDescription());
+    }
+
+    private StatutChercheur statutDe(Chercheur c) {
+        return c.getStatut() != null ? c.getStatut() : StatutChercheur.ACTIF;
+    }
+
+    private String nomEtablissement(Etablissement e) {
+        return e == null ? null : e.getNom();
+    }
+
+    private String nom(Chercheur c) {
+        return c.getCompte() != null ? c.getCompte().getNom() : null;
+    }
+
+    private String prenom(Chercheur c) {
+        return c.getCompte() != null ? c.getCompte().getPrenom() : null;
+    }
+
+    private String nomTri(Chercheur c) {
+        String n = nom(c);
+        return n == null ? "" : n;
+    }
+
+    private String nomComplet(String nom, String prenom) {
+        String n = nom == null ? "" : nom.toUpperCase();
+        String p = prenom == null ? "" : prenom;
+        return (n + " " + p).trim();
+    }
+}

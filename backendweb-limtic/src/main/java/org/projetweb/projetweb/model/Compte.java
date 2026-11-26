@@ -73,6 +73,10 @@ public class Compte implements UserDetails {
 
     private LocalDateTime dateDerniereModification;
 
+    /** Vrai tant que l'utilisateur n'a pas remplace son mot de passe provisoire (import CSV). */
+    @Builder.Default
+    private Boolean motDePasseProvisoire = false;
+
 
     @PrePersist
     protected void onCreate() {

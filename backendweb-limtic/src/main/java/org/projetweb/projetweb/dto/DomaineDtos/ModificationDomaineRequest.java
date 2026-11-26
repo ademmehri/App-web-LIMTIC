@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,4 +19,9 @@ public class ModificationDomaineRequest {
 
     @Size(max = 500)
     private String description;
+
+    @Size(max = 2000)
+    private String descriptionPourClassement;
+
+    private List<Long> responsableIds;
 }

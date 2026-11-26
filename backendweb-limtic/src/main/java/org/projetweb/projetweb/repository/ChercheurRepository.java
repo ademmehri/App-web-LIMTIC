@@ -35,4 +35,10 @@ public interface ChercheurRepository extends JpaRepository<Chercheur, Long> {
     // ✅ Recherche par nom via le compte lié
     @Query("SELECT c FROM Chercheur c WHERE LOWER(c.compte.nom) LIKE LOWER(CONCAT('%', :nom, '%'))")
     List<Chercheur> findByNomCompte(@Param("nom") String nom);
+
+    Optional<Chercheur> findByCompteId(Long compteId);
+
+    boolean existsByCinHash(String cinHash);
+
+    Optional<Chercheur> findFirstByDirecteurTrue();
 }

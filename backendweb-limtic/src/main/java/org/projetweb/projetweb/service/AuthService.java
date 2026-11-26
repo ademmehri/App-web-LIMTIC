@@ -133,6 +133,7 @@ public class AuthService {
         }
         compte.setMotDePasse(
                 passwordEncoder.encode(request.getNouveauMotDePasse()));
+        compte.setMotDePasseProvisoire(false);
         compteRepository.save(compte);
         // Forcer la reconnexion (refresh token invalidé)
         refreshTokenService.supprimerParCompte(compte);
@@ -248,7 +249,7 @@ public class AuthService {
     private AuthResponse construireAuthResponse(Compte compte,
                                                 String accessToken,
                                                 String refreshToken) {
-        return new AuthResponse(
+        AuthResponse reponse = new AuthResponse(
                 accessToken,
                 refreshToken,
                 compte.getId(),
@@ -257,5 +258,7 @@ public class AuthService {
                 compte.getEmail(),
                 compte.getRole().name()
         );
+        reponse.setMotDePasseProvisoire(Boolean.TRUE.equals(compte.getMotDePasseProvisoire()));
+        return reponse;
     }
 }
