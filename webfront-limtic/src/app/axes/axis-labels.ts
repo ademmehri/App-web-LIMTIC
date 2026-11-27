@@ -10,7 +10,9 @@ export function membersOf(c: AxisCounts): number {
 
 /** « 12 membres · 48 publications » */
 export function statLine(c: AxisCounts): string {
-  return `${countLabel(membersOf(c), 'membre', 'membres')} · ${countLabel(c.publications, 'publication', 'publications')}`;
+  const members = countLabel(membersOf(c), 'membre', 'membres');
+  // compteur non fourni par le back : la partie « publications » est omise
+  return c.publications == null ? members : `${members} · ${countLabel(c.publications, 'publication', 'publications')}`;
 }
 
 export function leadName(l: Pick<AxisLead, 'prenom' | 'nom'>): string {

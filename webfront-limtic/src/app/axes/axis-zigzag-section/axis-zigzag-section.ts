@@ -32,7 +32,7 @@ import { countLabel, leadRole, leadsLabel, membersOf } from '../axis-labels';
               <span>{{ role() }} : {{ leads() }}</span>
             </li>
           }
-          <li class="row__stats">{{ members() }} · {{ publications() }}</li>
+          <li class="row__stats">{{ members() }}@if (publications()) { · {{ publications() }} }</li>
         </ul>
         <a class="row__btn" [routerLink]="['/axes', a.slug]">
           Découvrir l’axe <app-icon name="arrow" [size]="16" />
@@ -61,5 +61,5 @@ export class AxisZigzagSection {
   protected readonly role = computed(() => leadRole(this.axis().responsables));
   protected readonly members = computed(() => countLabel(membersOf(this.axis().compteurs), 'membre', 'membres'));
   protected readonly publications = computed(() =>
-    countLabel(this.axis().compteurs.publications, 'publication', 'publications'));
+    this.axis().compteurs.publications == null ? '' : countLabel(this.axis().compteurs.publications!, 'publication', 'publications'));
 }

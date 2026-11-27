@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
-import { Observable, delay, finalize, from, map } from 'rxjs';
+import { Observable, delay, finalize, forkJoin, from, map } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
@@ -10,6 +10,9 @@ import {
 import { ResearcherSummary } from '../models/researcher.model';
 import { Student } from '../models/student.model';
 import { Partner } from '../data/partners';
+import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
+import { MembersApi } from './api/members-api.service';
+import { toAxisSummary, toDoctorant, toMasterien, toResearcherSummary } from './api/members.api';
 
 type MockModule = typeof import('../mocks/axes.mock');
 export type MemberType = 'chercheurs' | 'doctorants' | 'masteriens';
@@ -24,14 +27,55 @@ export class AxisService {
   private readonly pending = inject(PendingTasks);
   private readonly isServer = isPlatformServer(inject(PLATFORM_ID));
   private readonly api = environment.apiUrl;
+  private readonly membersApi = inject(MembersApi);
+  private readonly status = inject(ResponseStatus);
+  private readonly real = environment.membersApi;
+
+  /** Listes publiques croisées pour les compteurs et les responsables (partie Iheb). */
+  private context() {
+    return forkJoin({
+      chercheurs: this.membersApi.chercheurs(),
+      doctorants: this.membersApi.doctorants(),
+      masteriens: this.membersApi.masteriens(),
+    }).pipe(map(c => ({ ...c, byId: new Map(c.chercheurs.map(r => [r.id, toResearcherSummary(r)])) })));
+  }
 
   /** GET /api/axes — liste, compteurs par axe et totaux du laboratoire. */
+  /** GET /api/public/axes ; publications et projets par axe ne sont pas fournis (compteurs à null). */
   list(): Observable<AxesOverview> {
+    if (this.real) {
+      return forkJoin([this.membersApi.axes(), this.context()]).pipe(map(([axes, c]) => ({
+        axes: axes.map(a => toAxisSummary(a, c.byId, c.doctorants, c.masteriens)),
+        totaux: {
+          chercheurs: c.chercheurs.filter(r => r.statut !== 'RETRAITE').length,
+          doctorants: c.doctorants.filter(d => d.statut === 'EN_COURS').length,
+          publications: null,
+        },
+      })));
+    }
     return this.fromMock(m => m.mockAxes()) ?? this.http.get<AxesOverview>(`${this.api}/axes`);
   }
 
   /** GET /api/axes/{slug} */
+  /** GET /api/public/axes/{id} (id extrait du slug `{nom}-{id}`). */
   get(slug: string): Observable<AxisDetail> {
+    if (this.real) {
+      const id = idFromSlug(slug);
+      if (id == null) return notFound<AxisDetail>().pipe(this.status.markNotFound());
+      return forkJoin([this.membersApi.axe(id), this.context()]).pipe(
+        map(([a, c]) => ({
+          ...toAxisSummary(a, c.byId, c.doctorants, c.masteriens),
+          presentation: null,
+          phraseForte: null,
+          sousThemes: [],
+          galerie: [],
+          apercuMembres: (a.membres ?? []).map(m => c.byId.get(m.id))
+            .filter((r): r is ResearcherSummary => !!r)
+            .map(r => ({ prenom: r.prenom, nom: r.nom, photoUrl: r.photoUrl })),
+        })),
+        this.status.markNotFound(),
+      );
+    }
     return this.fromMock(m => m.mockAxis(slug))
       ?? this.http.get<AxisDetail>(`${this.api}/axes/${encodeURIComponent(slug)}`);
   }
@@ -40,30 +84,46 @@ export class AxisService {
   members(slug: string, type: 'chercheurs'): Observable<ResearcherSummary[]>;
   members(slug: string, type: 'doctorants' | 'masteriens'): Observable<Student[]>;
   members(slug: string, type: MemberType): Observable<(ResearcherSummary | Student)[]> {
+    if (this.real) {
+      const id = idFromSlug(slug);
+      if (id == null) return notFound();
+      if (type === 'chercheurs') {
+        return forkJoin([this.membersApi.axe(id), this.context()]).pipe(map(([a, c]) => (a.membres ?? [])
+          .map(m => c.byId.get(m.id))
+          .filter((r): r is ResearcherSummary => !!r)));
+      }
+      return this.context().pipe(map(c => type === 'doctorants'
+        ? c.doctorants.filter(d => d.axe?.id === id && d.statut !== 'ABANDON').map(d => toDoctorant(d))
+        : c.masteriens.filter(m => m.axe?.id === id).map(m => toMasterien(m))));
+    }
     return this.fromMock(m => m.mockMembers(slug, type))
       ?? this.http.get<(ResearcherSummary | Student)[]>(`${this.api}/axes/${encodeURIComponent(slug)}/membres`, { params: { type } });
   }
 
   /** GET /api/publications?axe={slug} — les plus récentes d'abord. */
   publications(slug: string): Observable<AxisPublication[]> {
+    if (this.real) return endpointMissing('GET /api/public/axes/{id}/publications');
     return this.fromMock(m => m.mockAxisPublications(slug))
       ?? this.http.get<AxisPublication[]>(`${this.api}/publications`, { params: { axe: slug } });
   }
 
   /** GET /api/projets?axe={slug} */
   projects(slug: string): Observable<AxisProject[]> {
+    if (this.real) return endpointMissing('GET /api/public/axes/{id}/projets');
     return this.fromMock(m => m.mockAxisProjects(slug))
       ?? this.http.get<AxisProject[]>(`${this.api}/projets`, { params: { axe: slug } });
   }
 
   /** GET /api/evenements?axe={slug} */
   news(slug: string): Observable<AxisNews[]> {
+    if (this.real) return endpointMissing('GET /api/public/axes/{id}/actualites');
     return this.fromMock(m => m.mockAxisNews(slug))
       ?? this.http.get<AxisNews[]>(`${this.api}/evenements`, { params: { axe: slug } });
   }
 
   /** GET /api/partenaires?axe={slug} */
   partners(slug: string): Observable<Partner[]> {
+    if (this.real) return endpointMissing('GET /api/public/axes/{id}/partenaires');
     return this.fromMock(m => m.mockAxisPartners(slug))
       ?? this.http.get<Partner[]>(`${this.api}/partenaires`, { params: { axe: slug } });
   }
@@ -73,6 +133,7 @@ export class AxisService {
    * `imagePrincipale`, `imageSecondaire` et `galerie[]` (fichiers facultatifs).
    */
   save(axis: AxisDetail, update: AxisUpdate, files: { main: File | null; second: File | null; gallery: File[] }): Observable<AxisDetail> {
+    if (this.real) return endpointMissing('PUT /api/admin/axes/{id}');
     const mock = this.fromMock(m => m.mockSaveAxis(axis.slug, update));
     if (mock) return mock;
     const form = new FormData();

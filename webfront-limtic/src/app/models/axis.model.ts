@@ -9,8 +9,8 @@ export interface AxisCounts {
   chercheurs: number;
   doctorants: number;
   masteriens: number;
-  publications: number;
-  projets: number;
+  publications: number | null;
+  projets: number | null;
 }
 
 export interface AxisLead {
@@ -44,7 +44,7 @@ export interface AxisSummary extends Domaine {
 export interface AxesOverview {
   axes: AxisSummary[];
   /** Effectifs du laboratoire, sans double compte des membres de plusieurs axes. */
-  totaux: { chercheurs: number; doctorants: number; publications: number };
+  totaux: { chercheurs: number; doctorants: number; publications: number | null };
 }
 
 export interface AxisTheme {

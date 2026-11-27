@@ -37,7 +37,7 @@ export class AxisMembers {
 
   protected readonly active = signal<MemberType>('chercheurs');
   protected readonly tabs = computed(() =>
-    TABS.map(t => ({ ...t, count: this.counts()[t.key] })).filter(t => t.count > 0 || t.id === 'chercheurs'));
+    TABS.map(t => ({ ...t, count: this.counts()[t.key] })).filter(t => (t.count ?? 0) > 0 || t.id === 'chercheurs'));
   protected readonly skeletons = [0, 1, 2];
 
   protected readonly state = toSignal(

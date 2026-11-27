@@ -35,6 +35,15 @@ export const environment = {
    * « Continuer avec Google » masqué. Le back doit exposer POST /api/auth/google (docs/backend-todo.md, Y-21).
    */
   googleClientId: '',
+  /**
+   * API des membres (partie Iheb) : /api/public/{chercheurs,directeur,doctorants,masteriens,axes},
+   * /api/admin/{doctorants,masteriens,cadres}, /api/forms/resume. Prioritaire sur `useMocks`.
+   */
+  membersApi: true,
+  /** Événements (partie Brahim) : /api/moderateur/events. Prioritaire sur `useMocks`. */
+  eventsApi: true,
+  /** Contact (partie Brahim) : POST /api/contact/messages, /api/contact/admin/messages. Prioritaire sur `useMocks`. */
+  contactApi: true,
   useMocks: true,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

@@ -6,6 +6,8 @@ import { ResearchAxis, ResearcherSummary } from '../../models/researcher.model';
 import { AdminService } from '../../services/admin-service';
 import { ResearcherService } from '../../services/researcher.service';
 import { PickOption } from '../ui/person-picker/person-picker';
+import { environment } from '../../../environments/environment';
+import { slugWithId } from '../../services/api/api-helpers';
 
 export interface MemberOptions {
   /** Chercheurs proposés comme encadrants, intervenants ou auteurs internes. */
@@ -35,7 +37,11 @@ export class MemberOptionsService {
         const fromResearchers = new Map<string, ResearchAxis>();
         researchers.forEach(r => r.axes.forEach(a => fromResearchers.set(a.slug, a)));
         const axes = domaines.length
-          ? domaines.map(d => fromResearchers.get(slugify(d.nom)) ?? { slug: slugify(d.nom), nom: d.nom })
+          ? domaines.map(d => {
+              // slug `{nom}-{id}` avec l'API des membres (partie Iheb), sinon le nom seul (jeu fictif)
+              const slug = environment.membersApi ? slugWithId(d.nom, d.id) : slugify(d.nom);
+              return fromResearchers.get(slug) ?? { slug, nom: d.nom };
+            })
           : [...fromResearchers.values()];
         return {
           researchers,

@@ -31,8 +31,8 @@ export class AxisHero {
     const c = this.axis().compteurs;
     return [
       { label: this.total() > 1 ? 'Membres' : 'Membre', value: this.total() },
-      { label: c.publications > 1 ? 'Publications' : 'Publication', value: c.publications },
-      { label: c.projets > 1 ? 'Projets' : 'Projet', value: c.projets },
-    ];
+      c.publications == null ? null : { label: c.publications > 1 ? 'Publications' : 'Publication', value: c.publications },
+      c.projets == null ? null : { label: c.projets > 1 ? 'Projets' : 'Projet', value: c.projets },
+    ].filter((f): f is { label: string; value: number } => f !== null);
   });
 }

@@ -5,6 +5,8 @@ import { AxisDetail, AxisSummary, AxisUpdate } from '../models/axis.model';
 import { Domaine } from '../models/domain.model';
 import { AdminService } from './admin-service';
 import { AxisService } from './axis.service';
+import { environment } from '../../environments/environment';
+import { slugWithId } from './api/api-helpers';
 
 export interface AxisRow {
   domaine: Domaine;
@@ -69,7 +71,7 @@ export class AxisAdminAdapter {
 
   private blank(d: Domaine): AxisDetail {
     return {
-      id: d.id, nom: d.nom, slug: slugify(d.nom), acronyme: null, description: d.description ?? '',
+      id: d.id, nom: d.nom, slug: environment.membersApi ? slugWithId(d.nom, d.id) : slugify(d.nom), acronyme: null, description: d.description ?? '',
       imagePrincipale: null, imageSecondaire: null, responsables: [],
       compteurs: { chercheurs: 0, doctorants: 0, masteriens: 0, publications: 0, projets: 0 },
       presentation: null, phraseForte: null, sousThemes: [], galerie: [], apercuMembres: [],

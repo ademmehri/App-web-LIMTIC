@@ -45,7 +45,8 @@ export const jwtInterceptor: HttpInterceptorFn = (
 
   return next(authReq).pipe(
     catchError((err: HttpErrorResponse) => {
-      if (err.status === 401 && !isAuthEndpoint) {
+      // Sans jeton (visiteur), un 401 est une simple erreur : ni refresh ni déconnexion/redirection
+      if (err.status === 401 && !isAuthEndpoint && token) {
         return auth.rafraichirToken().pipe(
           switchMap(newTokens => {
             const retryReq = req.clone({
