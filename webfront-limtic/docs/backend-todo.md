@@ -15,60 +15,84 @@ inventé.
 
 Chaque entrée indique l'endpoint, le besoin, le format JSON attendu et la priorité.
 
+## État après la fusion du 27/11/2026 (`main` = front + parties Iheb et Brahim)
+
+**Fait côté back et branché côté front** (drapeaux `membersApi`, `eventsApi`, `contactApi` à `true`) :
+- membres publics : `/api/public/chercheurs`, `/{id}`, `/directeur`, `/doctorants`, `/masteriens`, `/axes`, `/{id}` ;
+- administration : `/api/admin/doctorants`, `/masteriens`, `/cadres`, `/etablissements` (lecture), statut de
+  validation via `GET /api/forms/resume`, export `GET /api/admin/csv/{categorie}/export` ;
+- événements : `/api/moderateur/events` (liste, détail, création, modification, suppression, programme PDF) ;
+- contact : `POST /api/contact/messages`, `/api/contact/admin/messages` (liste, lu, suppression).
+
+Les fiches publiques utilisent des adresses `{nom-prenom}-{id}` (`/chercheurs/ben-salah-karim-12`) : le front extrait
+l'identifiant et appelle l'API ; un slug sans identifiant renvoie un vrai 404.
+
+**Disponible côté back mais sans écran front** (à brancher quand l'écran existera) : thèses, mastères soutenus,
+habilitations, grade → corps, « Ma fiche » (`/api/chercheur/ma-fiche`), encadrements du chercheur
+(`/api/chercheur/mes-doctorants`…), workflow `soumettre/valider/rejeter`, import CSV `/api/admin/csv/{categorie}/import`,
+conventions, galerie globale, documents (`/api/documents`), recherche documentaire (`/api/search`, `/hybrid`,
+`/autocomplete`, `/themes`, `/{id}/similar`), évaluation (`/api/search/evaluation`).
+
+### Décision à prendre : captcha du formulaire de contact
+Le front utilise **ALTCHA** (preuve de travail), le back de Brahim vérifie un jeton **Cloudflare Turnstile**. Les deux
+ne sont pas compatibles : un jeton ALTCHA est refusé par Turnstile en production.
+
+| | ALTCHA (front actuel) | Cloudflare Turnstile (back actuel) |
+|---|---|---|
+| Dépendance externe | Aucune : bibliothèque `altcha` (npm/Maven), défi généré par notre serveur | Script `challenges.cloudflare.com` dans le navigateur + appel serveur à `siteverify` |
+| Clé à créer | Une clé HMAC secrète, générée par nous (variable d'environnement) | Un site Cloudflare : clé de site (front) + clé secrète (back) |
+| Fonctionne hors ligne / en local | Oui | Non (le navigateur et le serveur doivent joindre Cloudflare) |
+| Données envoyées à un tiers | Aucune | Adresse IP et empreinte du navigateur envoyées à Cloudflare (à mentionner dans la politique de confidentialité) |
+| Conformité « tout en local » du cahier des charges | Conforme | Non conforme pour cette fonction (le cahier vise surtout les documents, à confirmer avec l'encadrant) |
+| Travail restant | Back : `GET /api/captcha/challenge` + vérification de la solution (≈ ½ jour) | Front : composant Turnstile + `siteKey` dans `environment` (≈ ½ jour) |
+
+**À décider par l'équipe (Adem, Brahim)**. En attendant, en développement, le front envoie `dev-token` (captcha
+`provider: 'dev'`) et le back accepte tout jeton avec la clé secrète de test Cloudflare
+`TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA` : le formulaire fonctionne.
+
+### Nouveaux écarts relevés à la fusion
+- **Secrets** : `application.properties` lit désormais `DB_PASSWORD`, `JWT_SECRET`, `CIN_KEY` et `TURNSTILE_SECRET_KEY`
+  dans l'environnement (plus aucune valeur commitée). Chacun doit les définir avant `./mvnw spring-boot:run` (`CIN_KEY` : exactement 32 caractères ASCII).
+- **`.gitignore`** (Brahim) ignore `**/application.properties`, mais le fichier est déjà suivi : la règle n'a pas d'effet
+  sur lui et prête à confusion. Proposition : garder le fichier suivi (sans secrets) et retirer cette ligne.
+- **401 au lieu de 404** : toute route inconnue non publique répond 401 (`anyRequest().authenticated()`).
+- **`GET /api/moderateur/events/{id}` répond 500** pour un identifiant inconnu (Brahim) : renvoyer 404. Le front
+  contourne en lisant la fiche dans la liste.
+
 ---
 
 ## Iheb : membres
 
-### I-1. Doctorants et mastériens (administration) · P2
-Ces endpoints sont déjà appelés par les écrans Doctorants et Mastériens, qui utilisent des données
-fictives en développement :
-- `GET|POST /api/admin/{doctorants|masteriens}` et `PUT|DELETE …/{id}` (le `DELETE` archive la fiche) ;
-- `PATCH …/{id}/soutenance` : `{ "dateSoutenance": "2026-06-30", "mention": "Très honorable" }` ;
-- import : remplacé par l'assistant d'import, voir Y-13 (les règles des membres sont à écrire avec Iheb) ;
-- `GET …/export` (CSV).
+### I-1. Doctorants et mastériens · P2 — **en grande partie fait**
+Branché : listes publiques, fiches, administration (liste, création, modification, soutenance par `PUT` partiel,
+suppression), export CSV, statut de validation. Reste :
+- `DELETE /api/admin/{doctorants|masteriens}/{id}` **supprime** la fiche alors que l'écran annonce un **archivage** :
+  prévoir un statut archivé (la fiche ne doit pas disparaître du rapport des années passées) ;
+- **photo** : le back n'accepte qu'une adresse `photoUrl` ; il manque `POST …/{id}/photo` (multipart `photo`) ;
+- **e-mail** des doctorants et mastériens : absent des DTO (champ du formulaire non enregistré) ;
+- **établissement** dans les DTO publics (`DoctorantPublicDto`, `MasterienPublicDto`) : absent, la fiche publique ne
+  l'affiche pas ; `dateInscription` absente pour les mastériens ;
+- fiche publique par identifiant : `GET /api/public/doctorants/{id}` (aujourd'hui le front cherche dans la liste) ;
+- publications et documents d'un étudiant : `GET /api/public/{doctorants|masteriens}/{id}/publications|documents` ;
+- `MembreSimpleDto.nomComplet` ne sépare pas nom et prénom : renvoyer `nom`, `prenom` (et `photoUrl`, `grade` pour
+  les encadrants affichés sur la fiche).
 
-Le format complet est décrit dans `src/app/models/student.model.ts`. Deux champs sont nouveaux :
-```json
-// StudentInput (création / modification)
-{ "nom": "Gharbi", "prenom": "Yasmine", "email": "y.gharbi@isi.utm.tn",
-  "sujet": "…", "encadrants": ["leila-haddad"], "coEncadrants": [], "axe": "science-des-donnees",
-  "etablissement": "ISI, Université de Tunis El Manar", "dateInscription": "2023-10-12",
-  "anneeThese": 4, "promotion": null, "cin": "01234567", "validation": "SOUMIS" }
-```
-- `email` doit être enregistré et renvoyé dans la fiche admin ;
-- `POST …/{id}/photo` (multipart `photo`) doit renvoyer `{ "photoUrl": "…" }`.
-- Le `cin` ne doit être renvoyé qu'à l'administrateur et au directeur.
+### I-2. Cadres équivalents assistant · P2 — **en grande partie fait**
+Branché sur `/api/admin/cadres`. Reste : `POST /api/admin/cadres/{id}/photo` (multipart), e-mail et axe (absents du
+DTO), et un moyen de **réactiver** un cadre archivé (un `PUT` avec `dateSortie: null` ne l'efface pas). Le statut
+« Archivé » du front correspond à une date de sortie renseignée.
 
-### I-2. Cadres équivalents assistant · P2
-L'écran est livré et utilise des données fictives. Endpoints attendus :
-`GET|POST /api/admin/cadres`, `PUT|DELETE /api/admin/cadres/{id}` et `POST /api/admin/cadres/{id}/photo`.
-```json
-{ "id": 3, "nom": "Ben Salem", "prenom": "Amine", "email": "a.bensalem@isi.utm.tn", "cin": "01234567",
-  "photoUrl": null, "grade": "Ingénieur principal", "etablissement": "ISI, Université de Tunis El Manar",
-  "axe": { "slug": "science-des-donnees", "nom": "Science des données" },
-  "dateRecrutement": "2021-09-01", "statut": "ACTIF" }
-// requête : mêmes champs, "axe" = slug (ou null), sans id ni photoUrl
-```
-`statut` vaut `ACTIF` ou `ARCHIVE` (l'archivage passe par le `PUT`).
-
-### I-3. Axes de recherche enrichis · P2
-Un « domaine » côté back est un « axe de recherche » côté interface.
-- Le nom et la description passent déjà par le vrai CRUD (`/domaines`, `/admin/domaines`).
-- Les autres champs de la page publique restent fictifs : responsables, membres, sous-thèmes, images,
-  galerie, phrase forte. C'est `AxisAdminAdapter` qui combine les deux sources.
-
-Il faut enrichir l'entité, puis fournir `GET /api/axes/{slug}` et `PUT /api/admin/axes/{id}` (multipart
-`donnees` + `imagePrincipale`, `imageSecondaire`, `galerie[]`). Le format est `AxisUpdate`, dans
-`src/app/models/axis.model.ts` :
-```json
-{ "nom": "…", "acronyme": "DSI", "slug": "donnees-systemes-intelligents", "description": "…",
-  "presentation": "<p>…</p>", "phraseForte": { "texte": "…", "motsEnValeur": ["…"] },
-  "responsables": ["leila-haddad"], "membres": ["…"],
-  "sousThemes": [ { "slug": "…", "intitule": "…", "description": "…", "motsCles": ["…"], "ordre": 1 } ],
-  "galerie": [ { "id": null, "titre": "…", "annee": 2025, "legende": "…", "alt": "…", "ordre": 1 } ],
-  "supprimerImagePrincipale": false, "supprimerImageSecondaire": false }
-```
-Il faut aussi que l'`id` d'un axe soit celui du domaine, pour faire le lien.
+### I-3. Axes de recherche et chercheurs publics · P2 — **en partie fait**
+Branché : `/api/public/axes` et `/{id}` (nom, description, responsables, membres) ; les compteurs de doctorants et de
+mastériens sont calculés à partir des listes publiques. Reste :
+- compteurs de **publications et projets par axe** (masqués aujourd'hui) et `GET /api/public/axes/{id}/publications`,
+  `/projets`, `/actualites`, `/partenaires` ;
+- champs éditoriaux de la page d'un axe (acronyme, images, galerie, sous-thèmes, phrase forte, présentation) et
+  `PUT /api/admin/axes/{id}` : l'écran d'édition reste sur données fictives ;
+- **chercheurs** : `GET /api/public/chercheurs/{id}/publications`, `/projets`, `/co-auteurs` (onglets affichés
+  « indisponibles ») ; le lien fiche chercheur ↔ publications n'existe pas dans les DTO ;
+- **directeur** : parcours, citation, signature et portrait ne sont pas gérés ; le mot du directeur est enregistré par
+  `PUT /api/admin/chercheurs/{id}` (`directeur`, `motDuDirecteur`, `telephone`).
 
 ---
 
@@ -122,29 +146,17 @@ les publications du compte connecté.
 
 ## Brahim : événements, messages, projets et actualités
 
-### B-1. Administration des événements · P2
-Ces endpoints sont déjà appelés par l'écran Événements et l'éditeur, qui utilisent des données
-fictives en développement :
-- `GET /api/admin/evenements` ;
-- `POST /api/admin/evenements` et `PUT /api/admin/evenements/{id}`, en multipart :
-  - `donnees` (JSON `LabEvent`),
-  - `image` (photo de couverture si elle vient d'être ajoutée),
-  - `programmePdf`, `galerie[]`, `piecesJointes[]`.
-  La progression est suivie côté front : ces envois doivent accepter des fichiers de 20 Mo.
-- `DELETE /api/admin/evenements/{id}`.
-
-Champs nouveaux de `LabEvent` :
-```json
-{ "publie": false, "aLaUne": false,
-  "piecesJointes": [ { "id": 4, "nom": "programme-detaille.pdf", "url": "…", "taille": 482133 } ],
-  "imageUrl": "url de la photo de couverture (choisie dans la galerie)",
-  "galerie": [ { "id": 0, "url": "", "alt": "…", "titre": "…", "annee": 2026, "legende": "…", "ordre": 1 } ] }
-```
-- Une entrée de galerie avec `id: 0` et `url` vide correspond à un fichier `galerie[]` du même envoi, dans
-  le même ordre.
-- Le statut à venir / en cours / passé est calculé à partir des dates : il ne doit pas être stocké.
-- Le texte riche (`description`) est nettoyé côté front par liste blanche (`p`, `h3`, `strong`, `em`,
-  `ul`, `ol`, `li`, `a`). Le back doit refaire ce nettoyage.
+### B-1. Événements · P2 — **en partie fait**
+Branché sur `/api/moderateur/events`. Reste :
+- **rôles** : création, modification et suppression exigent `hasRole('MODERATEUR')`, alors que l'écran
+  `/admin/evenements` est réservé à l'administrateur et au directeur : passer à `hasAnyRole('ADMIN','MODERATEUR')`
+  (comme Y-3), sinon personne ne peut écrire depuis l'interface ;
+- `GET /{id}` → **404** (et non 500) pour un identifiant inconnu ;
+- champs absents, masqués aujourd'hui : image de couverture, axe, `organiseParLabo` (nécessaire pour F15), galerie de
+  l'événement (la galerie de `/api/moderateur/gallery` est globale), programme horaire, lien d'inscription,
+  intervenants structurés (aujourd'hui un texte libre `speakers`), coordonnées GPS, publié / à la une ;
+- type **SOUTENANCE** absent de `EventType` (refusé à l'enregistrement par le front) ;
+- flux iCalendar `GET /api/evenements/agenda.ics` (bouton « S'abonner » masqué).
 
 ### B-2. Propositions d'événements · P2
 Elles s'affichent dans « À valider » (tableau de bord et écran Événements) et dans la cloche.
@@ -157,30 +169,15 @@ Elles s'affichent dans « À valider » (tableau de bord et écran Événements)
 `EN_ATTENTE` sert à annuler une décision (bouton « Annuler » du toast). Une proposition validée doit
 créer l'événement correspondant (en brouillon).
 
-### B-3. Boîte de réception des messages de contact · P2
-L'écran `/admin/messages` (liste, lecture, note interne, actions groupées) remplace l'ancien écran
-Messages et utilise des données fictives en développement. Format complet : `ContactMessage`,
-`ContactMessagePatch` et `MessageCounters` dans `src/app/models/event.model.ts`.
-```json
-// GET /api/admin/messages  (champs nouveaux en plus de l'existant)
-[ { "id": 42, "nom": "Sami Ben Ali", "email": "s.benali@exemple.tn", "telephone": null, "objet": "COLLABORATION",
-    "axe": "Vision et image", "message": "…", "recuLe": "2026-11-20T14:05:00+01:00", "lu": false, "traite": false,
-    "archive": false, "noteInterne": null, "noteAuteur": null, "noteModifieeLe": null,
-    "pageOrigine": "/axes/vision-image" } ]
-// PATCH /api/admin/messages/{id}   { "lu"?: true, "traite"?: true, "archive"?: true, "noteInterne"?: "…" | null }
-//   → le message mis à jour ; noteAuteur et noteModifieeLe sont remplis par le serveur
-// DELETE /api/admin/messages/{id} → 204 (suppression définitive : données personnelles)
-// GET /api/admin/messages/compteurs
-{ "nonLus": 3, "total": 58, "traites": 41, "archives": 12 }
-```
-- `pageOrigine` : à accepter dans `POST /api/contact` et à enregistrer (chemin relatif uniquement, sans
-  paramètres de requête). Le formulaire public ne l'envoie pas encore : il l'ajoutera dès que le champ
-  existera côté back. En attendant, la boîte de réception affiche « Non renseignée » ;
-- `compteurs` alimente la pastille du menu sans charger toute la liste ;
-- purge automatique des messages plus anciens que `conservationMessagesMois` (Y-14, 12 par défaut),
-  archivés ou non ; l'écran l'annonce aux administrateurs ;
-- les actions groupées envoient un `PATCH` ou un `DELETE` par message : pas d'endpoint groupé nécessaire ;
-- journal d'audit : voir Y-12.
+### B-3. Messages de contact · P2 — **en partie fait**
+Branché : `POST /api/contact/messages` et `/api/contact/admin/messages` (liste, marquer lu, supprimer). Reste :
+- champs `telephone`, `objet`, `axe`, `pageOrigine` : le front écrit l'objet et l'axe dans `sujet`
+  (« Collaboration scientifique · Vision et image ») et ajoute le téléphone à la fin du message ;
+- `traite`, `archive`, `noteInterne` (+ `noteAuteur`, `noteModifieeLe`) et `PATCH /api/contact/admin/messages/{id}`
+  (« marquer non lu » compris) : actions affichées comme indisponibles ;
+- `GET /api/contact/admin/messages/compteurs` (le front compte à partir de la liste) ;
+- **captcha** : voir « Décision à prendre » en tête de document ;
+- purge automatique (`conservationMessagesMois`) et journal d'audit (Y-12).
 
 ### B-4. Projets de recherche (accueil, `/projets`, `/projets/:slug`, `/admin/projets`) · P2
 Les écrans fonctionnent aujourd'hui avec `/api/moderateur/projects` et `/featured` : seuls l'intitulé, la
