@@ -1,0 +1,197 @@
+<div class="page">
+  <header class="bo-page-head head">
+    <div class="bo-page-head__text">
+      <p>PDF du laboratoire : extraction automatique, vérification des métadonnées, puis publication.</p>
+    </div>
+    <div class="head__actions">
+      <button type="button" class="bo-btn bo-btn--icon" aria-label="Rechercher dans les documents" data-tip="Rechercher" (click)="focusSearch()">
+        <app-icon name="search" [size]="18" />
+      </button>
+      <div class="bo-segmented" role="group" aria-label="Affichage">
+        <button type="button" [attr.aria-pressed]="view() === 'cartes'" (click)="setView('cartes')">
+          <app-icon name="grid" [size]="15" /> Cartes
+        </button>
+        <button type="button" [attr.aria-pressed]="view() === 'tableau'" (click)="setView('tableau')">
+          <app-icon name="table" [size]="15" /> Tableau
+        </button>
+      </div>
+      <a class="bo-btn bo-btn--primary" routerLink="/admin/documents/televerser">
+        <app-icon name="plus" [size]="18" /> Téléverser
+      </a>
+    </div>
+  </header>
+
+  <app-document-quick-actions [toReview]="loading() ? null : docs.toReview()" [failures]="loading() ? null : docs.failures()" (pick)="onQuick($event)" />
+
+  <section class="board" [class.is-plain]="view() === 'tableau'" aria-label="Liste des documents">
+    <div class="bar">
+      <div class="tabs" role="group" aria-label="Filtrer par statut">
+        @for (t of tabs; track t.key) {
+          <button type="button" class="tab" [attr.aria-pressed]="tab() === t.key" (click)="setTab(t.key)">
+            {{ t.label }}
+            @if (!loading() && (t.key === 'a-verifier' || t.key === 'echecs' || t.key === 'en-traitement') && counts()[t.key]) {
+              <span class="tab__count" [class.is-amber]="t.key === 'a-verifier'" [class.is-red]="t.key === 'echecs'">{{ counts()[t.key] }}</span>
+            }
+          </button>
+        }
+      </div>
+
+      <div class="tools">
+        @if (view() === 'cartes') {
+          <label class="ctl">
+            <app-icon name="layers" [size]="15" />
+            <span>Grouper par :</span>
+            <select [value]="group()" (change)="setGroup($any($event.target).value)">
+              @for (o of groupOptions; track o.value) { <option [value]="o.value" [selected]="o.value === group()">{{ o.label }}</option> }
+            </select>
+          </label>
+          <label class="ctl">
+            <app-icon name="sort" [size]="15" />
+            <span class="visually-hidden">Trier par</span>
+            <select [value]="sort()" (change)="setSort($any($event.target).value)">
+              @for (o of sortOptions; track o.value) { <option [value]="o.value" [selected]="o.value === sort()">{{ o.label }}</option> }
+            </select>
+          </label>
+        }
+        <button type="button" class="ctl ctl--btn" [attr.aria-expanded]="filtersOpen()" aria-controls="doc-filters" (click)="filtersOpen.set(!filtersOpen())">
+          <app-icon name="filters" [size]="15" /> Filtres
+          @if (activeFilters()) { <span class="ctl__badge">{{ activeFilters() }}</span> }
+        </button>
+        <label class="find">
+          <app-icon name="search" [size]="15" />
+          <span class="visually-hidden">Rechercher dans la liste</span>
+          <input #search type="search" placeholder="Titre, auteur, mot-clé, DOI…" [value]="q()" (input)="setQuery($any($event.target).value)" />
+        </label>
+      </div>
+    </div>
+
+    @if (filtersOpen()) {
+      <div class="filters" id="doc-filters" role="group" aria-label="Filtres">
+        <label class="bo-field">
+          <span class="bo-label">Visibilité</span>
+          <select (change)="setFilter('visibilite', $any($event.target).value)">
+            <option value="">Toutes</option>
+            @for (o of visibilityOptions; track o.value) { <option [value]="o.value" [selected]="filters().visibilite === o.value">{{ o.label }}</option> }
+          </select>
+        </label>
+        <label class="bo-field">
+          <span class="bo-label">Année</span>
+          <select (change)="setFilter('annee', $any($event.target).value)">
+            <option value="">Toutes</option>
+            @for (y of years(); track y) { <option [value]="y" [selected]="filters().annee === '' + y">{{ y }}</option> }
+          </select>
+        </label>
+        <label class="bo-field">
+          <span class="bo-label">Langue</span>
+          <select (change)="setFilter('langue', $any($event.target).value)">
+            <option value="">Toutes</option>
+            @for (l of languages; track l.value) { <option [value]="l.value" [selected]="filters().langue === l.value">{{ l.label }}</option> }
+          </select>
+        </label>
+        <label class="bo-field">
+          <span class="bo-label">Publication liée</span>
+          <select (change)="setFilter('liee', $any($event.target).value)">
+            <option value="">Indifférent</option>
+            <option value="oui" [selected]="filters().liee === 'oui'">Oui</option>
+            <option value="non" [selected]="filters().liee === 'non'">Non</option>
+          </select>
+        </label>
+        @if (isFiltered()) {
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost filters__reset" (click)="resetFilters()">Réinitialiser</button>
+        }
+      </div>
+    }
+
+    @if (docs.failed() && !docs.documents()) {
+      <div class="bo-empty" role="alert">
+        <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
+        <strong>La liste des documents n’a pas pu être chargée</strong>
+        <p>Vérifiez votre connexion ou réessayez dans un instant.</p>
+        <button type="button" class="bo-btn bo-btn--sm" (click)="reload()"><app-icon name="refresh" [size]="15" /> Réessayer</button>
+      </div>
+    } @else if (view() === 'tableau') {
+      <app-data-table id="documents" caption="Documents" [rows]="docs.documents() === null ? null : visible()" [columns]="columns"
+                      [rowKey]="rowKey" [rowLabel]="rowLabel" [primary]="primary" [actions]="rowActions" [syncUrl]="false"
+                      [searchable]="false" [sortMenu]="false" [filtered]="isFiltered()" [itemNames]="['document', 'documents']"
+                      exportName="documents" emptyTitle="Aucun document" emptyText="Téléversez vos premiers PDF pour commencer."
+                      (action)="onRowAction($event)" (selectionChange)="selection.set($event)" (retry)="reload()">
+        @if (selection().length) {
+          <div class="bulk" dtToolsStart>
+            <span class="bulk__count">{{ selection().length }} sélectionné{{ selection().length > 1 ? 's' : '' }}</span>
+            <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" [disabled]="!selectionPublishable()" (click)="bulkPublish()"
+                    [attr.data-tip]="selectionPublishable() ? null : 'Aucun document à vérifier et complet dans la sélection'">
+              <app-icon name="check" [size]="15" /> Publier
+            </button>
+            <button type="button" class="bo-btn bo-btn--sm" (click)="run('visibility', selection())"><app-icon name="eye" [size]="15" /> Visibilité</button>
+            <button type="button" class="bo-btn bo-btn--sm" (click)="run('retire', selection())"><app-icon name="archive" [size]="15" /> Retirer</button>
+          </div>
+        }
+        <ng-template dtCell="titre" let-row>
+          <span class="cell-title">
+            <span class="cell-title__icon" aria-hidden="true"><app-icon name="file" [size]="15" /></span>
+            <span class="cell-title__text">
+              <strong>{{ displayTitle(row) }}</strong>
+              @if (fileName(row); as name) { <small>{{ name }}</small> }
+            </span>
+          </span>
+        </ng-template>
+        <ng-template dtCell="statut" let-row><app-document-status [status]="row.statut" /></ng-template>
+        <ng-template dtCell="visibilite" let-row>
+          <span class="cell-vis"><app-icon [name]="visibilityIcon(row)" [size]="15" /> {{ visibilitySummary(row) }}</span>
+        </ng-template>
+        <ng-template dtCell="publication" let-row>
+          @if (row.publicationId === null) { <span class="bo-muted">—</span> } @else { {{ columns[5].value(row) }} }
+        </ng-template>
+        <ng-template dtCell="ajout" let-row>{{ formatDate(row.dateCreation) }}</ng-template>
+      </app-data-table>
+    } @else if (loading()) {
+      <div class="grid" aria-busy="true" aria-label="Chargement des documents">
+        @for (s of skeletons; track s) {
+          <div class="sk"><span class="bo-skeleton sk__media"></span><span class="bo-skeleton sk__line"></span><span class="bo-skeleton sk__line is-short"></span></div>
+        }
+      </div>
+    } @else if (!all().length) {
+      <div class="bo-empty empty">
+        <span class="bo-empty__icon"><app-icon name="fileUp" [size]="22" /></span>
+        <strong>Aucun document : téléversez vos premiers PDF</strong>
+        <p>Le texte, le titre, les auteurs et le résumé sont extraits automatiquement ; vous vérifiez avant de publier.</p>
+        <a class="bo-btn bo-btn--primary" routerLink="/admin/documents/televerser"><app-icon name="plus" [size]="18" /> Téléverser</a>
+      </div>
+    } @else if (!visible().length) {
+      <div class="bo-empty">
+        <span class="bo-empty__icon"><app-icon name="search" [size]="22" /></span>
+        <strong>Aucun document ne correspond</strong>
+        <p>Modifiez la recherche ou les filtres.</p>
+        <button type="button" class="bo-btn bo-btn--sm" (click)="resetFilters()">Réinitialiser</button>
+      </div>
+    } @else {
+      @for (g of groups(); track g.key) {
+        <section class="group" [attr.aria-labelledby]="'grp-' + g.key">
+          <h3 class="group__title" [id]="'grp-' + g.key">{{ g.label }} <span class="group__count">{{ g.total }}</span></h3>
+          <ul class="grid" role="list">
+            @for (d of g.items; track d.id) {
+              <li><app-document-card [doc]="d" [changed]="watcher.changed().has(d.id)" (action)="onCardAction(d, $event)" /></li>
+            }
+          </ul>
+        </section>
+      }
+      <footer class="more">
+        <span class="bo-muted">{{ shown().length }} sur {{ visible().length }} document{{ visible().length > 1 ? 's' : '' }}</span>
+        @if (shown().length < visible().length) {
+          <button type="button" class="bo-btn bo-btn--sm" (click)="showMore()">Afficher plus</button>
+        }
+      </footer>
+    }
+  </section>
+</div>
+
+@if (visibilityFor(); as target) {
+  <app-visibility-dialog [documents]="target.list" [busy]="busy()" [confirmLabel]="target.publish ? 'Enregistrer et publier' : 'Enregistrer'"
+                         (save)="applyVisibility($event)" (cancel)="visibilityFor.set(null)" />
+}
+
+@if (retireFor(); as list) {
+  <app-confirm-dialog [heading]="list.length === 1 ? 'Retirer ce document ?' : 'Retirer ' + list.length + ' documents ?'"
+                      [message]="retireMessage(list)" confirmLabel="Retirer" icon="archive" [busy]="busy()"
+                      (confirm)="confirmRetire()" (cancel)="retireFor.set(null)" />
+}

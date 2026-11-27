@@ -1,0 +1,84 @@
+:host { display: block; min-height: 0; }
+
+.viewer {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--bo-line);
+  border-radius: var(--bo-radius);
+  background: var(--bo-card);
+}
+.viewer:focus-visible { outline: 2px solid var(--limtic-green-ink); outline-offset: 2px; }
+
+.body { display: flex; min-height: 0; background: #E9ECEB; }
+
+.thumbs {
+  display: grid;
+  flex: none;
+  align-content: start;
+  gap: 10px;
+  width: 116px;
+  padding: 12px 10px;
+  overflow-y: auto;
+  border-right: 1px solid var(--bo-line);
+  background: var(--bo-bg);
+}
+.thumb {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.thumb canvas { display: block; width: 100%; height: auto; min-height: 60px; border-radius: 3px; background: var(--limtic-white); box-shadow: 0 1px 3px rgb(var(--limtic-dark-rgb) / 0.12); }
+.thumb:hover { background: var(--bo-hover); }
+.thumb.is-on { border-color: var(--limtic-green-ink); color: var(--limtic-green-ink); }
+.thumbs__more { margin: 0; color: var(--limtic-text-muted); font-size: 11px; text-align: center; }
+
+.stage {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  align-items: start;
+  min-width: 0;
+  padding: 24px;
+  overflow: auto;
+}
+.sheet {
+  display: block;
+  max-width: none;
+  border-radius: 2px;
+  background: var(--limtic-white);
+  box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.08), 0 12px 32px -16px rgb(var(--limtic-dark-rgb) / 0.35);
+}
+
+.msg {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  align-self: center;
+  max-width: 34ch;
+  padding: 32px 16px;
+  color: var(--limtic-text-muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+.msg strong { color: var(--limtic-text); font-size: 14.5px; }
+
+.foot {
+  min-height: 36px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--bo-line);
+  color: var(--limtic-text-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

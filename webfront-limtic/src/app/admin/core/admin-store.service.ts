@@ -5,6 +5,7 @@ import { EventProposal } from '../../models/event.model';
 import { PublicationResponse, StatutPublication } from '../../models/publication.model';
 import { AdminService } from '../../services/admin-service';
 import { ContactService } from '../../services/contact.service';
+import { DocumentService } from '../../services/document.service';
 import { EventService, ProposalDecision } from '../../services/event.service';
 import { PublicationService } from '../../services/publication-service';
 import { AdminAccess } from './admin-access.service';
@@ -21,6 +22,7 @@ export class AdminStore {
   private readonly mine = inject(PublicationService);
   private readonly contact = inject(ContactService);
   private readonly events = inject(EventService);
+  private readonly documents = inject(DocumentService);
 
   /** `null` tant que non chargé ou si le chargement a échoué. */
   readonly publications = signal<PublicationResponse[] | null>(null);
@@ -38,11 +40,13 @@ export class AdminStore {
       pendingPublications: staff ? pending : 0,
       myPendingPublications: staff ? 0 : pending,
       unreadMessages: this.unreadMessages(),
+      documentsToReview: this.documents.toReview(),
     };
   });
 
   refresh(): void {
     this.loadPublications().subscribe();
+    this.documents.refresh();
     if (this.access.isStaff()) {
       this.contact.counters().pipe(
         map(c => c.nonLus),

@@ -1,0 +1,81 @@
+<div class="vd-scrim" (click)="close()"></div>
+<form class="vd" role="dialog" aria-modal="true" [attr.aria-labelledby]="id + '-t'" [attr.aria-describedby]="id + '-d'"
+      (keydown.escape)="close()" (keydown)="trap($event)" (ngSubmit)="submit()" novalidate>
+  <header class="vd__head">
+    <div>
+      <h2 [id]="id + '-t'">Visibilité du document</h2>
+      @if (subject()) { <p class="vd__subject">{{ subject() }}</p> }
+    </div>
+    <button type="button" class="vd__close" aria-label="Fermer" [disabled]="busy()" (click)="close()">
+      <app-icon name="close" [size]="18" />
+    </button>
+  </header>
+
+  <div class="vd__body">
+    <p class="vd__lead" [id]="id + '-d'">Choisissez qui peut voir ce document et son contenu dans la recherche.</p>
+
+    <div class="opts" role="radiogroup" [attr.aria-labelledby]="id + '-t'">
+      @for (o of options; track o.key) {
+        <div class="opt" [class.is-on]="choice() === o.key">
+          <label class="opt__main">
+            <span class="opt__icon"><app-icon [name]="o.icon" [size]="18" /></span>
+            <span class="opt__text">
+              <strong>{{ o.label }}@if (o.key === 'PRIVE') { <span class="opt__default">par défaut</span> }</strong>
+              <span>{{ o.hint }}</span>
+            </span>
+            <input type="radio" class="opt__radio" [name]="id + '-v'" [value]="o.key" [checked]="choice() === o.key"
+                   (change)="select(o.key)" />
+          </label>
+
+          @if (o.key === 'PRIVE' && choice() === 'PRIVE') {
+            <div class="embargo">
+              <label class="embargo__toggle">
+                <input type="checkbox" [ngModel]="embargoOn()" (ngModelChange)="embargoOn.set($event)" name="embargoOn" />
+                Rendre le document public à une date (fin d’embargo)
+              </label>
+              @if (embargoOn()) {
+                <div class="embargo__row">
+                  <div class="bo-field" [class.is-invalid]="tried() && embargoError()">
+                    <label [for]="id + '-date'">Date de fin d’embargo</label>
+                    <input type="date" [id]="id + '-date'" name="embargoDate" [min]="minDate"
+                           [ngModel]="embargoDate()" (ngModelChange)="embargoDate.set($event)"
+                           [attr.aria-invalid]="tried() && !!embargoError()" [attr.aria-describedby]="id + '-date-e'" />
+                  </div>
+                  <div class="bo-field">
+                    <label [for]="id + '-target'">Ensuite</label>
+                    <select [id]="id + '-target'" name="embargoTarget" [ngModel]="embargoTarget()" (ngModelChange)="embargoTarget.set($event)">
+                      <option value="PUBLIC">Public</option>
+                      <option value="PUBLIC_RESUME_SEUL">Public, résumé seul</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="bo-field__error" [id]="id + '-date-e'" aria-live="polite">{{ tried() ? embargoError() : '' }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (needsRights()) {
+      <label class="rights" [class.is-invalid]="tried() && !rights()">
+        <input type="checkbox" name="rights" [ngModel]="rights()" (ngModelChange)="rights.set($event)" required
+               [attr.aria-invalid]="tried() && !rights()" />
+        <span>
+          <strong>Je confirme avoir le droit de diffuser ce document</strong>
+          <span>Droit d’auteur, accord de l’éditeur ou licence ouverte.</span>
+        </span>
+      </label>
+    }
+
+    <p class="vd__note"><app-icon name="info" [size]="15" /> La visibilité est appliquée dans les résultats de recherche, les suggestions et les documents similaires.</p>
+  </div>
+
+  <footer class="vd__foot">
+    <button type="button" class="bo-btn" [disabled]="busy()" (click)="close()">Annuler</button>
+    <button type="submit" class="bo-btn vd__save" [disabled]="busy() || (tried() && !valid())">
+      @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> }
+      {{ confirmLabel() }}
+    </button>
+  </footer>
+</form>

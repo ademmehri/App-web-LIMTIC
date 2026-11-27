@@ -1,0 +1,29 @@
+@if (error()) {
+  <div class="bo-empty" role="alert">
+    <span class="bo-empty__icon"><app-icon name="alert" [size]="20" /></span>
+    <strong>L’historique n’a pas pu être chargé</strong>
+    <button type="button" class="bo-btn bo-btn--sm" (click)="retry.emit()">Réessayer</button>
+  </div>
+} @else if (entries() === null) {
+  <div class="sk" aria-busy="true" aria-label="Chargement de l’historique">
+    @for (i of [1, 2, 3]; track i) { <span class="bo-skeleton"></span> }
+  </div>
+} @else if (!items().length) {
+  <p class="bo-muted">Aucune étape enregistrée.</p>
+} @else {
+  <ol class="tl" role="list">
+    @for (it of items(); track it.id) {
+      <li class="tl__item">
+        <span class="tl__dot" [class]="'tl__dot is-' + it.tone" aria-hidden="true"><app-icon [name]="it.icon" [size]="14" /></span>
+        <div class="tl__body">
+          <div class="tl__top">
+            <strong>{{ it.label }}</strong>
+            <time [attr.datetime]="it.iso">{{ it.date }}</time>
+          </div>
+          @if (it.details) { <p>{{ it.details }}</p> }
+        </div>
+      </li>
+    }
+  </ol>
+  <p class="foot"><app-icon name="info" [size]="14" /> Le serveur n’enregistre pas encore l’auteur de chaque action.</p>
+}

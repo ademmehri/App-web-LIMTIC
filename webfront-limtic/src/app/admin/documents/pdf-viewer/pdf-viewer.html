@@ -1,0 +1,79 @@
+<section class="viewer" aria-label="Aperçu du PDF" tabindex="0" (keydown)="onKey($event)">
+  <header class="bar">
+    <button type="button" class="tool" [attr.aria-pressed]="thumbsOpen()" aria-label="Miniatures des pages" data-tip="Miniatures"
+            [disabled]="state() !== 'ready'" (click)="thumbsOpen.set(!thumbsOpen())">
+      <app-icon name="sidebar" [size]="17" />
+    </button>
+    <span class="bar__title">Aperçu</span>
+
+    <div class="nav" role="group" aria-label="Pages">
+      <button type="button" class="tool" aria-label="Page précédente" [disabled]="state() !== 'ready' || page() <= 1" (click)="go(page() - 1)">
+        <app-icon name="back" [size]="16" />
+      </button>
+      <label class="nav__label">
+        <span>Page</span>
+        <input #pageInput class="nav__input" type="text" inputmode="numeric" [value]="page()" [disabled]="state() !== 'ready'"
+               aria-label="Numéro de page" (change)="onPageInput(pageInput)" (keydown.enter)="onPageInput(pageInput)" />
+        <span>sur {{ count() || '–' }}</span>
+      </label>
+      <button type="button" class="tool" aria-label="Page suivante" [disabled]="state() !== 'ready' || page() >= count()" (click)="go(page() + 1)">
+        <app-icon name="arrow" [size]="16" />
+      </button>
+    </div>
+
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" class="tool" aria-label="Zoom arrière" [disabled]="state() !== 'ready'" (click)="zoomBy(1 / 1.2)"><span aria-hidden="true">−</span></button>
+      <button type="button" class="zoom__value" [disabled]="state() !== 'ready'" [attr.aria-pressed]="zoom() === 'fit'" (click)="zoom.set('fit')"
+              [attr.aria-label]="'Zoom ' + percent() + ' %, ajuster à la largeur'">{{ percent() }} %</button>
+      <button type="button" class="tool" aria-label="Zoom avant" [disabled]="state() !== 'ready'" (click)="zoomBy(1.2)"><span aria-hidden="true">+</span></button>
+    </div>
+
+    @if (closable()) {
+      <button type="button" class="tool" aria-label="Fermer l’aperçu" (click)="closed.emit()"><app-icon name="close" [size]="17" /></button>
+    }
+  </header>
+
+  <div class="body">
+    @if (thumbsOpen() && state() === 'ready') {
+      <nav class="thumbs" aria-label="Miniatures">
+        @for (n of pages(); track n) {
+          <button type="button" class="thumb" [class.is-on]="n === page()" [attr.aria-current]="n === page() ? 'page' : null" (click)="go(n)">
+            <canvas #thumb aria-hidden="true"></canvas>
+            <span>{{ n }}</span>
+          </button>
+        }
+        @if (count() > pages().length) { <p class="thumbs__more">Pages suivantes : utilisez la navigation.</p> }
+      </nav>
+    }
+
+    <div class="stage" #stage>
+      @switch (state()) {
+        @case ('ready') {
+          <canvas #canvas class="sheet" role="img" [attr.aria-label]="'Page ' + page() + ' sur ' + count()"></canvas>
+        }
+        @case ('error') {
+          <div class="msg" role="alert">
+            <app-icon name="alert" [size]="22" />
+            <strong>L’aperçu n’a pas pu être affiché</strong>
+            <span>Le fichier est peut-être inaccessible ou endommagé.</span>
+            <button type="button" class="bo-btn bo-btn--sm" (click)="retry()">Réessayer</button>
+          </div>
+        }
+        @case ('idle') {
+          <div class="msg">
+            <app-icon name="file" [size]="22" />
+            <strong>Aperçu indisponible pour l’instant</strong>
+            <span>Il s’affichera une fois l’extraction terminée.</span>
+          </div>
+        }
+        @default {
+          <div class="msg" aria-busy="true"><span class="bo-spinner"></span><span>Chargement du PDF…</span></div>
+        }
+      }
+    </div>
+  </div>
+
+  <footer class="foot" aria-live="polite">
+    @if (state() === 'ready') { Page {{ page() }} sur {{ count() }} }
+  </footer>
+</section>

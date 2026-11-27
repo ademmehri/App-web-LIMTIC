@@ -1,0 +1,45 @@
+<div class="row" [class]="'row is-' + tone()">
+  <span class="row__icon" aria-hidden="true">
+    @switch (tone()) {
+      @case ('done') { <app-icon name="check" [size]="18" /> }
+      @case ('error') { <app-icon name="close" [size]="18" /> }
+      @default { <app-icon name="file" [size]="18" /> }
+    }
+  </span>
+
+  <div class="row__main">
+    <div class="row__top">
+      <span class="row__name" [title]="item().file.name">{{ item().file.name }}</span>
+      @if (item().similar; as s) {
+        <span class="row__dup" [attr.data-tip]="'Très proche de « ' + s.titre + ' »'">Doublon probable</span>
+      }
+      <span class="row__actions">
+        @if (item().state === 'done' && item().doc) {
+          <a class="row__link" [routerLink]="['/admin/documents', item().doc!.id]">Voir</a>
+        }
+        @if (item().retryable) {
+          <button type="button" class="row__retry" (click)="retry.emit()">
+            Réessayer <app-icon name="refresh" [size]="14" />
+          </button>
+        }
+        @if (item().state !== 'done' && item().state !== 'uploading') {
+          <button type="button" class="row__remove" [attr.aria-label]="'Retirer ' + item().file.name + ' de la liste'" data-tip="Retirer de la liste" (click)="remove.emit()">
+            <app-icon name="trash" [size]="16" />
+          </button>
+        }
+        @if (item().state === 'uploading') {
+          <button type="button" class="row__remove" [attr.aria-label]="'Annuler l’envoi de ' + item().file.name" data-tip="Annuler l’envoi" (click)="remove.emit()">
+            <app-icon name="close" [size]="16" />
+          </button>
+        }
+      </span>
+    </div>
+
+    <progress class="row__bar" max="100" [value]="percent()" [attr.aria-label]="'Envoi de ' + item().file.name"></progress>
+
+    <div class="row__bottom">
+      <span class="row__status">{{ size() }} · {{ status() }}</span>
+      @if (item().state === 'uploading' || item().state === 'done') { <span class="row__pct">{{ percent() }} %</span> }
+    </div>
+  </div>
+</div>

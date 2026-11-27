@@ -76,6 +76,8 @@ ne sont pas compatibles : un jeton ALTCHA est refusé par Turnstile en productio
 - **401 au lieu de 404** : toute route inconnue non publique répond 401 (`anyRequest().authenticated()`).
 - **`GET /api/moderateur/events/{id}` répond 500** pour un identifiant inconnu (Brahim) : renvoyer 404. Le front
   contourne en lisant la fiche dans la liste.
+- **Documents** (Brahim) : `GET /api/documents/{id}/download` est en `permitAll()` ; la visibilité doit être vérifiée
+  côté serveur et couverte par un test bloquant « zéro fuite ». Détails et endpoints manquants : B-6.
 
 ---
 
@@ -308,6 +310,55 @@ Règles :
 - `og:image` : l'URL de l'image doit être absolue (ou servie sous l'origine du site) pour le partage ;
 - améliorations possibles : compter les lectures (`GET /api/actualites/plus-lues`) pour un bloc « Les plus lues », et
   l'inscription à une lettre d'information ; ni l'un ni l'autre ne sont affichés tant que le back ne les gère pas.
+
+### B-6. Documents PDF (`/admin/documents`, téléversement, vérification, visibilité) · P1 (sécurité) / P2
+Écrans branchés sur l'API réelle de Brahim : `POST /api/documents/upload`, `GET /api/documents`, `GET /{id}`,
+`/{id}/historique`, `/{id}/pages`, `/{id}/download`, `PUT /{id}/publier`, `/{id}/retirer`, `/{id}/visibilite`,
+`PUT|DELETE /{id}/publication…` et `GET /api/search/{id}/similar`. Le PDF n'est jamais proposé en lien direct : le front
+le télécharge avec le JWT (aperçu pdf.js, vignettes, bouton « Télécharger »).
+
+**Sécurité, bloquant (P1)**
+- `GET /api/documents/{id}/download` est en `permitAll()` dans `SecurityConfig`. Le contrôleur vérifie aujourd'hui
+  `PUBLIE` + `PUBLIC` + embargo échu, sinon rôle gestionnaire. À faire : **test d'intégration « zéro fuite »**, bloquant en
+  CI, qui croise statut × visibilité × embargo × (anonyme, membre connecté, chercheur, administrateur) sur `/download`,
+  `/pages`, `/references`, `/search`, `/search/hybrid`, `/search/autocomplete`, `/search/{id}/similar` et `/themes`.
+- `PRIVE` est annoncé « administrateurs et auteurs » : tout `ROLE_MODERATEUR` (chaque chercheur) peut pourtant lire,
+  télécharger, publier ou retirer n'importe quel document. Appliquer le contrôle de propriété (Y-5) aux documents.
+- `INTERNE` (« membres connectés du laboratoire ») : aucun endpoint ne le gère ; un membre connecté non gestionnaire est
+  refusé partout. Préciser qui est « membre » et l'appliquer à `/download` et à la recherche.
+- Les messages des `ResponseStatusException` ne sont pas renvoyés (pas de `server.error.include-message`, pas de
+  gestionnaire) : le front affiche « Fichier refusé par le serveur » au lieu de « PDF protégé par mot de passe ».
+
+**Endpoints manquants (P2)**
+- `PUT /api/documents/{id}` : métadonnées corrigées `{ titre, auteurs, annee, doi, langue, resumeFr, resumeEn, motsCles }`
+  (`auteurs` et `motsCles` séparés par « ; »), renvoie `DocumentResponseDto`, ligne d'historique `METADONNEES_MODIFIEES`
+  avec les champs changés, réindexation si le document est publié. **Front** : `documentsMetadataApi` ; tant qu'il vaut
+  `false`, « Enregistrer le brouillon » affiche « Enregistrement des corrections bientôt disponible » (aucune fausse
+  sauvegarde) et la publication utilise les métadonnées extraites (le bouton « Publier » le signale).
+- `POST /api/documents/{id}/retraiter` : depuis `ECHEC` (et `A_VERIFIER`), retour à `TELEVERSE` puis `traiterAsync`.
+  **Front** : `documentsReprocessApi` ; bouton « Relancer le traitement » désactivé avec infobulle en attendant.
+- `DELETE /api/documents/{id}` : fichier physique, pages, passages et références ; administrateur, avec ligne d'audit.
+- `GET /api/documents?page=&size=&statut=&visibilite=&annee=&langue=&publicationLiee=&q=&tri=` → `{ items, total }`
+  avec un DTO allégé (sans `historique`), et `GET /api/documents/compteurs` → `{ A_VERIFIER, ECHEC, EN_TRAITEMENT }`
+  pour la pastille du menu. Le front pagine et filtre côté navigateur en attendant.
+- Republier : `publier()` n'accepte que `A_VERIFIER`, un document `RETIRE` ne peut plus être republié (entrée de menu
+  « Republier » désactivée avec explication). Autoriser `RETIRE → PUBLIE`.
+- Doublons probables : `/search/{id}/similar` ne compare que des documents `PUBLIE` + `PUBLIC` (source **et** résultats),
+  il renvoie donc toujours `[]` pour un document qui vient d'être téléversé. Prévoir une variante gestionnaire
+  (`GET /api/documents/{id}/similaires`, tous statuts). Le front affiche « Doublon probable » si `distance ≤ 0,08`. Les
+  doublons exacts sont déjà refusés (SHA-256, 409) : affichés « Ce PDF est déjà dans la plateforme ».
+
+**Données à ajouter (P3)**
+- Historique : l'auteur de chaque action n'est pas enregistré (`DocumentHistorique` sans compte) ; l'écran l'indique.
+- Raison d'un échec : seulement dans `historique.details` (« Erreur pendant le traitement : … ») ; ajouter `raisonEchec`.
+- Indicateur de confiance par champ extrait (`{ champ: { source, confiance: SURE | A_VERIFIER } }`) : le front
+  n'affiche les points vert/ambre que si le back les fournit.
+- Publication en un appel : `PUT /{id}/publier` avec `{ visibilite, dateFinEmbargo, droitsConfirmes }` (aujourd'hui deux
+  appels non atomiques : `/visibilite` puis `/publier`) ; conserver `droitsConfirmes`, le compte et la date (traçabilité
+  de la case « Je confirme avoir le droit de diffuser ce document »).
+- Embargo : le back cache un document `PUBLIC` ou `PUBLIC_RESUME_SEUL` jusqu'à `dateFinEmbargo`. Le front présente donc
+  « Privé + date de fin d'embargo » et envoie la visibilité visée accompagnée de la date : à confirmer avec Brahim.
+  `dateFinEmbargo` est un `LocalDateTime` sans fuseau (heure du serveur).
 
 ## Yassine : comptes, rôles, sécurité, statistiques, audit
 

@@ -1,0 +1,83 @@
+.page { display: grid; gap: 18px; max-width: 920px; }
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  color: var(--limtic-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover { color: var(--limtic-green-ink); }
+
+.head { padding-bottom: 18px; border-bottom: 1px solid var(--bo-line); }
+.head p { margin: 0; max-width: 68ch; color: var(--limtic-text-muted); font-size: 14px; line-height: 1.5; }
+
+.zone {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 44px 24px;
+  border: 1.5px dashed rgb(var(--limtic-green-rgb) / 0.55);
+  border-radius: 18px;
+  background: var(--bo-card);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 140ms, background-color 140ms, box-shadow 140ms;
+}
+.zone:hover { border-color: var(--limtic-green-ink); border-width: 2px; padding: 43.5px 23.5px; }
+.zone.is-over {
+  border: 2.5px dashed var(--limtic-green-ink);
+  padding: 43px 23px;
+  background: var(--limtic-green-soft);
+  box-shadow: 0 0 0 4px rgb(var(--limtic-green-rgb) / 0.1);
+}
+.zone:has(.zone__pick:focus-visible) { box-shadow: 0 0 0 3px rgb(var(--limtic-green-rgb) / 0.22); }
+
+.zone__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--limtic-green-soft);
+  color: var(--limtic-green-ink);
+  transition: transform 160ms;
+}
+.zone.is-over .zone__icon { transform: translateY(-3px); }
+.zone__text { margin: 0; font-size: 15px; }
+.zone__pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--limtic-green-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.zone__pick:focus-visible { outline: none; }
+.zone__hint { margin: 0; color: var(--limtic-text-muted); font-size: 13px; }
+
+.privacy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 0;
+  color: var(--limtic-text-muted);
+  font-size: 13px;
+}
+.privacy strong { color: var(--limtic-text); }
+
+@media (max-width: 520px) {
+  .zone { padding: 32px 16px; }
+  .zone:hover { padding: 31.5px 15.5px; }
+  .zone.is-over { padding: 31px 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone, .zone__icon { transition: none; }
+}

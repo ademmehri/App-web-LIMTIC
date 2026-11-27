@@ -1,0 +1,119 @@
+<section class="sec" aria-labelledby="mf-main">
+  <h3 class="sec__title" id="mf-main">Informations principales</h3>
+
+  <div class="bo-field" [class.is-invalid]="showErrors() && errors().titre">
+    <label for="mf-titre">Titre<span class="bo-req" aria-hidden="true">*</span></label>
+    <textarea id="mf-titre" class="mf-title" rows="2" required [readOnly]="readonly()" [value]="value().titre"
+              [attr.aria-invalid]="showErrors() && !!errors().titre" aria-describedby="mf-titre-e"
+              (input)="set('titre', $any($event.target).value)"></textarea>
+    @if (showErrors() && errors().titre) { <p class="bo-field__error" id="mf-titre-e">{{ errors().titre }}</p> }
+  </div>
+
+  <div class="bo-field" [class.is-invalid]="showErrors() && errors().auteurs">
+    <span class="bo-label" id="mf-auteurs-l">Auteurs<span class="bo-req" aria-hidden="true">*</span></span>
+    <app-author-matcher [authors]="value().auteurs" [people]="people()" [readonly]="readonly()" labelledBy="mf-auteurs-l"
+                        [invalid]="showErrors() && !!errors().auteurs" (authorsChange)="set('auteurs', $event)" />
+    @if (showErrors() && errors().auteurs) { <p class="bo-field__error">{{ errors().auteurs }}</p> }
+  </div>
+
+  <div class="grid-3">
+    <div class="bo-field" [class.is-invalid]="showErrors() && errors().annee">
+      <label for="mf-annee">Année<span class="bo-req" aria-hidden="true">*</span></label>
+      <input id="mf-annee" type="number" inputmode="numeric" min="1900" [max]="maxYear" required [readOnly]="readonly()"
+             [value]="value().annee ?? ''" [attr.aria-invalid]="showErrors() && !!errors().annee" aria-describedby="mf-annee-e"
+             (input)="setYear($any($event.target).value)" />
+      @if (showErrors() && errors().annee) { <p class="bo-field__error" id="mf-annee-e">{{ errors().annee }}</p> }
+    </div>
+    <div class="bo-field">
+      <label for="mf-langue">Langue</label>
+      <select id="mf-langue" [disabled]="readonly()" (change)="set('langue', $any($event.target).value)">
+        @for (l of languages; track l.value) { <option [value]="l.value" [selected]="value().langue === l.value">{{ l.label }}</option> }
+      </select>
+    </div>
+    <div class="bo-field doi">
+      <label for="mf-doi">DOI</label>
+      <div class="doi__row">
+        <input id="mf-doi" type="text" placeholder="10.1000/xyz123" spellcheck="false" [readOnly]="readonly()" [value]="value().doi"
+               (input)="set('doi', $any($event.target).value)" />
+        @if (doiUrl(); as url) {
+          <a class="doi__check" [href]="url" target="_blank" rel="noopener noreferrer" data-tip="Ouvrir sur doi.org">
+            <app-icon name="external" [size]="15" /><span class="visually-hidden">Vérifier le DOI sur doi.org (nouvel onglet)</span>
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="mf-abs">
+  <h3 class="sec__title" id="mf-abs">Résumés</h3>
+  <div class="bo-field">
+    <div class="lbl-row">
+      <label for="mf-rfr">Résumé en français</label>
+      @if (fromAuthor().fr) { <span class="tag">Résumé de l’auteur</span> }
+    </div>
+    <textarea id="mf-rfr" rows="6" [readOnly]="readonly()" [value]="value().resumeFr" (input)="set('resumeFr', $any($event.target).value)"></textarea>
+  </div>
+  <div class="bo-field">
+    <div class="lbl-row">
+      <label for="mf-ren">Résumé en anglais</label>
+      @if (fromAuthor().en) { <span class="tag">Résumé de l’auteur</span> }
+    </div>
+    <textarea id="mf-ren" rows="6" lang="en" [readOnly]="readonly()" [value]="value().resumeEn" (input)="set('resumeEn', $any($event.target).value)"></textarea>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="mf-kw">
+  <h3 class="sec__title" id="mf-kw">Mots-clés</h3>
+  <div class="kw" [class.is-readonly]="readonly()">
+    @for (k of value().motsCles; track k; let i = $index) {
+      <span class="kw__chip">
+        {{ k }}
+        @if (!readonly()) {
+          <button type="button" [attr.aria-label]="'Retirer le mot-clé ' + k" (click)="removeKeyword(i)"><app-icon name="close" [size]="12" /></button>
+        }
+      </span>
+    }
+    @if (!readonly()) {
+      <input type="text" aria-labelledby="mf-kw" placeholder="Ajouter un mot-clé puis Entrée" [value]="keyword()"
+             (input)="keyword.set($any($event.target).value)" (keydown)="onKeywordKey($event)" (blur)="addKeyword()" />
+    } @else if (!value().motsCles.length) {
+      <span class="bo-muted">Aucun mot-clé extrait.</span>
+    }
+  </div>
+</section>
+
+<section class="sec" id="publication-liee" aria-labelledby="mf-pub" tabindex="-1">
+  <h3 class="sec__title" id="mf-pub">Publication liée</h3>
+  <p class="sec__hint">Rattachez le PDF à la fiche publication correspondante du site.</p>
+  @if (linked(); as l) {
+    <div class="link">
+      <span class="link__icon" aria-hidden="true"><app-icon name="link" [size]="16" /></span>
+      <span class="link__text">
+        <strong>{{ l.titre }}</strong>
+        <small>{{ line(l.annee, l.auteur) || 'Publication rattachée' }}</small>
+      </span>
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="linkBusy()" (click)="detach.emit()">Détacher</button>
+    </div>
+  } @else {
+    <label class="bo-search">
+      <app-icon name="search" [size]="16" />
+      <span class="visually-hidden">Rechercher une publication</span>
+      <input class="bo-input" type="search" placeholder="Titre, DOI, auteur ou année" [value]="pubQuery()" (input)="pubQuery.set($any($event.target).value)" />
+    </label>
+    @if (publications() === null) {
+      <p class="sec__hint">Chargement des publications…</p>
+    } @else if (pubResults().length) {
+      <ul class="results" role="list">
+        @for (p of pubResults(); track p.id) {
+          <li class="link is-result">
+            <span class="link__text"><strong>{{ p.titre }}</strong><small>{{ line(p.anneePublication, p.auteurNomComplet) }}</small></span>
+            <button type="button" class="bo-btn bo-btn--sm" [disabled]="linkBusy()" (click)="attach.emit(p.id)">Rattacher</button>
+          </li>
+        }
+      </ul>
+    } @else if (pubQuery().trim()) {
+      <p class="sec__hint">Aucune publication ne correspond.</p>
+    }
+  }
+</section>

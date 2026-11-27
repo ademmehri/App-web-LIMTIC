@@ -1,0 +1,153 @@
+@if (loadError(); as err) {
+  <div class="bo-card state">
+    <div class="bo-empty" role="alert">
+      <span class="bo-empty__icon"><app-icon [name]="err === 'missing' ? 'search' : 'alert'" [size]="22" /></span>
+      <strong>{{ err === 'missing' ? 'Ce document n’existe pas ou a été supprimé' : 'Le document n’a pas pu être chargé' }}</strong>
+      <a class="bo-btn bo-btn--sm" routerLink="/admin/documents"><app-icon name="back" [size]="15" /> Retour aux documents</a>
+    </div>
+  </div>
+} @else if (!doc() || !draft()) {
+  <div class="skeleton" aria-busy="true" aria-label="Chargement du document">
+    <span class="bo-skeleton sk-title"></span>
+    <div class="cols"><span class="bo-skeleton sk-pane"></span><span class="bo-skeleton sk-pane"></span></div>
+  </div>
+} @else {
+  @let d = doc()!;
+  <div class="review" [class.is-wide]="!showPdf()">
+    <header class="top">
+      <div class="top__main">
+        <a class="back" routerLink="/admin/documents"><app-icon name="back" [size]="15" /> Documents</a>
+        <div class="top__title">
+          <h2 [title]="title()">{{ title() }}</h2>
+          <app-document-status [status]="d.statut" />
+          <span class="top__vis" tabindex="0" role="img" [attr.aria-label]="'Visibilité : ' + visibility()" [attr.data-tip]="visibility()">
+            <app-icon [name]="visibilityIcon()" [size]="16" />
+          </span>
+        </div>
+      </div>
+      <div class="top__actions">
+        <label class="bo-switch pdf-switch">
+          <input type="checkbox" [checked]="showPdf()" (change)="togglePdf($any($event.target).checked)" />
+          Afficher le PDF
+        </label>
+        @if (!readonly()) {
+          <button type="button" class="bo-btn" [disabled]="!dirty() || busy()" (click)="saveDraft()">Enregistrer le brouillon</button>
+        }
+        @if (d.statut === 'A_VERIFIER') {
+          <button type="button" class="bo-btn publish" [disabled]="!canPublish()" aria-describedby="publish-hint" (click)="startPublish()">
+            <app-icon name="check" [size]="16" /> Publier
+          </button>
+        }
+        <app-document-menu [items]="menu()" (choose)="onMenu($event)" />
+      </div>
+    </header>
+
+    @if (processing()) {
+      <p class="banner is-teal" role="status"><span class="bo-spinner" aria-hidden="true"></span>
+        <span><strong>Extraction en cours…</strong> Le formulaire se remplira automatiquement dès que le texte et les métadonnées seront prêts.</span></p>
+    }
+    @if (d.statut === 'ECHEC') {
+      <div class="banner is-red" role="alert">
+        <app-icon name="alert" [size]="18" />
+        <span><strong>L’extraction a échoué.</strong> {{ failure() || 'Aucune raison précise n’a été transmise par le serveur.' }}</span>
+        <button type="button" class="bo-btn bo-btn--sm" [disabled]="!reprocessAvailable" (click)="reprocess()"
+                [attr.data-tip]="reprocessAvailable ? null : 'Bientôt disponible : relance en attente côté serveur'">
+          <app-icon name="refresh" [size]="15" /> Relancer le traitement
+        </button>
+      </div>
+    }
+    @if (justPublished()) {
+      <div class="banner is-green" role="status">
+        <app-icon name="check" [size]="18" />
+        <span><strong>Document publié.</strong> Il apparaît dans la recherche selon la visibilité choisie.</span>
+        <a class="bo-btn bo-btn--sm" routerLink="/admin/documents">Retour à la liste</a>
+        @if (next()) {
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="goNext()">Suivant à vérifier <app-icon name="arrow" [size]="15" /></button>
+        }
+      </div>
+    }
+    @if (d.statut === 'A_VERIFIER' && (missing().length || serverMissing().length)) {
+      <p class="banner is-amber" id="publish-hint">
+        <app-icon name="info" [size]="17" />
+        @if (missing().length) {
+          <span>Pour publier, complétez :
+            @for (m of missing(); track m; let last = $last) {
+              <button type="button" class="banner__link" (click)="focusField(m)">{{ m }}</button>{{ last ? '.' : ', ' }}
+            }
+          </span>
+        } @else {
+          <span>Le serveur n’a pas encore {{ serverMissing().join(', ') }} : ces corrections pourront être publiées dès que leur enregistrement sera disponible.</span>
+        }
+      </p>
+    } @else if (dirty() && !saveAvailable) {
+      <p class="banner is-amber" id="publish-hint">
+        <app-icon name="info" [size]="17" />
+        <span>Vos corrections ne peuvent pas encore être enregistrées : une publication utiliserait les métadonnées extraites.</span>
+      </p>
+    }
+
+    <div class="cols">
+      <section class="pane form-pane" aria-label="Formulaire du document">
+        <div class="tabs" role="tablist" aria-label="Sections" (keydown)="onTabKey($event)">
+          <button type="button" role="tab" id="tab-metadonnees" aria-controls="panel" [attr.aria-selected]="tab() === 'metadonnees'"
+                  [attr.tabindex]="tab() === 'metadonnees' ? 0 : -1" (click)="setTab('metadonnees')">Métadonnées</button>
+          <button type="button" role="tab" id="tab-texte" aria-controls="panel" [attr.aria-selected]="tab() === 'texte'"
+                  [attr.tabindex]="tab() === 'texte' ? 0 : -1" (click)="setTab('texte')">Texte extrait</button>
+          <button type="button" role="tab" id="tab-historique" aria-controls="panel" [attr.aria-selected]="tab() === 'historique'"
+                  [attr.tabindex]="tab() === 'historique' ? 0 : -1" (click)="setTab('historique')">Historique</button>
+        </div>
+
+        <div class="panel" id="panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+          @switch (tab()) {
+            @case ('metadonnees') {
+              <app-document-metadata-form [doc]="d" [value]="draft()!" [people]="people()" [publications]="publications()"
+                                          [readonly]="readonly()" [showErrors]="tried()" [linkBusy]="linkBusy()"
+                                          (valueChange)="setDraft($event)" (attach)="attach($event)" (detach)="detach()" />
+            }
+            @case ('texte') {
+              @if (processing()) {
+                <p class="bo-muted">Le texte sera disponible à la fin de l’extraction.</p>
+              } @else {
+                <app-extracted-text-panel [pages]="pages()" [error]="pagesError()" [activePage]="pdfPage()"
+                                          (pageSelect)="showPage($event)" (termChange)="term.set($event)" (retry)="loadPages()" />
+              }
+            }
+            @case ('historique') {
+              <app-document-history [entries]="history()" [error]="historyError()" (retry)="loadHistory()" />
+            }
+          }
+        </div>
+      </section>
+
+      @if (showPdf()) {
+        <aside class="pane pdf-pane" [class.is-open]="mobilePdf()" aria-label="Aperçu du PDF">
+          <app-pdf-viewer [documentId]="d.id" [(page)]="pdfPage" [term]="term()" [enabled]="!processing() && d.statut !== 'ECHEC'"
+                          [closable]="mobilePdf()" (closed)="mobilePdf.set(false)" />
+        </aside>
+      }
+    </div>
+
+    @if (showPdf() && !mobilePdf()) {
+      <button type="button" class="bo-btn open-pdf" (click)="mobilePdf.set(true)"><app-icon name="eye" [size]="16" /> Aperçu du PDF</button>
+    }
+  </div>
+
+  @switch (dialog()) {
+    @case ('publish') {
+      <app-visibility-dialog [documents]="[d]" [busy]="busy()" confirmLabel="Enregistrer et publier"
+                             (save)="onVisibility($event)" (cancel)="dialog.set(null)" />
+    }
+    @case ('visibility') {
+      <app-visibility-dialog [documents]="[d]" [busy]="busy()" (save)="onVisibility($event)" (cancel)="dialog.set(null)" />
+    }
+    @case ('retire') {
+      <app-confirm-dialog heading="Retirer ce document ?" confirmLabel="Retirer" icon="archive" [busy]="busy()"
+                          message="Il n’apparaîtra plus dans la recherche ni sur le site. Le fichier et son historique sont conservés."
+                          (confirm)="confirmRetire()" (cancel)="dialog.set(null)" />
+    }
+    @case ('leave') {
+      <app-confirm-dialog heading="Quitter sans enregistrer ?" confirmLabel="Quitter" cancelLabel="Rester" icon="alert"
+                          message="Vos corrections sur ce document seront perdues." (confirm)="leave(true)" (cancel)="leave(false)" />
+    }
+  }
+}

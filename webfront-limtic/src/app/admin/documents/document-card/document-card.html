@@ -1,0 +1,42 @@
+<article class="card" [class.is-changed]="changed()" [class.is-processing]="processing()">
+  <div class="card__media">
+    <app-document-thumbnail [documentId]="doc().id" [size]="doc().fichiers[0]?.taille" [enabled]="thumbReady()" />
+    @if (processing()) {
+      <span class="card__veil" aria-hidden="true"><span class="bo-spinner"></span></span>
+    }
+  </div>
+
+  <div class="card__body">
+    <span class="card__type" aria-hidden="true"><app-icon name="file" [size]="16" /></span>
+    <div class="card__text">
+      <h3 class="card__title">
+        <a class="card__link" [routerLink]="['/admin/documents', doc().id]" [title]="title()">{{ title() }}</a>
+      </h3>
+      <p class="card__meta">{{ meta() }}</p>
+    </div>
+  </div>
+
+  <div class="card__foot">
+    <app-document-status [status]="doc().statut" />
+    <span class="card__vis" tabindex="0" role="img" [attr.aria-label]="'Visibilité : ' + visibility()" [attr.data-tip]="visibility()">
+      <app-icon [name]="visibilityIcon()" [size]="16" />
+    </span>
+  </div>
+
+  <div class="card__tools">
+    @if (doc().statut === 'A_VERIFIER') {
+      <a class="bo-btn bo-btn--sm bo-btn--primary" [routerLink]="['/admin/documents', doc().id]">
+        <app-icon name="check" [size]="15" /> Vérifier
+      </a>
+    }
+    @if (!processing()) {
+      <button type="button" class="bo-btn bo-btn--sm" (click)="run('download')">
+        <app-icon name="download" [size]="15" /> Télécharger
+      </button>
+    }
+  </div>
+
+  <div class="card__menu">
+    <app-document-menu [items]="menu()" [onMedia]="true" [label]="'Actions pour « ' + title() + ' »'" (choose)="run($event)" />
+  </div>
+</article>

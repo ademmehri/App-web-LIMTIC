@@ -33,6 +33,12 @@ export const ADMIN_ROUTES: Routes = [
 
       // ── Production scientifique ────────────────────────────────────
       { path: 'publications', canActivate: [staffGuard], data: { title: 'Publications', section: 'Production scientifique' }, loadComponent: publications },
+      { path: 'documents', data: { title: 'Documents', section: 'Production scientifique' },
+        loadComponent: () => import('./documents/documents-page/documents-page').then(m => m.DocumentsPage) },
+      { path: 'documents/televerser', data: { title: 'Téléverser des documents', section: 'Documents' },
+        loadComponent: () => import('./documents/documents-upload-page/documents-upload-page').then(m => m.DocumentsUploadPage) },
+      { path: 'documents/:id', canDeactivate: [unsavedSettingsGuard], data: { title: 'Vérifier un document', section: 'Documents' },
+        loadComponent: () => import('./documents/document-review-page/document-review-page').then(m => m.DocumentReviewPage) },
       { path: 'axes', canActivate: [staffGuard], data: { title: 'Axes de recherche', section: 'Production scientifique' },
         loadComponent: () => import('./publications/axes-admin/axes-admin').then(m => m.AxesAdmin) },
       { path: 'axes/:id', canActivate: [staffGuard], data: { title: 'Modifier un axe', section: 'Axes de recherche' },

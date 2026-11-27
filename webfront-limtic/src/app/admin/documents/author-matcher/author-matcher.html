@@ -1,0 +1,50 @@
+<div class="box" [class.is-invalid]="invalid()" [class.is-readonly]="readonly()">
+  @if (chips().length) {
+    <ul class="chips" role="list" [attr.aria-label]="'Auteurs (' + chips().length + ')'">
+      @for (c of chips(); track $index) {
+        <li class="chip" [class.is-known]="c.person">
+          @if (c.person; as p) {
+            <app-avatar [name]="p.name" [photo]="p.photo" [size]="24" />
+            <a class="chip__name" [href]="p.link" target="_blank" rel="noopener" [title]="p.kind + ' du LIMTIC · ' + p.detail">{{ c.name }}</a>
+          } @else {
+            <span class="chip__name">{{ c.name }}</span>
+          }
+          @if (!readonly()) {
+            <button type="button" class="chip__remove" [attr.aria-label]="'Retirer ' + c.name" (click)="remove($index)">
+              <app-icon name="close" [size]="12" />
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!readonly()) {
+    <div class="combo">
+      <input type="text" class="combo__input" role="combobox" autocomplete="off" [id]="id"
+             [attr.aria-labelledby]="labelledBy()" [attr.aria-expanded]="open() && options().length > 0" [attr.aria-controls]="id + '-list'"
+             [attr.aria-activedescendant]="open() && options().length ? id + '-o' + active() : null" aria-autocomplete="list"
+             [attr.aria-invalid]="invalid()" [value]="query()" placeholder="Ajouter un auteur : nom ou membre du LIMTIC"
+             (input)="onInput($any($event.target).value)" (keydown)="onKey($event)" (blur)="close()" (focus)="open.set(!!query().trim())" />
+      @if (open() && options().length) {
+        <ul class="list" role="listbox" [id]="id + '-list'">
+          @for (o of options(); track $index) {
+            <li role="option" class="opt" [id]="id + '-o' + $index" [class.is-active]="active() === $index" [attr.aria-selected]="active() === $index"
+                (mousedown)="$event.preventDefault(); choose(o)">
+              @if (o.kind === 'person') {
+                <app-avatar [name]="o.person.name" [photo]="o.person.photo" [size]="24" />
+                <span class="opt__text"><strong>{{ o.person.name }}</strong><small>{{ o.person.kind }} · {{ o.person.detail }}</small></span>
+              } @else {
+                <span class="opt__plus" aria-hidden="true"><app-icon name="plus" [size]="14" /></span>
+                <span class="opt__text"><strong>Ajouter « {{ o.name }} »</strong><small>Auteur extérieur au laboratoire</small></span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>
+@if (chips().length) {
+  <p class="hint">{{ recognized() }} auteur{{ recognized() > 1 ? 's' : '' }} sur {{ chips().length }} reconnu{{ recognized() > 1 ? 's' : '' }} parmi les membres du LIMTIC.</p>
+}

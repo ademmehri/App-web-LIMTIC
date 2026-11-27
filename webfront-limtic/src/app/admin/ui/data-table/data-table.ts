@@ -93,6 +93,8 @@ export class DataTable<T> {
   readonly action = output<DtActionEvent<T>>();
   readonly queryChange = output<DtQuery>();
   readonly retry = output<void>();
+  /** Lignes cochées, pour des actions groupées projetées dans `dtToolsStart`. */
+  readonly selectionChange = output<T[]>();
 
   private readonly cells = contentChildren(DtCell);
   private readonly detail = contentChild(DtDetail);
@@ -214,6 +216,10 @@ export class DataTable<T> {
     effect(() => {
       const keys = new Set((this.rows() ?? []).map(r => String(this.rowKey()(r))));
       untracked(() => this.selected.update(s => new Set([...s].filter(k => keys.has(k)))));
+    });
+    effect(() => {
+      const rows = this.selectedRows();
+      untracked(() => this.selectionChange.emit(rows));
     });
     effect(() => {
       const max = this.pageCount() - 1;
@@ -384,7 +390,7 @@ export class DataTable<T> {
     });
   }
 
-  protected clearSelection(): void {
+  clearSelection(): void {
     this.selected.set(new Set());
   }
 

@@ -1,0 +1,23 @@
+<div class="page">
+  <a class="back" routerLink="/admin/documents"><app-icon name="back" [size]="16" /> Retour aux documents</a>
+
+  <header class="head">
+    <p>Articles, thèses, rapports : le texte, le titre, les auteurs et le résumé sont extraits automatiquement, puis vous vérifiez avant de publier.</p>
+  </header>
+
+  <div class="zone" [class.is-over]="over()" (click)="input.click()"
+       (dragenter)="onDragEnter($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)">
+    <span class="zone__icon" aria-hidden="true"><app-icon name="fileUp" [size]="24" /></span>
+    <p class="zone__text">
+      <button type="button" class="zone__pick" (click)="$event.stopPropagation(); input.click()">Cliquez ici<span class="visually-hidden"> pour choisir des fichiers PDF</span></button>
+      pour choisir des fichiers ou glissez-les
+    </p>
+    <p class="zone__hint">PDF uniquement · 100 Mo max par fichier · {{ maxFiles }} fichiers par lot</p>
+    <input #input type="file" class="visually-hidden" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true"
+           (change)="pick(input)" />
+  </div>
+
+  <p class="privacy"><app-icon name="lock" [size]="15" /> Les documents sont <strong>privés</strong> par défaut. Vous choisirez leur visibilité après vérification.</p>
+
+  <app-upload-queue />
+</div>

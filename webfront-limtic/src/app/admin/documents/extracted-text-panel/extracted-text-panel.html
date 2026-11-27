@@ -1,0 +1,47 @@
+<div class="tools">
+  <label class="bo-search">
+    <app-icon name="search" [size]="16" />
+    <span class="visually-hidden">Rechercher dans le texte extrait</span>
+    <input class="bo-input" type="search" placeholder="Rechercher dans le texte" [value]="query()" (input)="search($any($event.target).value)" />
+  </label>
+  <p class="count" aria-live="polite">
+    @if (query().trim().length >= 2) {
+      {{ totalHits() }} occurrence{{ totalHits() > 1 ? 's' : '' }} sur {{ matches().length }} page{{ matches().length > 1 ? 's' : '' }}
+    } @else if (pages()) {
+      {{ pages()!.length }} page{{ pages()!.length > 1 ? 's' : '' }} extraite{{ pages()!.length > 1 ? 's' : '' }}
+    }
+  </p>
+</div>
+
+@if (error()) {
+  <div class="bo-empty" role="alert">
+    <span class="bo-empty__icon"><app-icon name="alert" [size]="20" /></span>
+    <strong>Le texte extrait n’a pas pu être chargé</strong>
+    <button type="button" class="bo-btn bo-btn--sm" (click)="retry.emit()">Réessayer</button>
+  </div>
+} @else if (pages() === null) {
+  <div class="sk" aria-busy="true" aria-label="Chargement du texte">
+    <span class="bo-skeleton"></span><span class="bo-skeleton"></span><span class="bo-skeleton is-short"></span>
+  </div>
+} @else if (!pages()!.length) {
+  <div class="bo-empty">
+    <span class="bo-empty__icon"><app-icon name="file" [size]="20" /></span>
+    <strong>Aucun texte extrait</strong>
+    <p>Le PDF ne contient peut-être que des images (document scanné).</p>
+  </div>
+} @else {
+  <ol class="pages" role="list">
+    @for (v of shown(); track v.page) {
+      <li class="page" [class.is-active]="v.page === activePage()">
+        <button type="button" class="page__head" [attr.aria-current]="v.page === activePage() ? 'page' : null" (click)="pageSelect.emit(v.page)">
+          <span class="page__num">Page {{ v.page }}</span>
+          @if (v.hits) { <span class="page__hits">{{ v.hits }}</span> }
+          <span class="page__go">Afficher dans l’aperçu <app-icon name="next" [size]="13" /></span>
+        </button>
+        <p class="page__text">@for (s of v.segments; track $index) {@if (s.hit) {<mark>{{ s.text }}</mark>} @else {<span>{{ s.text }}</span>}}@if (!v.segments[0]?.text) {<span class="bo-muted">Page sans texte.</span>}</p>
+      </li>
+    } @empty {
+      <li class="bo-empty"><strong>Aucune occurrence</strong><p>Essayez un autre terme.</p></li>
+    }
+  </ol>
+}

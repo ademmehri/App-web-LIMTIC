@@ -2,7 +2,7 @@ import { IconName } from '../../shared/icon/icon';
 import { AdminRole } from './admin-access.service';
 
 /** Compteurs affichés en pastille dans le menu. */
-export type NavCounter = 'pendingPublications' | 'myPendingPublications' | 'unreadMessages';
+export type NavCounter = 'pendingPublications' | 'myPendingPublications' | 'unreadMessages' | 'documentsToReview';
 
 export interface NavItem {
   label: string;
@@ -35,6 +35,7 @@ const STAFF_MENU: NavSection[] = [
     label: 'Production scientifique',
     items: [
       { label: 'Publications', icon: 'file', link: '/admin/publications', counter: 'pendingPublications' },
+      { label: 'Documents', icon: 'fileUp', link: '/admin/documents', counter: 'documentsToReview' },
       { label: 'Axes de recherche', icon: 'layers', link: '/admin/axes' },
       { label: 'Projets', icon: 'flask', link: '/admin/projets' },
     ],
@@ -68,6 +69,7 @@ const RESEARCHER_MENU: NavSection[] = [
     label: 'Mon espace',
     items: [
       { label: 'Mes publications', icon: 'file', link: '/admin/mes-publications', counter: 'myPendingPublications' },
+      { label: 'Documents', icon: 'fileUp', link: '/admin/documents', counter: 'documentsToReview' },
       { label: 'Mes étudiants', icon: 'cap', link: '/admin/mes-etudiants' },
       { label: 'Mes projets', icon: 'flask', link: '/admin/projets' },
       { label: 'Rapport d’activité', icon: 'chart', link: '/admin/rapport' },

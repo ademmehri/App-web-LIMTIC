@@ -1,0 +1,86 @@
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  align-items: start;
+  gap: 16px;
+}
+.review.is-wide .cols { grid-template-columns: minmax(0, 1fr); }
+.review.is-wide .form-pane { max-width: 860px; }
+
+.pane { min-width: 0; }
+.form-pane {
+  border: 1px solid var(--bo-line);
+  border-radius: var(--bo-radius);
+  background: var(--bo-card);
+  box-shadow: var(--bo-shadow);
+}
+.pdf-pane {
+  position: sticky;
+  top: calc(var(--bo-topbar-h) + 16px);
+  height: calc(100dvh - var(--bo-topbar-h) - 40px);
+  min-height: 480px;
+}
+app-pdf-viewer { height: 100%; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 14px 16px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bo-hover);
+}
+.tabs button {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--limtic-text-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabs button:hover { color: var(--limtic-text); }
+.tabs button[aria-selected='true'] {
+  background: var(--limtic-white);
+  color: var(--limtic-text);
+  box-shadow: 0 1px 2px rgb(var(--limtic-dark-rgb) / 0.08);
+}
+.tabs button:focus-visible { outline: 2px solid var(--limtic-green-ink); outline-offset: 1px; }
+.panel { padding: 16px 20px 20px; }
+
+.open-pdf { display: none; }
+
+/* Tablette : l'aperçu passe sous le formulaire. */
+@media (max-width: 1199px) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .pdf-pane { position: static; height: 78vh; min-height: 420px; }
+}
+
+/* Mobile : l'aperçu s'ouvre en plein écran. */
+@media (max-width: 767px) {
+  .pdf-pane { display: none; }
+  .pdf-pane.is-open {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: 8px;
+    background: var(--bo-bg);
+  }
+  .open-pdf {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 40;
+    display: inline-flex;
+    box-shadow: var(--shadow-soft);
+  }
+  .panel { padding: 14px 14px 18px; }
+  .tabs { margin: 12px 12px 0; }
+  .top__title h2 { white-space: normal; }
+}
