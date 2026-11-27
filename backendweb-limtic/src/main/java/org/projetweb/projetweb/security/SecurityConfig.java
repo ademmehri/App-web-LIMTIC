@@ -97,6 +97,15 @@ public class SecurityConfig {
                         .requestMatchers("/api/moderateur/home/contents/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/news").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/projects").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/moderateur/events/**").permitAll() // new line added to allow public access to events
+                        .requestMatchers(HttpMethod.POST, "/api/contact/messages").permitAll()//new line added to allow public access to contact messages
+                        .requestMatchers(HttpMethod.GET, "/api/moderateur/gallery/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/documents/*/download").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/moderateur/conventions/**").permitAll()
+                        .requestMatchers(HttpMethod.POST,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN")
+                        .requestMatchers("/api/search/**", "/api/search", "/api/themes").permitAll()
                         .requestMatchers("/api/ia/**").permitAll()
                         .requestMatchers("/api/chat/**").permitAll()
                         .requestMatchers("/api/compte/**").authenticated()

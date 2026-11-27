@@ -1,107 +1,150 @@
+
 package org.projetweb.projetweb.model.ModeratorModel;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
 
-@Entity // Indique que cette classe est une entité JPA (table dans la base de données)
-@Table(name = "projects") // Nom de la table dans la base
+@Entity
+@Table(name = "projects")
 public class Project {
 
-    @Id // Clé primaire
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // Génération automatique de l'id (auto-incrément)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String title; // Titre du projet
+    private String title;
 
-    @Column(columnDefinition = "TEXT") // Permet de stocker un texte long (description détaillée)
-    private String description; // Description du projet
+    @Column(columnDefinition = "TEXT")
+    private String description;
 
-    private LocalDate startDate; // Date de début du projet
-    private LocalDate endDate; // Date de fin du projet
+    private LocalDate startDate;
 
-    private boolean featured; // Indique si le projet est mis en avant (important pour le modérateur)
+    private LocalDate endDate;
 
-    private String imageUrl; // URL de l'image associée au projet
+    private boolean featured;
 
-    private String technologies; // Technologies utilisées (ex: Spring Boot, Angular, etc.)
+    private String imageUrl;
 
-    private String projectUrl; // Lien vers le projet (GitHub, site web, etc.)
+    private String technologies;
+
+    private String projectUrl;
+
+    // Nouveaux champs F17
+    private String coordinator;
+
+    @Column(name = "project_type")
+    private String type;
+
+    private String funder;
+
+    private String researchAxis;
 
     public Project() {
-        // Constructeur vide requis par JPA
     }
 
     // Getters and setters
 
     public Long getId() {
-        return id; // Retourne l'identifiant du projet
+        return id;
     }
 
     public void setId(Long id) {
-        this.id = id; // Définit l'identifiant du projet
+        this.id = id;
     }
 
     public String getTitle() {
-        return title; // Retourne le titre
+        return title;
     }
 
     public void setTitle(String title) {
-        this.title = title; // Définit le titre
+        this.title = title;
     }
 
     public String getDescription() {
-        return description; // Retourne la description
+        return description;
     }
 
     public void setDescription(String description) {
-        this.description = description; // Définit la description
+        this.description = description;
     }
 
     public LocalDate getStartDate() {
-        return startDate; // Retourne la date de début
+        return startDate;
     }
 
     public void setStartDate(LocalDate startDate) {
-        this.startDate = startDate; // Définit la date de début
+        this.startDate = startDate;
     }
 
     public LocalDate getEndDate() {
-        return endDate; // Retourne la date de fin
+        return endDate;
     }
 
     public void setEndDate(LocalDate endDate) {
-        this.endDate = endDate; // Définit la date de fin
+        this.endDate = endDate;
     }
 
     public boolean isFeatured() {
-        return featured; // Vérifie si le projet est mis en avant
+        return featured;
     }
 
     public void setFeatured(boolean featured) {
-        this.featured = featured; // Définit si le projet est mis en avant
+        this.featured = featured;
     }
 
     public String getImageUrl() {
-        return imageUrl; // Retourne l'URL de l'image
+        return imageUrl;
     }
 
     public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl; // Définit l'URL de l'image
+        this.imageUrl = imageUrl;
     }
 
     public String getTechnologies() {
-        return technologies; // Retourne les technologies utilisées
+        return technologies;
     }
 
     public void setTechnologies(String technologies) {
-        this.technologies = technologies; // Définit les technologies utilisées
+        this.technologies = technologies;
     }
 
     public String getProjectUrl() {
-        return projectUrl; // Retourne le lien du projet
+        return projectUrl;
     }
 
     public void setProjectUrl(String projectUrl) {
-        this.projectUrl = projectUrl; // Définit le lien du projet
+        this.projectUrl = projectUrl;
+    }
+
+    public String getCoordinator() {
+        return coordinator;
+    }
+
+    public void setCoordinator(String coordinator) {
+        this.coordinator = coordinator;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public String getFunder() {
+        return funder;
+    }
+
+    public void setFunder(String funder) {
+        this.funder = funder;
+    }
+
+    public String getResearchAxis() {
+        return researchAxis;
+    }
+
+    public void setResearchAxis(String researchAxis) {
+        this.researchAxis = researchAxis;
     }
 }
