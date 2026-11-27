@@ -1,13 +1,16 @@
 package org.projetweb.projetweb.controller;
 
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.AuthDtoss.*;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AuthService;
+import org.projetweb.projetweb.service.CompteAdminService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +23,7 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final CompteAdminService compteAdminService;
 
     /**
      * POST /api/auth/inscription
@@ -34,25 +38,27 @@ public class AuthController {
     }
 
     /**
-     * POST /api/auth/inscriptionAdmin
-     * Inscription d'un nouvel admin (§3.3.1)
+     * POST /api/auth/inscriptionAdmin — réservé au directeur.
+     * Mêmes règles que POST /api/admin/comptes (rôle directeur refusé) ; ne renvoie aucun jeton.
      */
     @PostMapping("/inscriptionAdmin")
-    public ResponseEntity<AuthResponse> inscrireAdmin(
+    @PreAuthorize("hasRole('DIRECTEUR')")
+    public ResponseEntity<CompteDto> inscrireAdmin(
             @Valid @RequestBody CreationCompteAdminRequest request) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(authService.creerCompteAdmin(request));
+                .body(compteAdminService.creer(request));
     }
 
     /**
      * POST /api/auth/connexion
-     * Connexion et obtention du JWT
+     * 401 identifiants invalides · 403 COMPTE_DESACTIVE · 429 trop de tentatives (Retry-After).
      */
     @PostMapping("/connexion")
     public ResponseEntity<AuthResponse> connecter(
-            @Valid @RequestBody ConnexionRequest request) {
-        return ResponseEntity.ok(authService.connecter(request));
+            @Valid @RequestBody ConnexionRequest request,
+            HttpServletRequest http) {
+        return ResponseEntity.ok(authService.connecter(request, http.getRemoteAddr()));
     }
 
     /**

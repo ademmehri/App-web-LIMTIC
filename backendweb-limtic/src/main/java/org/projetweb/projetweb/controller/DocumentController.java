@@ -132,6 +132,7 @@ public class DocumentController {
                 && authentication.isAuthenticated()
                 && authentication.getAuthorities().stream()
                         .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")
+                                || authority.getAuthority().equals("ROLE_DIRECTEUR")
                                 || authority.getAuthority().equals("ROLE_MODERATEUR"));
 
         boolean documentPublic = document.getStatut() == Document.StatutDocument.PUBLIE

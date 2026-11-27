@@ -33,6 +33,24 @@ habilitations, grade → corps, « Ma fiche » (`/api/chercheur/ma-fiche`), enca
 conventions, galerie globale, documents (`/api/documents`), recherche documentaire (`/api/search`, `/hybrid`,
 `/autocomplete`, `/themes`, `/{id}/similar`), évaluation (`/api/search/evaluation`).
 
+### Phase 1 Yassine (branche `feature/backend-yassine`) : sécurité et rôles — **fait**
+- `ROLE_DIRECTEUR` (super-administrateur) : hiérarchie `ROLE_DIRECTEUR > ROLE_ADMIN` et `> ROLE_MODERATEUR`, donc toute
+  règle `hasRole('ADMIN')` vaut aussi pour le directeur. Attribution : `PATCH /api/admin/comptes/{id}/role` vers
+  `ROLE_DIRECTEUR`, réservée au compte lié à la fiche chercheur marquée `directeur` (même règle que `AdminAccess.isDirector()`
+  côté front, qui reconnaît donc ce compte sans modification), par le directeur, ou par un administrateur tant qu'aucun
+  directeur actif n'existe. Le compte du directeur n'est modifiable que par lui-même ou un autre directeur ; personne ne
+  change son propre rôle ni ne désactive ou supprime son propre compte. Rôle refusé à la création de compte.
+- `POST /api/auth/inscriptionAdmin` : directeur seulement (il était public), renvoie un `CompteDto` sans jeton.
+- Premier administrateur créé au démarrage depuis `ADMIN_EMAIL` / `ADMIN_PASSWORD` si aucun administrateur n'existe.
+- Secrets : `DB_PASSWORD`, `JWT_SECRET` (Base64 ≥ 32 octets), `CIN_KEY` (32 caractères), `TURNSTILE_SECRET_KEY` vérifiés
+  au démarrage (échec avec la liste des variables manquantes) ; modèle `backendweb-limtic/.env.example`.
+- `AuthResponse` contient aussi `tokenType` et `expiresIn` (secondes ; le jeton d'accès dure aujourd'hui 24 h).
+- Un compte désactivé perd l'accès immédiatement (filtre JWT et `refresh-token` refusés).
+- `/api/ia/**` et `/api/chat/**` : 20 requêtes par minute par compte (sinon par IP), 429 + `Retry-After`
+  (`IA_LIMITE_REQUETES`, `IA_LIMITE_FENETRE_SECONDES`).
+- CORS : origines lues dans `CORS_ORIGINS` ; `Retry-After` et `Content-Disposition` exposés au navigateur.
+- 403 en JSON `{ statut, erreur, code: "ACCES_REFUSE", message, chemin, timestamp }` ; 401 pour un visiteur.
+
 ### Décision à prendre : captcha du formulaire de contact
 Le front utilise **ALTCHA** (preuve de travail), le back de Brahim vérifie un jeton **Cloudflare Turnstile**. Les deux
 ne sont pas compatibles : un jeton ALTCHA est refusé par Turnstile en production.
@@ -137,7 +155,7 @@ Le bouton « Remplir avec le DOI » est masqué tant que `doiApi` vaut `false` d
 ```
 L'appel peut passer par Crossref côté serveur.
 
-### A-4. Contrôle de propriété · P1
+### A-4. Contrôle de propriété · P1 — **Fait** (phase 1 Yassine)
 `PUT` et `DELETE /api/publications/{id}` doivent refuser (403) un chercheur qui n'est pas l'auteur.
 L'administrateur et le directeur restent autorisés. Côté front, « Mes publications » ne montre déjà que
 les publications du compte connecté.
@@ -148,9 +166,8 @@ les publications du compte connecté.
 
 ### B-1. Événements · P2 — **en partie fait**
 Branché sur `/api/moderateur/events`. Reste :
-- **rôles** : création, modification et suppression exigent `hasRole('MODERATEUR')`, alors que l'écran
-  `/admin/evenements` est réservé à l'administrateur et au directeur : passer à `hasAnyRole('ADMIN','MODERATEUR')`
-  (comme Y-3), sinon personne ne peut écrire depuis l'interface ;
+- ~~**rôles**~~ : **fait** (phase 1 Yassine) : `hasAnyRole('ADMIN','MODERATEUR')` sur création, modification,
+  suppression et programme PDF ; un chercheur ne modifie que ses événements (403 sinon) ;
 - `GET /{id}` → **404** (et non 500) pour un identifiant inconnu ;
 - champs absents, masqués aujourd'hui : image de couverture, axe, `organiseParLabo` (nécessaire pour F15), galerie de
   l'événement (la galerie de `/api/moderateur/gallery` est globale), programme horaire, lien d'inscription,
@@ -294,7 +311,10 @@ Règles :
 
 ## Yassine : comptes, rôles, sécurité, statistiques, audit
 
-### Y-1. Hash des mots de passe renvoyé par `GET /api/admin/comptes` · P1 (sécurité)
+### Y-1. Hash des mots de passe renvoyé par `GET /api/admin/comptes` · P1 (sécurité) — **Fait**
+`/api/admin/comptes*` et `GET /api/compte/moi` renvoient le DTO ci-dessous. En plus, `Compte` n'est plus jamais
+sérialisé avec `motDePasse`/`password` (ce qui corrigeait aussi `GET /api/moderateur/news`, public, qui exposait le
+hash de l'auteur, et `chercheur.compte`).
 L'entité `Compte` est sérialisée telle quelle, y compris `motDePasse`, et c'est aussi le cas dans
 `GET /api/admin/chercheurs` (`chercheur.compte`). Le front écarte déjà ce champ à la réception
 (`toCompte`), mais il traverse toujours le réseau. Il faut renvoyer un DTO :
@@ -303,28 +323,34 @@ L'entité `Compte` est sérialisée telle quelle, y compris `motDePasse`, et c'e
   "role": "ROLE_MODERATEUR", "actif": true, "dateCreation": "2025-10-02T09:14:00" }
 ```
 
-### Y-2. `POST/DELETE /api/moderateur/home/content` sans `@PreAuthorize` · P1 (sécurité)
+### Y-2. `POST/DELETE /api/moderateur/home/content` sans `@PreAuthorize` · P1 (sécurité) — **Fait** (administrateur et directeur)
 N'importe quel compte connecté peut modifier la page d'accueil. Il faut ajouter
 `@PreAuthorize("hasRole('ADMIN')")`. Côté front, l'écran est déjà réservé à l'administrateur.
 
-### Y-3. Administrateur refusé sur Actualités et Projets · P1
+### Y-3. Administrateur refusé sur Actualités et Projets · P1 — **Fait**
+Le message « Action temporairement réservée aux chercheurs » peut être retiré côté front.
 `/api/moderateur/news` et `/api/moderateur/projects` (POST, PUT, DELETE) exigent
 `hasRole('MODERATEUR')`. Il faut passer à `hasAnyRole('ADMIN','MODERATEUR')`. En attendant, ces écrans
 affichent : « Action temporairement réservée aux chercheurs : correction en cours côté serveur. »
 
-### Y-4. `PUT /api/admin/comptes/{id}` manquant · P2
+### Y-4. `PUT /api/admin/comptes/{id}` manquant · P2 — **Fait**
+Réponse : `CompteDto` ; 400 (champs invalides, `erreurs`), 404, 409 (e-mail déjà pris), 403 (compte du directeur).
+Un changement d'e-mail invalide les sessions du compte. Les champs peuvent passer en écriture côté front.
 Aujourd'hui, le rôle et l'activation passent par `PATCH …/role` et `PATCH …/activer`. Le nom, le prénom
 et l'e-mail sont en lecture seule (« Bientôt disponible »).
 ```json
 { "nom": "Haddad", "prenom": "Leïla", "email": "l.haddad@isi.utm.tn" }
 ```
 
-### Y-5. Contrôle de propriété des contenus · P1
+### Y-5. Contrôle de propriété des contenus · P1 — **Fait** (publications, actualités, projets, événements)
+`Project.auteurId` est renseigné à la création ; les projets antérieurs (sans auteur) ne sont modifiables que par
+l'administration. Reste : propositions d'événements (B-2, endpoint absent).
 Un chercheur ne doit modifier ou supprimer que ses propres actualités, projets et propositions
 d'événements. Le front filtre à l'affichage, mais c'est au back de refuser (403).
 `Project` n'a pas d'auteur : il faut ajouter `auteurId` pour que « Mes projets » puisse filtrer.
 
-### Y-6. `ROLE_DIRECTEUR` · P2
+### Y-6. `ROLE_DIRECTEUR` · P2 — **Fait** (voir « Phase 1 Yassine » en tête ; la page d'accueil et les comptes
+restent ouverts au directeur, qui a tous les droits de l'administrateur)
 Aujourd'hui, le directeur est reconnu en comparant l'e-mail de son compte à celui de sa fiche
 (`AdminAccess.isDirector()`, seul endroit à changer). Il faut ajouter `ROLE_DIRECTEUR` à l'enum `Role` et
 l'autoriser partout où `ADMIN` l'est, sauf sur la page d'accueil et la gestion des comptes
@@ -847,7 +873,9 @@ ne crée aucune session sans réponse du back. Notice de configuration Google : 
 - journal (`entite: COMPTE`) : « Connexion Google », « Création de compte via Google » ;
 - le premier passage enchaîne sur `PUT /api/compte/domaines { domaineIds }` (existant) pour les centres d'intérêt.
 
-**2. Contrat d'erreur de `POST /api/auth/connexion`** (aujourd'hui `DisabledException` / `LockedException` ne sont
+**2. Contrat d'erreur de `POST /api/auth/connexion`** — **Fait** pour `/connexion` (401 message unique, 403
+`COMPTE_DESACTIVE` seulement si le mot de passe est correct, 429 + `Retry-After` après 5 échecs en 15 min par e-mail ou
+par IP). Reste la même limitation sur `/inscription`, `/google`, `/mot-de-passe-oublie` (phase 9). (aujourd'hui `DisabledException` / `LockedException` ne sont
 pas traitées par `GlobalExceptionHandler`) :
 - identifiants invalides ou e-mail inconnu : **401** avec un message unique, sans dire si l'e-mail existe ;
 - compte désactivé (`actif = false`) : **403** `{ "code": "COMPTE_DESACTIVE", "message": "…" }` ;

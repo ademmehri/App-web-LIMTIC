@@ -19,8 +19,9 @@ public class ProjectService {
     }
 
     @Transactional
-    public Project create(ProjectDto dto) {
+    public Project create(ProjectDto dto, org.projetweb.projetweb.model.Compte auteur) {
         Project project = new Project();
+        project.setAuteurId(auteur == null ? null : auteur.getId());
 
         project.setTitle(dto.getTitle());
         project.setDescription(dto.getDescription());

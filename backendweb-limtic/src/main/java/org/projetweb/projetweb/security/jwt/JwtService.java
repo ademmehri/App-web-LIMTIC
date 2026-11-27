@@ -26,6 +26,11 @@ public class JwtService {
     @Value("${application.jwt.expiration}")
     private long jwtExpiration;
 
+    /** Durée de validité du jeton d'accès, en secondes. */
+    public long getExpirationSecondes() {
+        return jwtExpiration / 1000;
+    }
+
     // Extract Claims
 
     public String extractUsername(String token) {

@@ -1,0 +1,62 @@
+package org.projetweb.projetweb.service;
+
+import lombok.RequiredArgsConstructor;
+import org.projetweb.projetweb.model.Compte;
+import org.projetweb.projetweb.repository.ModeratorRepository.EventRepository;
+import org.projetweb.projetweb.repository.ModeratorRepository.NewsRepository;
+import org.projetweb.projetweb.repository.ModeratorRepository.ProjectRepository;
+import org.projetweb.projetweb.repository.PublicationRepository;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
+
+/**
+ * Contrôle de propriété des contenus (Y-5) : un chercheur ne modifie ou ne supprime que ses
+ * publications, actualités, projets et événements ; l'administrateur et le directeur peuvent tout.
+ * Appelé par les contrôleurs avant l'action. Un identifiant inconnu n'est pas traité ici :
+ * le service métier répond comme avant (introuvable).
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ProprieteContenuService {
+
+    private final PublicationRepository publicationRepository;
+    private final NewsRepository newsRepository;
+    private final ProjectRepository projectRepository;
+    private final EventRepository eventRepository;
+
+    public static boolean estStaff(Compte compte) {
+        return compte != null && compte.getRole() != null && compte.getRole().estStaff();
+    }
+
+    public void verifierPublication(Long id, Compte acteur) {
+        publicationRepository.findById(id).ifPresent(p ->
+                verifier(acteur, p.getCompte() == null ? null : p.getCompte().getId(), "publications"));
+    }
+
+    public void verifierActualite(Long id, Compte acteur) {
+        newsRepository.findById(id).ifPresent(n ->
+                verifier(acteur, n.getAuthor() == null ? null : n.getAuthor().getId(), "actualités"));
+    }
+
+    public void verifierProjet(Long id, Compte acteur) {
+        projectRepository.findById(id).ifPresent(p -> verifier(acteur, p.getAuteurId(), "projets"));
+    }
+
+    public void verifierEvenement(Long id, Compte acteur) {
+        eventRepository.findById(id).ifPresent(e ->
+                verifier(acteur, e.getAuthor() == null ? null : e.getAuthor().getId(), "événements"));
+    }
+
+    /** Un contenu sans auteur connu (données antérieures) n'est modifiable que par le staff. */
+    public void verifier(Compte acteur, Long auteurId, String contenus) {
+        if (acteur == null) throw new AccessDeniedException("Authentification requise.");
+        if (estStaff(acteur)) return;
+        if (auteurId == null || !Objects.equals(auteurId, acteur.getId())) {
+            throw new AccessDeniedException("Vous ne pouvez modifier ou supprimer que vos propres " + contenus + ".");
+        }
+    }
+}

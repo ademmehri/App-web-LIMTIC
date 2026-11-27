@@ -8,6 +8,7 @@ import org.projetweb.projetweb.dto.ModeratorDto.EventResponseDto;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.ModeratorModel.Event;
 import org.projetweb.projetweb.service.ModeratorService.EventService;
+import org.projetweb.projetweb.service.ProprieteContenuService;
 
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -30,14 +31,16 @@ import java.util.Map;
 public class ModeratorEventController {
 
     private final EventService eventService;
+    private final ProprieteContenuService propriete;
 
-    public ModeratorEventController(EventService eventService) {
+    public ModeratorEventController(EventService eventService, ProprieteContenuService propriete) {
         this.eventService = eventService;
+        this.propriete = propriete;
     }
 
     // Créer un événement
     @PostMapping
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<EventResponseDto> create(
             @Valid @RequestBody EventDto dto,
             @AuthenticationPrincipal Compte author) {
@@ -50,11 +53,13 @@ public class ModeratorEventController {
 
     // Modifier un événement
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<EventResponseDto> update(
             @PathVariable Long id,
-            @Valid @RequestBody EventDto dto) {
+            @Valid @RequestBody EventDto dto,
+            @AuthenticationPrincipal Compte acteur) {
 
+        propriete.verifierEvenement(id, acteur);
         Event event = eventService.update(id, dto);
 
         return ResponseEntity.ok(new EventResponseDto(event));
@@ -62,10 +67,12 @@ public class ModeratorEventController {
 
     // Supprimer un événement
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<Map<String, String>> delete(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @AuthenticationPrincipal Compte acteur) {
 
+        propriete.verifierEvenement(id, acteur);
         eventService.delete(id);
 
         Map<String, String> response = new HashMap<>();
@@ -141,11 +148,13 @@ public class ModeratorEventController {
             value = "/{id}/program",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<EventResponseDto> uploadProgram(
             @PathVariable Long id,
-            @RequestParam("file") MultipartFile file) {
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal Compte acteur) {
 
+        propriete.verifierEvenement(id, acteur);
         Event event = eventService.uploadProgramPdf(id, file);
 
         return ResponseEntity.ok(new EventResponseDto(event));
@@ -172,10 +181,12 @@ public class ModeratorEventController {
 
     // Supprimer uniquement le programme PDF
     @DeleteMapping("/{id}/program")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<Map<String, String>> deleteProgram(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @AuthenticationPrincipal Compte acteur) {
 
+        propriete.verifierEvenement(id, acteur);
         eventService.deleteProgramPdf(id);
 
         Map<String, String> response = new HashMap<>();

@@ -1,9 +1,14 @@
 package org.projetweb.projetweb.security;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
+import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -21,9 +26,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.projetweb.projetweb.security.jwt.JwtAccessDeniedHandler;
 import org.projetweb.projetweb.security.jwt.JwtAuthenticationFilter;
 import org.projetweb.projetweb.security.jwt.JwtAuthEntryPoint;
+import org.projetweb.projetweb.security.limite.LimiteDebitIaFilter;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -32,10 +42,44 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    /**
+     * Le directeur (super-administrateur) a tous les droits de l'administrateur et du chercheur.
+     * Les règles « hasRole('ADMIN') » existantes s'appliquent donc aussi au directeur ; les actions
+     * réservées au directeur utilisent « hasRole('DIRECTEUR') ».
+     */
+    static final String HIERARCHIE_ROLES = """
+            ROLE_DIRECTEUR > ROLE_ADMIN
+            ROLE_DIRECTEUR > ROLE_MODERATEUR
+            """;
+
     private final JwtAuthenticationFilter jwtAuthFilter;
     //// injection de userdetaile qui gere le compte
     private final UserDetailsService userDetailsService;
     private final JwtAuthEntryPoint jwtAuthEntryPoint;
+    private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
+
+    /** Origines autorisées (CORS_ORIGINS, séparées par des virgules). */
+    @Value("${app.cors.origines}")
+    private String originesCors;
+
+    @Value("${app.limite.ia.requetes:20}")
+    private int iaRequetes;
+
+    @Value("${app.limite.ia.fenetre-secondes:60}")
+    private int iaFenetreSecondes;
+
+    @Bean
+    static RoleHierarchy roleHierarchy() {
+        return RoleHierarchyImpl.fromHierarchy(HIERARCHIE_ROLES);
+    }
+
+    /** Applique la hiérarchie des rôles aux @PreAuthorize. */
+    @Bean
+    static MethodSecurityExpressionHandler methodSecurityExpressionHandler(RoleHierarchy roleHierarchy) {
+        DefaultMethodSecurityExpressionHandler handler = new DefaultMethodSecurityExpressionHandler();
+        handler.setRoleHierarchy(roleHierarchy);
+        return handler;
+    }
 
     // pour encodage de password
 
@@ -61,22 +105,33 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:4200"));
+        config.setAllowedOrigins(origines());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        config.setExposedHeaders(List.of("Retry-After", "Content-Disposition"));
         config.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
     }
 
+    List<String> origines() {
+        return Arrays.stream(originesCors.split(","))
+                .map(String::trim)
+                .filter(o -> !o.isEmpty())
+                .toList();
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        LimiteDebitIaFilter limiteIa = new LimiteDebitIaFilter(
+                iaRequetes, Duration.ofSeconds(iaFenetreSecondes), Clock.systemUTC());
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(jwtAuthEntryPoint))
+                        .authenticationEntryPoint(jwtAuthEntryPoint)
+                        .accessDeniedHandler(jwtAccessDeniedHandler))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -87,13 +142,16 @@ public class SecurityConfig {
                                 "/api/publications/recherche",
                                 "/api/publications/recherche/annee"
                         ).permitAll()
+                        // Création de comptes privilégiés : directeur seulement (doublé par @PreAuthorize)
+                        .requestMatchers("/api/auth/inscriptionAdmin").hasRole("DIRECTEUR")
                         .requestMatchers("/api/auth/**", "/api/public/**","/error" ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/accueil/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/publications/**").hasAnyRole("MODERATEUR", "ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/domaines").permitAll()
-                        .requestMatchers("/api/moderateur/home/content/**").hasAnyRole("MODERATEUR", "ADMIN")
+                        // Page d'accueil : administrateur et directeur (Y-2)
+                        .requestMatchers("/api/moderateur/home/content/**").hasRole("ADMIN")
                         .requestMatchers("/api/moderateur/home/contents/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/news").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/projects").permitAll()
@@ -113,7 +171,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                // Après le filtre JWT : la limite s'applique par compte connecté, sinon par adresse IP.
+                .addFilterAfter(limiteIa, JwtAuthenticationFilter.class);
 
         return http.build();
     }

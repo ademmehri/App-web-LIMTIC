@@ -21,6 +21,10 @@ public interface CompteRepository extends JpaRepository<Compte, Long> {
     List<Compte> findByRole(Role role);
 
     List<Compte> findByActif(boolean actif);
+
+    boolean existsByRoleIn(java.util.Collection<Role> roles);
+
+    boolean existsByRoleAndActifTrue(Role role);
     // ── NOUVEAU — évite le LazyInitializationException sur domainesInterets ──
     @Query("SELECT c FROM Compte c LEFT JOIN FETCH c.domainesInterets WHERE c.email = :email")
     Optional<Compte> findByEmailAvecDomaines(@Param("email") String email);

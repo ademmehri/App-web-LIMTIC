@@ -7,9 +7,9 @@ import org.projetweb.projetweb.dto.AuthDtoss.*;
 import org.projetweb.projetweb.dto.DomaineDtos.DomaineSimpleDto;
 import org.projetweb.projetweb.dto.DomaineDtos.DomainesInteretsRequest;
 import org.projetweb.projetweb.model.Compte;
-import org.projetweb.projetweb.model.enums.Role;
 import org.projetweb.projetweb.repository.CompteRepository;
 import org.projetweb.projetweb.service.AuthService;
+import org.projetweb.projetweb.service.CompteAdminService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,12 +19,18 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Profil du compte connecté (/api/compte) et gestion des comptes (/api/admin/comptes).
+ * Toutes les réponses passent par CompteDto : jamais de mot de passe ni de hash.
+ * « ADMIN » couvre aussi le directeur (hiérarchie des rôles, SecurityConfig).
+ */
 @RestController
 @RequiredArgsConstructor
 public class CompteController {
 
-    private final AuthService      authService;
-    private final CompteRepository compteRepository;
+    private final AuthService        authService;
+    private final CompteAdminService compteAdminService;
+    private final CompteRepository   compteRepository;
 
     // =========================================================================
     //  PROFIL UTILISATEUR  — /api/compte
@@ -32,33 +38,18 @@ public class CompteController {
 
     /** GET /api/compte/moi — Voir son propre profil */
     @GetMapping("/api/compte/moi")
-    public ResponseEntity<Compte> monProfil(
+    public ResponseEntity<CompteDto> monProfil(
             @AuthenticationPrincipal Compte compte) {
-        return ResponseEntity.ok(compte);
+        return ResponseEntity.ok(CompteDto.de(compte));
     }
 
-    /** PUT /api/compte/moi — Modifier ses informations personnelles */
+    /** PUT /api/compte/moi — Modifier ses informations personnelles (renvoie de nouveaux jetons). */
     @PutMapping("/api/compte/moi")
-    public ResponseEntity<?> modifierProfil(
+    public ResponseEntity<AuthResponse> modifierProfil(
             @AuthenticationPrincipal Compte compte,
-            @RequestBody Map<String, String> body) {
-
-        String nom    = body.getOrDefault("nom",    compte.getNom());
-        String prenom = body.getOrDefault("prenom", compte.getPrenom());
-        String email  = body.getOrDefault("email",  compte.getEmail());
-
-        if (!email.equals(compte.getEmail()) &&
-                compteRepository.existsByEmail(email)) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body(Map.of("message", "Cet email est déjà utilisé."));
-        }
-
-        compte.setNom(nom);
-        compte.setPrenom(prenom);
-        compte.setEmail(email);
+            @Valid @RequestBody ModificationCompteRequest request) {
+        compteAdminService.appliquerIdentite(compte, request);
         compteRepository.save(compte);
-
         return ResponseEntity.ok(authService.regenererTokens(compte));
     }
 
@@ -74,13 +65,10 @@ public class CompteController {
     }
 
     // =========================================================================
-    //  DOMAINES D'INTÉRÊT  ← NOUVEAU BLOC
+    //  DOMAINES D'INTÉRÊT
     // =========================================================================
 
-    /**
-     * GET /api/compte/domaines
-     * Récupérer les domaines d'intérêt du compte connecté.
-     */
+    /** GET /api/compte/domaines — domaines d'intérêt du compte connecté. */
     @GetMapping("/api/compte/domaines")
     public ResponseEntity<List<DomaineSimpleDto>> obtenirDomaines(
             @AuthenticationPrincipal Compte compte) {
@@ -89,26 +77,13 @@ public class CompteController {
                 authService.obtenirDomainesInterets(compte));
     }
 
-    /**
-     * PUT /api/compte/domaines
-     * Remplacer les domaines d'intérêt du compte connecté.
-     * Body : { "domaineIds": [1, 3, 7] }
-     */
+    /** PUT /api/compte/domaines — Body : { "domaineIds": [1, 3, 7] } */
     @PutMapping("/api/compte/domaines")
-    public ResponseEntity<?> mettreAJourDomaines(
+    public ResponseEntity<List<DomaineSimpleDto>> mettreAJourDomaines(
             @AuthenticationPrincipal Compte compte,
-            @Valid @RequestBody org.projetweb.projetweb.dto.DomaineDtos.DomainesInteretsRequest request) {
-
-        try {
-            List<DomaineSimpleDto> domaines =
-                    authService.mettreAJourDomainesInterets(
-                            compte, request.getDomaineIds());
-            return ResponseEntity.ok(domaines);
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", e.getMessage()));
-        }
+            @Valid @RequestBody DomainesInteretsRequest request) {
+        return ResponseEntity.ok(
+                authService.mettreAJourDomainesInterets(compte, request.getDomaineIds()));
     }
 
     // =========================================================================
@@ -118,67 +93,66 @@ public class CompteController {
     /** GET /api/admin/comptes — Lister tous les comptes */
     @GetMapping("/api/admin/comptes")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Compte>> listerComptes() {
-        return ResponseEntity.ok(compteRepository.findAll());
+    public ResponseEntity<List<CompteDto>> listerComptes() {
+        return ResponseEntity.ok(compteAdminService.lister());
     }
 
     /** GET /api/admin/comptes/{id} — Voir le détail d'un compte */
     @GetMapping("/api/admin/comptes/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Compte> voirCompte(@PathVariable Long id) {
-        return compteRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<CompteDto> voirCompte(@PathVariable Long id) {
+        return ResponseEntity.ok(compteAdminService.obtenir(id));
     }
 
-    /** POST /api/admin/comptes — Créer un compte avec rôle spécifique */
+    /** POST /api/admin/comptes — Créer un compte avec rôle spécifique (jamais directeur). */
     @PostMapping("/api/admin/comptes")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Compte> creerCompte(
+    public ResponseEntity<CompteDto> creerCompte(
             @Valid @RequestBody CreationCompteAdminRequest request) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(authService.creerCompteAdminn(request));
+                .body(compteAdminService.creer(request));
     }
 
-    /** PATCH /api/admin/comptes/{id}/role — Modifier le rôle d'un compte */
+    /** PUT /api/admin/comptes/{id} — Modifier nom, prénom et e-mail : { "nom", "prenom", "email" } */
+    @PutMapping("/api/admin/comptes/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CompteDto> modifierCompte(
+            @PathVariable Long id,
+            @Valid @RequestBody ModificationCompteRequest request,
+            @AuthenticationPrincipal Compte acteur) {
+        return ResponseEntity.ok(compteAdminService.modifier(id, request, acteur));
+    }
+
+    /** PATCH /api/admin/comptes/{id}/role — { "role": "ROLE_MODERATEUR" } */
     @PatchMapping("/api/admin/comptes/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Compte> changerRole(
+    public ResponseEntity<CompteDto> changerRole(
             @PathVariable Long id,
-            @RequestBody Map<String, String> body) {
-
-        return compteRepository.findById(id).map(compte -> {
-            compte.setRole(Role.valueOf(body.get("role")));
-            return ResponseEntity.ok(compteRepository.save(compte));
-        }).orElse(ResponseEntity.notFound().build());
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal Compte acteur) {
+        return ResponseEntity.ok(compteAdminService.changerRole(id, body.get("role"), acteur));
     }
 
-    /** PATCH /api/admin/comptes/{id}/activer — Activer/désactiver un compte */
+    /** PATCH /api/admin/comptes/{id}/activer — { "actif": false } */
     @PatchMapping("/api/admin/comptes/{id}/activer")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> toggleActif(
             @PathVariable Long id,
-            @RequestBody Map<String, Boolean> body) {
-
-        return compteRepository.findById(id).map(compte -> {
-            compte.setActif(body.getOrDefault("actif", true));
-            compteRepository.save(compte);
-            String statut = compte.isActif() ? "activé" : "désactivé";
-            return ResponseEntity.ok(Map.of("message", "Compte " + statut + "."));
-        }).orElse(ResponseEntity.notFound().build());
+            @RequestBody Map<String, Boolean> body,
+            @AuthenticationPrincipal Compte acteur) {
+        CompteDto compte = compteAdminService.changerActif(id, body.getOrDefault("actif", true), acteur);
+        String statut = compte.actif() ? "activé" : "désactivé";
+        return ResponseEntity.ok(Map.of("message", "Compte " + statut + "."));
     }
 
     /** DELETE /api/admin/comptes/{id} — Supprimer un compte */
     @DeleteMapping("/api/admin/comptes/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> supprimerCompte(
-            @PathVariable Long id) {
-
-        if (!compteRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        compteRepository.deleteById(id);
+            @PathVariable Long id,
+            @AuthenticationPrincipal Compte acteur) {
+        compteAdminService.supprimer(id, acteur);
         return ResponseEntity.ok(Map.of("message", "Compte supprimé avec succès."));
     }
 }

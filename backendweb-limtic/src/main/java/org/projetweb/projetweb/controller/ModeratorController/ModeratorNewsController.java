@@ -5,6 +5,7 @@ import org.projetweb.projetweb.dto.ModeratorDto.NewsDto;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.ModeratorModel.News;
 import org.projetweb.projetweb.service.ModeratorService.NewsService;
+import org.projetweb.projetweb.service.ProprieteContenuService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,13 +22,15 @@ import java.util.Map;
 public class ModeratorNewsController {
 
     private final NewsService newsService;
+    private final ProprieteContenuService propriete;
 
-    public ModeratorNewsController(NewsService newsService) {
+    public ModeratorNewsController(NewsService newsService, ProprieteContenuService propriete) {
         this.newsService = newsService;
+        this.propriete = propriete;
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<News> create(@Valid @RequestBody NewsDto dto,
             @AuthenticationPrincipal Compte author) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -35,15 +38,19 @@ public class ModeratorNewsController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<News> update(@PathVariable Long id,
-            @Valid @RequestBody NewsDto dto) {
+            @Valid @RequestBody NewsDto dto,
+            @AuthenticationPrincipal Compte acteur) {
+        propriete.verifierActualite(id, acteur);
         return ResponseEntity.ok(newsService.update(id, dto));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
-    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id) {
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
+    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id,
+            @AuthenticationPrincipal Compte acteur) {
+        propriete.verifierActualite(id, acteur);
         newsService.delete(id);
 
         Map<String, String> response = new HashMap<>();

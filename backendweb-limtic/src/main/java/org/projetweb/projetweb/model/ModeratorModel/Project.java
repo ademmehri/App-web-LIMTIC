@@ -39,6 +39,10 @@ public class Project {
 
     private String researchAxis;
 
+    /** Compte qui a créé le projet (contrôle de propriété, Y-5). Null pour les projets antérieurs. */
+    @Column(name = "auteur_id")
+    private Long auteurId;
+
     public Project() {
     }
 
@@ -146,5 +150,13 @@ public class Project {
 
     public void setResearchAxis(String researchAxis) {
         this.researchAxis = researchAxis;
+    }
+
+    public Long getAuteurId() {
+        return auteurId;
+    }
+
+    public void setAuteurId(Long auteurId) {
+        this.auteurId = auteurId;
     }
 }

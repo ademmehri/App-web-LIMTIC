@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.projetweb.projetweb.dto.AuthDtoss.*;
 import org.projetweb.projetweb.dto.DomaineDtos.DomaineSimpleDto;
 import org.projetweb.projetweb.exception.CompteDejaExistantException;
+import org.projetweb.projetweb.exception.CompteDesactiveException;
 import org.projetweb.projetweb.exception.MotDePasseIncorrectException;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.Domaine;
@@ -13,6 +14,11 @@ import org.projetweb.projetweb.model.enums.Role;
 import org.projetweb.projetweb.repository.CompteRepository;
 import org.projetweb.projetweb.repository.DomaineRepository;
 import org.projetweb.projetweb.security.jwt.JwtService;
+import org.projetweb.projetweb.security.limite.LimiteurConnexion;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -34,6 +40,7 @@ public class AuthService {
     private final JwtService          jwtService;
     private final AuthenticationManager authenticationManager;
     private final RefreshTokenService refreshTokenService;
+    private final LimiteurConnexion   limiteurConnexion;
 
     // =========================================================================
     //  INSCRIPTION
@@ -71,14 +78,35 @@ public class AuthService {
     //  CONNEXION
     // =========================================================================
 
-    public AuthResponse connecter(ConnexionRequest request) {
-        Authentication auth = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail(),
-                        request.getMotDePasse()));
+    /**
+     * Contrat d'erreur (Y-21.2) : 401 unique pour un e-mail inconnu ou un mot de passe faux,
+     * 403 COMPTE_DESACTIVE seulement si le mot de passe est correct (sinon on révélerait
+     * l'existence du compte), 429 après trop d'échecs pour l'e-mail ou l'adresse IP.
+     */
+    public AuthResponse connecter(ConnexionRequest request, String ip) {
+        String email = request.getEmail();
+        limiteurConnexion.verifier(email, ip);
+
+        Authentication auth;
+        try {
+            auth = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, request.getMotDePasse()));
+        } catch (LockedException | DisabledException e) {
+            // Les contrôles de statut passent avant le mot de passe : on le vérifie ici.
+            boolean motDePasseCorrect = compteRepository.findByEmail(email)
+                    .map(c -> passwordEncoder.matches(request.getMotDePasse(), c.getMotDePasse()))
+                    .orElse(false);
+            if (motDePasseCorrect) throw new CompteDesactiveException();
+            limiteurConnexion.echec(email, ip);
+            throw new BadCredentialsException("Identifiants invalides");
+        } catch (AuthenticationException e) {
+            limiteurConnexion.echec(email, ip);
+            throw new BadCredentialsException("Identifiants invalides");
+        }
 
         Compte compte = (Compte) auth.getPrincipal();
-        log.info("Connexion réussie : {}", compte.getEmail());
+        limiteurConnexion.succes(email);
+        log.info("Connexion réussie : compte [id={}]", compte.getId());
 
         return construireAuthResponse(compte);
     }
@@ -93,6 +121,10 @@ public class AuthService {
         refreshTokenService.verifierExpiration(refreshToken);
 
         Compte compte = refreshToken.getCompte();
+        if (!compte.isActif()) {
+            refreshTokenService.supprimerParCompte(compte);
+            throw new CompteDesactiveException();
+        }
         String newAccessToken = jwtService.generateToken(compte);
 
         return construireAuthResponse(compte, newAccessToken, refreshToken.getToken());
@@ -104,6 +136,7 @@ public class AuthService {
 
     @Transactional
     public void deconnecter(Compte compte) {
+        if (compte == null) return; // jeton absent ou expiré : rien à invalider
         refreshTokenService.supprimerParCompte(compte);
         log.info("Déconnexion : {}", compte.getEmail());
     }
@@ -181,30 +214,6 @@ public class AuthService {
     }
 
     // =========================================================================
-    //  CRÉATION PAR ADMIN
-    // =========================================================================
-
-    @Transactional
-    public AuthResponse creerCompteAdmin(CreationCompteAdminRequest request) {
-        if (compteRepository.existsByEmail(request.getEmail())) {
-            throw new CompteDejaExistantException(
-                    "Email déjà utilisé : " + request.getEmail());
-        }
-        Compte compte = buildCompteAdmin(request);
-        compteRepository.save(compte);
-        return construireAuthResponse(compte);
-    }
-
-    @Transactional
-    public Compte creerCompteAdminn(CreationCompteAdminRequest request) {
-        if (compteRepository.existsByEmail(request.getEmail())) {
-            throw new CompteDejaExistantException(
-                    "Email déjà utilisé : " + request.getEmail());
-        }
-        return compteRepository.save(buildCompteAdmin(request));
-    }
-
-    // =========================================================================
     //  HELPERS PRIVÉS
     // =========================================================================
 
@@ -228,18 +237,6 @@ public class AuthService {
         return domaines;
     }
 
-    private Compte buildCompteAdmin(CreationCompteAdminRequest request) {
-        return Compte.builder()
-                .nom(request.getNom())
-                .prenom(request.getPrenom())
-                .email(request.getEmail())
-                .motDePasse(passwordEncoder.encode(request.getMotDePasse()))
-                .role(request.getRole() != null
-                        ? request.getRole() : Role.ROLE_UTILISATEUR)
-                .actif(true)
-                .build();
-    }
-
     private AuthResponse construireAuthResponse(Compte compte) {
         String accessToken = jwtService.generateToken(compte);
         RefreshToken refreshToken = refreshTokenService.creerRefreshToken(compte);
@@ -259,6 +256,7 @@ public class AuthService {
                 compte.getRole().name()
         );
         reponse.setMotDePasseProvisoire(Boolean.TRUE.equals(compte.getMotDePasseProvisoire()));
+        reponse.setExpiresIn(jwtService.getExpirationSecondes());
         return reponse;
     }
 }

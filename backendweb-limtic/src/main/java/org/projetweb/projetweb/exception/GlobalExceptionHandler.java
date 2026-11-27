@@ -2,8 +2,15 @@ package org.projetweb.projetweb.exception;
 
 
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -82,6 +89,53 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(buildError(400, "Requête invalide",
                         ex.getMessage(), request.getRequestURI()));
+    }
+
+    // ─── Connexion : identifiants invalides (message unique, Y-21.2) ─────────
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<Map<String, Object>> handleBadCredentials(
+            BadCredentialsException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(buildError(401, "Identifiants invalides",
+                        "E-mail ou mot de passe incorrect.", request.getRequestURI()));
+    }
+
+    // ─── Connexion : compte désactivé ──────────────────────────────────────
+    @ExceptionHandler(CompteDesactiveException.class)
+    public ResponseEntity<Map<String, Object>> handleCompteDesactive(
+            CompteDesactiveException ex, HttpServletRequest request) {
+        Map<String, Object> body = buildError(403, "Compte désactivé", ex.getMessage(), request.getRequestURI());
+        body.put("code", "COMPTE_DESACTIVE");
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
+    // ─── Trop de tentatives (429 + Retry-After) ────────────────────────────
+    @ExceptionHandler(TropDeTentativesException.class)
+    public ResponseEntity<Map<String, Object>> handleTropDeTentatives(
+            TropDeTentativesException ex, HttpServletRequest request) {
+        Map<String, Object> body = buildError(429, "Trop de tentatives", ex.getMessage(), request.getRequestURI());
+        body.put("code", "TROP_DE_TENTATIVES");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getAttenteSecondes()))
+                .body(body);
+    }
+
+    // ─── Droits insuffisants (@PreAuthorize, contrôle de propriété) ────────
+    // Un visiteur non connecté reçoit 401, comme pour les routes protégées par SecurityConfig.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request) {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        if (a == null || !a.isAuthenticated() || a instanceof AnonymousAuthenticationToken) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(buildError(401, "Non autorisé",
+                            "Authentification erronée. Veuillez vous connecter.", request.getRequestURI()));
+        }
+        String message = ex instanceof AuthorizationDeniedException || ex.getMessage() == null
+                ? "Accès refusé : droits insuffisants." : ex.getMessage();
+        Map<String, Object> body = buildError(403, "Accès refusé", message, request.getRequestURI());
+        body.put("code", "ACCES_REFUSE");
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
     // ─── Helper ────────────────────────────────────────────────────────────

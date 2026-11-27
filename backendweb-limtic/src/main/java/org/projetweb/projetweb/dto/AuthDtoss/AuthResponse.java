@@ -7,6 +7,10 @@ public class AuthResponse {
     private String accessToken;
     private String refreshToken;
     private String type = "Bearer";
+    /** Même valeur que « type » (format attendu par le front). */
+    private String tokenType = "Bearer";
+    /** Durée de validité du jeton d'accès, en secondes. */
+    private long expiresIn;
     private Long id;
     private String nom;
     private String prenom;

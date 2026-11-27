@@ -2,6 +2,7 @@ package org.projetweb.projetweb.model;
 
 
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -18,6 +19,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+/*
+ * Filet de sécurité : le hash du mot de passe n'est jamais sérialisé, même quand une entité
+ * qui référence un compte (News.author, Chercheur.compte…) est renvoyée telle quelle.
+ * Les réponses dédiées aux comptes passent par CompteDto.
+ */
+@JsonIgnoreProperties(value = {"motDePasse", "password"}, allowSetters = false)
 @Entity
 @Table(name = "comptes",
         uniqueConstraints = {

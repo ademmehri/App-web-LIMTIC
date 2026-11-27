@@ -24,11 +24,13 @@ public class ModeratorHomeController {
     }
 
     @PostMapping("/content")
+    @PreAuthorize("hasRole('ADMIN')") // administrateur et directeur (hiérarchie des rôles)
     public ResponseEntity<HomeContent> saveContent(@Valid @RequestBody HomeContentDto dto) {
         return ResponseEntity.ok(homeContentService.save(dto));
     }
 
     @DeleteMapping("/content/{id}")
+    @PreAuthorize("hasRole('ADMIN')") // administrateur et directeur (hiérarchie des rôles)
     public ResponseEntity<Map<String, String>> deleteContent(@PathVariable Long id) {
         homeContentService.delete(id);
 

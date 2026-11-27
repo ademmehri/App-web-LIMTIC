@@ -211,8 +211,9 @@ public class PublicationService {
      * Les admins contournent cette vérification via leurs propres endpoints.
      */
     private void verifierPropriete(Publication publication, Compte compte) {
+        if (ProprieteContenuService.estStaff(compte)) return;
         if (!publication.getCompte().getId().equals(compte.getId())) {
-            throw new SecurityException(
+            throw new org.springframework.security.access.AccessDeniedException(
                     "Vous n'êtes pas autorisé à modifier cette publication.");
         }
     }

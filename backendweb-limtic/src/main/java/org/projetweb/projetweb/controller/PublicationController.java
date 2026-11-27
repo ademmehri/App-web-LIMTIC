@@ -6,6 +6,7 @@ import org.projetweb.projetweb.dto.PublicationDtos.*;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.Publication.StatutPublication;
 import org.projetweb.projetweb.service.PublicationService;
+import org.projetweb.projetweb.service.ProprieteContenuService;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
@@ -27,6 +28,7 @@ import java.util.Map;
 public class PublicationController {
 
     private final PublicationService publicationService;
+    private final ProprieteContenuService propriete;
 
     // =========================================================================
     // ACCÈS PUBLIC — /api/publications  (GET sans authentification)
@@ -132,6 +134,7 @@ public class PublicationController {
             @Valid @ModelAttribute PublicationRequest request,
             @RequestPart(value = "fichierPdf", required = false) MultipartFile fichierPdf,
             @AuthenticationPrincipal Compte compte) {
+        propriete.verifierPublication(id, compte);
         return ResponseEntity.ok(
                 publicationService.modifier(id, request, fichierPdf, compte));
     }
@@ -144,6 +147,7 @@ public class PublicationController {
     public ResponseEntity<Map<String, String>> supprimer(
             @PathVariable Long id,
             @AuthenticationPrincipal Compte compte) {
+        propriete.verifierPublication(id, compte);
         publicationService.supprimer(id, compte);
         return ResponseEntity.ok(
                 Map.of("message", "Publication supprimée avec succès."));
