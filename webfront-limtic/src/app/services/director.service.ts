@@ -5,7 +5,7 @@ import { Observable, delay, finalize, from, map, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { LabDirector, LabDirectorUpdate } from '../models/director.model';
-import { ResponseStatus, idFromSlug } from './api/api-helpers';
+import { idFromSlug } from './api/api-helpers';
 import { MembersApi } from './api/members-api.service';
 import { ChercheurDetailDto, toResearcherProfile } from './api/members.api';
 
@@ -50,10 +50,10 @@ export class DirectorService {
 
   /** GET /api/laboratoire/directeur */
   private readonly members = inject(MembersApi);
-  private readonly status = inject(ResponseStatus);
 
   get(): Observable<LabDirector> {
-    if (environment.membersApi) return this.members.directeur().pipe(map(toDirector), this.status.markNotFound());
+    // pas de markNotFound : la fiche du directeur sert aussi à l’organigramme de /laboratoire
+    if (environment.membersApi) return this.members.directeur().pipe(map(toDirector));
     return this.fromMock(m => m.mockDirector())
       ?? this.http.get<LabDirector>(`${environment.apiUrl}/laboratoire/directeur`);
   }

@@ -7,15 +7,8 @@ import { ContactSubject } from '../../models/event.model';
 import { PRIVACY_LINK } from '../../data/site-links';
 import { Captcha } from '../captcha/captcha';
 
-export const SUBJECTS: { value: ContactSubject; label: string }[] = [
-  { value: 'these', label: 'Thèse de doctorat' },
-  { value: 'mastere', label: 'Mastère de recherche' },
-  { value: 'stage', label: 'Stage' },
-  { value: 'collaboration', label: 'Collaboration scientifique' },
-  { value: 'presse', label: 'Presse' },
-  { value: 'donnees-personnelles', label: 'Données personnelles' },
-  { value: 'autre', label: 'Autre' },
-];
+export { SUBJECTS } from '../contact-subjects';
+import { SUBJECTS } from '../contact-subjects';
 
 type Field = 'nom' | 'email' | 'telephone' | 'objet' | 'message' | 'consentement' | 'captcha';
 
