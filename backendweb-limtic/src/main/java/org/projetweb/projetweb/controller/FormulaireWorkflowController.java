@@ -16,7 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/forms")
-@PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
+@PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR','MODERATEUR')")
 @RequiredArgsConstructor
 public class FormulaireWorkflowController {
 
@@ -30,7 +30,7 @@ public class FormulaireWorkflowController {
     }
 
     /** Soumis -> Valide (admin). */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     @PostMapping("/{categorie}/{id}/valider")
     public FormulaireStatutDto valider(@PathVariable String categorie, @PathVariable Long id,
                                        @AuthenticationPrincipal Compte compte) {
@@ -38,7 +38,7 @@ public class FormulaireWorkflowController {
     }
 
     /** Soumis -> Brouillon, avec motif obligatoire (admin). */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     @PostMapping("/{categorie}/{id}/rejeter")
     public FormulaireStatutDto rejeter(@PathVariable String categorie, @PathVariable Long id,
                                        @Valid @RequestBody RejetRequest r) {
@@ -46,7 +46,7 @@ public class FormulaireWorkflowController {
     }
 
     /** Suivi : tout ce qui est en attente, par categorie / statut / annee (admin). */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     @GetMapping("/resume")
     public List<FormulaireResumeDto> resume(@RequestParam(required = false) String categorie,
                                             @RequestParam(required = false) StatutValidation statutValidation,

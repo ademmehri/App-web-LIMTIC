@@ -16,6 +16,8 @@ public interface CompteRepository extends JpaRepository<Compte, Long> {
 
     Optional<Compte> findByEmail(String email);
 
+    Optional<Compte> findByGoogleSub(String googleSub);
+
     boolean existsByEmail(String email);
 
     List<Compte> findByRole(Role role);

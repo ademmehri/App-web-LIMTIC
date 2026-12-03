@@ -4,10 +4,16 @@ package org.projetweb.projetweb.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
@@ -120,5 +126,52 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(body);
+    }
+
+    // ─── Compte désactivé / verrouillé (Y-21) ──────────────────────────────
+    @ExceptionHandler({DisabledException.class, LockedException.class})
+    public ResponseEntity<Map<String, Object>> handleDisabledAccount(
+            Exception ex,
+            HttpServletRequest request) {
+        Map<String, Object> body = buildError(403, "Compte désactivé",
+                "Ce compte est désactivé. Contactez un administrateur.",
+                request.getRequestURI());
+        body.put("code", "COMPTE_DESACTIVE");
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
+    // ─── Identifiants invalides (Y-21) ─────────────────────────────────────
+    @ExceptionHandler({BadCredentialsException.class, AuthenticationException.class})
+    public ResponseEntity<Map<String, Object>> handleBadCredentials(
+            AuthenticationException ex,
+            HttpServletRequest request) {
+        Map<String, Object> body = buildError(401, "Authentification échouée",
+                "Email ou mot de passe incorrect.",
+                request.getRequestURI());
+        body.put("code", "IDENTIFIANTS_INVALIDES");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
+    // ─── Accès refusé ──────────────────────────────────────────────────────
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(buildError(403, "Accès refusé",
+                        ex.getMessage(), request.getRequestURI()));
+    }
+
+    // ─── ResponseStatusException ───────────────────────────────────────────
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleResponseStatus(
+            ResponseStatusException ex,
+            HttpServletRequest request) {
+        int status = ex.getStatusCode().value();
+        Map<String, Object> body = buildError(status, ex.getStatusCode().toString(),
+                ex.getReason(), request.getRequestURI());
+        if ("GOOGLE_REFUSE".equals(ex.getReason())) body.put("code", "GOOGLE_REFUSE");
+        return ResponseEntity.status(ex.getStatusCode()).body(body);
     }
 }

@@ -15,6 +15,7 @@ import org.projetweb.projetweb.repository.*;
 import org.projetweb.projetweb.service.*;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -44,8 +45,16 @@ public class DonneesDemoLoader implements CommandLineRunner {
     private final TheseService theseService;
     private final WorkflowService workflowService;
 
-    private final Compte acteurSysteme = Compte.builder()
-            .email("systeme@demo.limtic.tn").role(Role.ROLE_ADMIN).build();
+    private final PasswordEncoder passwordEncoder;
+
+
+    private Compte acteurSysteme = Compte.builder()
+            .nom("systeme")
+            .prenom("systeme")
+            .email("systeme@demo.limtic.tn")
+            .role(Role.ROLE_ADMIN)
+            .actif(true)
+            .build();
 
     @Override
     public void run(String... args) {
@@ -54,6 +63,12 @@ public class DonneesDemoLoader implements CommandLineRunner {
             return;
         }
         log.info("Chargement des donnees de demonstration (personnes et CIN fictifs)...");
+
+        // ── Compte systeme ───────────────────────────────────────────────
+        acteurSysteme.setMotDePasse(passwordEncoder.encode(MOT_DE_PASSE_DEMO));
+        if (!compteRepository.existsByEmail(acteurSysteme.getEmail())) {
+                compteRepository.save(acteurSysteme);
+        }
 
         // ── Referentiels ──────────────────────────────────────────────────
         Long isi = etablissement("ISI El Manar", "Université de Tunis El Manar", "Ariana");

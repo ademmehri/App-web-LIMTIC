@@ -45,7 +45,7 @@ public class WorkflowService {
     public FormulaireStatutDto soumettre(String categorie, Long id, Compte acteur) {
         FormulaireBase f = charger(categorie, id);
 
-        if (acteur.getRole() != Role.ROLE_ADMIN) {
+        if (!org.projetweb.projetweb.security.AdminAccess.canValidateReport(acteur)) {
             Chercheur c = chercheurRepository.findByCompteId(acteur.getId())
                     .orElseThrow(() -> new AccessDeniedException("Aucune fiche chercheur liée à ce compte."));
             if (!estProprietaire(f, c)) {

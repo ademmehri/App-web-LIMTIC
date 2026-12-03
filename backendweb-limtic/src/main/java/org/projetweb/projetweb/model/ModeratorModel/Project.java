@@ -39,6 +39,16 @@ public class Project {
 
     private String researchAxis;
 
+    private Long auteurId;
+
+    public Long getAuteurId() {
+        return auteurId;
+    }
+
+    public void setAuteurId(Long auteurId) {
+        this.auteurId = auteurId;
+    }
+
     public Project() {
     }
 

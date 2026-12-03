@@ -37,7 +37,7 @@ public class ModeratorEventController {
 
     // Créer un événement
     @PostMapping
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
     public ResponseEntity<EventResponseDto> create(
             @Valid @RequestBody EventDto dto,
             @AuthenticationPrincipal Compte author) {
@@ -50,7 +50,7 @@ public class ModeratorEventController {
 
     // Modifier un événement
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
     public ResponseEntity<EventResponseDto> update(
             @PathVariable Long id,
             @Valid @RequestBody EventDto dto) {
@@ -62,7 +62,7 @@ public class ModeratorEventController {
 
     // Supprimer un événement
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
     public ResponseEntity<Map<String, String>> delete(
             @PathVariable Long id) {
 
