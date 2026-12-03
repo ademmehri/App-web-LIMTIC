@@ -16,6 +16,7 @@ import {
   LEGACY_CATEGORIES, draftOf, fromLegacy, homeSelection, queryNews, relatedOf, summaryOf, toLegacyDto,
 } from '../news/news-utils';
 import { sanitizeArticle } from '../news/news-rich-text';
+import { ResponseStatus } from './api/api-helpers';
 
 type MockModule = typeof import('../mocks/news.mock');
 
@@ -30,6 +31,8 @@ export type NewsDecision = 'PUBLIEE' | 'REJETEE';
 @Injectable({ providedIn: 'root' })
 export class NewsService {
   private readonly http = inject(HttpClient);
+  /** Statut HTTP 404 de la réponse SSR pour une actualité introuvable. */
+  private readonly status = inject(ResponseStatus);
   private readonly moderator = inject(ModeratorService);
   private readonly researchers = inject(ResearcherService);
   private readonly projects = inject(ProjectService);
@@ -70,11 +73,17 @@ export class NewsService {
       return this.legacy(true).pipe(map(list => {
         const id = slug.split('-').pop();
         const n = list.find(x => x.statut === 'PUBLIEE' && (x.slug === slug || String(x.id) === id));
-        if (!n) throw new Error('404');
+        if (!n) {
+          this.status.notFound();
+          throw new Error('404');
+        }
         return n;
       }));
     }
-    return this.http.get<NewsItem>(`${this.api}/${encodeURIComponent(slug)}`).pipe(map(n => ({ ...n, contenu: sanitizeArticle(n.contenu) })));
+    return this.http.get<NewsItem>(`${this.api}/${encodeURIComponent(slug)}`).pipe(
+      this.status.markNotFound(),
+      map(n => ({ ...n, contenu: sanitizeArticle(n.contenu) })),
+    );
   }
 
   /** GET /api/actualites/a-la-une — l'actualité à la une (sinon la plus récente) puis les trois suivantes. */

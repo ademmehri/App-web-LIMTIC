@@ -9,6 +9,7 @@ import {
 } from '../models/project.model';
 import { DEFAULT_QUERY } from '../projects/project-filter-state';
 import { isPending, pendingFile } from '../shared/pending-uploads';
+import { ResponseStatus } from './api/api-helpers';
 import {
   fromLegacy, homeSelection, normalizeProject, publicView, queryProjects, relatedOf, statsOf,
 } from '../projects/project-utils';
@@ -24,6 +25,8 @@ type MockModule = typeof import('../mocks/projects.mock');
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
   private readonly http = inject(HttpClient);
+  /** Statut HTTP 404 de la réponse SSR pour un projet introuvable. */
+  private readonly status = inject(ResponseStatus);
   private readonly pending = inject(PendingTasks);
   private readonly isServer = isPlatformServer(inject(PLATFORM_ID));
   private readonly api = `${environment.apiUrl}/projets`;
@@ -51,11 +54,17 @@ export class ProjectService {
     if (!environment.projectsApi) {
       return this.legacy().pipe(map(list => {
         const p = list.find(x => x.slug === slug || String(x.id) === slug.split('-').pop());
-        if (!p) throw new Error('404');
+        if (!p) {
+          this.status.notFound();
+          throw new Error('404');
+        }
         return p;
       }));
     }
-    return this.http.get<ResearchProject>(`${this.api}/${encodeURIComponent(slug)}`).pipe(map(p => publicView(normalizeProject(p))));
+    return this.http.get<ResearchProject>(`${this.api}/${encodeURIComponent(slug)}`).pipe(
+      this.status.markNotFound(),
+      map(p => publicView(normalizeProject(p))),
+    );
   }
 
   /** GET /api/projets/{slug}/lies : même axe ou même programme. */
