@@ -11,7 +11,7 @@
     </span>
   </ng-template>
   <ng-template dtCell="role" let-c>
-    <app-status-pill [label]="roleName(c)" [tone]="c.role === 'ROLE_ADMIN' ? 'info' : c.role === 'ROLE_MODERATEUR' ? 'teal' : 'neutral'" />
+    <app-status-pill [label]="roleName(c)" [tone]="c.role === 'ROLE_ADMIN' || c.role === 'ROLE_DIRECTEUR' ? 'info' : c.role === 'ROLE_MODERATEUR' ? 'teal' : 'neutral'" />
   </ng-template>
   <ng-template dtCell="etat" let-c>
     <app-status-pill [status]="c.actif ? 'ACTIF' : 'INACTIF'" />
@@ -26,20 +26,17 @@
       <div class="bo-form-grid">
         <div class="bo-field" [class.is-invalid]="e.prenom">
           <label for="acc-prenom">Prénom<span class="bo-req">*</span></label>
-          <input id="acc-prenom" name="prenom" [(ngModel)]="f.prenom" (ngModelChange)="changed()" [readonly]="!!p.item"
-                 [attr.title]="p.item ? 'Bientôt disponible' : null" [attr.aria-invalid]="!!e.prenom" />
+          <input id="acc-prenom" name="prenom" [(ngModel)]="f.prenom" (ngModelChange)="changed()"  [attr.aria-invalid]="!!e.prenom" />
           @if (e.prenom) { <p class="bo-field__error">{{ e.prenom }}</p> }
         </div>
         <div class="bo-field" [class.is-invalid]="e.nom">
           <label for="acc-nom">Nom<span class="bo-req">*</span></label>
-          <input id="acc-nom" name="nom" [(ngModel)]="f.nom" (ngModelChange)="changed()" [readonly]="!!p.item"
-                 [attr.title]="p.item ? 'Bientôt disponible' : null" [attr.aria-invalid]="!!e.nom" />
+          <input id="acc-nom" name="nom" [(ngModel)]="f.nom" (ngModelChange)="changed()"  [attr.aria-invalid]="!!e.nom" />
           @if (e.nom) { <p class="bo-field__error">{{ e.nom }}</p> }
         </div>
         <div class="bo-field is-full" [class.is-invalid]="e.email">
           <label for="acc-email">E-mail<span class="bo-req">*</span></label>
-          <input id="acc-email" type="email" name="email" [(ngModel)]="f.email" (ngModelChange)="changed()" [readonly]="!!p.item"
-                 [attr.title]="p.item ? 'Bientôt disponible' : null" [attr.aria-invalid]="!!e.email" />
+          <input id="acc-email" type="email" name="email" [(ngModel)]="f.email" (ngModelChange)="changed()"  [attr.aria-invalid]="!!e.email" />
           @if (e.email) { <p class="bo-field__error">{{ e.email }}</p> }
         </div>
         @if (!p.item) {
@@ -51,9 +48,6 @@
           </div>
         }
       </div>
-      @if (p.item) {
-        <p class="bo-note"><app-icon name="info" [size]="16" /> Bientôt disponible : la modification du nom et de l’e-mail. Le rôle et l’activation sont modifiables dès maintenant.</p>
-      }
       <div class="bo-field">
         <label for="acc-role">Rôle</label>
         <select id="acc-role" name="role" [(ngModel)]="f.role" (ngModelChange)="changed()" [disabled]="!!p.item && isMe(p.item)">

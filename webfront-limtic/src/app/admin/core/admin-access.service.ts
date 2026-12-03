@@ -31,7 +31,7 @@ export class AdminAccess {
 
   /**
    * Directeur du laboratoire : e-mail du compte = e-mail de sa fiche chercheur.
-   * Seul endroit à modifier quand le back exposera ROLE_DIRECTEUR.
+   * Repli pour un compte chercheur dont la fiche est celle du directeur (le rôle ROLE_DIRECTEUR est géré par resolve()).
    */
   isDirector(): Observable<boolean> {
     const email = this.email();
@@ -52,9 +52,10 @@ export class AdminAccess {
 
     const raw = user.role?.toUpperCase() ?? '';
     const base: AdminRole | null = raw === 'ADMIN' || raw === 'ROLE_ADMIN' ? 'admin'
+      : raw === 'ROLE_DIRECTEUR' || raw === 'DIRECTEUR' ? 'director'
       : raw === 'ROLE_MODERATEUR' ? 'researcher'
       : null;
-    if (base === 'admin') return this.store(email, 'admin');
+    if (base === 'admin' || base === 'director') return this.store(email, base);
 
     return this.isDirector().pipe(
       map(director => (director ? 'director' : base)),
