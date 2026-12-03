@@ -257,17 +257,15 @@ public class DocumentExtractionService {
         }
 
         // 8. Mots-clés français.
-        String motsClesFr = extraireSection(
+        String motsClesFr = extraireMotsCles(
             texte,
-            List.of("mots-clés", "mots cles", "mots clés"),
-            List.of("introduction", "abstract", "résumé")
+            List.of("mots-clés", "mots cles", "mots clés")
         );
 
         // 9. Mots-clés anglais.
-        String motsClesEn = extraireSection(
+        String motsClesEn = extraireMotsCles(
             texte,
-            List.of("keywords", "key words"),
-            List.of("introduction", "abstract", "résumé")
+            List.of("keywords", "key words")
         );
 
         String motsCles = motsClesFr != null
@@ -452,6 +450,47 @@ public class DocumentExtractionService {
         String contenu = resultat.toString().trim();
 
         return contenu.isBlank() ? null : contenu;
+    }
+
+    /**
+     * Mots-clés : la ligne du marqueur, prolongée seulement si elle se termine par
+     * une virgule, un point-virgule ou un tiret (liste coupée en fin de ligne).
+     * Sans cette limite, la section courait jusqu'à la fin du document : le texte
+     * intégral se retrouvait dans les mots-clés, publics même en « résumé seul ».
+     */
+    private String extraireMotsCles(String texte, List<String> titres) {
+
+        String[] lignes = texte.split("\\R");
+
+        for (int i = 0; i < lignes.length; i++) {
+
+            String ligne = lignes[i].trim();
+            String minuscule = ligne.toLowerCase(Locale.ROOT);
+
+            for (String titre : titres) {
+
+                if (!(minuscule.startsWith(titre + ":") || minuscule.startsWith(titre + " :")
+                        || minuscule.equals(titre))) {
+                    continue;
+                }
+
+                StringBuilder resultat = new StringBuilder(
+                    ligne.substring(titre.length()).replaceFirst("^\\s*[:\\-–]?\\s*", ""));
+
+                int j = i + 1;
+                while (j < lignes.length && j <= i + 3
+                        && (resultat.length() == 0 || resultat.toString().matches("(?s).*[,;\\-]\\s*$"))) {
+                    String suite = lignes[j++].trim();
+                    if (suite.isEmpty()) break;
+                    resultat.append(' ').append(suite);
+                }
+
+                String valeur = resultat.toString().trim();
+                return valeur.isBlank() ? null : valeur;
+            }
+        }
+
+        return null;
     }
 
     /**
