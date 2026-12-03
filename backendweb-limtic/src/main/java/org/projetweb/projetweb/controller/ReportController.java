@@ -3,6 +3,8 @@ package org.projetweb.projetweb.controller;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AuditService;
+import org.projetweb.projetweb.service.ReportChecksService;
+import org.projetweb.projetweb.service.ReportRowsService;
 import org.projetweb.projetweb.service.ReportService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,6 +21,8 @@ public class ReportController {
 
     private final ReportService service;
     private final AuditService audit;
+    private final ReportChecksService checks;
+    private final ReportRowsService rows;
 
     // ─── Campagnes ─────────────────────────────────────────────────────────
     @GetMapping("/campaigns")
@@ -82,6 +86,23 @@ public class ReportController {
         return service.controles(annee);
     }
 
+    @GetMapping("/{annee}/checks/details")
+    public Map<String, Object> controlesDetail(@PathVariable int annee) {
+        return checks.details(annee);
+    }
+
+    @PostMapping("/{annee}/checks/run")
+    public Map<String, Object> relancerControles(@PathVariable int annee, @AuthenticationPrincipal Compte moi) {
+        audit.enregistrer(moi, "MODIFICATION", "RAPPORT", null, "Contrôles relancés (" + annee + ")", null);
+        return checks.details(annee);
+    }
+
+    @PatchMapping("/{annee}/checks/{id}/ignore")
+    public Map<String, Object> ignorer(@PathVariable int annee, @PathVariable String id,
+                                       @RequestBody Map<String, Object> body, @AuthenticationPrincipal Compte moi) {
+        return checks.ignorer(annee, id, body.get("motif") == null ? null : String.valueOf(body.get("motif")), moi);
+    }
+
     @GetMapping("/{annee}/activity")
     public List<Map<String, Object>> activite(@PathVariable int annee) {
         return service.activite(annee);
@@ -132,6 +153,25 @@ public class ReportController {
                                       @RequestParam(defaultValue = "1000") int size,
                                       @AuthenticationPrincipal Compte moi) {
         return service.page(annee, mine, page, Math.min(Math.max(size, 1), 5000), moi);
+    }
+
+    @GetMapping("/{annee}/sections/{code}/records")
+    public List<Map<String, Object>> lignesRubrique(@PathVariable int annee, @PathVariable String code,
+                                                    @RequestParam(defaultValue = "false") boolean mine,
+                                                    @AuthenticationPrincipal Compte moi) {
+        return rows.lignes(annee, code, mine, moi);
+    }
+
+    @GetMapping("/{annee}/records/{id}")
+    public Map<String, Object> detailLigne(@PathVariable int annee, @PathVariable String id,
+                                           @AuthenticationPrincipal Compte moi) {
+        return rows.detail(annee, id, moi);
+    }
+
+    @GetMapping("/{annee}/preview")
+    @PreAuthorize("hasAnyRole('ADMIN','DIRECTEUR','GESTIONNAIRE')")
+    public Map<String, Object> apercu(@PathVariable int annee, @AuthenticationPrincipal Compte moi) {
+        return rows.apercu(annee, moi);
     }
 
     @PatchMapping("/{annee}/records/{id}/status")

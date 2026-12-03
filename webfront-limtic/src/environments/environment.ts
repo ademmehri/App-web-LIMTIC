@@ -32,9 +32,9 @@ export const environment = {
   reportApi: true,
   /** true dès que le back produit l'aperçu PDF du rapport (GET /api/report/{year}/preview.pdf, Y-20). Sinon : aperçu HTML paginé. */
 
-  reportSectionsApi: false,
-  reportChecksApi: false,
-  reportPreviewApi: false,
+  reportSectionsApi: true,
+  reportChecksApi: true,
+  reportPreviewApi: true,
   reportPreviewPdf: false,
 
   /**

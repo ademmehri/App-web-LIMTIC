@@ -51,7 +51,7 @@ public class ReportService {
         CATEGORIES.put("F14", "masters-soutenus");
     }
 
-    private static final Map<String, Class<? extends FormulaireBase>> CLASSES = new LinkedHashMap<>();
+    static final Map<String, Class<? extends FormulaireBase>> CLASSES = new LinkedHashMap<>();
     static {
         CLASSES.put("F3", Chercheur.class);
         CLASSES.put("F4", Doctorant.class);
@@ -73,6 +73,7 @@ public class ReportService {
     private final AuditService audit;
     private final RapportFormRepository formulaires;
     private final RapportFormService formService;
+    private final ReportChecksService checks;
 
     // ═══ Campagnes ═════════════════════════════════════════════════════════
 
@@ -376,16 +377,7 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> controles(int annee) {
-        int bloquants = 0, avertissements = 0;
-        for (Doctorant d : charger(Doctorant.class)) {
-            if (d.getDateInscription() != null && d.getDateSoutenance() != null
-                    && d.getDateSoutenance().isBefore(d.getDateInscription())) bloquants++;
-            if (d.getEtablissement() == null) avertissements++;
-            if (!cinValide(d.getCin())) avertissements++;
-        }
-        for (Masterien m : charger(Masterien.class)) if (!cinValide(m.getCin())) avertissements++;
-        for (CadreEquivalent c : charger(CadreEquivalent.class)) if (!cinValide(c.getCin())) avertissements++;
-        return Map.of("bloquants", bloquants, "avertissements", avertissements);
+        return checks.compter(annee);
     }
 
     private static boolean cinValide(String cin) {
@@ -839,7 +831,7 @@ public class ReportService {
         return Map.of("traites", n);
     }
 
-    private Map<String, Object> ligne(String code, FormulaireBase f, Compte moi) {
+    Map<String, Object> ligne(String code, FormulaireBase f, Compte moi) {
         StatutValidation s = f.getStatutValidation() == null ? StatutValidation.BROUILLON : f.getStatutValidation();
         boolean rejetee = s == StatutValidation.BROUILLON && f.getMotifRejet() != null && !f.getMotifRejet().isBlank();
         Map<String, Object> m = new LinkedHashMap<>();
