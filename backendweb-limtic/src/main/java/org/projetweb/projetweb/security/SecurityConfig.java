@@ -154,7 +154,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/moderateur/home/content/**").hasRole("ADMIN")
                         .requestMatchers("/api/moderateur/home/contents/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/news").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/moderateur/projects").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/moderateur/projects", "/api/moderateur/projects/featured").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/events/**").permitAll() // new line added to allow public access to events
                         .requestMatchers(HttpMethod.POST, "/api/contact/messages").permitAll()//new line added to allow public access to contact messages
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/gallery/**").permitAll()
