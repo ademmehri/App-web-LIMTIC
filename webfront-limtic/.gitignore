@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Tests de bout en bout (Playwright)
+/e2e/fixtures/out/
+/e2e/.state.json
+/test-results/
+/playwright-report/
