@@ -2,6 +2,7 @@ package org.projetweb.projetweb.dto.AuthDtoss;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -26,5 +27,7 @@ public  class InscriptionRequest {
     @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caractères")
     private String motDePasse;
     // ── NOUVEAU — optionnel à l'inscription ───────────────────────────────
+    /** Domaines d'intérêt : au moins un, ils alimentent les recommandations. */
+    @NotEmpty(message = "Choisissez au moins un domaine d'intérêt")
     private List<Long> domaineIds = new ArrayList<>();
 }

@@ -89,6 +89,11 @@ export class AuthPage {
   protected register(domaineIds: number[]): void {
     const d = this.draft();
     if (!d || this.busy()) return;
+    // Au moins un domaine d'intérêt : il alimente les recommandations (refusé aussi par le back).
+    if (!domaineIds.length) {
+      this.stepError.set('Choisissez au moins un domaine d’intérêt pour créer votre compte.');
+      return;
+    }
     this.busy.set(true);
     this.stepError.set(null);
     this.auth.inscrire({ ...d, domaineIds }).subscribe({
