@@ -1,6 +1,7 @@
 package org.projetweb.projetweb.security.limite;
 
 import org.projetweb.projetweb.exception.TropDeTentativesException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +19,7 @@ public class LimiteurConnexion {
     private final FenetreGlissante parEmail;
     private final FenetreGlissante parIp;
 
+    @Autowired
     public LimiteurConnexion(
             @Value("${app.securite.connexion.max-echecs:5}") int maxEchecs,
             @Value("${app.securite.connexion.fenetre-minutes:15}") int fenetreMinutes) {
