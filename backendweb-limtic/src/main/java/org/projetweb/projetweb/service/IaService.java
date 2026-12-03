@@ -151,10 +151,15 @@ public class IaService {
 
     // ─── 4. Indexer une publication (à appeler au save) ───────────
     public void indexerPublication(Long id, String titre, String resume) {
+        // Identifiant stable : une publication revalidée remplace son vecteur au lieu de le dupliquer.
+        String docId = java.util.UUID.nameUUIDFromBytes(("publication-" + id)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
         Document doc = new Document(
-                titre + " " + resume,
+                docId,
+                titre + " " + (resume == null ? "" : resume),
                 Map.of("publicationId", id.toString(), "titre", titre)
         );
+        vectorStore.delete(List.of(docId));
         vectorStore.add(List.of(doc));
         log.info("Publication {} indexée dans le vector store", id);
     }

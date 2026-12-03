@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.PublicationDtos.*;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.Publication.StatutPublication;
+import org.projetweb.projetweb.service.IaService;
 import org.projetweb.projetweb.service.PublicationService;
 import org.projetweb.projetweb.service.ProprieteContenuService;
 import org.springframework.core.io.Resource;
@@ -29,6 +30,8 @@ public class PublicationController {
 
     private final PublicationService publicationService;
     private final ProprieteContenuService propriete;
+    private final IaService iaService;
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PublicationController.class);
 
     // =========================================================================
     // ACCÈS PUBLIC — /api/publications  (GET sans authentification)
@@ -187,7 +190,16 @@ public class PublicationController {
     public ResponseEntity<PublicationResponse> changerStatut(
             @PathVariable Long id,
             @Valid @RequestBody ChangerStatutRequest request) {
-        return ResponseEntity.ok(publicationService.changerStatut(id, request));
+        PublicationResponse response = publicationService.changerStatut(id, request);
+        if (response.getStatut() == StatutPublication.PUBLIEE) {
+            // Indexation dans pgvector (recommandations, recherche par le sens) ; sans Ollama, la validation reste acquise.
+            try {
+                iaService.indexerPublication(response.getId(), response.getTitre(), response.getResume());
+            } catch (RuntimeException e) {
+                log.warn("Publication {} validée mais non indexée : {}", id, e.getMessage());
+            }
+        }
+        return ResponseEntity.ok(response);
     }
 
     /**
