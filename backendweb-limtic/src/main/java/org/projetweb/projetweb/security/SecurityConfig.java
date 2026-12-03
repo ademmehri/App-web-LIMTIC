@@ -135,6 +135,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Avant le bloc public : « /api/publications/{id} » capterait aussi « mes-publications »
+                        .requestMatchers(HttpMethod.GET, "/api/publications/mes-publications").authenticated()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/publications",
                                 "/api/publications/{id}",
