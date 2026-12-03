@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.projetweb.projetweb.dto.ModeratorDto.NewsDto;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.ModeratorModel.News;
+import org.projetweb.projetweb.model.enums.Role;
 import org.projetweb.projetweb.service.ModeratorService.NewsService;
 import org.projetweb.projetweb.service.ProprieteContenuService;
 import org.springframework.http.HttpStatus;
@@ -59,8 +60,16 @@ public class ModeratorNewsController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Liste publique : un visiteur (ou un simple utilisateur inscrit) ne voit que les actualités
+     * publiées ; l'administration et les chercheurs voient aussi les brouillons.
+     */
     @GetMapping
-    public ResponseEntity<List<News>> getAll() {
-        return ResponseEntity.ok(newsService.findAll());
+    public ResponseEntity<List<News>> getAll(@AuthenticationPrincipal Compte compte) {
+        List<News> toutes = newsService.findAll();
+        if (compte == null || compte.getRole() == Role.ROLE_UTILISATEUR) {
+            return ResponseEntity.ok(toutes.stream().filter(News::isPublished).toList());
+        }
+        return ResponseEntity.ok(toutes);
     }
 }
