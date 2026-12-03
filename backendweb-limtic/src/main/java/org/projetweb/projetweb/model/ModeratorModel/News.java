@@ -1,5 +1,6 @@
 package org.projetweb.projetweb.model.ModeratorModel;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import org.projetweb.projetweb.model.Compte;
@@ -27,6 +28,11 @@ public class News {
 
     @ManyToOne // Relation plusieurs News vers un seul Compte (auteur)
     @JoinColumn(name = "author_id") // Clé étrangère dans la table news
+    // Seuls l'identifiant et le nom de l'auteur sont sérialisés : le compte complet exposait l'e-mail et le rôle
+    // sur la liste publique, et sa collection paresseuse domainesInterets faisait échouer (500) la réponse du POST.
+    @JsonIgnoreProperties({"domainesInterets", "email", "role", "actif", "authorities", "username", "enabled",
+            "accountNonLocked", "accountNonExpired", "credentialsNonExpired", "motDePasseProvisoire",
+            "dateCreation", "dateDerniereModification", "hibernateLazyInitializer", "handler"})
     private Compte author; // Auteur (modérateur ou admin)
 
     // Enum pour différencier les types de contenu
