@@ -580,7 +580,9 @@ public List<DocumentPageResponseDto> trouverPages(Long documentId) {
     /** Détection locale indicative, sans envoyer le document à un service externe. */
     private String detecterLangue(String texte) {
         if (texte == null || texte.isBlank()) return "INCONNUE";
-        String t = " " + normaliser(texte) + " ";
+        // normaliser() retire aussi les espaces : on garde ici les séparateurs de mots.
+        String t = " " + Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ") + " ";
         String[] fr = {" le "," la "," les "," des "," une "," dans "," pour "," avec "," et "," est "," cette "," sur "};
         String[] en = {" the "," and "," of "," to "," in "," for "," with "," is "," this "," are "," from "," that "};
         int scoreFr = 0, scoreEn = 0;
