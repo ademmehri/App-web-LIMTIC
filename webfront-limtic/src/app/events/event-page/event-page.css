@@ -36,3 +36,6 @@
   .related { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 639px) { .related { grid-template-columns: minmax(0, 1fr); } }
+
+/* Programme en PDF seul (pas de créneaux détaillés) */
+.program-pdf__link { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }

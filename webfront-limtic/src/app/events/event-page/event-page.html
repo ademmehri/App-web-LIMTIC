@@ -66,6 +66,15 @@
             <app-event-schedule [days]="e.programme" [pdf]="e.programmePdf" [photos]="schedulePhotos()" />
           </div>
         </div>
+      } @else if (e.programmePdf) {
+        <!-- Programme déposé en PDF sans créneaux détaillés (cas du back actuel) : lien seul. -->
+        <section class="wrap section program-pdf" aria-labelledby="program-pdf-title">
+          <span class="limtic-eyebrow">Programme</span>
+          <h2 class="title" id="program-pdf-title">Programme de l’événement</h2>
+          <a class="program-pdf__link" [href]="e.programmePdf" target="_blank" rel="noopener">
+            Télécharger le programme (PDF) <app-icon name="download" [size]="16" /><span class="visually-hidden">(nouvel onglet)</span>
+          </a>
+        </section>
       }
 
       @if (isPast() && e.galerie.length) {
