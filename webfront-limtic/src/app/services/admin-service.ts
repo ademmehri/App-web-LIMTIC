@@ -108,8 +108,9 @@ export class AdminService {
     return this.http.get<Domaine[]>(`${this.baseUrl}/domaines`);
   }
 
+  /** GET /api/voir/domaines/{id} (DomaineController) : il n'existe pas de GET /api/domaines/{id}. */
   getDomaine(id: number): Observable<Domaine> {
-    return this.http.get<Domaine>(`${this.baseUrl}/domaines/${id}`);
+    return this.http.get<Domaine>(`${this.baseUrl}/voir/domaines/${id}`);
   }
 
   createDomaine(request: { nom: string; description: string }): Observable<Domaine> {
