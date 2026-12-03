@@ -47,8 +47,7 @@ interface InfoCard {
         <p class="follow__label">Suivez-nous</p>
         <ul class="follow__list">
           @for (n of networks(); track n.key) {
-            <li><a class="follow__btn limtic-tip" [href]="n.url" target="_blank" rel="noopener" [attr.data-tip]="n.label"
-                   [attr.aria-label]="n.label + ' (nouvel onglet)'">{{ n.mono }}</a></li>
+            <li><a class="follow__btn limtic-tip" [href]="n.url" target="_blank" rel="noopener" [attr.data-tip]="n.label"><span aria-hidden="true">{{ n.mono }}</span><span class="visually-hidden">{{ n.label }} (nouvel onglet)</span></a></li>
           }
         </ul>
       </div>
