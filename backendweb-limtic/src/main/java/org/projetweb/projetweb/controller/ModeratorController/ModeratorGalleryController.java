@@ -32,7 +32,7 @@ public class ModeratorGalleryController {
     }
 
     @PostMapping("/upload")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public List<GalleryPhotoDto> ajouterPhotos(
             @RequestParam("fichiers") List<MultipartFile> fichiers,
             @RequestParam(value = "legendes", required = false) List<String> legendes,
@@ -62,7 +62,7 @@ public class ModeratorGalleryController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public GalleryPhotoDto modifierPhoto(
             @PathVariable Long id,
             @RequestParam(required = false) String legende,
@@ -71,7 +71,7 @@ public class ModeratorGalleryController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<Void> supprimerPhoto(@PathVariable Long id) throws IOException {
         galleryService.supprimerPhoto(id);
         return ResponseEntity.noContent().build();
