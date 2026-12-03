@@ -8,6 +8,8 @@ import org.projetweb.projetweb.service.DocumentExtractionService;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,8 +26,14 @@ public class DocumentPageController {
     public ResponseEntity<List<DocumentPageResponseDto>> obtenirPages(
             @PathVariable Long id) {
 
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean gestionnaire = auth != null && auth.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")
+                || a.getAuthority().equals("ROLE_DIRECTEUR")
+                || a.getAuthority().equals("ROLE_MODERATEUR"));
+
         return ResponseEntity.ok(
-            extractionService.trouverPages(id)
+            extractionService.trouverPages(id, gestionnaire)
         );
     }
 }

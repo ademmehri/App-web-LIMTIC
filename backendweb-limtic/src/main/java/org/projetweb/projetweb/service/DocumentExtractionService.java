@@ -578,13 +578,23 @@ public class DocumentExtractionService {
 
 
 @Transactional(readOnly = true)
-public List<DocumentPageResponseDto> trouverPages(Long documentId) {
+public List<DocumentPageResponseDto> trouverPages(Long documentId, boolean gestionnaire) {
 
     Document document = documentRepository.findById(documentId)
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "Document introuvable : " + documentId
         ));
+
+    // Le gestionnaire relit le texte extrait AVANT publication (écran de vérification) :
+    // les contrôles de diffusion ci-dessous ne s'appliquent qu'aux autres appelants.
+    if (gestionnaire) {
+        return documentPageRepository
+            .findByDocumentIdOrderByNumeroPageAsc(documentId)
+            .stream()
+            .map(DocumentPageResponseDto::from)
+            .collect(Collectors.toList());
+    }
 
     if (document.getStatut() != Document.StatutDocument.PUBLIE) {
         throw new ResponseStatusException(
