@@ -12,6 +12,7 @@ import org.projetweb.projetweb.model.enums.StatutValidation;
 import org.projetweb.projetweb.repository.CampagneEtapeRepository;
 import org.projetweb.projetweb.repository.CampagneRepository;
 import org.projetweb.projetweb.repository.CampagneRubriqueRepository;
+import org.projetweb.projetweb.repository.RapportFormRepository;
 import org.projetweb.projetweb.security.AdminAccess;
 import org.projetweb.projetweb.service.AuditService;
 import org.projetweb.projetweb.service.GradeCorpsService;
@@ -70,6 +71,8 @@ public class ReportService {
     private final WorkflowService workflow;
     private final GradeCorpsService gradeCorpsService;
     private final AuditService audit;
+    private final RapportFormRepository formulaires;
+    private final RapportFormService formService;
 
     // ═══ Campagnes ═════════════════════════════════════════════════════════
 
@@ -127,6 +130,7 @@ public class ReportService {
             if (motif == null || motif.isBlank()) throw new IllegalArgumentException("Le motif est obligatoire.");
             if (actuel == Campagne.Statut.CLOTUREE) {
                 workflow.rouvrirAnnee(annee);
+                formService.verrouiller(annee, false);
                 c.setVerrouillee(false);
                 c.setCloture(null);
             }
@@ -146,6 +150,7 @@ public class ReportService {
             }
             if (cible == Campagne.Statut.CLOTUREE) {
                 workflow.verrouillerAnnee(annee);
+                formService.verrouiller(annee, true);
                 c.setVerrouillee(true);
                 c.setCloture(LocalDate.now());
             }
@@ -323,6 +328,18 @@ public class ReportService {
         }
         switch (code) {
             case "F1" -> { n[0] = 1; n[1] = 1; }  // identité : fiche du site, toujours disponible
+            case "F2", "F18" -> {
+                RapportForm f = formulaires.findByAnneeAndCode(annee, code).orElse(null);
+                if (f != null) {
+                    n[0] = 1;
+                    switch (f.getEtat()) {
+                        case VALIDE, VERROUILLE -> n[1] = 1;
+                        case SOUMIS -> n[2] = 1;
+                        default -> { if (f.getMotif() != null && !f.getMotif().isBlank()) n[4] = 1; else n[3] = 1; }
+                    }
+                    if (moi != null && moi.getEmail() != null && moi.getEmail().equalsIgnoreCase(f.getMisAJourPar())) n[5] = 1;
+                }
+            }
             case "F7" -> {
                 for (Publication p : charger(Publication.class)) {
                     if (p.getAnneePublication() != annee) continue;
@@ -350,7 +367,7 @@ public class ReportService {
                     if (enVigueur(p.getStartDate(), p.getEndDate(), annee)) { n[0]++; n[1]++; }
                 }
             }
-            default -> { /* F2, F8–F11, F18 : saisie propre au rapport, pas encore de données */ }
+            default -> { /* F8–F11 : saisie propre au rapport, pas encore de données */ }
         }
         return n;
     }
@@ -573,6 +590,38 @@ public class ReportService {
         return out;
     }
 
+    /** Tâches de suivi (écran « Tâches ») : à valider, brouillons à soumettre, lignes rejetées. */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> taches(int annee, boolean mine, Compte moi) {
+        boolean valideur = AdminAccess.canValidateReport(moi);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> r : lignes(annee, moi)) {
+            boolean mienne = Boolean.TRUE.equals(r.get("mienne"));
+            if ((mine || !valideur) && !mienne) continue;
+            String etat = String.valueOf(r.get("etat"));
+            String tab;
+            switch (etat) {
+                case "SOUMIS" -> tab = valideur ? "a-valider" : null;
+                case "BROUILLON" -> tab = "mes-rubriques";
+                case "REJETE" -> tab = "rejets";
+                default -> tab = null;
+            }
+            if (tab == null) continue;
+            Map<String, Object> t = new LinkedHashMap<>();
+            t.put("id", String.valueOf(r.get("id")));
+            t.put("tab", tab);
+            t.put("section", r.get("section"));
+            t.put("element", r.get("intitule"));
+            t.put("etat", etat);
+            Object date = "SOUMIS".equals(etat) && r.get("soumisLe") != null ? r.get("soumisLe") : r.get("creeLe");
+            t.put("date", date == null ? "" : date);
+            t.put("motif", r.get("motif"));
+            t.put("proprietaire", r.get("auteur"));
+            out.add(t);
+        }
+        return out;
+    }
+
     private Map<String, Object> tache(String id, String titre, String detail, String etat, String echeance, String section) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id);
@@ -659,6 +708,9 @@ public class ReportService {
                 out.add(ligne(e.getKey(), f, moi));
             }
         }
+        for (String code : List.of("F2", "F18")) {
+            formulaires.findByAnneeAndCode(annee, code).ifPresent(f -> out.add(ligneFormulaire(code, f, moi)));
+        }
         return out;
     }
 
@@ -684,6 +736,7 @@ public class ReportService {
         if (c.getStatut() == Campagne.Statut.PREPARATION) {
             throw new IllegalArgumentException("La saisie n'est pas encore ouverte.");
         }
+        if (id.equals("F2") || id.equals("F18")) return changerEtatFormulaire(annee, id, etat, motif, acteur);
         int sep = id.indexOf(':');
         if (sep < 0) throw new IllegalArgumentException("Identifiant de ligne invalide.");
         String categorie = id.substring(0, sep);
@@ -711,6 +764,52 @@ public class ReportService {
                 .map(Map.Entry::getKey).findFirst().orElse(null);
         return lignes(annee, acteur).stream().filter(r -> id.equals(r.get("id"))).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Ligne introuvable (" + code + ")."));
+    }
+
+    private Map<String, Object> changerEtatFormulaire(int annee, String code, String etat, String motif, Compte acteur) {
+        RapportForm f = formulaires.findByAnneeAndCode(annee, code)
+                .orElseThrow(() -> new IllegalArgumentException("Formulaire " + code + " non saisi."));
+        switch (etat) {
+            case "VALIDE" -> {
+                if (!AdminAccess.isAdminOrDirecteur(acteur)) throw new AccessDeniedException("Validation réservée au directeur.");
+                if (f.getEtat() != StatutValidation.SOUMIS) throw new IllegalArgumentException("Seul un formulaire soumis peut être validé.");
+                f.setEtat(StatutValidation.VALIDE);
+                f.setValidePar(acteur.getEmail());
+                f.setValideLe(LocalDateTime.now());
+                f.setMotif(null);
+            }
+            case "BROUILLON", "REJETE" -> {
+                if (!AdminAccess.isAdminOrDirecteur(acteur)) throw new AccessDeniedException("Rejet réservé au directeur.");
+                if (f.getEtat() != StatutValidation.SOUMIS) throw new IllegalArgumentException("Seul un formulaire soumis peut être rejeté.");
+                if (motif == null || motif.isBlank()) throw new IllegalArgumentException("Le motif de rejet est obligatoire.");
+                f.setEtat(StatutValidation.BROUILLON);
+                f.setMotif(motif.trim());
+            }
+            default -> throw new IllegalArgumentException("État non modifiable ici : " + etat);
+        }
+        formulaires.save(f);
+        audit.enregistrer(acteur, "VALIDE".equals(etat) ? "VALIDATION" : "REJET", "RAPPORT", f.getId(),
+                "Formulaire " + code + " (" + annee + ") → " + etat, motif);
+        return ligneFormulaire(code, f, acteur);
+    }
+
+    private Map<String, Object> ligneFormulaire(String code, RapportForm f, Compte moi) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", code);
+        m.put("section", code);
+        m.put("intitule", "F2".equals(code) ? "Résumé du rapport" : "Budget");
+        m.put("personne", null);
+        m.put("axe", null);
+        m.put("auteur", f.getMisAJourPar() == null ? "" : f.getMisAJourPar());
+        m.put("etat", RapportFormService.etat(f));
+        m.put("creeLe", f.getMisAJourLe() == null ? "" : f.getMisAJourLe().toString());
+        m.put("soumisLe", f.getEtat() == StatutValidation.SOUMIS && f.getMisAJourLe() != null ? f.getMisAJourLe().toString() : null);
+        m.put("valideLe", f.getValideLe() == null ? null : f.getValideLe().toString());
+        m.put("motif", f.getMotif());
+        m.put("mienne", moi != null && moi.getEmail() != null && moi.getEmail().equalsIgnoreCase(f.getMisAJourPar()));
+        m.put("validePar", f.getValidePar());
+        m.put("pieceJointe", null);
+        return m;
     }
 
     public Map<String, Object> validerEnLot(int annee, List<String> ids, Compte acteur) {

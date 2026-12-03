@@ -103,14 +103,16 @@ public class ReportController {
         return service.mesTaches(annee, moi);
     }
 
+    @GetMapping("/{annee}/tasks")
+    public List<Map<String, Object>> taches(@PathVariable int annee,
+                                            @RequestParam(required = false) String role,
+                                            @AuthenticationPrincipal Compte moi) {
+        return service.taches(annee, "chercheur".equals(role), moi);
+    }
+
     @GetMapping("/{annee}/events")
     public List<Map<String, Object>> evenements(@PathVariable int annee) {
         return service.evenements(annee);
-    }
-
-    @GetMapping("/{annee}/versions")
-    public List<Object> versions(@PathVariable int annee) {
-        return List.of(); // génération des fichiers : étape suivante
     }
 
     @PostMapping("/{annee}/reminders")

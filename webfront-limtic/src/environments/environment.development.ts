@@ -27,9 +27,14 @@ export const environment = {
    * true dès que le back expose /api/report/… (docs/backend-todo.md, Y-17). Sinon le tableau de bord du
    * rapport n'affiche que le récapitulatif provisoire, calculé dans le navigateur.
    */
+
   reportApi: true,
+  reportSectionsApi: false,
+  reportChecksApi: false,
+  reportPreviewApi: false,
   /** true dès que le back produit l'aperçu PDF du rapport (GET /api/report/{year}/preview.pdf, Y-20). Sinon : aperçu HTML paginé. */
   reportPreviewPdf: false,
+
   /**
    * Identifiant client OAuth de Google Identity Services (docs/google-login.md). Vide : bouton
    * « Continuer avec Google » masqué. Le back doit exposer POST /api/auth/google (docs/backend-todo.md, Y-21).

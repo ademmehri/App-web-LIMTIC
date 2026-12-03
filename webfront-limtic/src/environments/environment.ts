@@ -31,7 +31,12 @@ export const environment = {
    */
   reportApi: true,
   /** true dès que le back produit l'aperçu PDF du rapport (GET /api/report/{year}/preview.pdf, Y-20). Sinon : aperçu HTML paginé. */
+
+  reportSectionsApi: false,
+  reportChecksApi: false,
+  reportPreviewApi: false,
   reportPreviewPdf: false,
+
   /**
    * Identifiant client OAuth de Google Identity Services (docs/google-login.md). Vide : bouton
    * « Continuer avec Google » masqué. Le back doit exposer POST /api/auth/google (docs/backend-todo.md, Y-21).
