@@ -151,12 +151,26 @@ public class IaService {
 
     // ─── 4. Indexer une publication (à appeler au save) ───────────
     public void indexerPublication(Long id, String titre, String resume) {
+        // Identifiant deterministe : reindexer la meme publication remplace le document
+        // au lieu d'en ajouter un doublon (upsert du vector store).
         Document doc = new Document(
-                titre + " " + resume,
+                idVectoriel(id),
+                titre + " " + (resume == null ? "" : resume),
                 Map.of("publicationId", id.toString(), "titre", titre)
         );
         vectorStore.add(List.of(doc));
-        log.info("Publication {} indexée dans le vector store", id);
+        log.info("Publication {} indexe dans le vector store", id);
+    }
+
+    /** Retire une publication supprimee du vector store. */
+    public void desindexerPublication(Long id) {
+        vectorStore.delete(List.of(idVectoriel(id)));
+        log.info("Publication {} retiree du vector store", id);
+    }
+
+    private static String idVectoriel(Long publicationId) {
+        return UUID.nameUUIDFromBytes(("publication-" + publicationId)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
 
     public SemanticSearchResponse rechercheSemantique(String requete) {

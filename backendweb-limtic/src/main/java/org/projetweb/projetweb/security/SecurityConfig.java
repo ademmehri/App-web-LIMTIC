@@ -80,17 +80,26 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Publications : lecture publique. {id:\\d+} empêche "mes-publications" d'être
+                        // pris pour un identifiant (il restait public et provoquait une NPE).
+                        // Le service ne renvoie que les publications PUBLIEE aux anonymes.
                         .requestMatchers(HttpMethod.GET,
                                 "/api/publications",
-                                "/api/publications/{id}",
-                                "/api/publications/{id}/pdf",
+                                "/api/publications/search",
                                 "/api/publications/recherche",
-                                "/api/publications/recherche/annee"
+                                "/api/publications/recherche/annee",
+                                "/api/publications/export/bibtex",
+                                "/api/publications/export/csv",
+                                "/api/publications/{id:\\d+}",
+                                "/api/publications/{id:\\d+}/pdf"
                         ).permitAll()
                         .requestMatchers("/api/auth/**", "/api/public/**","/error" ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/accueil/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/publications/**").hasAnyRole("MODERATEUR", "ADMIN")
+                        // Tout autre GET /api/publications/** (mes-publications, referentiels...) :
+                        // utilisateur authentifié (règle MODERATEUR/ADMIN supprimée : elle était
+                        // contradictoire avec les endpoints publics et bloquait ROLE_UTILISATEUR).
+                        .requestMatchers(HttpMethod.GET, "/api/publications/**").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/domaines").permitAll()
                         .requestMatchers("/api/moderateur/home/content/**").hasAnyRole("MODERATEUR", "ADMIN")

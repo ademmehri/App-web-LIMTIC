@@ -15,3 +15,5 @@ backend/__pycache__/
 # Secrets
 .env
 **/application-local.properties
+.idea/
+App-web-LIMTIC-partie-ahmed/

@@ -33,12 +33,18 @@ public class WorkflowService {
         CATEGORIES.put("habilitations", Habilitation.class);      // F12
         CATEGORIES.put("theses", These.class);                    // F13
         CATEGORIES.put("masters-soutenus", MasterSoutenu.class);  // F14
+        // Ajout (Ahmed) : production scientifique, formulaires F7-F11 (voir FormulaireValidable)
+        CATEGORIES.put("publications", Publication.class);        // F7 et F9 (vues de /api/publications)
+        CATEGORIES.put("ouvrages", Ouvrage.class);                // F8
+        CATEGORIES.put("brevets", Brevet.class);                  // F10
+        CATEGORIES.put("obtentions-vegetales", ObtentionVegetale.class); // F11
     }
 
     @PersistenceContext
     private EntityManager em;
 
     private final ChercheurRepository chercheurRepository;
+    private final PublicationService publicationService; // indexation IA a la validation d'une publication
 
     // ─── Actions du workflow ───────────────────────────────────────────────
 
@@ -76,6 +82,9 @@ public class WorkflowService {
         f.setValidePar(acteur.getEmail());
         f.setValideLe(LocalDateTime.now());
         f.setMotifRejet(null);
+        if (f instanceof Publication p) {
+            publicationService.indexerSiPubliee(p);
+        }
         return statut(categorie, f);
     }
 
@@ -181,6 +190,7 @@ public class WorkflowService {
     }
 
     private boolean estProprietaire(FormulaireBase f, Chercheur c) {
+        if (f instanceof FormulaireValidable v) return v.estProprietaireFormulaire(c);
         Long id = c.getId();
         if (f instanceof Doctorant d) {
             return d.getDirecteurs().stream().anyMatch(x -> x.getId().equals(id));
@@ -202,6 +212,7 @@ public class WorkflowService {
     }
 
     private String libelle(FormulaireBase f) {
+        if (f instanceof FormulaireValidable v) return v.libelleFormulaire();
         if (f instanceof Chercheur ch) {
             return ch.getCompte() == null ? "" : ch.getCompte().getNom() + " " + ch.getCompte().getPrenom();
         }
@@ -221,6 +232,7 @@ public class WorkflowService {
 
     /** Champs obligatoires a la soumission (cahier des charges, chapitre 14). */
     private List<String> champsManquants(FormulaireBase f) {
+        if (f instanceof FormulaireValidable v) return v.champsManquantsFormulaire();
         List<String> m = new ArrayList<>();
         if (f instanceof Chercheur ch) {
             if (ch.getCompte() == null || vide(ch.getCompte().getNom())) m.add("nom");

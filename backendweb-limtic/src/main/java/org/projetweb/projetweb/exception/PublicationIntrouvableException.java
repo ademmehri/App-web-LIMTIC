@@ -1,7 +1,8 @@
 package org.projetweb.projetweb.exception;
 
-public class PublicationIntrouvableException extends RuntimeException {
+/** Étend ResourceNotFoundException : le GlobalExceptionHandler existant la renvoie en 404. */
+public class PublicationIntrouvableException extends ResourceNotFoundException {
     public PublicationIntrouvableException(Long id) {
-        super("Publication introuvable avec l'identifiant : " + id);
+        super("Publication", id);
     }
 }
