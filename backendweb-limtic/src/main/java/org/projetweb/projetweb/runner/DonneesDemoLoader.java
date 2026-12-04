@@ -15,6 +15,8 @@ import org.projetweb.projetweb.repository.*;
 import org.projetweb.projetweb.service.*;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -24,6 +26,7 @@ import java.util.Map;
 
 @Component
 @ConditionalOnProperty(name = "app.demo.charger-donnees", havingValue = "true")
+@Order(Ordered.LOWEST_PRECEDENCE) // après le premier administrateur (PremierAdministrateurInitializer)
 @RequiredArgsConstructor
 @Slf4j
 public class DonneesDemoLoader implements CommandLineRunner {
