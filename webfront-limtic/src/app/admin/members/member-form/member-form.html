@@ -10,23 +10,21 @@
 
   <fieldset class="group">
     <legend>Identité</legend>
-    @if (k !== 'chercheurs') {
-      <div class="photo">
-        @if (photoUrl()) {
-          <img [src]="photoUrl()" alt="" width="64" height="64" class="photo__img" />
-        } @else {
-          <app-avatar [name]="(f.prenom + ' ' + f.nom).trim() || '?'" [size]="64" />
-        }
-        <div class="photo__actions">
-          <label class="bo-btn bo-btn--sm photo__pick">
-            <app-icon name="upload" [size]="15" /> {{ photoUrl() ? 'Changer la photo' : 'Ajouter une photo' }}
-            <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" (change)="onPhoto(photoInput)" />
-          </label>
-          <p class="bo-field__hint">JPEG, PNG ou WebP, 2 Mo au plus.</p>
-          @if (photoError()) { <p class="bo-field__error" role="alert">{{ photoError() }}</p> }
-        </div>
+    <div class="photo">
+      @if (photoUrl()) {
+        <img [src]="photoUrl()" alt="" width="64" height="64" class="photo__img" />
+      } @else {
+        <app-avatar [name]="(f.prenom + ' ' + f.nom).trim() || '?'" [size]="64" />
+      }
+      <div class="photo__actions">
+        <label class="bo-btn bo-btn--sm photo__pick">
+          <app-icon name="upload" [size]="15" /> {{ photoUrl() ? 'Changer la photo' : 'Ajouter une photo' }}
+          <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" (change)="onPhoto(photoInput)" />
+        </label>
+        <p class="bo-field__hint">JPEG, PNG ou WebP, 2 Mo au plus.</p>
+        @if (photoError()) { <p class="bo-field__error" role="alert">{{ photoError() }}</p> }
       </div>
-    }
+    </div>
     <div class="bo-form-grid">
       <div class="bo-field" [class.is-invalid]="err('prenom')">
         <label [for]="formId() + '-prenom'">Prénom<span class="bo-req">*</span></label>

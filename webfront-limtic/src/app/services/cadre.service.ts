@@ -1,10 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, delay, from, map, switchMap } from 'rxjs';
+import { Observable, delay, from, map, switchMap, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { Cadre, CadreInput } from '../models/cadre.model';
-import { endpointMissing } from './api/api-helpers';
 import { cinToSend } from './member-cin.service';
 import { MembersApi } from './api/members-api.service';
 import { EtablissementRefDto } from './api/members.api';
@@ -73,14 +72,13 @@ export class CadreService {
     return this.fromMock(m => m.mockDeleteCadre(id)) ?? this.http.delete<void>(`${this.api}/${id}`);
   }
 
-  /** POST /api/admin/cadres/{id}/photo (multipart `photo`) */
+  /** POST /api/admin/cadres/{id}/photo (multipart `photo`, BUG-15) */
   uploadPhoto(id: number, photo: File): Observable<{ photoUrl: string }> {
-    if (this.real) return endpointMissing('POST /api/admin/cadres/{id}/photo');
     const mock = this.fromMock(() => ({ photoUrl: URL.createObjectURL(photo) }));
     if (mock) return mock;
     const form = new FormData();
     form.append('photo', photo);
-    return this.http.post<{ photoUrl: string }>(`${this.api}/${id}/photo`, form);
+    return this.http.post<{ photoUrl: string }>(`${this.api}/${id}/photo`, form).pipe(tap(() => this.members.invalidate()));
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {

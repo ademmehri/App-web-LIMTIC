@@ -67,6 +67,13 @@ export class AdminService {
     return this.http.put<unknown>(`${this.apiUrl}/chercheurs/${id}`, request).pipe(map(toChercheur));
   }
 
+  /** POST /api/admin/chercheurs/{id}/photo (multipart `photo`, BUG-15). */
+  uploadChercheurPhoto(id: number, photo: File): Observable<{ photoUrl: string }> {
+    const form = new FormData();
+    form.append('photo', photo);
+    return this.http.post<{ photoUrl: string }>(`${this.apiUrl}/chercheurs/${id}/photo`, form);
+  }
+
   deleteChercheur(id: number): Observable<unknown> {
     return this.http.delete(`${this.apiUrl}/chercheurs/${id}`);
   }

@@ -52,6 +52,7 @@ export interface Chercheur {
   institution: string;
   compte: Compte;
   domaines: Domaine[];
+  photoUrl?: string | null;
   dateCreation: string;
   dateDerniereModification: string;
 }

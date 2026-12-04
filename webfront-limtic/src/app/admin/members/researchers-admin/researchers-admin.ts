@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { Chercheur } from '../../../models/moderator.model';
 import { AdminService } from '../../../services/admin-service';
@@ -115,7 +115,12 @@ export class ResearchersAdmin {
     if (s.kind !== 'chercheurs') return;
     const item = this.panel()?.item;
     this.busy.set(true);
-    const req = item ? this.admin.updateChercheur(item.id, s.update) : this.admin.createChercheur(s.creation!);
+    const req = (item ? this.admin.updateChercheur(item.id, s.update) : this.admin.createChercheur(s.creation!)).pipe(
+      switchMap(saved => (s.photo
+        ? this.admin.uploadChercheurPhoto(saved.id, s.photo).pipe(
+            catchError(() => { this.toast.error('La fiche est enregistrée, mais la photo n’a pas pu être envoyée.'); return of(null); }))
+        : of(null))),
+    );
     req.subscribe({
       next: () => {
         this.busy.set(false);

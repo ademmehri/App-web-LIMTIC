@@ -101,6 +101,28 @@ test.describe('Parcours A — administrateur', () => {
     else { await row.locator('button').first().click(); await page.locator('button.see-diff').first().click(); }
     await expect(page.getByText(/•+\s*1234/).first(), 'CIN masqué « •••• 1234 »').toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('09991234')).toHaveCount(0);
+
+    // Photo envoyée par l'administration (BUG-15), après la vérification du journal (dernière modification)
+    const ctx2 = await api(token);
+    const asChercheur2 = await api((await loginAs('chercheur1')).accessToken);
+    const fs = await import('node:fs');
+    const png = fs.readFileSync(join(OUT, 'photo.png'));
+    const envoi = await json<any>(ctx2.post(`/api/admin/chercheurs/${ids['chercheur1']}/photo`, { multipart: {
+      photo: { name: 'portrait.png', mimeType: 'image/png', buffer: png },
+    } }));
+    expect(envoi.photoUrl).toMatch(/\/api\/fichiers\/[0-9a-f]{32}\.png$/);
+    const image = await (await api()).get(envoi.photoUrl);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toContain('image/png');
+    expect((await json<any>(ctx2.get(`/api/admin/chercheurs/${ids['chercheur1']}`))).photoUrl).toBe(envoi.photoUrl);
+    expect((await ctx2.post(`/api/admin/chercheurs/${ids['chercheur1']}/photo`, { multipart: {
+      photo: { name: 'faux.png', mimeType: 'image/png', buffer: Buffer.from('ceci n’est pas une image') },
+    } })).status(), 'contenu qui n’est pas une image').toBe(400);
+    expect((await asChercheur2.post(`/api/admin/chercheurs/${ids['chercheur2']}/photo`, { multipart: {
+      photo: { name: 'portrait.png', mimeType: 'image/png', buffer: png },
+    } })).status(), 'réservé à l’administration').toBe(403);
+    await asChercheur2.dispose();
+    await ctx2.dispose();
   });
 
   test('A4 — créer un doctorant et un mastérien', async () => {

@@ -16,7 +16,7 @@ export type MemberKind = 'doctorants' | 'masteriens' | 'cadres' | 'chercheurs';
 export type MemberSave =
   | { kind: 'doctorants' | 'masteriens'; input: StudentInput; photo: File | null }
   | { kind: 'cadres'; input: CadreInput; photo: File | null }
-  | { kind: 'chercheurs'; creation: ChercheurCreation | null; update: ChercheurUpdate };
+  | { kind: 'chercheurs'; creation: ChercheurCreation | null; update: ChercheurUpdate; photo: File | null };
 
 interface Value {
   prenom: string; nom: string; email: string; cin: string;
@@ -196,6 +196,7 @@ export class MemberForm implements OnInit, OnDestroy {
         prenom: r.compte.prenom, nom: r.compte.nom, email: r.compte.email, telephone: r.telephone ?? '',
         institution: r.institution ?? '', domaines: (r.domaines ?? []).map(d => d.id),
       });
+      this.photoUrl.set(r.photoUrl ?? null);
     }
     this.v.set(v);
     this.initial = JSON.stringify(v);
@@ -276,6 +277,7 @@ export class MemberForm implements OnInit, OnDestroy {
       };
       this.save.emit({
         kind: 'chercheurs',
+        photo: this.photo(),
         update,
         creation: this.isNew() ? { ...update, email: trim(v.email), motDePasse: v.motDePasse } : null,
       });

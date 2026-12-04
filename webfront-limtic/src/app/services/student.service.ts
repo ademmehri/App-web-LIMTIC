@@ -169,9 +169,13 @@ export class StudentService {
       ?? this.http.delete<void>(`${this.api}/admin/${type}/${id}`);
   }
 
-  /** Photo : le back n'accepte qu'une adresse (`photoUrl`), pas de téléversement. */
+  /** POST /api/admin/{doctorants|masteriens}/{id}/photo (multipart `photo`, BUG-15). */
   uploadPhoto(type: StudentType, id: number, photo: File): Observable<{ photoUrl: string }> {
-    if (this.real) return endpointMissing(`POST /api/admin/${type}/{id}/photo`);
+    if (this.real) {
+      const form = new FormData();
+      form.append('photo', photo);
+      return this.http.post<{ photoUrl: string }>(`${this.api}/admin/${type}/${id}/photo`, form).pipe(tap(() => this.members.invalidate()));
+    }
     const mock = this.fromMock(() => ({ photoUrl: URL.createObjectURL(photo) }));
     if (mock) return mock;
     const form = new FormData();
