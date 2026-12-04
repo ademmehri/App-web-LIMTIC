@@ -74,6 +74,7 @@ public class ReportService {
     private final RapportFormRepository formulaires;
     private final RapportFormService formService;
     private final ReportChecksService checks;
+    private final RapportLigneService ligneService;
 
     // ═══ Campagnes ═════════════════════════════════════════════════════════
 
@@ -132,6 +133,7 @@ public class ReportService {
             if (actuel == Campagne.Statut.CLOTUREE) {
                 workflow.rouvrirAnnee(annee);
                 formService.verrouiller(annee, false);
+                ligneService.verrouiller(annee, false);
                 c.setVerrouillee(false);
                 c.setCloture(null);
             }
@@ -152,6 +154,7 @@ public class ReportService {
             if (cible == Campagne.Statut.CLOTUREE) {
                 workflow.verrouillerAnnee(annee);
                 formService.verrouiller(annee, true);
+                ligneService.verrouiller(annee, true);
                 c.setVerrouillee(true);
                 c.setCloture(LocalDate.now());
             }
@@ -368,7 +371,8 @@ public class ReportService {
                     if (enVigueur(p.getStartDate(), p.getEndDate(), annee)) { n[0]++; n[1]++; }
                 }
             }
-            default -> { /* F8–F11 : saisie propre au rapport, pas encore de données */ }
+            case "F8", "F10", "F11" -> { return ligneService.compteurs(annee, code, moi); }
+            default -> { /* F9 : repris des publications de type chapitre, pas encore typées */ }
         }
         return n;
     }
@@ -456,10 +460,10 @@ public class ReportService {
         v.put("masteriens", mas);
         // Nature des publications (revue / chapitre / indexée) non portée par le modèle : valeur inconnue.
         v.put("publications", null);
-        v.put("ouvrages", null);
+        v.put("ouvrages", ligneService.compterValidees(annee, "F8"));
         v.put("chapitres", null);
-        v.put("brevets", null);
-        v.put("obtentions", null);
+        v.put("brevets", ligneService.compterValidees(annee, "F10"));
+        v.put("obtentions", ligneService.compterValidees(annee, "F11"));
         int hab = 0;
         for (Habilitation h : charger(Habilitation.class)) {
             if (valide(h) && h.getAnneeSoutenance() != null && h.getAnneeSoutenance() == annee) hab++;
@@ -703,6 +707,7 @@ public class ReportService {
         for (String code : List.of("F2", "F18")) {
             formulaires.findByAnneeAndCode(annee, code).ifPresent(f -> out.add(ligneFormulaire(code, f, moi)));
         }
+        out.addAll(ligneService.enregistrements(annee, moi));
         return out;
     }
 
@@ -729,6 +734,13 @@ public class ReportService {
             throw new IllegalArgumentException("La saisie n'est pas encore ouverte.");
         }
         if (id.equals("F2") || id.equals("F18")) return changerEtatFormulaire(annee, id, etat, motif, acteur);
+        if (id.startsWith(RapportLigneService.CATEGORIE + ":")) {
+            try {
+                return ligneService.changerEtat(Long.valueOf(id.substring(RapportLigneService.CATEGORIE.length() + 1)), etat, motif, acteur);
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("Identifiant de ligne invalide.");
+            }
+        }
         int sep = id.indexOf(':');
         if (sep < 0) throw new IllegalArgumentException("Identifiant de ligne invalide.");
         String categorie = id.substring(0, sep);

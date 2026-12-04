@@ -3,21 +3,7 @@ package org.projetweb.projetweb.service;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
-
-import org.projetweb.projetweb.model.CadreEquivalent;
-import org.projetweb.projetweb.model.CampagneRubrique;
-import org.projetweb.projetweb.model.Chercheur;
-import org.projetweb.projetweb.model.Compte;
-import org.projetweb.projetweb.model.Doctorant;
-import org.projetweb.projetweb.model.FormulaireBase;
-import org.projetweb.projetweb.model.Habilitation;
-import org.projetweb.projetweb.model.MasterSoutenu;
-import org.projetweb.projetweb.model.Masterien;
-import org.projetweb.projetweb.model.PersonneRapport;
-import org.projetweb.projetweb.model.Publication;
-import org.projetweb.projetweb.model.RapportForm;
-import org.projetweb.projetweb.model.SiteSettings;
-import org.projetweb.projetweb.model.These;
+import org.projetweb.projetweb.model.*;
 import org.projetweb.projetweb.model.ModeratorModel.Convention;
 import org.projetweb.projetweb.model.ModeratorModel.Event;
 import org.projetweb.projetweb.model.ModeratorModel.Project;
@@ -95,6 +81,7 @@ public class ReportDataService {
     private final RapportFormRepository forms;
     private final ReportService reportService;
     private final CampagneRubriqueRepository rubriques;
+    private final RapportLigneService ligneService;
 
     public Donnees construire(int annee, boolean finale, boolean avecCin) {
         Map<String, Boolean> neant = new HashMap<>();
@@ -267,7 +254,21 @@ public class ReportDataService {
                     }
                 }
             }
-            default -> col = List.of(); // F8–F11 : pas encore de données saisies
+            case "F8", "F10", "F11" -> {
+                String[][] defs = switch (code) {
+                    case "F8" -> new String[][]{{"titre", "Titre"}, {"auteurs", "Auteurs"}, {"editeur", "Éditeur"},
+                            {"edition", "Édition"}, {"annee", "Année"}, {"isbn", "ISBN"}};
+                    case "F10" -> new String[][]{{"titre", "Titre"}, {"inventeurs", "Inventeurs"}, {"numero", "Numéro de dépôt"},
+                            {"date", "Date"}, {"office", "Office"}, {"statut", "Statut"}};
+                    default -> new String[][]{{"denomination", "Dénomination"}, {"espece", "Espèce"},
+                            {"obtenteurs", "Obtenteurs"}, {"numero", "Numéro"}, {"date", "Date"}};
+                };
+                col = Arrays.stream(defs).map(d -> d[1]).toList();
+                for (Map<String, String> val : ligneService.valides(annee, code)) {
+                    l.add(Arrays.stream(defs).map(d -> val.getOrDefault(d[0], "")).toList());
+                }
+            }
+            default -> col = List.of(); // F9 : pas encore de données
         }
         return new Section(code, titre, neant, null, col, l);
     }

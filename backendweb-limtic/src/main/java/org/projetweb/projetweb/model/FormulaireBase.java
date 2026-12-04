@@ -33,6 +33,10 @@ public abstract class FormulaireBase {
     @Column(length = 500)
     private String motifRejet;
 
+    /** Import qui a créé cette fiche (annulable pendant 24 h), sinon null. */
+    @Column(name = "import_id")
+    private Long importId;
+
     public abstract Long getId();
 
     protected void initialiserSuivi() {

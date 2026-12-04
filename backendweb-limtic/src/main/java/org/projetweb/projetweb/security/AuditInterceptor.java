@@ -25,7 +25,7 @@ public class AuditInterceptor implements HandlerInterceptor {
     private static final Set<String> METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
     private static final String[] EXCLUS = {
             "/api/auth/", "/api/ia/", "/api/chat/", "/api/search", "/api/compte/",
-            "/api/admin/comptes", "/api/admin/parametres", "/api/admin/audit"
+            "/api/admin/comptes", "/api/admin/parametres", "/api/admin/audit", "/api/import"
     };
     private static final Map<String, String> ENTITES = new LinkedHashMap<>();
     static {

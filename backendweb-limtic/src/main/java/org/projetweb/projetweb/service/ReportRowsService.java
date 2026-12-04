@@ -11,6 +11,8 @@ import org.projetweb.projetweb.model.enums.StatutValidation;
 import org.projetweb.projetweb.repository.CampagneRubriqueRepository;
 import org.projetweb.projetweb.repository.RapportFormRepository;
 import org.projetweb.projetweb.security.AdminAccess;
+import org.projetweb.projetweb.service.GradeCorpsService;
+import org.projetweb.projetweb.service.SiteSettingsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,7 @@ public class ReportRowsService {
     private final RapportFormService formService;
     private final RapportFormRepository forms;
     private final CampagneRubriqueRepository rubriques;
+    private final RapportLigneService ligneService;
 
     // ─── Lignes d'une rubrique ─────────────────────────────────────────────
 
@@ -120,7 +123,8 @@ public class ReportRowsService {
                                 null, "Projets", "/admin/projets", p.getId(), annee, moi), mine);
                     }
                 }
-                default -> { /* F8–F11 : lignes de saisie propres au rapport, pas encore gérées */ }
+                case "F8", "F10", "F11" -> out.addAll(ligneService.rangees(annee, code, mine, moi));
+                default -> { /* F9 : pas encore de données */ }
             }
         }
         return out;
@@ -242,6 +246,14 @@ public class ReportRowsService {
         String categorie = id.substring(0, sep);
         String code = ReportService.CATEGORIES.entrySet().stream().filter(e -> e.getValue().equals(categorie))
                 .map(Map.Entry::getKey).findFirst().orElse(AUTRES.get(categorie));
+        if (code == null && RapportLigneService.CATEGORIE.equals(categorie)) {
+            for (String c : RapportLigneService.CODES) {
+                if (lignes(annee, c, false, moi).stream().anyMatch(r -> id.equals(r.get("id")))) {
+                    code = c;
+                    break;
+                }
+            }
+        }
         if (code == null) throw new IllegalArgumentException("Catégorie inconnue : " + categorie);
         List<Map<String, Object>> toutes = lignes(annee, code, false, moi);
         Map<String, Object> row = toutes.stream().filter(r -> id.equals(r.get("id"))).findFirst()
