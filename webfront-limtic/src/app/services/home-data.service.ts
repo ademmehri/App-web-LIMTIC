@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, shareReplay } from 'rxjs';
 
 import { PublicationService } from './publication-service';
+import { PublicStatsService } from './public-stats.service';
 import { ProjectService } from './project.service';
 import { PublicationResponse } from '../models/publication.model';
 
@@ -31,6 +32,7 @@ export interface HeroHighlight {
 export class HomeDataService {
   private readonly pubs = inject(PublicationService);
   private readonly projects = inject(ProjectService);
+  private readonly stats = inject(PublicStatsService);
 
   /**
    * GET /api/publications (statut PUBLIEE).
@@ -43,14 +45,18 @@ export class HomeDataService {
   }
 
   /**
-   * Chiffres clés.
-   * - publications : nombre de publications publiées (API publique) ;
-   * - projets      : nombre de projets (API publique) ;
-   * - chercheurs / doctorants : aucun endpoint public à ce jour
-   *   (/api/admin/chercheurs est réservé à l'admin) => null => skeleton.
-   *   TODO backend : exposer GET /api/public/stats et le brancher ici.
+   * Chiffres clés du hero : GET /api/public/stats (chercheurs, doctorants, publications validées, projets),
+   * les mêmes chiffres que la présentation du laboratoire ; une valeur null masque le chiffre.
    */
   keyFigures(publications$: Observable<PublicationResponse[]>): Observable<KeyFigures> {
+    return this.stats.stats().pipe(
+      map(s => ({ chercheurs: s.chercheurs, doctorants: s.doctorants, publications: s.publications, projets: s.projets })),
+      catchError(() => this.computedFigures(publications$)),
+    );
+  }
+
+  /** Repli sans GET /api/public/stats : publications et projets comptés côté client, le reste masqué. */
+  private computedFigures(publications$: Observable<PublicationResponse[]>): Observable<KeyFigures> {
     return forkJoin({
       publications: publications$.pipe(
         map(list => list.length),
