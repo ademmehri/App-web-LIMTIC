@@ -51,6 +51,173 @@ conventions, galerie globale, documents (`/api/documents`), recherche documentai
 - CORS : origines lues dans `CORS_ORIGINS` ; `Retry-After` et `Content-Disposition` exposés au navigateur.
 - 403 en JSON `{ statut, erreur, code: "ACCES_REFUSE", message, chemin, timestamp }` ; 401 pour un visiteur.
 
+### Phase 2 Yassine (branche `feature/backend-yassine`) : contenus publics du site — **fait côté back**
+Les formats sont ceux des modèles Angular (`site-settings.model.ts`, `lab.model.ts`, `legal.model.ts`,
+`director.model.ts`, `KeyFigures`). Lecture publique en `GET` seulement ; écritures sous `/api/admin/**`.
+- `GET /api/public/stats` → `{ chercheurs, doctorants, publications, projets, thesesSoutenues, axes, paysPartenaires }` :
+  chercheurs `ACTIF`, doctorants `EN_COURS`, publications `PUBLIEE`, tous les projets ; `thesesSoutenues` (doctorants
+  `SOUTENU` + thèses avec soutenance, sans doublon) et `axes` à `null` s'il n'y en a aucun ; `paysPartenaires` toujours
+  `null` (aucun pays enregistré, à calculer avec B-4). **Front** : brancher `HomeDataService.keyFigures()`.
+- Paramètres (Y-14) : `GET /api/parametres`, `GET /api/parametres/contact` (public) ; `PUT /api/admin/parametres/contact`
+  (alias `PUT /api/parametres/contact`, champs `fax`, `codePostal`, `ville`, `pays`, `horaires`, `reseaux.*`,
+  `reseauxMasques` et `conservationMessagesMois` enregistrés), `PUT /api/admin/parametres/{identite|seo|reseaux}`,
+  `POST|DELETE /api/admin/parametres/fichiers/{logo-clair|logo-sombre|favicon|partage}` (multipart `fichier`, type
+  reconnu au contenu, SVG nettoyé ; logos SVG/PNG 2 Mo, favicon PNG/ICO 512 Ko, partage JPEG/PNG 2 Mo).
+  Administrateur et directeur. Sans saisie : nom et acronyme actuels, aucune coordonnée ni logo inventés.
+  L'image de partage ne change que par l'envoi de fichier (`seo.image` reçu par `PUT …/seo` est ignoré).
+- Fichiers servis par `GET /api/fichiers/{nom}` (URL absolue construite avec `API_URL_PUBLIQUE`), cache d'un an,
+  `Content-Security-Policy: sandbox`.
+- Laboratoire (Y-15) : `GET /api/laboratoire/presentation` (témoignages avec accord seulement),
+  `GET|PUT /api/admin/laboratoire/presentation` (multipart `donnees` + `photo_{section}_{0|1}`, `couverture`, `video` MP4
+  80 Mo, `photoFonctionnement`, `temoignage_{n}` ; images JPEG/PNG/WebP 5 Mo). Fichiers inutilisés supprimés après
+  l'enregistrement. Administrateur et directeur.
+- Pages légales (Y-16) : `GET /api/pages-legales/{code}` renvoie la **dernière version publiée** (un brouillon en cours
+  ne la remplace pas) ; `GET /api/admin/pages-legales/{code}` (administrateur et directeur) ;
+  `PUT /api/admin/pages-legales/{code}` et `PUT /api/admin/pages-legales/complements` : **directeur seulement**.
+  Publication : `resume` obligatoire, version complète ajoutée à l'historique, `dateMiseAJour` fixée. Contenu nettoyé
+  côté serveur (liste blanche B-5 + liens relatifs).
+- Direction : `GET /api/laboratoire/directeur` (public), `PUT /api/admin/laboratoire/directeur` (multipart `donnees`,
+  `signature` PNG/SVG 1 Mo, `portrait` PNG/WebP 3 Mo ; **directeur seulement**). Réutilise la fiche d'Iheb :
+  `motHtml` ↔ `Chercheur.motDuDirecteur` (HTML nettoyé), `telephone` ↔ `Chercheur.telephone` ; fonction, titres,
+  citation, signature, portrait et parcours sont stockés à part. `chercheur` est au format de
+  `GET /api/public/directeur` (`ChercheurDetailDto`). `chercheurSlug` doit désigner le directeur actuel (le changement
+  de directeur reste sur la fiche chercheur). **Front** : `DirectorService` peut appeler ces deux routes même avec
+  `membersApi`, en convertissant `chercheur` avec `toResearcherProfile`.
+- Journal : chaque modification écrit une ligne `[AUDIT] entite=PARAMETRES action=… groupe=…` (log) ; branchement sur
+  le journal d'audit (Y-7) en phase 5 via `JournalParametres`.
+- Reste : `logos.tutelles[]`, purge automatique des messages selon `conservationMessagesMois`, directeur adjoint.
+
+### Phase 3 Yassine (branche `feature/backend-yassine`) : moteur du rapport, partie 1 — **fait côté back**
+Formats de `report.model.ts` ; règles de `campaign-rules.ts` et `form-rules.ts`. Lecture : chercheur, administrateur,
+directeur (un chercheur ne reçoit que ses lignes, quel que soit `mine`) ; pilotage, validation, « Néant », file de
+validation, points d'attention, activité : administrateur et directeur ; **forçage et réouverture : directeur seulement**.
+- Rubriques : configuration F1 à F18 côté back (`Rubriques.java`, `GET /api/report/rubriques`), vérifiée à chaque
+  build contre `report-sections.config.ts` (intitulés, groupes, sources, colonnes, complétude, unités) : modifier les deux.
+- Campagnes : `GET|POST /api/report/campaigns`, `GET /api/report/campaigns/{year}`, `PATCH …/status`
+  (`{ statut | etape, motif?, force? }`), `GET …/transition-checks`, `PUT …/settings`, `POST …/carry-over` (`{ apercu }`).
+  Arrêté du budget au 31/10 par défaut. Refus : **409** `{ code, message, details? }` avec `code` =
+  `CONDITIONS_NON_REMPLIES` (conditions manquantes dans `details`), `CONDITION_IMPERATIVE`, `PASSAGE_IMPOSSIBLE`,
+  `ETAPE_CAMPAGNE`, `NEANT_REFUSE`, `CAMPAGNE_EXISTANTE` ; 403 pour un forçage ou une réouverture hors directeur ;
+  400 pour un motif manquant. `reunions` vide, `relancesDisponibles: false`, `versionFinale: null` (phases suivantes).
+- Clôture : verrouille les lignes validées de l'année ; réouverture (motif) : VERROUILLE → VALIDE. Contrôles :
+  interface `ControleRapport` (phase 4 pour les autres) avec un premier contrôle **`LIGNES_SOUMISES` bloquant** ;
+  comme la condition « Aucun contrôle bloquant » est impérative, **une ligne « Soumis » empêche la clôture, même forcée**.
+  `GET /api/report/{year}/checks` → `{ bloquants, avertissements }`.
+- Lignes : `GET /api/report/{year}/sections` (= `/progress`), `GET …/sections/{code}/records?mine=`,
+  `PATCH …/sections/{code}` (`{ neant, motif? }`), `GET …/records?mine=&etat=&rubrique=&auteur=&page=&size=`,
+  `GET …/records/{id}`, `GET …/records/{id}/history`, `PATCH …/records/{id}/status` (`{ etat, motif? }`),
+  `POST …/records/bulk-status` (`{ ids, etat, motif? }` → `{ traites, erreurs: [{ id, message }] }`),
+  `POST …/records/bulk-validate` (`{ ids }` → `{ valides, erreurs }`),
+  `GET …/validation-queue?onglet=&rubrique=&auteur=&axe=&q=&page=&size=` (→ `{ items, total, page, size }`),
+  `GET …/tasks`, `GET …/my-tasks`, `GET …/alerts`, `GET …/activity`.
+  Identifiant d'une ligne : `{categorie}-{id}` (`doctorants-12`, `ouvrages-3`, `lignes-rapport-55`).
+- Cycle : celui du `WorkflowService` d'Iheb pour **toutes** les lignes (y compris ses endpoints
+  `/api/forms/{categorie}/{id}/…`) : étape de la campagne respectée, **l'auteur ne valide ni ne rejette sa propre saisie
+  (sauf directeur)**, retrait d'une ligne soumise par son auteur pendant la saisie (`etat: BROUILLON`), historique de chaque
+  action. Les données du site sans cycle propre (F1 paramètres, F7 publications, F15 événements, F16 conventions, F17
+  projets) reçoivent une ligne du rapport par année. Appartenance à l'année : `anneeReference` pour les fiches d'Iheb et
+  les formulaires du rapport ; date de l'élément pour publications, événements, conventions et projets.
+- Formulaires : `GET|PUT /api/forms/F2?annee=` (3 textes, 500 caractères), `GET|PUT /api/forms/F18?annee=` (reliquat et
+  totaux calculés, `arrete` = campagne), `POST /api/forms/{F8|F10|F11|F16}`, `PUT|DELETE /api/forms/{code}/{id}`,
+  `POST /api/forms/F16/{id}/fichiers/fichier` (PDF 10 Mo, stocké par le service de Brahim). F16 crée une `Convention` de
+  Brahim (champ `pays` ajouté). Une ligne validée modifiée repasse « Soumis » ; une ligne soumise se retire avant modification.
+- Reprise N-1 : enseignants-chercheurs actifs, doctorants et mastériens en cours, cadres en poste rattachés à l'année
+  (remis en brouillon pour la validation de l'année), responsables des rubriques ; aucune donnée annuelle.
+- **Front** : aucun format à changer. F9 reste vide tant que les publications n'ont pas de type « chapitre » (Ahmed) ;
+  F7 contient toutes les publications publiées de l'année (pas encore de revue ni d'indexation).
+
+### Phase 4 Yassine (branche `feature/backend-yassine`) : récapitulatif calculé et contrôles — **fait côté back**
+- Récapitulatif : `GET /api/report/{year}/summary` → format `ReportSummaryDetail` (avec ou sans `detail=true`) :
+  `valeurs`, `precedent`, `calculeLe`, `source: "serveur"`, `axes: null`, et `lignes[]` enrichies de `partie`, `intitule`,
+  `cle`, `section` et `regle` (texte de `SUMMARY_RULES`). Seules les lignes VALIDE ou VERROUILLE comptent ; source absente :
+  `null`. Un chercheur reçoit les chiffres sans la liste des éléments. **N-1** : valeurs figées à la clôture de la campagne
+  précédente (`null` tant qu'aucune campagne N-1 n'est clôturée). `GET …/summary/export?format=csv|xlsx` (administration).
+- Correspondances : grade → corps = table `grade_corps` d'Iheb (`/api/admin/grade-corps`) ; indexation → « publication
+  impactée » : `GET|PUT /api/report/correspondances` (`{ indexationsImpactees: ["Scopus", "Web of Science", "SJR"] }`, défaut).
+- Contrôles : les 14 règles de `report-checks.config.ts` (mêmes codes, niveaux, rubriques, messages), évaluées comme
+  `report-checks.ts`. **`GET /api/report/{year}/checks` renvoie désormais le détail** (`ReportChecksDetail` + `bloquants`,
+  `avertissements`, `reussis`, `ignores`) : compatible avec `ReportChecks` du tableau de bord ; `/checks/details` : même réponse.
+  `POST …/checks/run`, `PATCH …/checks/{id}/ignore` (`{ motif }` ≥ 10 caractères, `null` rétablit ; 403 pour un bloquant,
+  409 après la clôture). Tous les contrôles bloquants comptent dans la condition impérative de clôture.
+- `BILAN_CHIFFRES` : nombres du bilan F2 extraits par Ollama (réponse JSON, 10 s au plus, cache par texte) ; sans réponse
+  d'Ollama, le contrôle est **omis** (sans objet). `rapport.controles.ollama.actif`, `rapport.controles.ollama.delai-secondes`.
+- **Front** : `PUT /api/admin/parametres/identite` accepte `code` (code de la structure, page de garde F1) : à ajouter au
+  formulaire « Identité » (une valeur absente conserve l'actuelle). Tant qu'il est vide, `PAGE_DE_GARDE` reste bloquant.
+- Limites des données : II-1 vaut « — » tant que les publications n'ont pas d'indexation (Ahmed) ; II-3 vaut « — » sans
+  type « chapitre » ; III-1 compte tous les événements de l'année (pas de champ « organisé par le laboratoire », Brahim).
+
+### Phase 5 Yassine (branche `feature/backend-yassine`) : génération, versions, téléchargement, import — **fait côté back**
+- Génération : `POST /api/report/{year}/generate` (`{ formats: ["DOCX","PDF","XLSX","ZIP"], final, withCin }`) → 202
+  `{ tacheId }` ; `GET /api/report/tasks/{id}` (format `GenerationTask`, plus `moteur` pour le PDF) ; `DELETE …/tasks/{id}`
+  (annulation : rien n'est conservé) ; `POST …/tasks/{id}/files/{format}/retry`. Version finale : campagne en revue ou
+  clôturée et 0 contrôle bloquant (409 `VERSION_FINALE_REFUSEE`) ; `withCin` : **directeur seulement** (403), ces versions
+  ne sont listées et téléchargeables que par lui. Contenu : **lignes validées seulement**, CIN masqués « •••• 1234 ».
+- Fichiers : Word (Apache POI) dans l'ordre de `report-document.ts` (page de garde, titres 2 à 19 numérotés par Word,
+  tableaux avec colonne N° et en-tête répété, « Néant », budget avec totaux, récapitulatif), filigrane
+  « PROVISOIRE – NON VALIDÉ » en provisoire ; Excel (un onglet par tableau + Identité + Récapitulatif) ; PDF :
+  **LibreOffice** (`soffice --headless`) s'il est trouvé (`LIBREOFFICE_PATH`, le PATH ou les dossiers usuels), sinon
+  **OpenPDF** (même contenu) ; ZIP des autres formats. Nom : `LIMTIC_Rapport_activite_{année}_v{n}_{provisoire|final}[_avec_CIN].{ext}`.
+  Stockage `uploads/rapports/{année}/`, SHA-256 et taille dans `RapportGenere` (jamais réécrit).
+- Versions : `GET /api/report/{year}/versions` (format `ReportVersion`) et `?detail=true` (`ReportVersionDetail`, avec
+  `telechargeParMoi`) ; `POST|DELETE /api/report/versions/{id}/signed` (PDF vérifié par sa signature `%PDF-`, 20 Mo, version
+  finale seulement) ; `PATCH …/archive` (bascule ; refusé pour une version finale). `versionFinale` du détail de campagne
+  renseignée.
+- Téléchargement : `GET /api/report/files/{id}/download` → `{ url, expireLe }`, lien HMAC-SHA256 valable 10 minutes, propre
+  au compte ; l'URL (`/api/report/files/{id}/contenu?u=&exp=&sig=`) s'ouvre sans jeton, droits revérifiés, téléchargement
+  enregistré (`GET …/downloads`). Lien falsifié ou expiré : 403.
+- Aperçu : `GET /api/report/{year}/preview` (format `ReportPreviewData`, lignes validées ; `cin=true` : directeur) ;
+  `GET …/preview.pdf` (même moteur PDF, filigrane, en-tête `X-Moteur-Pdf`).
+- Import (assistant `/admin/import`, au-dessus de l'import d'Iheb) : `GET /api/import/{type}/modele`,
+  `POST /api/import/{type}/verification`, `POST /api/import/{type}` → 202 `{ tacheId }`, `GET /api/import/taches/{id}`,
+  `DELETE /api/import/{importId}` (24 h, auteur ou directeur). Types : chercheurs, doctorants, masteriens, cadres et
+  `rapport` (feuilles de ces types) ; publications, événements et projets → 400 (pas encore pris en charge). Contrôles
+  serveur de Y-13 ; directeurs et encadrants reconnus par **nom** ou e-mail ; établissement « ISI, Université… » accepté.
+  Statut des fiches : `SOUMIS` pour un administrateur (un autre valide), `VALIDE` pour le directeur, `BROUILLON` si la
+  campagne de l'année refuse la soumission. Compte rendu : `motsDePasse` des chercheurs créés, renvoyés **une seule fois**.
+  `mettreAJour` : doublon signalé en avertissement, la ligne est ignorée (mise à jour à venir).
+- **Front** : `statutFiches` peut valoir `SOUMIS` (à ajouter au type `ImportSummary`) ; l'`importId` n'est pas encore
+  enregistré sur les fiches (filtre « Voir les fiches importées » à venir).
+
+### Phase 6 Yassine (branche `feature/backend-yassine`) : journal d'audit (Y-7) — **fait côté back**
+- Entité `AuditLog` (table `audit_log`) : date, utilisateur (id, nom, e-mail, rôle au moment de l'action), action, type et
+  identifiant de l'élément, libellé, origine (`BACK_OFFICE`, `IMPORT`, `SYSTEME`), IP, navigateur, système, motif, fichier et
+  nombre de lignes (imports), `avant` / `apres` en JSON. **CIN masqué** « •••• 1234 » (toute clé `cin`, `…Cin`, `cin…`) ;
+  clés `motDePasse`, `password`, `mdp`, `token`, `secret`, `hash` **retirées**, à toute profondeur. Aucune entrée n'est
+  modifiée ni supprimée (seul `elementSupprime` est posé quand l'élément disparaît : `entiteId` vaut alors `null`).
+- Écriture : `AuditService.enregistrer(...)` appelé par les services métier, **après le commit** et dans sa propre
+  transaction (une action annulée n'est pas journalisée) ; un échec du journal n'est que consigné dans les logs, **jamais
+  propagé** à l'action métier. Import et tâches en arrière-plan : IP, navigateur et origine `IMPORT` transmis au traitement.
+  `JournalParametres` et `JournalRapport` (phases 2 à 5) écrivent désormais dans ce journal, sans changement des appels.
+- Actions journalisées :
+
+  | Domaine | Actions (type) |
+  |---|---|
+  | Comptes | création (admin, inscription), modification (identité, rôle, activation, profil par son titulaire, mot de passe — sans valeur), suppression (`COMPTE`) |
+  | Connexions | `CONNEXION`, `CONNEXION_ECHOUEE` (e-mail saisi + raison : identifiants invalides, compte désactivé, trop de tentatives ; jamais le mot de passe), `DECONNEXION` |
+  | Membres | création, modification (fiche admin, « Ma fiche », fiches des encadrants), suppression : `CHERCHEUR`, `DOCTORANT`, `MASTERIEN`, `CADRE` ; consultation du CIN en clair (`EXPORT`, `CHERCHEUR`) |
+  | Workflow (toutes les catégories d'Iheb et du rapport) | `VALIDATION`, `REJET` (motif), soumission et retrait (`MODIFICATION`, statut avant / après) ; type `RAPPORT` pour les lignes du rapport (`entiteId` = `ouvrages-5`), `THESE`, `HABILITATION`, `MASTER_SOUTENU` |
+  | Publications | création, modification, suppression ; statut `PUBLIEE` → `VALIDATION`, `REJETEE` → `REJET` (`motif` facultatif ajouté à `PATCH …/statut`) |
+  | Événements, projets, actualités | création, modification, suppression (`EVENEMENT`, `PROJET`, `ACTUALITE`) ; publication d'une actualité → `VALIDATION` |
+  | Axes, conventions, messages | `AXE`, `CONVENTION` (création, modification, suppression) ; `MESSAGE` : lecture et suppression (le dépôt par un visiteur n'est pas journalisé) |
+  | Paramètres | identité, SEO, contact, réseaux (avant / après), fichiers du site, laboratoire, direction, page d'accueil : `PARAMETRES` ; publication d'une page légale : `VALIDATION` |
+  | Imports | une entrée `IMPORT` par type importé (fichier, lignes, créées, rejetées), fiches créées avec l'origine `IMPORT` ; annulation ; import CSV d'Iheb |
+  | Exports | CSV des membres (motif « avec CIN en clair »), récapitulatif du rapport, export du journal lui-même (`AUDIT`) |
+  | Rapport | formulaires F2 à F18 (avant / après), campagnes (création, étapes, forçage, réouverture, reprise, « Néant »), lots, contrôles : `RAPPORT` ; `GENERATION` (et annulation), versions signées et archivage, `TELECHARGEMENT` |
+
+- Endpoints (lecture seule, administrateur et directeur ; `POST`/`PUT`/`PATCH`/`DELETE` → 405) :
+  `GET /api/admin/audit?q=&action=&type=&utilisateur=&role=&element=&du=&au=&tri=-date&page=0&taille=25` (taille ≤ 200 ;
+  `q` sans accents ni casse sur auteur, e-mail, libellé ; `action=EXPORT` inclut les téléchargements ; `utilisateur=systeme` ;
+  `element=TYPE:id` ou `TYPE:libellé` ; `du`/`au` jour à Tunis ou date-heure ISO ; filtre invalide → 400),
+  `GET /api/admin/audit/{id}` (+ `dateAvant`, `avant`, `apres`), `/utilisateurs`, `/recent?limite=5` (≤ 50),
+  `/export` (CSV `;`, UTF-8 avec BOM, 20 000 lignes au plus, journalisé). Dates en `+01:00` (Africa/Tunis).
+  `ip`, `navigateur`, `systeme` : **administrateur et directeur seulement** (champs à `null` pour tout autre lecteur).
+- **Front** (à ajouter aux types et à `audit-labels.ts`) : actions `GENERATION`, `PARAMETRES`, `CONNEXION_ECHOUEE`,
+  `DECONNEXION` ; types `THESE`, `HABILITATION`, `MASTER_SOUTENU`, `CONVENTION`, `AUDIT` ; rôles `UTILISATEUR` (compte
+  sans fiche) et `VISITEUR` (connexion refusée) ; `systeme` vaut « Windows » (Windows 10 et 11 envoient le même en-tête) ;
+  `photoUrl` toujours `null`. Le filtre « Export » du front reçoit aussi les téléchargements (comme le mock).
+- Reste : thèses, habilitations, mastères soutenus, établissements et grades hors workflow (création / modification
+  non journalisées), galerie, téléchargement des PDF publics (publications, programmes, conventions), purge du journal.
+
 ### Décision à prendre : captcha du formulaire de contact
 Le front utilise **ALTCHA** (preuve de travail), le back de Brahim vérifie un jeton **Cloudflare Turnstile**. Les deux
 ne sont pas compatibles : un jeton ALTCHA est refusé par Turnstile en production.
@@ -407,7 +574,7 @@ Aujourd'hui, le directeur est reconnu en comparant l'e-mail de son compte à cel
 l'autoriser partout où `ADMIN` l'est, sauf sur la page d'accueil et la gestion des comptes
 administrateurs.
 
-### Y-7. Journal d'audit (lecture seule) · P2
+### Y-7. Journal d'audit (lecture seule) · P2 — **Fait** (voir « Phase 6 Yassine » en tête)
 L'écran `/admin/journal` est livré et utilise des données fictives (`src/app/mocks/audit.mock.ts`). Format
 complet : `src/app/models/audit.model.ts`.
 ```json
@@ -474,8 +641,8 @@ Aujourd'hui, ces chiffres sont calculés côté front à partir des listes compl
 
 ### Y-12. Messages de contact · P2
 Remplacé par B-3 (boîte de réception `/admin/messages`), qui reprend `GET /api/admin/messages` et
-`PATCH /api/admin/messages/{id}` en les complétant. Reste côté Yassine : l'entrée du journal d'audit
-(`entite: MESSAGE`) pour chaque action sur un message.
+`PATCH /api/admin/messages/{id}` en les complétant. Côté Yassine : l'entrée du journal d'audit
+(`entite: MESSAGE`) pour chaque action sur un message — **fait** (lecture, suppression ; phase 6).
 
 ### Y-13. Import de données (assistant `/admin/import`) · P2
 Yassine : socle, tâches, journal et import du rapport d'activité. Iheb : règles des membres (doctorants,
