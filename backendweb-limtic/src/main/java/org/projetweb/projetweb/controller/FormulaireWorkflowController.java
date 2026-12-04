@@ -41,8 +41,9 @@ public class FormulaireWorkflowController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{categorie}/{id}/rejeter")
     public FormulaireStatutDto rejeter(@PathVariable String categorie, @PathVariable Long id,
-                                       @Valid @RequestBody RejetRequest r) {
-        return workflow.rejeter(categorie, id, r.motif());
+                                       @Valid @RequestBody RejetRequest r,
+                                       @AuthenticationPrincipal Compte compte) {
+        return workflow.rejeter(categorie, id, r.motif(), compte);
     }
 
     /** Suivi : tout ce qui est en attente, par categorie / statut / annee (admin). */

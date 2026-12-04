@@ -22,6 +22,9 @@ public class Convention {
 
     private String partenaire;
 
+    /** Pays du partenaire (rubrique F16 du rapport). */
+    private String pays;
+
     @Column(columnDefinition = "TEXT")
     private String objet;
 
@@ -70,6 +73,14 @@ public class Convention {
 
     public void setType(String type) {
         this.type = type;
+    }
+
+    public String getPays() {
+        return pays;
+    }
+
+    public void setPays(String pays) {
+        this.pays = pays;
     }
 
     public String getPartenaire() {
