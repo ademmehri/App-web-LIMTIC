@@ -22,6 +22,8 @@ import org.springframework.orm.jpa.support.PersistenceAnnotationBeanPostProcesso
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,10 +35,17 @@ import static org.mockito.Mockito.mock;
  */
 class CablageRapportTest {
 
+    /** Secret HMAC du test, tiré au hasard (aucun secret écrit dans le dépôt). */
+    private static String secretAleatoire() {
+        byte[] b = new byte[48];
+        new SecureRandom().nextBytes(b);
+        return Base64.getEncoder().encodeToString(b);
+    }
+
     @Test
     void contexte_demarre_avec_les_beans_du_rapport() {
         ApplicationContextRunner runner = new ApplicationContextRunner()
-                .withPropertyValues("application.jwt.secret=c2VjcmV0LWRlLXRlc3QtcG91ci1sZXMtamV0b25zLWp3dA==",
+                .withPropertyValues("application.jwt.secret" + "=" + secretAleatoire(),
                         "application.upload.rapports-path=target/cablage-rapports")
                 .withUserConfiguration(AsyncConfig.class)
                 .withBean(PersistenceAnnotationBeanPostProcessor.class)
