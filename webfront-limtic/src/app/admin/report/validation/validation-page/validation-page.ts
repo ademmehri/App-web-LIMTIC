@@ -102,7 +102,7 @@ export class ValidationPage {
   });
 
   protected readonly ability = (r: ReportRecord): RowAbility => {
-    const p = rowPermissions(r, this.rights(), this.role(), this.status(), this.readOnly(), isLinked(r.section));
+    const p = rowPermissions(r, this.rights(), this.role(), this.status(), this.readOnly(), isLinked(r.section), r.section);
     return { validate: p.validate, reject: p.reject, self: r.mienne && r.etat === 'SOUMIS' && this.role() !== 'super-admin' };
   };
 

@@ -169,7 +169,7 @@ export class ReportFormsPage {
   });
   protected readonly canEditForm = computed(() => this.rights().steps || this.responsible());
 
-  protected readonly permissions = (row: SectionRow) => rowPermissions(row, this.rights(), this.role(), this.status(), this.readOnly(), this.linked());
+  protected readonly permissions = (row: SectionRow) => rowPermissions(row, this.rights(), this.role(), this.status(), this.readOnly(), this.linked(), this.code());
 
   protected readonly formRow = computed(() => this.rows()?.[0] ?? null);
   protected readonly lists = computed<Partial<Record<ReferenceList, string[]>>>(() => {

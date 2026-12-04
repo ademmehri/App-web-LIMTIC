@@ -84,7 +84,7 @@ public class WorkflowService {
             throw new IllegalArgumentException(
                     "Seul un brouillon peut être soumis (statut actuel : " + actuel(f) + ").");
         }
-        garde.verifierSoumission(f.getAnneeReference(), f.getMotifRejet() != null);
+        garde.verifierSoumission(f.getAnneeReference(), f.getMotifRejet() != null, GardeCampagne.identiteParDirecteur(f, acteur));
         List<String> manquants = champsManquants(f);
         if (!manquants.isEmpty()) {
             throw new IllegalArgumentException(
@@ -104,7 +104,7 @@ public class WorkflowService {
             throw new IllegalArgumentException(
                     "Seul un enregistrement soumis peut être validé (statut actuel : " + actuel(f) + ").");
         }
-        garde.verifierJugement(f.getAnneeReference());
+        garde.verifierJugement(f.getAnneeReference(), GardeCampagne.identiteParDirecteur(f, acteur));
         f.setStatutValidation(StatutValidation.VALIDE);
         f.setValidePar(acteur.getEmail());
         f.setValideLe(LocalDateTime.now());
