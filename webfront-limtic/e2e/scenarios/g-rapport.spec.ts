@@ -38,19 +38,21 @@ test.describe('Parcours G — rapport d’activité', () => {
       ouverture: `${Y}-12-01`, finSaisie: `${Y}-12-20`, finRevue: `${Y}-12-27`, cloturePrevue: `${Y}-12-31`, arreteBudget: `${Y}-10-31`,
       rubriques, relances: { actives: false, joursAvant: [7, 2] },
     } }));
-    const passages = await json<any[]>(d.get(`/api/report/campaigns/${Y}/transition-checks`));
-    const prep = passages.find(p => p.from === 'PREPARATION');
-    // F1 doit être « complétée » pour ouvrir, mais aucune ligne ne peut changer d'état en préparation (BUG-G1)
-    expect.soft(prep.pret, `ouverture possible sans forcer : ${JSON.stringify(prep.conditions)}`).toBe(true);
-    if (!prep.pret) {
-      expect((await d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'SAISIE', force: true } })).status(), 'forçage sans motif').toBe(400);
-      await json(d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'SAISIE', force: true, motif: 'Ouverture de la campagne (e2e)' } }));
-    } else {
-      await json(d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'SAISIE' } }));
-    }
-    expect((await json<any>(d.get(`/api/report/campaigns/${Y}`))).statut).toBe('SAISIE');
+    // D5 (BUG-28) : sans F1, l'ouverture n'est pas prête ; un forçage exige un motif.
+    let prep = (await json<any[]>(d.get(`/api/report/campaigns/${Y}/transition-checks`))).find(p => p.from === 'PREPARATION');
+    expect(prep.conditions.find((x: any) => x.key === 'f1')?.ok).toBe(false);
+    expect((await d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'SAISIE', force: true } })).status(), 'forçage sans motif').toBe(400);
+    expect((await d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'SAISIE' } })).status(), 'ouverture non prête').toBe(409);
+    // L'administrateur n'écrit rien pendant la préparation ; le directeur soumet et valide F1.
     const f1 = (await records(d, 'F1'))[0];
+    const admin = await api((await loginAs('admin')).accessToken);
+    expect((await admin.patch(`${R}/records/${f1.id}/status`, { data: { etat: 'SOUMIS' } })).status(), 'admin : F1 en préparation').toBe(409);
+    await admin.dispose();
     for (const etat of ['SOUMIS', 'VALIDE']) await json(d.patch(`${R}/records/${f1.id}/status`, { data: { etat } }));
+    prep = (await json<any[]>(d.get(`/api/report/campaigns/${Y}/transition-checks`))).find(p => p.from === 'PREPARATION');
+    expect(prep.pret, `ouverture possible sans forcer : ${JSON.stringify(prep.conditions)}`).toBe(true);
+    await json(d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'SAISIE' } }));
+    expect((await json<any>(d.get(`/api/report/campaigns/${Y}`))).statut).toBe('SAISIE');
     const prog = await json<any>(d.get(`${R}/sections`));
     expect(prog.sections.filter((s: any) => s.neant).map((s: any) => s.code)).toEqual(['F10', 'F11']);
     await d.dispose();
