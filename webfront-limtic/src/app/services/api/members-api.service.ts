@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { PublicationResponse } from '../../models/publication.model';
 import {
   AxeDetailDto, ChercheurDetailDto, ChercheurListeDto, DoctorantPublicDto, EtablissementRefDto, MasterienPublicDto,
 } from './members.api';
@@ -17,6 +18,11 @@ export class MembersApi {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/public`;
   private cache = new Map<string, Observable<unknown>>();
+
+  /** GET /api/public/{chercheurs|doctorants|axes}/{id}/publications — publications validées, les plus récentes d'abord. */
+  publications(kind: 'chercheurs' | 'doctorants' | 'axes', id: number): Observable<PublicationResponse[]> {
+    return this.http.get<PublicationResponse[]>(`${this.base}/${kind}/${id}/publications`);
+  }
 
   chercheurs(): Observable<ChercheurListeDto[]> {
     return this.cached('chercheurs', () => this.http.get<ChercheurListeDto[]>(`${this.base}/chercheurs`));

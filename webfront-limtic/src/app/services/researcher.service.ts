@@ -11,6 +11,7 @@ import {
 import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
 import { MembersApi } from './api/members-api.service';
 import { ChercheurDetailDto, toResearcherProfile, toResearcherSummary, toSupervisions } from './api/members.api';
+import { toResearcherPublication } from './api/publications.api';
 
 type MockModule = typeof import('../mocks/researchers.mock');
 
@@ -51,9 +52,12 @@ export class ResearcherService {
       ?? this.http.get<ResearcherProfile>(`${this.base}/${encodeURIComponent(slug)}`);
   }
 
-  /** Publications d'un chercheur : aucun endpoint (le back ne relie pas fiche et publications). */
+  /** GET /api/public/chercheurs/{id}/publications : publications validées dont il est auteur. */
   publications(slug: string): Observable<ResearcherPublication[]> {
-    if (this.real) return endpointMissing('GET /api/public/chercheurs/{id}/publications');
+    if (this.real) {
+      const id = idFromSlug(slug);
+      return id == null ? notFound() : this.api.publications('chercheurs', id).pipe(map(l => l.map(toResearcherPublication)));
+    }
     return this.fromMock(m => m.mockPublications(slug))
       ?? this.http.get<ResearcherPublication[]>(`${this.base}/${encodeURIComponent(slug)}/publications`);
   }

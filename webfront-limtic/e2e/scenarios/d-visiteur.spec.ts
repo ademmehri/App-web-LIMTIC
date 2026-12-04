@@ -57,7 +57,7 @@ test.describe('Parcours D — visiteur', () => {
     await expect(page.locator('h1')).toContainText('Amel Testeur');
     const body = await page.locator('main').innerText();
     expect(body, 'publication validée sur la page du chercheur').toContain(`Segmentation IRM par apprentissage profond ${st().run}`);
-    expect.soft(body, 'badge Q1 (BUG-10)').toMatch(/\bQ1\b/);
+    expect(body, 'badge Q1 (BUG-10)').toMatch(/\bQ1\b/);
     const enc = page.getByRole('tab', { name: /Encadrement/ });
     if (await enc.count()) await enc.first().click();
     await expect(page.getByText(/Chiraz Doctorante|Doctorante Chiraz/).first(), 'doctorant encadré').toBeVisible();
@@ -78,7 +78,7 @@ test.describe('Parcours D — visiteur', () => {
     await open(page, `/axes/${slug(st().axeNom)}-${st().id_axe}`);
     await expect(page.locator('h1')).toContainText(st().axeNom);
     await expect(page.getByText(/Amel Testeur/).first(), 'membre de l’axe').toBeVisible();
-    expect.soft(await page.locator('main').innerText(), 'publications de l’axe (BUG-10 : axe non enregistré)').toContain('Segmentation IRM');
+    expect(await page.locator('main').innerText(), 'publications de l’axe (BUG-10)').toContain('Segmentation IRM');
     expect(issues.http).toEqual([]);
     expect(realErrors(issues.console)).toEqual([]);
   });

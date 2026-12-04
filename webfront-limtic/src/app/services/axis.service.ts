@@ -13,6 +13,7 @@ import { Partner } from '../data/partners';
 import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
 import { MembersApi } from './api/members-api.service';
 import { toAxisSummary, toDoctorant, toMasterien, toResearcherSummary } from './api/members.api';
+import { toResearcherPublication } from './api/publications.api';
 
 type MockModule = typeof import('../mocks/axes.mock');
 export type MemberType = 'chercheurs' | 'doctorants' | 'masteriens';
@@ -100,9 +101,12 @@ export class AxisService {
       ?? this.http.get<(ResearcherSummary | Student)[]>(`${this.api}/axes/${encodeURIComponent(slug)}/membres`, { params: { type } });
   }
 
-  /** GET /api/publications?axe={slug} — les plus récentes d'abord. */
+  /** GET /api/public/axes/{id}/publications — les plus récentes d'abord. */
   publications(slug: string): Observable<AxisPublication[]> {
-    if (this.real) return endpointMissing('GET /api/public/axes/{id}/publications');
+    if (this.real) {
+      const id = idFromSlug(slug);
+      return id == null ? notFound() : this.membersApi.publications('axes', id).pipe(map(l => l.map(toResearcherPublication)));
+    }
     return this.fromMock(m => m.mockAxisPublications(slug))
       ?? this.http.get<AxisPublication[]>(`${this.api}/publications`, { params: { axe: slug } });
   }

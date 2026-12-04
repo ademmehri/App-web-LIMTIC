@@ -51,7 +51,7 @@ test.describe('Parcours I — responsive et accessibilité', () => {
   });
 
   test('I3 — axe-core : aucune violation grave ou critique (pages publiques)', async ({ page }) => {
-    const urls = ['/', `/chercheurs/testeur-amel-${st().id_chercheur1}`, '/publications', `/publications/${ids['pubChercheur2']}`, '/auth', '/contact'];
+    const urls = ['/', `/chercheurs/testeur-amel-${st().id_chercheur1}`, '/publications', `/publications/${ids['pubChercheur1']}`, '/auth', '/contact'];
     const toutes: string[] = [];
     for (const url of urls) toutes.push(...(await axe(page, url)).map(v => `${url} — ${v}`));
     expect(toutes, toutes.join('\n')).toEqual([]);

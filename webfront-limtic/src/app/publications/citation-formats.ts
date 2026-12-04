@@ -1,7 +1,7 @@
 import { PublicationResponse } from '../models/publication.model';
-import { PublicationType, ResearcherPublication } from '../models/researcher.model';
+import { ResearcherPublication } from '../models/researcher.model';
 import { toApa, toBibtex } from '../researchers/citation';
-import { splitName } from './author-match';
+import { authorsOf, toResearcherPublication } from '../services/api/publications.api';
 
 export type CitationFormat = 'apa' | 'ieee' | 'bibtex';
 
@@ -11,27 +11,15 @@ export const CITATION_FORMATS: { value: CitationFormat; label: string }[] = [
   { value: 'bibtex', label: 'BibTeX' },
 ];
 
-/** Adapte une publication de l'API au format des fonctions de citation communes. */
+/** Adapte une publication de l'API au format des fonctions de citation communes (tous les auteurs, dans l'ordre). */
 function asCitable(p: PublicationResponse): ResearcherPublication {
-  const type: PublicationType = p.type === 'THESE' || !p.type ? 'RAPPORT' : p.type;
-  const { prenom, nom } = splitName(p.auteurNomComplet);
-  return {
-    id: p.id,
-    titre: p.titre,
-    type,
-    venue: p.venue ?? null,
-    date: String(p.anneePublication),
-    classement: null,
-    auteurs: [{ prenom, nom, slug: null, photoUrl: null }],
-    doi: p.doi || null,
-    pdfUrl: null,
-    motsCles: p.motsCles ?? [],
-  };
+  return { ...toResearcherPublication(p), date: String(p.anneePublication) };
 }
 
 function toIeee(p: PublicationResponse): string {
-  const { prenom, nom } = splitName(p.auteurNomComplet);
-  const author = [prenom.split(/[\s-]+/).filter(Boolean).map(x => `${x[0]}.`).join(' '), nom].filter(Boolean).join(' ');
+  const author = authorsOf(p)
+    .map(({ prenom, nom }) => [prenom.split(/[\s-]+/).filter(Boolean).map(x => `${x[0]}.`).join(' '), nom].filter(Boolean).join(' '))
+    .join(', ');
   const venue = p.venue ? ` ${p.venue},` : '';
   const doi = p.doi ? ` doi: ${p.doi}.` : '';
   return `${author}, “${p.titre},”${venue} ${p.anneePublication}.${doi}`.replace(/\s+/g, ' ').trim();

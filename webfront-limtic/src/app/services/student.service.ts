@@ -12,6 +12,7 @@ import {
 import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
 import { MembersApi } from './api/members-api.service';
 import { cinToSend } from './member-cin.service';
+import { toResearcherPublication } from './api/publications.api';
 import { FormWorkflowService } from './form-workflow.service';
 import {
   DoctorantAdminDto, FormulaireResumeDto, MasterienAdminDto, toAdminDoctorant, toAdminMasterien,
@@ -72,9 +73,13 @@ export class StudentService {
       ?? this.http.get<StudentProfile>(`${this.api}/${type}/${encodeURIComponent(slug)}`);
   }
 
-  /** Publications d'un étudiant : aucun endpoint. */
+  /** Publications d'un doctorant : GET /api/public/doctorants/{id}/publications (aucune pour un mastérien). */
   publications(type: StudentType, slug: string): Observable<ResearcherPublication[]> {
-    if (this.real) return endpointMissing(`GET /api/public/${type}/{id}/publications`);
+    if (this.real) {
+      const id = idFromSlug(slug);
+      if (id == null || type !== 'doctorants') return of([]);
+      return this.members.publications('doctorants', id).pipe(map(l => l.map(toResearcherPublication)));
+    }
     return this.fromMock(m => m.mockProfilePublications(type, slug))
       ?? this.http.get<ResearcherPublication[]>(`${this.api}/${type}/${encodeURIComponent(slug)}/publications`);
   }
