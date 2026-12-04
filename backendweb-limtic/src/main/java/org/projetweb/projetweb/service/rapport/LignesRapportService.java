@@ -22,6 +22,7 @@ import org.projetweb.projetweb.repository.rapport.CampagneRapportRepository;
 import org.projetweb.projetweb.repository.rapport.LigneRapportRepository;
 import org.projetweb.projetweb.service.GradeCorpsService;
 import org.projetweb.projetweb.service.WorkflowService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
 import org.projetweb.projetweb.service.rapport.Rubriques.Rubrique;
 import org.projetweb.projetweb.service.site.ParametresService;
 import org.springframework.stereotype.Service;
@@ -215,11 +216,22 @@ public class LignesRapportService {
         LocalDateTime creeLe = ev.stream().filter(e -> e.getType() == EvenementLigne.Type.CREE)
                 .map(EvenementLigne::getDate).findFirst().orElseGet(() -> dateCreation(f));
         String etat = etat(f);
-        return new Ligne(id, s.code(), s.intitule(), s.cellules(), s.valeurs(), etat, ctx.nom(f.getCreePar()), creeLe,
+        return new Ligne(id, s.code(), s.intitule(), cinMasque(s.cellules()), cinMasque(s.valeurs()), etat, ctx.nom(f.getCreePar()), creeLe,
                 "SOUMIS".equals(etat) ? ctx.dernier(id, EvenementLigne.Type.SOUMIS) : null,
                 f.getValidePar() == null ? null : ctx.nom(f.getValidePar()), f.getValideLe(),
                 "REJETE".equals(etat) ? f.getMotifRejet() : null, ctx.mienne(f), s.origine(), s.pieceJointe(),
                 ctx.annee);
+    }
+
+    /**
+     * Les lignes renvoyées par l'API portent le CIN masqué (« •••• 1234 ») pour tout le monde ; le CIN en
+     * clair n'apparaît que dans l'aperçu ou le Word « avec CIN », réservés au directeur (ConstructeurDocument).
+     */
+    static Map<String, String> cinMasque(Map<String, String> m) {
+        if (m == null || m.keySet().stream().noneMatch(DonneesAudit::cleCin)) return m;
+        Map<String, String> out = new LinkedHashMap<>(m);
+        out.replaceAll((k, v) -> DonneesAudit.cleCin(k) ? DonneesAudit.masquerCin(v) : v);
+        return out;
     }
 
     public Enregistrement enregistrement(Source s, Contexte ctx) {
