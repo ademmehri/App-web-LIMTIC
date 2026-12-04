@@ -2,6 +2,7 @@ package org.projetweb.projetweb.service.ModeratorService;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +44,7 @@ public class CaptchaService {
     /** Signature d'une solution acceptée → expiration (epoch, secondes). */
     private final Map<String, Long> utilisees = new ConcurrentHashMap<>();
 
+    @Autowired
     public CaptchaService(@Value("${captcha.altcha.hmac-key}") String cle,
                           @Value("${captcha.altcha.nombre-max:100000}") long nombreMax,
                           @Value("${captcha.altcha.duree-secondes:300}") long dureeSecondes,
