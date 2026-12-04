@@ -1,6 +1,11 @@
 
 package org.projetweb.projetweb.service.ModeratorService;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import org.projetweb.projetweb.dto.ModeratorDto.EventDto;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.ModeratorModel.Event;
@@ -28,8 +33,22 @@ public class EventService {
     @Value("${application.upload.events-path:./uploads/events}")
     private String uploadDirectory;
 
-    public EventService(EventRepository eventRepository) {
+    private final AuditService audit;
+
+    public EventService(EventRepository eventRepository, AuditService audit) {
         this.eventRepository = eventRepository;
+        this.audit = audit;
+    }
+
+    /** État journalisé d'un événement (champs du formulaire). */
+    static java.util.Map<String, Object> etat(Event e) {
+        return DonneesAudit.etat("title", e.getTitle(), "type", e.getType(), "startDate", e.getStartDate(),
+                "endDate", e.getEndDate(), "location", e.getLocation(), "description", e.getDescription(),
+                "speakers", e.getSpeakers(), "programme", e.getProgramPdfName());
+    }
+
+    private void journal(ActionAudit action, Event e, Object avant, Object apres) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.EVENEMENT, e.getId(), e.getTitle()).avant(avant).apres(apres));
     }
 
     // Création d'un événement
@@ -51,7 +70,9 @@ public class EventService {
 
         event.updateStatus();
 
-        return eventRepository.save(event);
+        Event cree = eventRepository.save(event);
+        journal(ActionAudit.CREATION, cree, null, etat(cree));
+        return cree;
     }
 
     // Modification d'un événement
@@ -61,6 +82,7 @@ public class EventService {
         validateDates(dto);
 
         Event event = findById(id);
+        java.util.Map<String, Object> avant = etat(event);
 
         event.setTitle(dto.getTitle());
         event.setType(dto.getType());
@@ -72,7 +94,9 @@ public class EventService {
 
         event.updateStatus();
 
-        return eventRepository.save(event);
+        Event modifie = eventRepository.save(event);
+        journal(ActionAudit.MODIFICATION, modifie, avant, etat(modifie));
+        return modifie;
     }
 
     // Suppression d'un événement et de son PDF
@@ -84,6 +108,7 @@ public class EventService {
         deletePhysicalFile(event.getProgramPdfPath());
 
         eventRepository.delete(event);
+        journal(ActionAudit.SUPPRESSION, event, etat(event), null);
     }
 
     // Récupérer tous les événements

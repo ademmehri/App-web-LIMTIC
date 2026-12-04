@@ -1,5 +1,10 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.MembreDtos.DoctorantAdminDto;
 import org.projetweb.projetweb.dto.MembreDtos.DoctorantPublicDto;
@@ -29,6 +34,12 @@ public class DoctorantService {
     private final CinService cinService;
     private final MembreMapper mapper;
     private final WorkflowService workflow;
+    private final AuditService audit;
+
+    private void journal(ActionAudit action, Doctorant d, Object avant, Object apres) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.DOCTORANT, d.getId(),
+                (d.getPrenom() + " " + d.getNom()).trim()).avant(avant).apres(apres));
+    }
 
     // ─── Admin ─────────────────────────────────────────────────────────────
 
@@ -49,19 +60,29 @@ public class DoctorantService {
     public DoctorantAdminDto creer(DoctorantRequest r) {
         Doctorant d = new Doctorant();
         appliquer(d, r, true);
-        return mapper.doctorantAdmin(repository.save(d));
+        Doctorant cree = repository.save(d);
+        DoctorantAdminDto dto = mapper.doctorantAdmin(cree);
+        journal(ActionAudit.CREATION, cree, null, dto);
+        return dto;
     }
 
     public DoctorantAdminDto modifier(Long id, DoctorantRequest r) {
         Doctorant d = trouver(id);
+        DoctorantAdminDto avant = mapper.doctorantAdmin(d);
         workflow.preparerModification(d);          // <-- AJOUTER
         appliquer(d, r, false);
-        return mapper.doctorantAdmin(repository.save(d));
+        Doctorant modifie = repository.save(d);
+        DoctorantAdminDto dto = mapper.doctorantAdmin(modifie);
+        journal(ActionAudit.MODIFICATION, modifie, avant, dto);
+        return dto;
     }
 
     public void supprimer(Long id) {
-        repository.delete(trouver(id));
+        Doctorant supprime = trouver(id);
+        DoctorantAdminDto avant = mapper.doctorantAdmin(supprime);
+        repository.delete(supprime);
         repository.flush();
+        journal(ActionAudit.SUPPRESSION, supprime, avant, null);
     }
 
     // ─── Chercheur connecte (directeur de these) ───────────────────────────
@@ -80,7 +101,9 @@ public class DoctorantService {
 
         Doctorant d = new Doctorant();
         appliquer(d, r.avecDirecteurs(new ArrayList<>(ids)), true);
-        return mapper.doctorantPublic(repository.save(d));
+        Doctorant cree = repository.save(d);
+        journal(ActionAudit.CREATION, cree, null, mapper.doctorantAdmin(cree));
+        return mapper.doctorantPublic(cree);
     }
 
     public DoctorantPublicDto modifierPourChercheur(Chercheur c, Long id, DoctorantRequest r) {
@@ -89,9 +112,12 @@ public class DoctorantService {
         if (!encadre) {
             throw new AccessDeniedException("Ce doctorant n'est pas encadré par vous.");
         }
+        Object avant = mapper.doctorantAdmin(d);
         workflow.preparerModification(d);          // <-- AJOUTER
         appliquer(d, r.avecDirecteurs(null), false);
-        return mapper.doctorantPublic(repository.save(d));
+        Doctorant modifie = repository.save(d);
+        journal(ActionAudit.MODIFICATION, modifie, avant, mapper.doctorantAdmin(modifie));
+        return mapper.doctorantPublic(modifie);
     }
 
     // ─── Interne ───────────────────────────────────────────────────────────

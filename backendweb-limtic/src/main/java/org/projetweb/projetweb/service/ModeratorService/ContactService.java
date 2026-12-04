@@ -1,6 +1,11 @@
 
 package org.projetweb.projetweb.service.ModeratorService;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import org.projetweb.projetweb.dto.ModeratorDto.ContactRequest;
 import org.projetweb.projetweb.exception.ResourceNotFoundException;
 import org.projetweb.projetweb.model.ModeratorModel.ContactMessage;
@@ -14,12 +19,21 @@ public class ContactService {
 
     private final ContactMessageRepository repository;
     private final CaptchaService captchaService;
+    private final AuditService audit;
 
     public ContactService(
             ContactMessageRepository repository,
-            CaptchaService captchaService) {
+            CaptchaService captchaService,
+            AuditService audit) {
         this.repository = repository;
         this.captchaService = captchaService;
+        this.audit = audit;
+    }
+
+    /** Actions de l'administration sur un message (le dépôt par un visiteur n'est pas journalisé). */
+    private void journal(ActionAudit action, ContactMessage m, Object avant, Object apres) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.MESSAGE, m.getId(), m.getSujet())
+                .avant(avant).apres(apres));
     }
 
     public ContactMessage creerMessage(ContactRequest request) {
@@ -56,12 +70,17 @@ public class ContactService {
 
     public ContactMessage marquerCommeLu(Long id) {
         ContactMessage contact = obtenirParId(id);
+        boolean etaitLu = contact.isLu();
         contact.setLu(true);
-        return repository.save(contact);
+        ContactMessage m = repository.save(contact);
+        if (!etaitLu) journal(ActionAudit.MODIFICATION, m, DonneesAudit.etat("lu", false), DonneesAudit.etat("lu", true));
+        return m;
     }
 
     public void supprimer(Long id) {
         ContactMessage contact = obtenirParId(id);
         repository.delete(contact);
+        journal(ActionAudit.SUPPRESSION, contact,
+                DonneesAudit.etat("nom", contact.getNom(), "email", contact.getEmail(), "sujet", contact.getSujet()), null);
     }
 }

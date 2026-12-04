@@ -1,6 +1,11 @@
 
 package org.projetweb.projetweb.service.ModeratorService;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import org.projetweb.projetweb.dto.ModeratorDto.ConventionDto;
 import org.projetweb.projetweb.dto.ModeratorDto.ConventionResponseDto;
 import org.projetweb.projetweb.model.ModeratorModel.Convention;
@@ -29,8 +34,16 @@ public class ConventionService {
     @Value("${application.upload.conventions-path:./uploads/conventions}")
     private String uploadDirectory;
 
-    public ConventionService(ConventionRepository conventionRepository) {
+    private final AuditService audit;
+
+    public ConventionService(ConventionRepository conventionRepository, AuditService audit) {
         this.conventionRepository = conventionRepository;
+        this.audit = audit;
+    }
+
+    private void journal(ActionAudit action, Convention c, Object avant, Object apres) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.CONVENTION, c.getId(), c.getReference())
+                .avant(avant).apres(apres));
     }
 
     // Créer une convention
@@ -44,9 +57,10 @@ public class ConventionService {
         Convention convention = new Convention();
         remplirConvention(convention, dto);
 
-        return new ConventionResponseDto(
-                conventionRepository.save(convention)
-        );
+        Convention creee = conventionRepository.save(convention);
+        ConventionResponseDto r = new ConventionResponseDto(creee);
+        journal(ActionAudit.CREATION, creee, null, r);
+        return r;
     }
 
     // Consulter toutes les conventions
@@ -67,6 +81,7 @@ public class ConventionService {
         validerDates(dto.getDateDebut(), dto.getDateFin());
 
         Convention convention = trouverConvention(id);
+        ConventionResponseDto avant = new ConventionResponseDto(convention);
 
         conventionRepository.findByReference(dto.getReference())
                 .ifPresent(existing -> {
@@ -79,18 +94,21 @@ public class ConventionService {
 
         remplirConvention(convention, dto);
 
-        return new ConventionResponseDto(
-                conventionRepository.save(convention)
-        );
+        Convention modifiee = conventionRepository.save(convention);
+        ConventionResponseDto r = new ConventionResponseDto(modifiee);
+        journal(ActionAudit.MODIFICATION, modifiee, avant, r);
+        return r;
     }
 
     // Supprimer une convention
     public void supprimer(Long id) {
         Convention convention = trouverConvention(id);
 
+        ConventionResponseDto avant = new ConventionResponseDto(convention);
         supprimerFichierPhysique(convention.getFichierPdfPath());
 
         conventionRepository.delete(convention);
+        journal(ActionAudit.SUPPRESSION, convention, avant, null);
     }
 
     // Ajouter ou remplacer le PDF

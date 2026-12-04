@@ -31,6 +31,7 @@ class CompteAdminServiceTest {
     @Mock ChercheurRepository chercheurRepository;
     @Mock PasswordEncoder passwordEncoder;
     @Mock RefreshTokenService refreshTokenService;
+    @Mock org.projetweb.projetweb.service.audit.AuditService audit;
     @InjectMocks CompteAdminService service;
 
     final Compte admin = compte(2L, Role.ROLE_ADMIN);

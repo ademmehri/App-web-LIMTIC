@@ -1,5 +1,10 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.DomaineDtos.CreationDomaineRequest;
 import org.projetweb.projetweb.dto.DomaineDtos.ModificationDomaineRequest;
@@ -19,6 +24,19 @@ public class DomaineService {
 
     private final DomaineRepository domaineRepository;
     private final ChercheurRepository chercheurRepository;
+    private final AuditService audit;
+
+    /** État journalisé d'un axe (responsables : identifiants des fiches chercheurs). */
+    static java.util.Map<String, Object> etat(Domaine d) {
+        return DonneesAudit.etat("nom", d.getNom(), "description", d.getDescription(),
+                "descriptionPourClassement", d.getDescriptionPourClassement(),
+                "responsables", d.getResponsables() == null ? null
+                        : d.getResponsables().stream().map(r -> r.getId()).toList());
+    }
+
+    private void journal(ActionAudit action, Domaine d, Object avant, Object apres) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.AXE, d.getId(), d.getNom()).avant(avant).apres(apres));
+    }
 
     public Domaine creerDomaine(CreationDomaineRequest request) {
         if (domaineRepository.existsByNom(request.getNom())) {
@@ -32,7 +50,9 @@ public class DomaineService {
                 .responsables(chargerResponsables(request.getResponsableIds()))
                 .build();
 
-        return domaineRepository.save(domaine);
+        Domaine cree = domaineRepository.save(domaine);
+        journal(ActionAudit.CREATION, cree, null, etat(cree));
+        return cree;
     }
 
     public Optional<Domaine> obtenirDomaine(Long id) {
@@ -45,6 +65,7 @@ public class DomaineService {
 
     public Domaine modifierDomaine(Long id, ModificationDomaineRequest request) {
         return domaineRepository.findById(id).map(domaine -> {
+            java.util.Map<String, Object> avant = etat(domaine);
             if (request.getNom() != null && !request.getNom().isBlank()) {
                 if (!request.getNom().equals(domaine.getNom()) &&
                         domaineRepository.existsByNom(request.getNom())) {
@@ -62,15 +83,18 @@ public class DomaineService {
             if (request.getResponsableIds() != null) {
                 domaine.setResponsables(chargerResponsables(request.getResponsableIds()));
             }
-            return domaineRepository.save(domaine);
+            Domaine modifie = domaineRepository.save(domaine);
+            journal(ActionAudit.MODIFICATION, modifie, avant, etat(modifie));
+            return modifie;
         }).orElseThrow(() -> new IllegalArgumentException("Domaine non trouvé avec l'ID : " + id));
     }
 
     public void supprimerDomaine(Long id) {
-        if (!domaineRepository.existsById(id)) {
-            throw new IllegalArgumentException("Domaine non trouvé avec l'ID : " + id);
-        }
+        Domaine d = domaineRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Domaine non trouvé avec l'ID : " + id));
+        java.util.Map<String, Object> avant = etat(d);
         domaineRepository.deleteById(id);
+        journal(ActionAudit.SUPPRESSION, d, avant, null);
     }
 
     public List<Domaine> obtenirDomainesParIds(List<Long> ids) {

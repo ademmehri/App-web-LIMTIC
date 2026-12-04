@@ -1,5 +1,10 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.ChercheurDtos.CreationChercheurRequest;
@@ -37,6 +42,29 @@ public class ChercheurService {
     private final PasswordEncoder passwordEncoder;
     private final CinService cinService;
     private final WorkflowService workflow;
+    private final AuditService audit;
+
+    /** État journalisé d'une fiche chercheur (CIN masqué par le journal). */
+    static java.util.Map<String, Object> etat(Chercheur c) {
+        Compte compte = c.getCompte();
+        return DonneesAudit.etat(
+                "nom", compte == null ? null : compte.getNom(), "prenom", compte == null ? null : compte.getPrenom(),
+                "email", compte == null ? null : compte.getEmail(), "telephone", c.getTelephone(),
+                "institution", c.getInstitution(), "grade", c.getGrade(), "specialite", c.getSpecialite(),
+                "bureau", c.getBureau(), "orcid", c.getOrcid(), "googleScholarUrl", c.getGoogleScholarUrl(),
+                "researchGateUrl", c.getResearchGateUrl(), "linkedinUrl", c.getLinkedinUrl(),
+                "biographie", c.getBiographie(), "photoUrl", c.getPhotoUrl(), "statut", c.getStatut(),
+                "categorie", c.getCategorie(), "dateEntree", c.getDateEntree(), "dateSortie", c.getDateSortie(),
+                "etablissement", c.getEtablissement() == null ? null : c.getEtablissement().getNom(),
+                "axes", c.getDomaines() == null ? null : c.getDomaines().stream().map(Domaine::getNom).toList(),
+                "directeur", c.getDirecteur(), "cin", c.getCin());
+    }
+
+    private void journal(ActionAudit action, Chercheur c, Object avant, Object apres) {
+        Compte compte = c.getCompte();
+        String libelle = compte == null ? "Chercheur " + c.getId() : (compte.getPrenom() + " " + compte.getNom()).trim();
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.CHERCHEUR, c.getId(), libelle).avant(avant).apres(apres));
+    }
 
     /** Champs optionnels du profil, communs a la creation et a la modification. */
     private record Profil(
@@ -99,7 +127,9 @@ public class ChercheurService {
                 request.getDirecteur(), request.getMotDuDirecteur()));
 
         compteRepository.save(compte);
-        return chercheurRepository.save(chercheur);
+        Chercheur cree = chercheurRepository.save(chercheur);
+        journal(ActionAudit.CREATION, cree, null, etat(cree));
+        return cree;
     }
 
     // ─── Modifier (admin) ──────────────────────────────────────────────────
@@ -108,6 +138,7 @@ public class ChercheurService {
     public Chercheur modifierChercheur(Long id, ModificationChercheurRequest request) {
         Chercheur chercheur = chercheurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Chercheur", id));
+        java.util.Map<String, Object> avant = etat(chercheur);
         workflow.preparerModification(chercheur);   // <-- AJOUTER
 
         Compte compte = chercheur.getCompte();
@@ -150,7 +181,9 @@ public class ChercheurService {
                 request.getDateSortie(), request.getEtablissementId(), request.getCin(),
                 request.getDirecteur(), request.getMotDuDirecteur()));
 
-        return chercheurRepository.save(chercheur);
+        Chercheur modifie = chercheurRepository.save(chercheur);
+        journal(ActionAudit.MODIFICATION, modifie, avant, etat(modifie));
+        return modifie;
     }
 
     // ─── I-10 : le chercheur connecte modifie sa propre fiche ──────────────
@@ -164,6 +197,7 @@ public class ChercheurService {
     @Transactional
     public Chercheur modifierMaFiche(Compte compte, ModificationMaFicheRequest r) {
         Chercheur c = trouverParCompte(compte);
+        java.util.Map<String, Object> avant = etat(c);
 
         if (notBlank(r.telephone())) {
             verifierTelephone(c, r.telephone());
@@ -178,7 +212,9 @@ public class ChercheurService {
         if (notBlank(r.linkedinUrl())) c.setLinkedinUrl(r.linkedinUrl().trim());
         if (notBlank(r.photoUrl())) c.setPhotoUrl(r.photoUrl().trim());
 
-        return chercheurRepository.save(c);
+        Chercheur modifie = chercheurRepository.save(c);
+        journal(ActionAudit.MODIFICATION, modifie, avant, etat(modifie));
+        return modifie;
     }
 
     @Transactional
@@ -187,7 +223,9 @@ public class ChercheurService {
                 .orElseThrow(() -> new ResourceNotFoundException("Chercheur", id));
 
         Compte compte = chercheur.getCompte();
+        java.util.Map<String, Object> avant = etat(chercheur);
         chercheurRepository.delete(chercheur);
+        journal(ActionAudit.SUPPRESSION, chercheur, avant, null);
         if (compte != null) {
             compteRepository.delete(compte);
         }

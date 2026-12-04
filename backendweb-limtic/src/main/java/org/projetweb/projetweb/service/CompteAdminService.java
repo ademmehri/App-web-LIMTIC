@@ -1,5 +1,9 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.projetweb.projetweb.dto.AuthDtoss.CompteDto;
@@ -40,6 +44,7 @@ public class CompteAdminService {
     private final ChercheurRepository chercheurRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
+    private final AuditService audit;
 
     @Transactional(readOnly = true)
     public List<CompteDto> lister() {
@@ -68,14 +73,34 @@ public class CompteAdminService {
                 .role(role)
                 .actif(true)
                 .build();
-        return CompteDto.de(compteRepository.save(compte));
+        CompteDto cree = CompteDto.de(compteRepository.save(compte));
+        journal(ActionAudit.CREATION, cree, null, cree, null);
+        return cree;
+    }
+
+    private void journal(ActionAudit action, CompteDto cible, CompteDto avant, CompteDto apres, String motif) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.COMPTE, cible.id(), cible.email())
+                .avant(avant).apres(apres).motif(motif));
     }
 
     public CompteDto modifier(Long id, ModificationCompteRequest r, Compte acteur) {
         Compte cible = charger(id);
         protegerDirecteur(cible, acteur);
+        CompteDto avant = CompteDto.de(cible);
         appliquerIdentite(cible, r);
-        return CompteDto.de(compteRepository.save(cible));
+        CompteDto apres = CompteDto.de(compteRepository.save(cible));
+        journal(ActionAudit.MODIFICATION, apres, avant, apres, null);
+        return apres;
+    }
+
+    /** PUT /api/compte/moi : le compte connecté modifie son identité (journalisé). */
+    public Compte modifierMoi(Compte compte, ModificationCompteRequest r) {
+        CompteDto avant = CompteDto.de(compte);
+        appliquerIdentite(compte, r);
+        Compte enregistre = compteRepository.save(compte);
+        CompteDto apres = CompteDto.de(enregistre);
+        journal(ActionAudit.MODIFICATION, apres, avant, apres, "Profil modifié par son titulaire");
+        return enregistre;
     }
 
     /** Applique nom, prénom et e-mail ; un changement d'e-mail invalide les sessions du compte. */
@@ -98,19 +123,25 @@ public class CompteAdminService {
         refuserSoiMeme(cible, acteur, "modifier votre propre rôle");
         protegerDirecteur(cible, acteur);
         if (nouveau == Role.ROLE_DIRECTEUR) verifierPromotionDirecteur(cible, acteur);
+        CompteDto avant = CompteDto.de(cible);
         cible.setRole(nouveau);
         refreshTokenService.supprimerParCompte(cible);
         log.info("Rôle du compte [id={}] changé en {} par le compte [id={}]", id, nouveau, acteur.getId());
-        return CompteDto.de(compteRepository.save(cible));
+        CompteDto apres = CompteDto.de(compteRepository.save(cible));
+        journal(ActionAudit.MODIFICATION, apres, avant, apres, "Rôle : " + nouveau);
+        return apres;
     }
 
     public CompteDto changerActif(Long id, boolean actif, Compte acteur) {
         Compte cible = charger(id);
         if (!actif) refuserSoiMeme(cible, acteur, "désactiver votre propre compte");
         protegerDirecteur(cible, acteur);
+        CompteDto avant = CompteDto.de(cible);
         cible.setActif(actif);
         if (!actif) refreshTokenService.supprimerParCompte(cible);
-        return CompteDto.de(compteRepository.save(cible));
+        CompteDto apres = CompteDto.de(compteRepository.save(cible));
+        journal(ActionAudit.MODIFICATION, apres, avant, apres, actif ? "Compte activé" : "Compte désactivé");
+        return apres;
     }
 
     public void supprimer(Long id, Compte acteur) {
@@ -118,7 +149,9 @@ public class CompteAdminService {
         refuserSoiMeme(cible, acteur, "supprimer votre propre compte");
         protegerDirecteur(cible, acteur);
         refreshTokenService.supprimerParCompte(cible);
+        CompteDto avant = CompteDto.de(cible);
         compteRepository.delete(cible);
+        journal(ActionAudit.SUPPRESSION, avant, avant, null, null);
     }
 
     // ─── Règles ──────────────────────────────────────────────────────────

@@ -1,5 +1,10 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.MembreDtos.MasterienAdminDto;
 import org.projetweb.projetweb.dto.MembreDtos.MasterienPublicDto;
@@ -29,6 +34,12 @@ public class MasterienService {
     private final CinService cinService;
     private final MembreMapper mapper;
     private final WorkflowService workflow;
+    private final AuditService audit;
+
+    private void journal(ActionAudit action, Masterien m, Object avant, Object apres) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.MASTERIEN, m.getId(),
+                (m.getPrenom() + " " + m.getNom()).trim()).avant(avant).apres(apres));
+    }
 
     // ─── Admin ─────────────────────────────────────────────────────────────
 
@@ -49,19 +60,29 @@ public class MasterienService {
     public MasterienAdminDto creer(MasterienRequest r) {
         Masterien m = new Masterien();
         appliquer(m, r, true);
-        return mapper.masterienAdmin(repository.save(m));
+        Masterien cree = repository.save(m);
+        MasterienAdminDto dto = mapper.masterienAdmin(cree);
+        journal(ActionAudit.CREATION, cree, null, dto);
+        return dto;
     }
 
     public MasterienAdminDto modifier(Long id, MasterienRequest r) {
         Masterien m = trouver(id);
+        MasterienAdminDto avant = mapper.masterienAdmin(m);
         workflow.preparerModification(m);          // <-- AJOUTER
         appliquer(m, r, false);
-        return mapper.masterienAdmin(repository.save(m));
+        Masterien modifie = repository.save(m);
+        MasterienAdminDto dto = mapper.masterienAdmin(modifie);
+        journal(ActionAudit.MODIFICATION, modifie, avant, dto);
+        return dto;
     }
 
     public void supprimer(Long id) {
-        repository.delete(trouver(id));
+        Masterien supprime = trouver(id);
+        MasterienAdminDto avant = mapper.masterienAdmin(supprime);
+        repository.delete(supprime);
         repository.flush();
+        journal(ActionAudit.SUPPRESSION, supprime, avant, null);
     }
 
     // ─── Chercheur connecte (encadrant) ────────────────────────────────────
@@ -80,7 +101,9 @@ public class MasterienService {
 
         Masterien m = new Masterien();
         appliquer(m, r.avecEncadrants(new ArrayList<>(ids)), true);
-        return mapper.masterienPublic(repository.save(m));
+        Masterien cree = repository.save(m);
+        journal(ActionAudit.CREATION, cree, null, mapper.masterienAdmin(cree));
+        return mapper.masterienPublic(cree);
     }
 
     public MasterienPublicDto modifierPourChercheur(Chercheur c, Long id, MasterienRequest r) {
@@ -89,9 +112,12 @@ public class MasterienService {
         if (!encadre) {
             throw new AccessDeniedException("Cet étudiant n'est pas encadré par vous.");
         }
+        Object avant = mapper.masterienAdmin(m);
         workflow.preparerModification(m);          // <-- AJOUTER
         appliquer(m, r.avecEncadrants(null), false);
-        return mapper.masterienPublic(repository.save(m));
+        Masterien modifie = repository.save(m);
+        journal(ActionAudit.MODIFICATION, modifie, avant, mapper.masterienAdmin(modifie));
+        return mapper.masterienPublic(modifie);
     }
 
     // ─── Interne ───────────────────────────────────────────────────────────

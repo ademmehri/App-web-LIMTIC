@@ -44,7 +44,7 @@ class AuthServiceConnexionTest {
     @BeforeEach
     void init() {
         service = new AuthService(compteRepository, mock(DomaineRepository.class), passwordEncoder, jwtService,
-                authenticationManager, refreshTokenService, limiteur);
+                authenticationManager, refreshTokenService, limiteur, mock(org.projetweb.projetweb.service.audit.AuditService.class));
         when(jwtService.generateToken(any())).thenReturn("jeton-acces");
         when(jwtService.getExpirationSecondes()).thenReturn(86400L);
         when(refreshTokenService.creerRefreshToken(any()))

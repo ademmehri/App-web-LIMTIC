@@ -1,5 +1,10 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.projetweb.projetweb.dto.PublicationDtos.*;
@@ -28,6 +33,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class PublicationService {
+
+    private final AuditService audit;
 
     private final PublicationRepository publicationRepository;
 
@@ -67,7 +74,9 @@ public class PublicationService {
         Publication sauvegardee = publicationRepository.save(publication);
         log.info("Publication créée [id={}] par le compte [id={}]",
                 sauvegardee.getId(), compte.getId());
-        return versResponse(sauvegardee);
+        PublicationResponse cree = versResponse(sauvegardee);
+        journal(ActionAudit.CREATION, sauvegardee, null, cree, null);
+        return cree;
     }
 
     // ─── Lecture ──────────────────────────────────────────────────────────────
@@ -116,6 +125,7 @@ public class PublicationService {
                                         Compte compte) {
         Publication publication = trouverEntiteParId(id);
         verifierPropriete(publication, compte);
+        PublicationResponse avant = versResponse(publication);
 
         // Vérification DOI unique si changé
         if (StringUtils.hasText(request.getDoi()) &&
@@ -142,7 +152,10 @@ public class PublicationService {
         }
 
         log.info("Publication modifiée [id={}] par le compte [id={}]", id, compte.getId());
-        return versResponse(publicationRepository.save(publication));
+        Publication enregistree = publicationRepository.save(publication);
+        PublicationResponse apres = versResponse(enregistree);
+        journal(ActionAudit.MODIFICATION, enregistree, avant, apres, null);
+        return apres;
     }
 
     // ─── Suppression ──────────────────────────────────────────────────────────
@@ -151,16 +164,20 @@ public class PublicationService {
     public void supprimer(Long id, Compte compte) {
         Publication publication = trouverEntiteParId(id);
         verifierPropriete(publication, compte);
+        PublicationResponse avant = versResponse(publication);
         supprimerAncienFichier(publication.getCheminFichierPdf());
         publicationRepository.delete(publication);
+        journal(ActionAudit.SUPPRESSION, publication, avant, null, null);
         log.info("Publication supprimée [id={}] par le compte [id={}]", id, compte.getId());
     }
 
     @Transactional
     public void supprimerParAdmin(Long id) {
         Publication publication = trouverEntiteParId(id);
+        PublicationResponse avant = versResponse(publication);
         supprimerAncienFichier(publication.getCheminFichierPdf());
         publicationRepository.delete(publication);
+        journal(ActionAudit.SUPPRESSION, publication, avant, null, null);
         log.info("Publication supprimée [id={}] par un administrateur", id);
     }
 
@@ -169,9 +186,23 @@ public class PublicationService {
     @Transactional
     public PublicationResponse changerStatut(Long id, ChangerStatutRequest request) {
         Publication publication = trouverEntiteParId(id);
+        StatutPublication ancien = publication.getStatut();
         publication.setStatut(request.getStatut());
         log.info("Statut de la publication [id={}] changé en {}", id, request.getStatut());
-        return versResponse(publicationRepository.save(publication));
+        Publication enregistree = publicationRepository.save(publication);
+        ActionAudit action = switch (request.getStatut()) {
+            case PUBLIEE -> ActionAudit.VALIDATION;
+            case REJETEE -> ActionAudit.REJET;
+            default -> ActionAudit.MODIFICATION;
+        };
+        journal(action, enregistree, DonneesAudit.etat("statut", ancien == null ? null : ancien.name()),
+                DonneesAudit.etat("statut", request.getStatut().name()), request.getMotif());
+        return versResponse(enregistree);
+    }
+
+    private void journal(ActionAudit action, Publication p, Object avant, Object apres, String motif) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.PUBLICATION, p.getId(), p.getTitre())
+                .avant(avant).apres(apres).motif(motif));
     }
 
     // ─── Téléchargement du fichier PDF ────────────────────────────────────────

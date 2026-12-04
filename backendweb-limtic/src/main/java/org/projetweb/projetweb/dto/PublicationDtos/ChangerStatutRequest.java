@@ -12,4 +12,7 @@ public class ChangerStatutRequest {
 
     @NotNull(message = "Le statut est obligatoire")
     private StatutPublication statut;
+
+    /** Motif d'un rejet (obligatoire pour REJETEE), enregistré dans le journal d'audit. */
+    private String motif;
 }

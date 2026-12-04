@@ -7,7 +7,6 @@ import org.projetweb.projetweb.dto.AuthDtoss.*;
 import org.projetweb.projetweb.dto.DomaineDtos.DomaineSimpleDto;
 import org.projetweb.projetweb.dto.DomaineDtos.DomainesInteretsRequest;
 import org.projetweb.projetweb.model.Compte;
-import org.projetweb.projetweb.repository.CompteRepository;
 import org.projetweb.projetweb.service.AuthService;
 import org.projetweb.projetweb.service.CompteAdminService;
 import org.springframework.http.HttpStatus;
@@ -30,7 +29,6 @@ public class CompteController {
 
     private final AuthService        authService;
     private final CompteAdminService compteAdminService;
-    private final CompteRepository   compteRepository;
 
     // =========================================================================
     //  PROFIL UTILISATEUR  — /api/compte
@@ -48,8 +46,7 @@ public class CompteController {
     public ResponseEntity<AuthResponse> modifierProfil(
             @AuthenticationPrincipal Compte compte,
             @Valid @RequestBody ModificationCompteRequest request) {
-        compteAdminService.appliquerIdentite(compte, request);
-        compteRepository.save(compte);
+        compteAdminService.modifierMoi(compte, request);
         return ResponseEntity.ok(authService.regenererTokens(compte));
     }
 

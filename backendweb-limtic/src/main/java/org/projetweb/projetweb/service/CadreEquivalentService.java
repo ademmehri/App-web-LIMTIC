@@ -1,5 +1,10 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.MembreDtos.CadreAdminDto;
 import org.projetweb.projetweb.dto.MembreDtos.CadreRequest;
@@ -22,6 +27,12 @@ public class CadreEquivalentService {
     private final CinService cinService;
     private final MembreMapper mapper;
     private final WorkflowService workflow;
+    private final AuditService audit;
+
+    private void journal(ActionAudit action, CadreEquivalent c, Object avant, Object apres) {
+        audit.enregistrer(EvenementAudit.de(action, TypeAudit.CADRE, c.getId(),
+                (c.getPrenom() + " " + c.getNom()).trim()).avant(avant).apres(apres));
+    }
 
     @Transactional(readOnly = true)
     public List<CadreAdminDto> lister(String q) {
@@ -40,19 +51,29 @@ public class CadreEquivalentService {
     public CadreAdminDto creer(CadreRequest r) {
         CadreEquivalent c = new CadreEquivalent();
         appliquer(c, r, true);
-        return mapper.cadreAdmin(repository.save(c));
+        CadreEquivalent cree = repository.save(c);
+        CadreAdminDto dto = mapper.cadreAdmin(cree);
+        journal(ActionAudit.CREATION, cree, null, dto);
+        return dto;
     }
 
     public CadreAdminDto modifier(Long id, CadreRequest r) {
         CadreEquivalent c = trouver(id);
+        CadreAdminDto avant = mapper.cadreAdmin(c);
         workflow.preparerModification(c);          // <-- AJOUTER
         appliquer(c, r, false);
-        return mapper.cadreAdmin(repository.save(c));
+        CadreEquivalent modifie = repository.save(c);
+        CadreAdminDto dto = mapper.cadreAdmin(modifie);
+        journal(ActionAudit.MODIFICATION, modifie, avant, dto);
+        return dto;
     }
 
     public void supprimer(Long id) {
-        repository.delete(trouver(id));
+        CadreEquivalent supprime = trouver(id);
+        CadreAdminDto avant = mapper.cadreAdmin(supprime);
+        repository.delete(supprime);
         repository.flush();
+        journal(ActionAudit.SUPPRESSION, supprime, avant, null);
     }
 
     private CadreEquivalent trouver(Long id) {

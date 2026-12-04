@@ -1,5 +1,11 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.OrigineAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
+import org.projetweb.projetweb.dto.AuthDtoss.CompteDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.projetweb.projetweb.dto.AuthDtoss.*;
@@ -41,6 +47,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final RefreshTokenService refreshTokenService;
     private final LimiteurConnexion   limiteurConnexion;
+    private final AuditService        audit;
 
     // =========================================================================
     //  INSCRIPTION
@@ -68,6 +75,8 @@ public class AuthService {
                 .build();
 
         compteRepository.save(compte);
+        audit.enregistrer(EvenementAudit.de(ActionAudit.CREATION, TypeAudit.COMPTE, compte.getId(), compte.getEmail())
+                .par(compte).motif("Inscription").apres(CompteDto.de(compte)));
         log.info("Nouvel utilisateur inscrit : {} — {} domaine(s) sélectionné(s)",
                 compte.getEmail(), domaines.size());
 
@@ -85,7 +94,12 @@ public class AuthService {
      */
     public AuthResponse connecter(ConnexionRequest request, String ip) {
         String email = request.getEmail();
-        limiteurConnexion.verifier(email, ip);
+        try {
+            limiteurConnexion.verifier(email, ip);
+        } catch (RuntimeException e) {
+            echecConnexion(email, "Trop de tentatives");
+            throw e;
+        }
 
         Authentication auth;
         try {
@@ -96,19 +110,32 @@ public class AuthService {
             boolean motDePasseCorrect = compteRepository.findByEmail(email)
                     .map(c -> passwordEncoder.matches(request.getMotDePasse(), c.getMotDePasse()))
                     .orElse(false);
-            if (motDePasseCorrect) throw new CompteDesactiveException();
+            if (motDePasseCorrect) {
+                echecConnexion(email, "Compte désactivé");
+                throw new CompteDesactiveException();
+            }
             limiteurConnexion.echec(email, ip);
+            echecConnexion(email, "Identifiants invalides");
             throw new BadCredentialsException("Identifiants invalides");
         } catch (AuthenticationException e) {
             limiteurConnexion.echec(email, ip);
+            echecConnexion(email, "Identifiants invalides");
             throw new BadCredentialsException("Identifiants invalides");
         }
 
         Compte compte = (Compte) auth.getPrincipal();
         limiteurConnexion.succes(email);
         log.info("Connexion réussie : compte [id={}]", compte.getId());
+        audit.enregistrer(EvenementAudit.de(ActionAudit.CONNEXION, TypeAudit.COMPTE, compte.getId(), compte.getEmail())
+                .par(compte));
 
         return construireAuthResponse(compte);
+    }
+
+    /** Connexion refusée : e-mail saisi (jamais le mot de passe), sans compte associé. */
+    private void echecConnexion(String email, String raison) {
+        audit.enregistrer(EvenementAudit.de(ActionAudit.CONNEXION_ECHOUEE, TypeAudit.COMPTE, null, email)
+                .motif(raison).origine(OrigineAudit.BACK_OFFICE));
     }
 
     // =========================================================================
@@ -139,6 +166,8 @@ public class AuthService {
         if (compte == null) return; // jeton absent ou expiré : rien à invalider
         refreshTokenService.supprimerParCompte(compte);
         log.info("Déconnexion : {}", compte.getEmail());
+        audit.enregistrer(EvenementAudit.de(ActionAudit.DECONNEXION, TypeAudit.COMPTE, compte.getId(), compte.getEmail())
+                .par(compte));
     }
 
     // =========================================================================
@@ -170,6 +199,8 @@ public class AuthService {
         compteRepository.save(compte);
         // Forcer la reconnexion (refresh token invalidé)
         refreshTokenService.supprimerParCompte(compte);
+        audit.enregistrer(EvenementAudit.de(ActionAudit.MODIFICATION, TypeAudit.COMPTE, compte.getId(), compte.getEmail())
+                .par(compte).motif("Mot de passe modifié"));
     }
 
     // =========================================================================
