@@ -124,7 +124,7 @@ public class AuthService {
         }
 
         Compte compte = (Compte) auth.getPrincipal();
-        limiteurConnexion.succes(email);
+        limiteurConnexion.succes(email, ip);
         log.info("Connexion réussie : compte [id={}]", compte.getId());
         audit.enregistrer(EvenementAudit.de(ActionAudit.CONNEXION, TypeAudit.COMPTE, compte.getId(), compte.getEmail())
                 .par(compte));

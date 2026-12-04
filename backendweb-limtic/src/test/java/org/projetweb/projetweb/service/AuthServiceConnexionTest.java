@@ -109,7 +109,7 @@ class AuthServiceConnexionTest {
                     .isInstanceOf(BadCredentialsException.class);
         }
 
-        assertThatThrownBy(() -> service.connecter(requete("l.haddad@isi.utm.tn", "bon"), "2.2.2.2"))
+        assertThatThrownBy(() -> service.connecter(requete("l.haddad@isi.utm.tn", "bon"), "1.1.1.1")) // même couple IP + e-mail (BUG-35)
                 .isInstanceOf(TropDeTentativesException.class)
                 .satisfies(e -> assertThat(((TropDeTentativesException) e).getAttenteSecondes()).isPositive());
         verify(authenticationManager, times(5)).authenticate(any());

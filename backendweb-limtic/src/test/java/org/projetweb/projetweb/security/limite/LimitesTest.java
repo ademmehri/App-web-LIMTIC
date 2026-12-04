@@ -38,40 +38,49 @@ class LimitesTest {
         SecurityContextHolder.clearContext();
     }
 
-    // ─── Connexion : 5 échecs par e-mail et par IP en 15 minutes ─────────
+    // ─── Connexion (BUG-35) : 5 échecs par couple IP + e-mail, 30 par IP, en 15 minutes ─────────
 
     @Test
-    void cinqEchecsParEmailBloquentPuisLaFenetreExpire() {
-        LimiteurConnexion l = new LimiteurConnexion(5, Duration.ofMinutes(15), horloge);
-        for (int i = 0; i < 4; i++) l.echec("L.Haddad@isi.utm.tn", "10.0.0." + i);
-        assertThatCode(() -> l.verifier("l.haddad@isi.utm.tn", "10.0.0.9")).doesNotThrowAnyException();
+    void cinqEchecsDuCoupleBloquentCeCoupleSeulementPuisLaFenetreExpire() {
+        LimiteurConnexion l = new LimiteurConnexion(5, 30, Duration.ofMinutes(15), horloge);
+        for (int i = 0; i < 4; i++) l.echec("L.Haddad@isi.utm.tn", "10.0.0.1");
+        assertThatCode(() -> l.verifier("l.haddad@isi.utm.tn", "10.0.0.1")).doesNotThrowAnyException();
 
-        l.echec("l.haddad@isi.utm.tn", "10.0.0.5");
-        assertThatThrownBy(() -> l.verifier("l.haddad@isi.utm.tn", "10.0.0.9"))
+        l.echec("l.haddad@isi.utm.tn", "10.0.0.1");
+        assertThatThrownBy(() -> l.verifier("l.haddad@isi.utm.tn", "10.0.0.1"))
                 .isInstanceOf(TropDeTentativesException.class)
                 .satisfies(e -> assertThat(((TropDeTentativesException) e).getAttenteSecondes()).isBetween(1L, 900L));
+        // Même IP, autre compte : non bloqué ; même compte, autre IP : non bloqué
+        assertThatCode(() -> l.verifier("autre@isi.utm.tn", "10.0.0.1")).doesNotThrowAnyException();
+        assertThatCode(() -> l.verifier("l.haddad@isi.utm.tn", "10.0.0.2")).doesNotThrowAnyException();
 
         horloge.avancer(Duration.ofMinutes(15).plusSeconds(1));
-        assertThatCode(() -> l.verifier("l.haddad@isi.utm.tn", "10.0.0.9")).doesNotThrowAnyException();
+        assertThatCode(() -> l.verifier("l.haddad@isi.utm.tn", "10.0.0.1")).doesNotThrowAnyException();
     }
 
     @Test
-    void cinqEchecsDepuisUneIpBloquentTousLesEmails() {
-        LimiteurConnexion l = new LimiteurConnexion(5, Duration.ofMinutes(15), horloge);
-        for (int i = 0; i < 5; i++) l.echec("compte" + i + "@x.tn", "196.203.12.4");
+    void trenteEchecsDepuisUneIpBloquentLesNouveauxCouplesPasLesComptesConnus() {
+        LimiteurConnexion l = new LimiteurConnexion(5, 30, Duration.ofMinutes(15), horloge);
+        l.succes("connu@x.tn", "196.203.12.4");
+        for (int i = 0; i < 29; i++) l.echec("compte" + i + "@x.tn", "196.203.12.4");
+        assertThatCode(() -> l.verifier("autre@x.tn", "196.203.12.4")).doesNotThrowAnyException();
 
+        l.echec("compte29@x.tn", "196.203.12.4");
         assertThatThrownBy(() -> l.verifier("autre@x.tn", "196.203.12.4"))
                 .isInstanceOf(TropDeTentativesException.class);
+        // Un compte déjà connecté depuis cette IP n'est pas bloqué par les échecs des autres
+        assertThatCode(() -> l.verifier("connu@x.tn", "196.203.12.4")).doesNotThrowAnyException();
         assertThatCode(() -> l.verifier("autre@x.tn", "196.203.12.5")).doesNotThrowAnyException();
     }
 
     @Test
-    void succesEffaceLesEchecsDeLEmailMaisPasCeuxDeLIp() {
-        LimiteurConnexion l = new LimiteurConnexion(5, Duration.ofMinutes(15), horloge);
-        for (int i = 0; i < 5; i++) l.echec("a@x.tn", "1.1.1.1");
-        l.succes("a@x.tn");
-
-        assertThatCode(() -> l.verifier("a@x.tn", "2.2.2.2")).doesNotThrowAnyException();
+    void succesRemetLeCoupleAZero() {
+        LimiteurConnexion l = new LimiteurConnexion(5, 30, Duration.ofMinutes(15), horloge);
+        for (int i = 0; i < 4; i++) l.echec("a@x.tn", "1.1.1.1");
+        l.succes("a@x.tn", "1.1.1.1");
+        for (int i = 0; i < 4; i++) l.echec("a@x.tn", "1.1.1.1");
+        assertThatCode(() -> l.verifier("a@x.tn", "1.1.1.1")).doesNotThrowAnyException();
+        l.echec("a@x.tn", "1.1.1.1");
         assertThatThrownBy(() -> l.verifier("a@x.tn", "1.1.1.1")).isInstanceOf(TropDeTentativesException.class);
     }
 
