@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.PublicationDtos.*;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.Publication.StatutPublication;
-import org.projetweb.projetweb.service.IaService;
 import org.projetweb.projetweb.service.PublicationService;
 import org.projetweb.projetweb.service.ProprieteContenuService;
 import org.springframework.core.io.Resource;
@@ -30,8 +29,6 @@ public class PublicationController {
 
     private final PublicationService publicationService;
     private final ProprieteContenuService propriete;
-    private final IaService iaService;
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PublicationController.class);
 
     // =========================================================================
     // ACCÈS PUBLIC — /api/publications  (GET sans authentification)
@@ -43,8 +40,17 @@ public class PublicationController {
      * Liste toutes les publications avec statut PUBLIEE (accès libre).
      */
     @GetMapping("/api/publications")
-    public ResponseEntity<List<PublicationResponse>> listerPubliees() {
-        return ResponseEntity.ok(publicationService.listerPubliees());
+    public ResponseEntity<List<PublicationResponse>> listerPubliees(
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Integer annee,
+            @RequestParam(required = false) Integer depuis,
+            @RequestParam(required = false) Integer jusqua,
+            @RequestParam(required = false) Long axe,
+            @RequestParam(required = false) String indexation,
+            @RequestParam(required = false) String q,
+            @AuthenticationPrincipal Compte lecteur) {
+        return ResponseEntity.ok(publicationService.listerPubliees(lecteur,
+                new PublicationService.FiltrePublications(type, annee, depuis, jusqua, axe, indexation, q)));
     }
 
     /**
@@ -52,8 +58,9 @@ public class PublicationController {
      * Consulter le détail d'une publication publiée (accès libre).
      */
     @GetMapping("/api/publications/{id}")
-    public ResponseEntity<PublicationResponse> consulter(@PathVariable Long id) {
-        return ResponseEntity.ok(publicationService.trouverParId(id));
+    public ResponseEntity<PublicationResponse> consulter(@PathVariable Long id, @AuthenticationPrincipal Compte lecteur) {
+        // Une publication non validée (ou privée) n'existe que pour ses auteurs et l'administration
+        return ResponseEntity.ok(publicationService.trouverVisible(id, lecteur));
     }
 
     /**
@@ -62,8 +69,8 @@ public class PublicationController {
      */
     @GetMapping("/api/publications/recherche")
     public ResponseEntity<List<PublicationResponse>> rechercherParMotCle(
-            @RequestParam String motCle) {
-        return ResponseEntity.ok(publicationService.rechercherParMotCle(motCle));
+            @RequestParam String motCle, @AuthenticationPrincipal Compte lecteur) {
+        return ResponseEntity.ok(publicationService.rechercherParMotCle(motCle, lecteur));
     }
 
     /**
@@ -72,8 +79,8 @@ public class PublicationController {
      */
     @GetMapping("/api/publications/recherche/annee")
     public ResponseEntity<List<PublicationResponse>> rechercherParAnnee(
-            @RequestParam int annee) {
-        return ResponseEntity.ok(publicationService.rechercherParAnnee(annee));
+            @RequestParam int annee, @AuthenticationPrincipal Compte lecteur) {
+        return ResponseEntity.ok(publicationService.rechercherParAnnee(annee, lecteur));
     }
 
     /**
@@ -81,8 +88,9 @@ public class PublicationController {
      * Télécharger le fichier PDF d'une publication (accès libre).
      */
     @GetMapping("/api/publications/{id}/pdf")
-    public ResponseEntity<Resource> telechargerPdf(@PathVariable Long id) {
-        Path chemin = publicationService.obtenirCheminFichierPdf(id);
+    public ResponseEntity<Resource> telechargerPdf(@PathVariable Long id, @AuthenticationPrincipal Compte lecteur) {
+        // Visibilité : PDF public seulement en « PUBLIC » ; membres connectés pour « résumé seul » et « interne »
+        Path chemin = publicationService.obtenirCheminFichierPdf(id, lecteur);
         String nomFichier = publicationService.obtenirNomFichierPdf(id);
         try {
             Resource resource = new UrlResource(chemin.toUri());
@@ -109,11 +117,12 @@ public class PublicationController {
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PublicationResponse> soumettre(
             @Valid @ModelAttribute PublicationRequest request,
+            @RequestPart(value = "details", required = false) PublicationDetailsDto details,
             @RequestPart(value = "fichierPdf", required = false) MultipartFile fichierPdf,
             @AuthenticationPrincipal Compte compte) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(publicationService.creer(request, fichierPdf, compte));
+                .body(publicationService.creer(request, details, fichierPdf, compte));
     }
 
     /**
@@ -135,11 +144,12 @@ public class PublicationController {
     public ResponseEntity<PublicationResponse> modifier(
             @PathVariable Long id,
             @Valid @ModelAttribute PublicationRequest request,
+            @RequestPart(value = "details", required = false) PublicationDetailsDto details,
             @RequestPart(value = "fichierPdf", required = false) MultipartFile fichierPdf,
             @AuthenticationPrincipal Compte compte) {
         propriete.verifierPublication(id, compte);
         return ResponseEntity.ok(
-                publicationService.modifier(id, request, fichierPdf, compte));
+                publicationService.modifier(id, request, details, fichierPdf, compte));
     }
 
     /**
@@ -190,16 +200,8 @@ public class PublicationController {
     public ResponseEntity<PublicationResponse> changerStatut(
             @PathVariable Long id,
             @Valid @RequestBody ChangerStatutRequest request) {
-        PublicationResponse response = publicationService.changerStatut(id, request);
-        if (response.getStatut() == StatutPublication.PUBLIEE) {
-            // Indexation dans pgvector (recommandations, recherche par le sens) ; sans Ollama, la validation reste acquise.
-            try {
-                iaService.indexerPublication(response.getId(), response.getTitre(), response.getResume());
-            } catch (RuntimeException e) {
-                log.warn("Publication {} validée mais non indexée : {}", id, e.getMessage());
-            }
-        }
-        return ResponseEntity.ok(response);
+        // Le service indexe la publication validée dans pgvector (et la retire au rejet), après la transaction
+        return ResponseEntity.ok(publicationService.changerStatut(id, request));
     }
 
     /**

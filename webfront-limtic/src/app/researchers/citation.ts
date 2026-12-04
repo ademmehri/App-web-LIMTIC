@@ -6,6 +6,7 @@ const BIBTEX_TYPE: Record<ResearcherPublication['type'], string> = {
   CONFERENCE_INTERNATIONALE: 'inproceedings',
   CONFERENCE_NATIONALE: 'inproceedings',
   CHAPITRE: 'incollection',
+  OUVRAGE: 'book',
   RAPPORT: 'techreport',
 };
 
@@ -14,6 +15,7 @@ const VENUE_FIELD: Record<ResearcherPublication['type'], string> = {
   CONFERENCE_INTERNATIONALE: 'booktitle',
   CONFERENCE_NATIONALE: 'booktitle',
   CHAPITRE: 'booktitle',
+  OUVRAGE: 'publisher',
   RAPPORT: 'institution',
 };
 

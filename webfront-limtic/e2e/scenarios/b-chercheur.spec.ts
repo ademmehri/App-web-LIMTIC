@@ -73,21 +73,35 @@ test.describe('Parcours B — chercheur', () => {
     expect(pub, 'publication enregistrée').toBeTruthy();
     expect(pub.statut).toBe('EN_ATTENTE');
     ids['pubChercheur1'] = pub.id;
-    // Champs propres au type (revue, quartile), auteurs multiples et axe : conservés par le back ?
-    expect.soft(JSON.stringify(pub), 'revue conservée').toContain('Journal of Test Imaging');
-    expect.soft(JSON.stringify(pub), 'quartile Q1 conservé').toContain('Q1');
-    expect.soft(JSON.stringify(pub), 'auteur externe conservé').toContain('Externe');
-    expect.soft(pub.axes?.length ?? 0, 'axe conservé').toBeGreaterThan(0);
+    // Champs propres au type (revue, quartile), auteurs ordonnés et axe : conservés par le back (BUG-10)
+    expect(pub.type).toBe('REVUE');
+    expect(pub.venue, 'revue conservée').toBe('Journal of Test Imaging');
+    expect(pub.details.journal).toBe('Journal of Test Imaging');
+    expect(pub.classement, 'quartile Q1 conservé').toEqual({ systeme: 'SJR', niveau: 'Q1' });
+    const auteurs = pub.details.auteurs.map((a: any) => `${a.prenom} ${a.nom}`);
+    expect(auteurs[auteurs.length - 1], 'auteur externe conservé, en dernière position').toBe('Jean Externe');
+    expect(pub.details.auteurs.find((a: any) => /Bilel/.test(a.prenom))?.chercheurId, 'auteur interne relié à sa fiche').toBeTruthy();
+    expect(pub.axes?.map((a: any) => a.nom), 'axe conservé').toContain(loadState().axeNom);
     expect(issues.http).toEqual([]);
   });
 
   test('B3 — impossible de modifier la publication d’un autre chercheur (403)', async () => {
     const c2 = await loginAs('chercheur2');
     const ctx = await api(c2.accessToken);
-    // Le chercheur 2 crée sa propre publication (servira au rejet en C1)
+    // Le type et le support sont obligatoires (partie JSON « details », BUG-10)
+    const sansType = await ctx.post('/api/publications', { multipart: { titre: `Sans type ${RUN}`, resume: 'x', anneePublication: '2026' } });
+    expect(sansType.status(), 'publication sans type refusée').toBe(400);
+    const details = (d: object) => ({ name: 'details.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(d)) });
+    const sansRevue = await ctx.post('/api/publications', { multipart: {
+      titre: `Sans revue ${RUN}`, resume: 'x', anneePublication: '2026', details: details({ type: 'REVUE' }),
+    } });
+    expect(sansRevue.status(), 'article sans revue refusé').toBe(400);
+    // Le chercheur 2 crée sa propre publication (servira au rejet en C1) ; sans liste d'auteurs, il en est l'auteur
     const own = await json<any>(ctx.post('/api/publications', { multipart: {
       titre: `Publication à rejeter ${RUN}`, resume: 'Résumé de test.', anneePublication: '2026', motsCles: 'test',
+      details: details({ type: 'CONFERENCE_NATIONALE', conference: 'Colloque fictif e2e', lieu: 'Tunis' }),
     } }));
+    expect(own.details.auteurs).toHaveLength(1);
     ids['pubChercheur2'] = own.id;
     const res = await ctx.put(`/api/publications/${ids['pubChercheur1']}`, { multipart: {
       titre: 'Piratage', resume: 'x', anneePublication: '2026',

@@ -8,7 +8,8 @@ export type SearchLang = '' | 'fr' | 'en';
 export type SearchRanking = '' | 'q1q2' | 'core';
 /** `CONFERENCE` regroupe les conférences internationales et nationales. */
 export type SearchTypeFilter =
-  | '' | 'REVUE' | 'CONFERENCE' | 'CONFERENCE_INTERNATIONALE' | 'CONFERENCE_NATIONALE' | 'CHAPITRE' | 'THESE';
+  | '' | 'REVUE' | 'CONFERENCE' | 'CONFERENCE_INTERNATIONALE' | 'CONFERENCE_NATIONALE' | 'CHAPITRE' | 'OUVRAGE'
+  | 'RAPPORT_TECHNIQUE' | 'THESE';
 
 /**
  * État complet d'une recherche, porté par l'URL :
@@ -39,6 +40,8 @@ export const TYPE_OPTIONS: { value: SearchTypeFilter; label: string }[] = [
   { value: 'CONFERENCE_INTERNATIONALE', label: 'Conférences internationales' },
   { value: 'CONFERENCE_NATIONALE', label: 'Conférences nationales' },
   { value: 'CHAPITRE', label: 'Chapitres' },
+  { value: 'OUVRAGE', label: 'Ouvrages' },
+  { value: 'RAPPORT_TECHNIQUE', label: 'Rapports techniques' },
   { value: 'THESE', label: 'Thèses et mémoires' },
 ];
 
@@ -64,7 +67,7 @@ export function parseSearch(p: ParamMap): SearchState {
     q: (p.get('q') ?? '').slice(0, 200),
     mode: pick(p.get('mode'), ['mots', 'sens'] as const, 'mots'),
     type: pick(p.get('type'), ['', 'REVUE', 'CONFERENCE', 'CONFERENCE_INTERNATIONALE',
-      'CONFERENCE_NATIONALE', 'CHAPITRE', 'THESE'] as const, ''),
+      'CONFERENCE_NATIONALE', 'CHAPITRE', 'OUVRAGE', 'RAPPORT_TECHNIQUE', 'THESE'] as const, ''),
     annee: YEAR_RE.test(annee) ? annee : '',
     axe: (p.get('axe') ?? '').slice(0, 60),
     langue: pick(p.get('langue'), ['', 'fr', 'en'] as const, ''),

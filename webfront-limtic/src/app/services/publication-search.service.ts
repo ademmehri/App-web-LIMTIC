@@ -282,6 +282,8 @@ export const TYPE_LABELS: Record<string, string> = {
   CONFERENCE_INTERNATIONALE: 'Conférences internationales',
   CONFERENCE_NATIONALE: 'Conférences nationales',
   CHAPITRE: 'Chapitres',
+  OUVRAGE: 'Ouvrages',
+  RAPPORT_TECHNIQUE: 'Rapports techniques',
   THESE: 'Thèses et mémoires',
 };
 

@@ -217,11 +217,13 @@ class ExemplesActionsAuditTest {
         assertThat(e.type()).isEqualTo(TypeAudit.PUBLICATION);
         assertThat(e.motif()).isEqualTo("Le PDF ne correspond pas à la publication déclarée");
         assertThat((Map<String, Object>) e.apres()).containsEntry("statut", "REJETEE");
+        assertThat(p.getMotifRejet()).as("motif visible par l'auteur (BUG-12)").isEqualTo("Le PDF ne correspond pas à la publication déclarée");
 
         r.setStatut(Publication.StatutPublication.PUBLIEE);
         r.setMotif(null);
         construire(PublicationService.class, repo, audit).changerStatut(31L, r);
         assertThat(journalise().action()).isEqualTo(ActionAudit.VALIDATION);
+        assertThat(p.getMotifRejet()).as("motif effacé à la validation").isNull();
     }
 
     // ─── CONNEXION, CONNEXION_ECHOUEE, DECONNEXION ───────────────────────

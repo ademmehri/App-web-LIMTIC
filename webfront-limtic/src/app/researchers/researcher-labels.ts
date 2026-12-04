@@ -63,6 +63,7 @@ export const PUBLICATION_TYPES: readonly { code: PublicationType; label: string 
   { code: 'CONFERENCE_INTERNATIONALE', label: 'Conférence internationale' },
   { code: 'CONFERENCE_NATIONALE',     label: 'Conférence nationale' },
   { code: 'CHAPITRE',                 label: 'Chapitre d’ouvrage' },
+  { code: 'OUVRAGE',                  label: 'Ouvrage' },
   { code: 'RAPPORT',                  label: 'Rapport' },
 ];
 

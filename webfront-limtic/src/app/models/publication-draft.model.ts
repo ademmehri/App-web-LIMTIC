@@ -1,10 +1,10 @@
 /**
  * Saisie d'une publication par l'assistant en 6 étapes.
- * Les champs connus du back (titre, résumé, DOI, année, mots-clés, PDF) partent dans
- * le multipart habituel ; le reste part dans la partie JSON `details` (voir
- * docs/backend-todo.md) et est ignoré tant que le back ne le lit pas.
+ * Titre, résumé, DOI, année, mots-clés et PDF partent dans le multipart ; le type, le support, les auteurs
+ * ordonnés, les axes et la visibilité partent dans la partie JSON `details`, enregistrée par le back et
+ * renvoyée telle quelle dans `PublicationResponse.details`.
  */
-export type PublicationKind = 'REVUE' | 'CONFERENCE_INTERNATIONALE' | 'CONFERENCE_NATIONALE' | 'CHAPITRE' | 'RAPPORT_TECHNIQUE';
+export type PublicationKind = 'REVUE' | 'CONFERENCE_INTERNATIONALE' | 'CONFERENCE_NATIONALE' | 'CHAPITRE' | 'OUVRAGE' | 'RAPPORT_TECHNIQUE';
 
 export type PublicationVisibility = 'PUBLIC' | 'RESUME' | 'INTERNE' | 'PRIVE';
 
@@ -14,6 +14,11 @@ export interface PublicationAuthor {
   interne: boolean;
   /** Slug du chercheur ou du doctorant pour un auteur interne. */
   ref: string | null;
+  /** Fiche désignée par `ref` : chercheur (par défaut) ou doctorant. */
+  kind?: 'chercheur' | 'doctorant' | null;
+  /** Fiche reliée par le back (réponse seulement). */
+  chercheurId?: number | null;
+  doctorantId?: number | null;
   prenom: string;
   nom: string;
   etablissement: string | null;
@@ -27,6 +32,7 @@ export interface PublicationDetails {
   volume: string;
   numero: string;
   pages: string;
+  issn: string;
   quartile: '' | 'Q1' | 'Q2' | 'Q3' | 'Q4';
   facteurImpact: string;
   indexation: string[];
@@ -67,6 +73,7 @@ export const KIND_LABEL: Record<PublicationKind, string> = {
   CONFERENCE_INTERNATIONALE: 'Conférence internationale',
   CONFERENCE_NATIONALE: 'Conférence nationale',
   CHAPITRE: 'Chapitre d’ouvrage',
+  OUVRAGE: 'Ouvrage',
   RAPPORT_TECHNIQUE: 'Rapport technique',
 };
 
@@ -82,7 +89,7 @@ export const INDEXATIONS = ['Scopus', 'Web of Science', 'DBLP', 'IEEE Xplore', '
 export function blankDraft(): PublicationDraft {
   return {
     id: null, titre: '', annee: new Date().getFullYear(), doi: '', resume: '', motsCles: [], fichierNom: null,
-    type: null, journal: '', volume: '', numero: '', pages: '', quartile: '', facteurImpact: '', indexation: [],
+    type: null, journal: '', volume: '', numero: '', pages: '', issn: '', quartile: '', facteurImpact: '', indexation: [],
     conference: '', lieu: '', pays: '', dateDebut: '', dateFin: '', rangCore: '', ouvrage: '', editeur: '', isbn: '',
     institution: '', numeroRapport: '', auteurs: [], axes: [], visibilite: 'PUBLIC',
   };

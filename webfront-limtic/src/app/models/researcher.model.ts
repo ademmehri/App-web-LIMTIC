@@ -55,6 +55,7 @@ export type PublicationType =
   | 'CONFERENCE_INTERNATIONALE'
   | 'CONFERENCE_NATIONALE'
   | 'CHAPITRE'
+  | 'OUVRAGE'
   | 'RAPPORT';
 
 /** Classement : SJR (quartiles de revues) ou CORE (conférences). */

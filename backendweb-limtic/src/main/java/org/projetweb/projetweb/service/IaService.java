@@ -164,6 +164,13 @@ public class IaService {
         log.info("Publication {} indexée dans le vector store", id);
     }
 
+    /** Retire une publication de l'index (rejet, modification, suppression). */
+    public void retirerPublication(Long id) {
+        vectorStore.delete(List.of(java.util.UUID.nameUUIDFromBytes(("publication-" + id)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString()));
+        log.info("Publication {} retirée du vector store", id);
+    }
+
     public SemanticSearchResponse rechercheSemantique(String requete) {
 
         List<Document> docs = vectorStore.similaritySearch(

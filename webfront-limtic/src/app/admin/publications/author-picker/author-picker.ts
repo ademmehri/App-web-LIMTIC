@@ -50,7 +50,7 @@ export class AuthorPicker {
     if (!p) return;
     const [prenom, ...rest] = p.name.split(' ');
     this.emit([...this.authors(), {
-      key: `i-${p.key}`, interne: true, ref: p.key, prenom, nom: rest.join(' '),
+      key: `i-${p.key}`, interne: true, ref: p.key, kind: p.kind ?? 'chercheur', prenom, nom: rest.join(' '),
       etablissement: 'LIMTIC', photoUrl: p.photo ?? null,
     }], `${p.name} ajouté en position ${this.authors().length + 1}.`);
   }

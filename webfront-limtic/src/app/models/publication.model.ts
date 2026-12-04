@@ -20,16 +20,20 @@ export interface PublicationResponse {
   compteNom: string;
   comptePrenom: string;
 
-  // ── Champs facultatifs attendus de GET /api/search (pas encore fournis) ──
+  // ── Modèle bibliographique (type, support, auteurs ordonnés, axes, visibilité) ──
   type?: SearchPublicationType | null;
   venue?: string | null;
   editeur?: string | null;
+  indexations?: string[];
+  quartile?: string | null;
   langue?: 'fr' | 'en' | null;
   axes?: { id: number; nom: string }[];
   classement?: { systeme: 'SJR' | 'CORE'; niveau: string } | null;
   nbPages?: number | null;
-
-  // ── Attendus de la refonte du back-office (voir docs/backend-todo.md) ──
+  visibilite?: 'PUBLIC' | 'RESUME' | 'INTERNE' | 'PRIVE';
+  /** Le PDF est téléchargeable par tous les visiteurs. */
+  pdfPublic?: boolean;
+  /** Motif du dernier rejet, visible par l'auteur. */
   motifRejet?: string | null;
   details?: Partial<PublicationDetails> | null;
 }
@@ -39,6 +43,8 @@ export type SearchPublicationType =
   | 'CONFERENCE_INTERNATIONALE'
   | 'CONFERENCE_NATIONALE'
   | 'CHAPITRE'
+  | 'OUVRAGE'
+  | 'RAPPORT_TECHNIQUE'
   | 'THESE';
 
 export interface PublicationRequest {

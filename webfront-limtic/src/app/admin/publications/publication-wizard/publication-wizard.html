@@ -137,6 +137,11 @@
                   </select>
                 </div>
                 <div class="bo-field"><label for="wz-if">Facteur d’impact</label><input id="wz-if" inputmode="decimal" [value]="f.facteurImpact" (input)="set('facteurImpact', text($event))" placeholder="3,2" /></div>
+                <div class="bo-field" [class.is-invalid]="err(1, 'issn')">
+                  <label for="wz-issn">ISSN</label>
+                  <input id="wz-issn" [value]="f.issn" (input)="set('issn', text($event))" placeholder="1234-567X" [attr.aria-invalid]="!!err(1, 'issn')" />
+                  @if (err(1, 'issn')) { <p class="bo-field__error">{{ err(1, 'issn') }}</p> }
+                </div>
               </div>
             }
 
@@ -163,19 +168,28 @@
               </div>
             }
 
-            @if (f.type === 'CHAPITRE') {
-              <div class="bo-field" [class.is-invalid]="err(1, 'ouvrage')">
-                <label for="wz-ouv">Titre de l’ouvrage<span class="bo-req">*</span></label>
-                <input id="wz-ouv" [value]="f.ouvrage" (input)="set('ouvrage', text($event))" [attr.aria-invalid]="!!err(1, 'ouvrage')" />
-                @if (err(1, 'ouvrage')) { <p class="bo-field__error">{{ err(1, 'ouvrage') }}</p> }
-              </div>
+            @if (f.type === 'CHAPITRE' || f.type === 'OUVRAGE') {
+              @if (f.type === 'CHAPITRE') {
+                <div class="bo-field" [class.is-invalid]="err(1, 'ouvrage')">
+                  <label for="wz-ouv">Titre de l’ouvrage<span class="bo-req">*</span></label>
+                  <input id="wz-ouv" [value]="f.ouvrage" (input)="set('ouvrage', text($event))" [attr.aria-invalid]="!!err(1, 'ouvrage')" />
+                  @if (err(1, 'ouvrage')) { <p class="bo-field__error">{{ err(1, 'ouvrage') }}</p> }
+                </div>
+              }
               <div class="bo-form-grid">
                 <div class="bo-field" [class.is-invalid]="err(1, 'editeur')">
                   <label for="wz-ed">Éditeur<span class="bo-req">*</span></label>
                   <input id="wz-ed" [value]="f.editeur" (input)="set('editeur', text($event))" [attr.aria-invalid]="!!err(1, 'editeur')" />
                   @if (err(1, 'editeur')) { <p class="bo-field__error">{{ err(1, 'editeur') }}</p> }
                 </div>
-                <div class="bo-field"><label for="wz-isbn">ISBN</label><input id="wz-isbn" [value]="f.isbn" (input)="set('isbn', text($event))" /></div>
+                <div class="bo-field" [class.is-invalid]="err(1, 'isbn')">
+                  <label for="wz-isbn">ISBN</label>
+                  <input id="wz-isbn" [value]="f.isbn" (input)="set('isbn', text($event))" [attr.aria-invalid]="!!err(1, 'isbn')" />
+                  @if (err(1, 'isbn')) { <p class="bo-field__error">{{ err(1, 'isbn') }}</p> }
+                </div>
+                @if (f.type === 'OUVRAGE') {
+                  <div class="bo-field"><label for="wz-edition">Édition</label><input id="wz-edition" [value]="f.volume" (input)="set('volume', text($event))" placeholder="2e édition" /></div>
+                }
               </div>
             }
 

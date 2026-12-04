@@ -26,7 +26,7 @@ export class PublicationAdminService {
 
   /**
    * POST /api/publications ou PUT /api/publications/{id} (multipart).
-   * Champs historiques + `details` (JSON) pour les informations que le back ne connaît pas encore.
+   * Champs historiques + `details` (JSON) : type, support, auteurs ordonnés, axes, visibilité.
    * Les événements de progression permettent d'afficher l'envoi du PDF.
    */
   submit(draft: PublicationDraft, file: File | null, compteId: number | null): Observable<HttpEvent<PublicationResponse>> {
@@ -92,11 +92,11 @@ export class PublicationAdminService {
 
   private detailsOf(d: PublicationDraft): PublicationDetails {
     const {
-      type, journal, volume, numero, pages, quartile, facteurImpact, indexation, conference, lieu, pays, dateDebut, dateFin,
+      type, journal, volume, numero, pages, issn, quartile, facteurImpact, indexation, conference, lieu, pays, dateDebut, dateFin,
       rangCore, ouvrage, editeur, isbn, institution, numeroRapport, auteurs, axes, visibilite,
     } = d;
     return {
-      type, journal, volume, numero, pages, quartile, facteurImpact, indexation, conference, lieu, pays, dateDebut, dateFin,
+      type, journal, volume, numero, pages, issn, quartile, facteurImpact, indexation, conference, lieu, pays, dateDebut, dateFin,
       rangCore, ouvrage, editeur, isbn, institution, numeroRapport, auteurs, axes, visibilite,
     };
   }

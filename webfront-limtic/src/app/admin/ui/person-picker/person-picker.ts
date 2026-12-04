@@ -8,6 +8,8 @@ export interface PickOption {
   name: string;
   detail?: string;
   photo?: string | null;
+  /** Fiche désignée : chercheur (par défaut) ou doctorant. */
+  kind?: 'chercheur' | 'doctorant';
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();

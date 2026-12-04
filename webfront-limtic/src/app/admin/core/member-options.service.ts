@@ -48,7 +48,7 @@ export class MemberOptionsService {
           domaines,
           axes: axes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
           people: researchers.map(r => ({
-            key: r.slug, name: `${r.prenom} ${r.nom}`, photo: r.photoUrl,
+            key: r.slug, name: `${r.prenom} ${r.nom}`, photo: r.photoUrl, kind: 'chercheur' as const,
             detail: [r.axes[0]?.nom, r.etablissement].filter(Boolean).join(' · '),
           })),
         };

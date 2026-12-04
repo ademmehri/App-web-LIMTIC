@@ -13,6 +13,7 @@ import org.projetweb.projetweb.exception.PublicationIntrouvableException;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.Publication;
 import org.projetweb.projetweb.model.Publication.StatutPublication;
+import org.projetweb.projetweb.model.enums.Role;
 import org.projetweb.projetweb.repository.PublicationRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -25,18 +26,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@Transactional(readOnly = true)
 public class PublicationService {
 
     private final AuditService audit;
 
     private final PublicationRepository publicationRepository;
+
+    private final PublicationDetailsService detailsService;
+
+    private final IndexationPublications indexation;
 
     @Value("${application.upload.repertoire:uploads/publications}")
     private String repertoireUpload;
@@ -44,6 +54,7 @@ public class PublicationService {
 
     @Transactional
     public PublicationResponse creer(PublicationRequest request,
+                                     PublicationDetailsDto details,
                                      MultipartFile fichierPdf,
                                      Compte compte) {
         // Vérification DOI unique si fourni
@@ -62,6 +73,7 @@ public class PublicationService {
                 .statut(StatutPublication.EN_ATTENTE)
                 .compte(compte)
                 .build();
+        detailsService.appliquer(publication, details, compte);
 
         // Traitement du fichier PDF si fourni
         if (fichierPdf != null && !fichierPdf.isEmpty()) {
@@ -86,11 +98,46 @@ public class PublicationService {
                 .stream().map(this::versResponse).collect(Collectors.toList());
     }
 
-    public List<PublicationResponse> listerPubliees() {
+    /** Publications validées visibles par le lecteur (null : visiteur), filtrables (BUG-10). */
+    public List<PublicationResponse> listerPubliees(Compte lecteur, FiltrePublications filtre) {
         return publicationRepository
                 .findByStatutOrderByDateCreationDesc(StatutPublication.PUBLIEE)
-                .stream().map(this::versResponse).collect(Collectors.toList());
+                .stream().filter(p -> visible(p, lecteur)).filter(filtre == null ? x -> true : filtre::accepte)
+                .sorted(PLUS_RECENTES)
+                .map(this::versResponse).collect(Collectors.toList());
     }
+
+    public List<PublicationResponse> listerPubliees() {
+        return listerPubliees(null, null);
+    }
+
+    /** Publications validées dont un auteur est relié à la fiche du chercheur (ou qu'il a déposées). */
+    public List<PublicationResponse> publiquesDuChercheur(Long chercheurId, Compte lecteur, FiltrePublications filtre) {
+        return publiques(lecteur, filtre, p -> p.getAuteurs().stream()
+                .anyMatch(a -> a.getChercheur() != null && chercheurId.equals(a.getChercheur().getId())));
+    }
+
+    /** Publications validées d'un doctorant (auteur relié à sa fiche). */
+    public List<PublicationResponse> publiquesDuDoctorant(Long doctorantId, Compte lecteur, FiltrePublications filtre) {
+        return publiques(lecteur, filtre, p -> p.getAuteurs().stream()
+                .anyMatch(a -> a.getDoctorant() != null && doctorantId.equals(a.getDoctorant().getId())));
+    }
+
+    /** Publications validées rattachées à un axe. */
+    public List<PublicationResponse> publiquesDeLAxe(Long axeId, Compte lecteur, FiltrePublications filtre) {
+        return publiques(lecteur, filtre, p -> p.getAxes().stream().anyMatch(a -> axeId.equals(a.getId())));
+    }
+
+    private List<PublicationResponse> publiques(Compte lecteur, FiltrePublications filtre, Predicate<Publication> rattachee) {
+        return publicationRepository.findByStatutOrderByDateCreationDesc(StatutPublication.PUBLIEE).stream()
+                .filter(rattachee).filter(p -> visible(p, lecteur))
+                .filter(filtre == null ? x -> true : filtre::accepte)
+                .sorted(PLUS_RECENTES).map(this::versResponse).toList();
+    }
+
+    private static final Comparator<Publication> PLUS_RECENTES = Comparator
+            .comparingInt(Publication::getAnneePublication).reversed()
+            .thenComparing(Publication::getDateCreation, Comparator.nullsLast(Comparator.reverseOrder()));
 
     public List<PublicationResponse> listerParStatut(StatutPublication statut) {
         return publicationRepository.findByStatut(statut)
@@ -106,14 +153,60 @@ public class PublicationService {
         return versResponse(trouverEntiteParId(id));
     }
 
-    public List<PublicationResponse> rechercherParMotCle(String motCle) {
-        return publicationRepository.rechercherParMotCle(motCle)
-                .stream().map(this::versResponse).collect(Collectors.toList());
+    /** Fiche visible par le lecteur ; sinon introuvable (une publication non validée n'existe pas pour le public). */
+    public PublicationResponse trouverVisible(Long id, Compte lecteur) {
+        Publication p = trouverEntiteParId(id);
+        if (!visible(p, lecteur)) throw new PublicationIntrouvableException(id);
+        return versResponse(p);
     }
 
-    public List<PublicationResponse> rechercherParAnnee(int annee) {
+    public List<PublicationResponse> rechercherParMotCle(String motCle, Compte lecteur) {
+        return publicationRepository.rechercherParMotCle(motCle)
+                .stream().filter(p -> p.getStatut() == StatutPublication.PUBLIEE && visible(p, lecteur))
+                .map(this::versResponse).collect(Collectors.toList());
+    }
+
+    public List<PublicationResponse> rechercherParAnnee(int annee, Compte lecteur) {
         return publicationRepository.findByAnneePublication(annee)
-                .stream().map(this::versResponse).collect(Collectors.toList());
+                .stream().filter(p -> p.getStatut() == StatutPublication.PUBLIEE && visible(p, lecteur))
+                .map(this::versResponse).collect(Collectors.toList());
+    }
+
+    // ─── Visibilité ───────────────────────────────────────────────────────────
+
+    /** Membre du laboratoire connecté (chercheur, administrateur, directeur) ; un visiteur inscrit n'en est pas un. */
+    static boolean membre(Compte c) {
+        return c != null && c.getRole() != null && c.getRole() != Role.ROLE_UTILISATEUR;
+    }
+
+    /** Déposant ou auteur relié à la fiche du compte. */
+    static boolean auteur(Publication p, Compte c) {
+        if (c == null) return false;
+        if (p.getCompte() != null && Objects.equals(p.getCompte().getId(), c.getId())) return true;
+        return p.getAuteurs().stream().anyMatch(a -> a.getChercheur() != null && a.getChercheur().getCompte() != null
+                && Objects.equals(a.getChercheur().getCompte().getId(), c.getId()));
+    }
+
+    /** Fiche : validée et selon la visibilité ; toujours pour ses auteurs et l'administration. */
+    public static boolean visible(Publication p, Compte lecteur) {
+        if (ProprieteContenuService.estStaff(lecteur) || auteur(p, lecteur)) return true;
+        if (p.getStatut() != StatutPublication.PUBLIEE) return false;
+        return switch (p.visibiliteEffective()) {
+            case PUBLIC, RESUME -> true;
+            case INTERNE -> membre(lecteur);
+            case PRIVE -> false;
+        };
+    }
+
+    /** PDF : public seulement en visibilité PUBLIC ; membres connectés pour RÉSUMÉ et INTERNE. */
+    public static boolean pdfAccessible(Publication p, Compte lecteur) {
+        if (ProprieteContenuService.estStaff(lecteur) || auteur(p, lecteur)) return true;
+        if (p.getStatut() != StatutPublication.PUBLIEE) return false;
+        return switch (p.visibiliteEffective()) {
+            case PUBLIC -> true;
+            case RESUME, INTERNE -> membre(lecteur);
+            case PRIVE -> false;
+        };
     }
 
     // ─── Modification ─────────────────────────────────────────────────────────
@@ -121,6 +214,7 @@ public class PublicationService {
     @Transactional
     public PublicationResponse modifier(Long id,
                                         PublicationRequest request,
+                                        PublicationDetailsDto details,
                                         MultipartFile fichierPdf,
                                         Compte compte) {
         Publication publication = trouverEntiteParId(id);
@@ -140,8 +234,12 @@ public class PublicationService {
         publication.setDoi(request.getDoi());
         publication.setAnneePublication(request.getAnneePublication());
         publication.setMotsCles(request.getMotsCles());
-        // Retour en attente après modification
+        detailsService.appliquer(publication, details, publication.getCompte());
+        // Retour en attente après modification (resoumission après un rejet : le motif est effacé)
+        boolean etaitPubliee = publication.getStatut() == StatutPublication.PUBLIEE;
         publication.setStatut(StatutPublication.EN_ATTENTE);
+        publication.setMotifRejet(null);
+        if (etaitPubliee) indexation.retirer(publication.getId());
 
         if (fichierPdf != null && !fichierPdf.isEmpty()) {
             supprimerAncienFichier(publication.getCheminFichierPdf());
@@ -167,6 +265,7 @@ public class PublicationService {
         PublicationResponse avant = versResponse(publication);
         supprimerAncienFichier(publication.getCheminFichierPdf());
         publicationRepository.delete(publication);
+        indexation.retirer(id);
         journal(ActionAudit.SUPPRESSION, publication, avant, null, null);
         log.info("Publication supprimée [id={}] par le compte [id={}]", id, compte.getId());
     }
@@ -177,6 +276,7 @@ public class PublicationService {
         PublicationResponse avant = versResponse(publication);
         supprimerAncienFichier(publication.getCheminFichierPdf());
         publicationRepository.delete(publication);
+        indexation.retirer(id);
         journal(ActionAudit.SUPPRESSION, publication, avant, null, null);
         log.info("Publication supprimée [id={}] par un administrateur", id);
     }
@@ -193,8 +293,12 @@ public class PublicationService {
         Publication publication = trouverEntiteParId(id);
         StatutPublication ancien = publication.getStatut();
         publication.setStatut(request.getStatut());
+        publication.setMotifRejet(request.getStatut() == StatutPublication.REJETEE ? request.getMotif().trim() : null);
         log.info("Statut de la publication [id={}] changé en {}", id, request.getStatut());
         Publication enregistree = publicationRepository.save(publication);
+        // Index pgvector : seules les publications validées servent aux recommandations et à la recherche par le sens
+        if (request.getStatut() == StatutPublication.PUBLIEE) indexation.indexer(enregistree);
+        else if (ancien == StatutPublication.PUBLIEE) indexation.retirer(enregistree.getId());
         ActionAudit action = switch (request.getStatut()) {
             case PUBLIEE -> ActionAudit.VALIDATION;
             case REJETEE -> ActionAudit.REJET;
@@ -215,8 +319,13 @@ public class PublicationService {
     /**
      * Retourne le chemin absolu du fichier PDF pour le streaming dans le contrôleur.
      */
-    public Path obtenirCheminFichierPdf(Long id) {
+    public Path obtenirCheminFichierPdf(Long id, Compte lecteur) {
         Publication publication = trouverEntiteParId(id);
+        if (!visible(publication, lecteur)) throw new PublicationIntrouvableException(id);
+        if (!pdfAccessible(publication, lecteur)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Le PDF de cette publication est réservé aux membres du laboratoire.");
+        }
         if (!StringUtils.hasText(publication.getCheminFichierPdf())) {
             throw new FichierException(
                     "Aucun fichier PDF associé à la publication [id=" + id + "]");
@@ -302,8 +411,8 @@ public class PublicationService {
         }
     }
 
-    private PublicationResponse versResponse(Publication p) {
-        return PublicationResponse.builder()
+    PublicationResponse versResponse(Publication p) {
+        PublicationResponse r = PublicationResponse.builder()
                 .id(p.getId())
                 .titre(p.getTitre())
                 .resume(p.getResume())
@@ -315,8 +424,42 @@ public class PublicationService {
                 .motsCles(p.getMotsCles())
                 .compteId(p.getCompte().getId())
                 .auteurNomComplet(p.getCompte().getPrenom() + " " + p.getCompte().getNom())
+                .comptePrenom(p.getCompte().getPrenom())
+                .compteNom(p.getCompte().getNom())
                 .dateCreation(p.getDateCreation())
                 .dateDerniereModification(p.getDateDerniereModification())
                 .build();
+        detailsService.completer(r, p);
+        return r;
+    }
+
+    /** Filtres des listes publiques : type (ou famille CONFERENCE), année, intervalle, axe, indexation, texte. */
+    public record FiltrePublications(String type, Integer annee, Integer depuis, Integer jusqua, Long axe,
+                                     String indexation, String q) {
+
+        public boolean accepte(Publication p) {
+            if (type != null && !type.isBlank()) {
+                String t = type.trim().toUpperCase(Locale.ROOT);
+                if (p.getType() == null) return false;
+                if (t.equals("CONFERENCE") ? !p.getType().conference() : !p.getType().name().equals(t)) return false;
+            }
+            if (annee != null && p.getAnneePublication() != annee) return false;
+            if (depuis != null && p.getAnneePublication() < depuis) return false;
+            if (jusqua != null && p.getAnneePublication() > jusqua) return false;
+            if (axe != null && p.getAxes().stream().noneMatch(a -> axe.equals(a.getId()))) return false;
+            if (indexation != null && !indexation.isBlank() && p.getIndexations().stream()
+                    .noneMatch(i -> i.equalsIgnoreCase(indexation.trim()))) return false;
+            if (q != null && !q.isBlank()) {
+                String n = q.trim().toLowerCase(Locale.ROOT);
+                String texte = String.join(" ", p.getTitre(), nz(p.getResume()), String.join(" ", p.getMotsCles()),
+                        nz(PublicationDetailsService.auteursTexte(p)), nz(PublicationDetailsService.venue(p))).toLowerCase(Locale.ROOT);
+                if (!texte.contains(n)) return false;
+            }
+            return true;
+        }
+
+        private static String nz(String s) {
+            return s == null ? "" : s;
+        }
     }
 }

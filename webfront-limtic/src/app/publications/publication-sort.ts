@@ -25,7 +25,7 @@ export function effectiveSort(sort: PubSort, hasQuery: boolean, hasAxes: boolean
 }
 
 /** Ordre des types dans les groupes (du plus au moins évalué par les pairs). */
-const TYPE_ORDER = ['REVUE', 'CONFERENCE_INTERNATIONALE', 'CONFERENCE_NATIONALE', 'CHAPITRE', 'RAPPORT', 'THESE'];
+const TYPE_ORDER = ['REVUE', 'CONFERENCE_INTERNATIONALE', 'CONFERENCE_NATIONALE', 'OUVRAGE', 'CHAPITRE', 'RAPPORT_TECHNIQUE', 'RAPPORT', 'THESE'];
 
 export function typeRank(type: string | null | undefined): number {
   const i = type ? TYPE_ORDER.indexOf(type) : -1;

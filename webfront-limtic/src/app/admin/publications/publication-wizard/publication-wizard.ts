@@ -44,13 +44,14 @@ const STEPS: StepDef[] = [
 ];
 
 const KIND_ICON: Record<PublicationKind, IconName> = {
-  REVUE: 'book', CONFERENCE_INTERNATIONALE: 'globe', CONFERENCE_NATIONALE: 'users', CHAPITRE: 'layers', RAPPORT_TECHNIQUE: 'file',
+  REVUE: 'book', CONFERENCE_INTERNATIONALE: 'globe', CONFERENCE_NATIONALE: 'users', CHAPITRE: 'layers', OUVRAGE: 'book', RAPPORT_TECHNIQUE: 'file',
 };
 const KIND_HINT: Record<PublicationKind, string> = {
   REVUE: 'Article publié dans une revue à comité de lecture.',
   CONFERENCE_INTERNATIONALE: 'Communication dans une conférence internationale avec actes.',
   CONFERENCE_NATIONALE: 'Communication dans une conférence ou un colloque national.',
   CHAPITRE: 'Chapitre dans un ouvrage collectif.',
+  OUVRAGE: 'Livre ou ouvrage complet, publié par un éditeur.',
   RAPPORT_TECHNIQUE: 'Rapport de recherche ou rapport technique.',
 };
 
@@ -120,7 +121,7 @@ export class PublicationWizard {
   protected readonly options = toSignal(inject(MemberOptionsService).load(), { initialValue: { people: [], researchers: [], axes: [], domaines: [] } as MemberOptions });
   private readonly doctorants = toSignal(
     inject(StudentService).list('doctorants').pipe(
-      map(list => list.map<PickOption>(s => ({ key: s.slug, name: `${s.prenom} ${s.nom}`, photo: s.photoUrl, detail: 'Doctorant' }))),
+      map(list => list.map<PickOption>(s => ({ key: s.slug, name: `${s.prenom} ${s.nom}`, photo: s.photoUrl, detail: 'Doctorant', kind: 'doctorant' }))),
       catchError(() => of([] as PickOption[]))),
     { initialValue: [] as PickOption[] },
   );
@@ -143,6 +144,9 @@ export class PublicationWizard {
       if (!d.conference.trim()) e[1]['conference'] = 'Indiquez le nom de la conférence.';
       if (d.dateDebut && d.dateFin && d.dateFin < d.dateDebut) e[1]['dateFin'] = 'La date de fin précède la date de début.';
     }
+    if (d.issn.trim() && !/^\d{4}-?\d{3}[\dX]$/i.test(d.issn.trim())) e[1]['issn'] = 'Format attendu : 1234-567X.';
+    if (d.isbn.trim() && !/^(\d{9}[\dX]|\d{13})$/i.test(d.isbn.replace(/[\s-]/g, ''))) e[1]['isbn'] = 'ISBN attendu : 10 ou 13 chiffres.';
+    if (d.type === 'OUVRAGE' && !d.editeur.trim()) e[1]['editeur'] = 'Indiquez l’éditeur.';
     if (d.type === 'CHAPITRE') {
       if (!d.ouvrage.trim()) e[1]['ouvrage'] = 'Indiquez le titre de l’ouvrage.';
       if (!d.editeur.trim()) e[1]['editeur'] = 'Indiquez l’éditeur.';
@@ -192,6 +196,25 @@ export class PublicationWizard {
       });
     } else {
       this.offerStoredDraft();
+    }
+
+    // Nouvelle publication d'un chercheur : il figure d'office en premier auteur (retirable), pour que la
+    // publication apparaisse sur sa page une fois validée.
+    if (!this.editId && !this.staff) {
+      let done = false;
+      effect(() => {
+        const people = this.people();
+        if (done || !people.length || untracked(this.resumeOffer)) return;
+        done = true;
+        const u = this.auth.user();
+        const me = u && people.find(p => p.kind !== 'doctorant' && normalize(p.name) === normalize(`${u.prenom} ${u.nom}`));
+        if (!me || untracked(this.d).auteurs.length) return;
+        const [prenom, ...rest] = me.name.split(' ');
+        untracked(() => this.set('auteurs', [{
+          key: `i-${me.key}`, interne: true, ref: me.key, kind: 'chercheur', prenom, nom: rest.join(' '),
+          etablissement: 'LIMTIC', photoUrl: me.photo ?? null,
+        }]));
+      });
     }
 
     let timer: ReturnType<typeof setTimeout> | null = null;

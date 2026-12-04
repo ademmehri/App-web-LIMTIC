@@ -67,6 +67,9 @@ export class PublicationsAdmin {
     { key: 'axes', label: 'Axes', width: 'md', sortable: false, visible: false, value: p => this.axesOf(p).join(', ') },
     { key: 'depot', label: 'Dépôt', width: 'sm', value: p => p.dateCreation },
     { key: 'statut', label: 'Statut', width: 'sm', value: p => ({ EN_ATTENTE: 'En attente', PUBLIEE: 'Validée', REJETEE: 'Rejetée' })[p.statut] },
+    // Le chercheur voit le motif du rejet dans sa liste (et dans le panneau) avant de corriger et resoumettre
+    { key: 'motif', label: 'Motif du rejet', width: 'md', sortable: false, visible: !this.staff,
+      value: p => (p.statut === 'REJETEE' ? p.motifRejet ?? '' : '') },
   ];
   protected readonly tabs: DtTab[] = [
     { key: 'en-attente', label: 'En attente' }, { key: 'validees', label: 'Validées' }, { key: 'rejetees', label: 'Rejetées' },
