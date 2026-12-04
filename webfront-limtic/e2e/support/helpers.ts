@@ -128,8 +128,11 @@ export async function solveAltcha(): Promise<string> {
   throw new Error('défi ALTCHA sans solution');
 }
 
-/** Coche le widget ALTCHA et attend la fin de la preuve de travail. */
+/**
+ * Lance le widget ALTCHA et attend la fin de la preuve de travail. La case reste décochée pendant le calcul
+ * (le widget la coche une fois vérifié) : un simple clic, pas `check()`.
+ */
 export async function checkAltcha(page: Page) {
-  await page.getByLabel(/Je ne suis pas un robot/).check();
+  await page.getByLabel(/Je ne suis pas un robot/).click();
   await expect(page.locator('altcha-widget').getByText('Vérifié')).toBeVisible({ timeout: 30_000 });
 }
