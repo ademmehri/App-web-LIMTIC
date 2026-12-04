@@ -207,13 +207,20 @@ class ServicesSiteTest {
     void chiffresSansInvention() {
         ChercheurRepository chercheurs = mock(ChercheurRepository.class);
         Chercheur actif = new Chercheur();
+        actif.setStatutValidation(org.projetweb.projetweb.model.enums.StatutValidation.VALIDE);
         Chercheur retraite = new Chercheur();
         retraite.setStatut(StatutChercheur.RETRAITE);
-        when(chercheurs.findAll()).thenReturn(List.of(actif, retraite));
+        retraite.setStatutValidation(org.projetweb.projetweb.model.enums.StatutValidation.VALIDE);
+        Chercheur brouillon = new Chercheur(); // fiche non validée : jamais comptée (BUG-18)
+        when(chercheurs.findAll()).thenReturn(List.of(actif, retraite, brouillon));
         DoctorantRepository doctorants = mock(DoctorantRepository.class);
         Doctorant enCours = new Doctorant();
         enCours.setStatut(StatutDoctorant.EN_COURS);
-        when(doctorants.findAll()).thenReturn(List.of(enCours));
+        enCours.setStatutValidation(org.projetweb.projetweb.model.enums.StatutValidation.VALIDE);
+        Doctorant soumis = new Doctorant();
+        soumis.setStatut(StatutDoctorant.EN_COURS);
+        soumis.setStatutValidation(org.projetweb.projetweb.model.enums.StatutValidation.SOUMIS);
+        when(doctorants.findAll()).thenReturn(List.of(enCours, soumis));
         PublicationRepository publications = mock(PublicationRepository.class);
         when(publications.countByStatut(StatutPublication.PUBLIEE)).thenReturn(5L);
         ProjectRepository projets = mock(ProjectRepository.class);

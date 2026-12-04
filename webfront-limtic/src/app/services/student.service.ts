@@ -12,6 +12,7 @@ import {
 import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
 import { MembersApi } from './api/members-api.service';
 import { cinToSend } from './member-cin.service';
+import { FormWorkflowService } from './form-workflow.service';
 import {
   DoctorantAdminDto, FormulaireResumeDto, MasterienAdminDto, toAdminDoctorant, toAdminMasterien,
   toDoctorant, toDoctorantProfile, toMasterien, toMasterienProfile, toValidation,
@@ -30,6 +31,7 @@ type MockModule = typeof import('../mocks/students.mock');
 @Injectable({ providedIn: 'root' })
 export class StudentService {
   private readonly http = inject(HttpClient);
+  private readonly workflow = inject(FormWorkflowService);
   private readonly pending = inject(PendingTasks);
   private readonly isServer = isPlatformServer(inject(PLATFORM_ID));
   private readonly api = environment.apiUrl;
@@ -130,6 +132,8 @@ export class StudentService {
     if (this.real) {
       return this.request(type, input, false).pipe(
         switchMap(body => this.http.put<DoctorantAdminDto | MasterienAdminDto>(`${this.api}/admin/${type}/${id}`, body)),
+        // Statut de validation : circuit du back (seules les fiches validées sont publiques).
+        switchMap(d => this.workflow.apply(type, id, input.validation).pipe(map(() => d))),
         map(d => this.toAdmin(type, d, input.validation)),
         tap(() => this.members.invalidate()),
       );

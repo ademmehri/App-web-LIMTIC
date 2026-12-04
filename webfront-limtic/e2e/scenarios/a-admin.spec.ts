@@ -149,6 +149,30 @@ test.describe('Parcours A — administrateur', () => {
     await ctx.dispose();
   });
 
+  test('A5b — fiches validées (quatre yeux) : seules les fiches validées sont publiques', async ({ page }) => {
+    const admin = await api(token);
+    const dir = await api((await loginAs('directeur')).accessToken);
+    const anon = await api();
+    // Avant validation : la fiche n'est pas publique (404, absente des listes)
+    expect((await anon.get(`/api/public/chercheurs/${ids['chercheur1']}`)).status(), 'fiche brouillon publique').toBe(404);
+    expect((await json<any[]>(anon.get('/api/public/chercheurs'))).some(c => c.id === ids['chercheur1'])).toBe(false);
+    expect((await json<any[]>(anon.get('/api/public/doctorants'))).some(d => d.id === ids['doctorant'])).toBe(false);
+    const fiches: [string, number][] = [['chercheurs', ids['chercheur1']], ['chercheurs', ids['chercheur2']],
+      ['doctorants', ids['doctorant']], ['masteriens', ids['masterien']], ['cadres', ids['cadre']]];
+    for (const [cat, id] of fiches) {
+      await json(admin.post(`/api/forms/${cat}/${id}/soumettre`));
+      // L'auteur de la saisie ne valide pas lui-même : le directeur valide.
+      expect((await admin.post(`/api/forms/${cat}/${id}/valider`)).status(), `${cat} ${id} : validée par son auteur`).toBe(403);
+      await json(dir.post(`/api/forms/${cat}/${id}/valider`));
+    }
+    expect((await anon.get(`/api/public/chercheurs/${ids['chercheur1']}`)).status()).toBe(200);
+    expect((await json<any[]>(anon.get('/api/public/doctorants'))).some(d => d.id === ids['doctorant'])).toBe(true);
+    for (const c of [admin, dir, anon]) await c.dispose();
+    // Page publique d'une fiche validée : plus de 404
+    const r = await page.goto(`/chercheurs/testeur-amel-${ids['chercheur1']}`);
+    expect(r?.status()).toBe(200);
+  });
+
   test('A6 — import CSV de doctorants (interface) : ligne erronée rejetée', async ({ page, issues }) => {
     await useSession(page, await loginAs('admin'));
     await page.goto('/admin/import');

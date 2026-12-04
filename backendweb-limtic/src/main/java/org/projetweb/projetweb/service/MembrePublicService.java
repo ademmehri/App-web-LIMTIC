@@ -8,6 +8,7 @@ import org.projetweb.projetweb.model.*;
 import org.projetweb.projetweb.model.enums.StatutChercheur;
 import org.projetweb.projetweb.model.enums.StatutDoctorant;
 import org.projetweb.projetweb.model.enums.StatutMasterien;
+import org.projetweb.projetweb.model.enums.StatutValidation;
 import org.projetweb.projetweb.repository.ChercheurRepository;
 import org.projetweb.projetweb.repository.DoctorantRepository;
 import org.projetweb.projetweb.repository.DomaineRepository;
@@ -30,11 +31,21 @@ public class MembrePublicService {
     private final DomaineRepository domaineRepository;
     private final GradeCorpsService gradeCorpsService;
 
+    /**
+     * Seules les fiches validées (ou verrouillées après clôture du rapport) sont publiques (BUG-18) : un brouillon
+     * ou une fiche soumise reste dans l'administration ; en public elle est introuvable (404).
+     */
+    public static boolean publique(FormulaireBase f) {
+        return f != null && (f.getStatutValidation() == StatutValidation.VALIDE
+                || f.getStatutValidation() == StatutValidation.VERROUILLE);
+    }
+
     // ─── Chercheurs ────────────────────────────────────────────────────────
 
     public List<ChercheurListeDto> listerChercheurs(Long axeId, String grade,
                                                     StatutChercheur statut, Corps corps) {
         return chercheurRepository.findAll().stream()
+                .filter(MembrePublicService::publique)
                 .filter(c -> axeId == null
                         || c.getDomaines().stream().anyMatch(d -> axeId.equals(d.getId())))
                 .filter(c -> grade == null || grade.isBlank() || grade.equalsIgnoreCase(c.getGrade()))
@@ -46,13 +57,13 @@ public class MembrePublicService {
     }
 
     public ChercheurDetailDto detailChercheur(Long id) {
-        Chercheur c = chercheurRepository.findById(id)
+        Chercheur c = chercheurRepository.findById(id).filter(MembrePublicService::publique)
                 .orElseThrow(() -> new ResourceNotFoundException("Chercheur", id));
         return versDetail(c);
     }
 
     public ChercheurDetailDto directeur() {
-        Chercheur c = chercheurRepository.findFirstByDirecteurTrue()
+        Chercheur c = chercheurRepository.findFirstByDirecteurTrue().filter(MembrePublicService::publique)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun directeur n'est défini."));
         return versDetail(c);
     }
@@ -62,6 +73,7 @@ public class MembrePublicService {
     public List<DoctorantPublicDto> listerDoctorants(Long directeurId, Long axeId,
                                                      Integer annee, StatutDoctorant statut) {
         return doctorantRepository.findAll().stream()
+                .filter(MembrePublicService::publique)
                 .filter(d -> directeurId == null
                         || d.getDirecteurs().stream().anyMatch(x -> directeurId.equals(x.getId())))
                 .filter(d -> axeId == null || (d.getAxe() != null && axeId.equals(d.getAxe().getId())))
@@ -79,6 +91,7 @@ public class MembrePublicService {
     public List<MasterienPublicDto> listerMasteriens(Long encadrantId, String promotion,
                                                      StatutMasterien statut) {
         return masterienRepository.findAll().stream()
+                .filter(MembrePublicService::publique)
                 .filter(m -> encadrantId == null
                         || m.getEncadrants().stream().anyMatch(x -> encadrantId.equals(x.getId())))
                 .filter(m -> promotion == null || promotion.isBlank()
@@ -117,10 +130,12 @@ public class MembrePublicService {
 
     private ChercheurDetailDto versDetail(Chercheur c) {
         List<EncadrementDto> doctorants = doctorantRepository.findByDirecteurs_Id(c.getId()).stream()
+                .filter(MembrePublicService::publique)
                 .map(d -> new EncadrementDto(d.getId(),
                         nomComplet(d.getNom(), d.getPrenom()), d.getSujetThese(), d.getStatut().name()))
                 .toList();
         List<EncadrementDto> masteriens = masterienRepository.findByEncadrants_Id(c.getId()).stream()
+                .filter(MembrePublicService::publique)
                 .map(m -> new EncadrementDto(m.getId(),
                         nomComplet(m.getNom(), m.getPrenom()), m.getSujetMemoire(), m.getStatut().name()))
                 .toList();
@@ -137,9 +152,10 @@ public class MembrePublicService {
     }
 
     private AxeDetailDto versAxe(Domaine d) {
-        List<MembreSimpleDto> responsables = d.getResponsables().stream().map(this::simple).toList();
-        List<MembreSimpleDto> membres = chercheurRepository.findByDomainesContaining(d).stream()
+        List<MembreSimpleDto> responsables = d.getResponsables().stream().filter(MembrePublicService::publique)
                 .map(this::simple).toList();
+        List<MembreSimpleDto> membres = chercheurRepository.findByDomainesContaining(d).stream()
+                .filter(MembrePublicService::publique).map(this::simple).toList();
         return new AxeDetailDto(d.getId(), d.getNom(), d.getDescription(), responsables, membres);
     }
 

@@ -7,6 +7,7 @@ import org.projetweb.projetweb.model.These;
 import org.projetweb.projetweb.model.enums.StatutChercheur;
 import org.projetweb.projetweb.model.enums.StatutDoctorant;
 import org.projetweb.projetweb.repository.ChercheurRepository;
+import org.projetweb.projetweb.service.MembrePublicService;
 import org.projetweb.projetweb.repository.DoctorantRepository;
 import org.projetweb.projetweb.repository.DomaineRepository;
 import org.projetweb.projetweb.repository.ModeratorRepository.ProjectRepository;
@@ -55,17 +56,21 @@ public class StatistiquesPubliquesService {
     }
 
     public StatistiquesPubliquesDto calculer() {
+        // Compteurs publics : fiches validées seulement (BUG-18), comme les listes publiques.
         long chercheurs = chercheurRepository.findAll().stream()
+                .filter(MembrePublicService::publique)
                 .filter(c -> c.getStatut() == null || c.getStatut() == StatutChercheur.ACTIF)
                 .count();
 
         long doctorants = 0;
         Set<String> soutenances = new HashSet<>();
         for (Doctorant d : doctorantRepository.findAll()) {
+            if (!MembrePublicService.publique(d)) continue;
             if (d.getStatut() == StatutDoctorant.EN_COURS) doctorants++;
             if (d.getStatut() == StatutDoctorant.SOUTENU) soutenances.add("doctorant:" + d.getId());
         }
         for (These t : theseRepository.findAll()) {
+            if (!MembrePublicService.publique(t)) continue;
             if (t.getDateSoutenance() == null && t.getAnneeSoutenance() == null) continue;
             soutenances.add(t.getDoctorant() != null ? "doctorant:" + t.getDoctorant().getId() : "these:" + t.getId());
         }
