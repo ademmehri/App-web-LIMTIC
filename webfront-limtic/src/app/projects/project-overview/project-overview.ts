@@ -27,6 +27,11 @@ export class ProjectOverview {
   protected readonly fullName = fullName;
   protected readonly memberLink = memberLink;
   protected readonly dateRange = dateRange;
+  private static readonly TND = new Intl.NumberFormat('fr-TN', { maximumFractionDigits: 0 });
+  /** Budget en dinars (« 120 000 TND »). */
+  protected budget(value: number): string {
+    return `${ProjectOverview.TND.format(value)} TND`;
+  }
 
   /** Texte riche nettoyé ; un texte brut (ancien format) est découpé en paragraphes. */
   protected readonly html = computed(() => {

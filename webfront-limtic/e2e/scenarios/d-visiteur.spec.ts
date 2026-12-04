@@ -109,7 +109,14 @@ test.describe('Parcours D — visiteur', () => {
     await page.getByText(st().projetTitre).first().click();
     await settle(page);
     await expect(page.locator('h1')).toContainText(st().projetTitre);
-    expect.soft(await page.locator('main').innerText(), 'financeur / partenaires du projet (modèle projet incomplet)').toContain('Partenaire fictif A');
+    // Modèle complet du projet (BUG-21) : coordinateur, financeur, programme, budget, partenaires, équipe
+    const projet = await page.locator('main').innerText();
+    for (const t of ['Amel Testeur', 'Ministère fictif de la recherche', 'PRF', 'TND', 'Partenaire fictif A', 'Partenaire fictif B']) {
+      expect(projet, `page du projet : ${t}`).toContain(t);
+    }
+    await page.getByRole('tab', { name: /Équipe/ }).click();
+    await expect(page.locator('main')).toContainText('Bilel Essai');
+    await expect(page.locator('main')).toContainText('Chiraz Doctorante');
 
     await open(page, '/evenements');
     await expect(page.getByRole('grid').or(page.locator('[class*=calendar]')).first(), 'calendrier').toBeVisible();

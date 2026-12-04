@@ -101,13 +101,23 @@ export class ProjectForm {
     this.patch({ coordinateur: key ? this.toMember(key, 'Coordination') : null });
   }
 
+  protected setBudget(value: string): void {
+    const n = value.trim() === '' ? null : Number(value);
+    this.patch({ budget: n });
+  }
+
+  /** Même axe : même slug, ou même nom (le back enregistre les noms des axes). */
+  private static sameAxis(a: ResearchAxis, b: ResearchAxis): boolean {
+    return a.slug === b.slug || a.nom.trim().toLowerCase() === b.nom.trim().toLowerCase();
+  }
+
   protected toggleAxis(axis: ResearchAxis, on: boolean): void {
-    const axes = this.project().axes.filter(a => a.slug !== axis.slug);
+    const axes = this.project().axes.filter(a => !ProjectForm.sameAxis(a, axis));
     this.patch({ axes: on ? [...axes, axis] : axes });
   }
 
-  protected hasAxis(slug: string): boolean {
-    return this.project().axes.some(a => a.slug === slug);
+  protected hasAxis(axis: ResearchAxis): boolean {
+    return this.project().axes.some(a => ProjectForm.sameAxis(a, axis));
   }
 
   // ── Mots-clés ──────────────────────────────────────────────────────

@@ -55,10 +55,18 @@
     <section class="facts" aria-labelledby="facts-title">
       <h2 class="facts__title" id="facts-title">En bref</h2>
       <dl class="facts__list">
+        @if (p.financeur) { <div><dt>Financeur</dt><dd>{{ p.financeur }}</dd></div> }
         @if (p.programme) { <div><dt>Programme</dt><dd>{{ p.programme }}</dd></div> }
+        @if (p.budget != null) { <div><dt>Budget</dt><dd>{{ budget(p.budget) }}</dd></div> }
         @if (p.referenceConvention) { <div><dt>Convention</dt><dd>{{ p.referenceConvention }}</dd></div> }
         @if (p.type) { <div><dt>Type</dt><dd>{{ typeLabel[p.type] }}</dd></div> }
         <div><dt>Dates</dt><dd>{{ dateRange(p) }}</dd></div>
+        @if (p.partenaires.length) {
+          <div><dt>Partenaires</dt>
+            <dd><ul class="partners">@for (x of p.partenaires; track $index) {
+              <li>{{ x.etablissement }}@if (x.pays) { <span class="partners__country"> · {{ x.pays }}</span> }@if (x.role === 'COORDINATEUR') { <span class="partners__country"> (coordinateur)</span> }</li>
+            }</ul></dd></div>
+        }
         @if (p.axes.length) {
           <div><dt>Axes</dt>
             <dd class="chips">@for (a of p.axes; track a.slug) { <a class="chip chip--link" [routerLink]="['/axes', a.slug]">{{ a.nom }}</a> }</dd></div>

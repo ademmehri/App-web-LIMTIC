@@ -1,9 +1,10 @@
-import { ResearcherPublication } from '../models/researcher.model';
+import { ResearchAxis, ResearcherPublication } from '../models/researcher.model';
 import {
-  Deliverable, DeliverableStatus, LegacyProject, ProjectFacets, ProjectMember, ProjectPage, ProjectPeriod, ProjectQuery,
+  Deliverable, DeliverableStatus, LegacyProject, LegacyProjectDto, ProjectFacets, ProjectMember, ProjectPage, ProjectPeriod, ProjectQuery,
   ProjectStats, ProjectStatus, ProjectType, ResearchProject, WorkPackage,
 } from '../models/project.model';
 import { normalize } from '../researchers/researcher-labels';
+import { idFromSlug, slugWithId } from '../services/api/api-helpers';
 
 export const PAGE_SIZE = 9;
 
@@ -137,26 +138,54 @@ export function isOverdue(d: Deliverable, now: Date): boolean {
 }
 
 /** Projet complet à partir du format actuel du back (les champs absents restent vides). */
-export function fromLegacy(p: LegacyProject): ResearchProject {
+const PROJECT_TYPE_SET = new Set<string>(['INTERNATIONAL', 'BILATERAL', 'NATIONAL', 'INDUSTRIEL']);
+
+/** Membre d'un projet du back : lien vers sa page publique (`{nom}-{prénom}-{id}`). */
+function legacyMember(m: { type: 'CHERCHEUR' | 'DOCTORANT'; refId: number; prenom?: string | null; nom?: string | null; role: string | null }): ProjectMember {
+  const prenom = m.prenom ?? '', nom = m.nom ?? '';
+  return { id: m.refId, slug: slugWithId(`${nom} ${prenom}`, m.refId), prenom, nom, photoUrl: null, role: m.role, type: m.type };
+}
+
+/**
+ * Projet de /api/moderateur/projects. `axes` : axes connus (id, nom) pour relier les noms enregistrés
+ * dans `researchAxis` à leur page.
+ */
+export function fromLegacy(p: LegacyProject, axes: readonly { id: number; nom: string }[] = []): ResearchProject {
+  const byName = new Map(axes.map(a => [normalize(a.nom), a]));
+  const projectAxes: ResearchAxis[] = (p.researchAxis ?? '').split(',').map(n => n.trim()).filter(Boolean).map(nom => {
+    const a = byName.get(normalize(nom));
+    return a ? { slug: slugWithId(a.nom, a.id), nom: a.nom } : { slug: slugify(nom), nom };
+  });
+  const coordName = (p.coordinator ?? '').trim();
+  const [cPrenom, ...cRest] = coordName.split(/\s+/);
+  const coordinateur: ProjectMember | null = p.coordinateurId
+    ? legacyMember({ type: 'CHERCHEUR', refId: p.coordinateurId, prenom: cPrenom, nom: cRest.join(' '), role: 'Coordination' })
+    : coordName ? { slug: null, prenom: cPrenom, nom: cRest.join(' '), photoUrl: null, role: 'Coordination', type: 'CHERCHEUR' } : null;
+  const budget = p.budget == null || p.budget === '' ? null : Number(p.budget);
   return {
     id: p.id,
-    slug: `${slugify(p.title) || 'projet'}-${p.id}`,
+    slug: `${slugify(p.acronyme || p.title) || 'projet'}-${p.id}`,
     titre: p.title,
-    acronyme: null,
+    acronyme: p.acronyme || null,
     description: p.description ?? '',
     dateDebut: p.startDate,
     dateFin: p.endDate || null,
     featured: !!p.featured,
     imageUrl: p.imageUrl || null,
     projectUrl: p.projectUrl || null,
-    type: null,
-    programme: null,
-    referenceConvention: null,
-    coordinateur: null,
-    membres: [],
+    type: p.type && PROJECT_TYPE_SET.has(p.type) ? (p.type as ProjectType) : null,
+    programme: p.programme || null,
+    financeur: p.funder || null,
+    budget: budget != null && Number.isFinite(budget) ? budget : null,
+    referenceConvention: p.referenceConvention || null,
+    coordinateur,
+    membres: (p.membres ?? []).map(legacyMember),
     participantsExternes: [],
-    partenaires: [],
-    axes: [],
+    partenaires: (p.partenaires ?? []).map(x => ({
+      etablissement: x.etablissement, pays: x.pays ?? '', codePays: null, logoUrl: null,
+      role: x.role === 'COORDINATEUR' ? 'COORDINATEUR' as const : 'PARTENAIRE' as const,
+    })),
+    axes: projectAxes,
     motsCles: (p.technologies ?? '').split(/[,;]+/).map(t => t.trim()).filter(Boolean),
     objectifs: [],
     lots: [],
@@ -165,6 +194,25 @@ export function fromLegacy(p: LegacyProject): ResearchProject {
     visibilite: 'PUBLIC',
     suspendu: false,
     archive: false,
+  };
+}
+
+/** Corps de POST/PUT /api/moderateur/projects : tous les champs enregistrés par le back (BUG-21). */
+export function toLegacyDto(p: ResearchProject, imageUrl: string | null): LegacyProjectDto {
+  const ref = (m: ProjectMember) => m.id ?? (m.slug ? idFromSlug(m.slug) : null);
+  return {
+    title: p.titre, description: p.description, startDate: p.dateDebut, endDate: p.dateFin, featured: p.featured,
+    imageUrl, technologies: p.motsCles.join(', '), projectUrl: p.projectUrl,
+    acronyme: p.acronyme, type: p.type, funder: p.financeur ?? null, programme: p.programme, referenceConvention: p.referenceConvention,
+    budget: p.budget ?? null,
+    coordinator: p.coordinateur ? `${p.coordinateur.prenom} ${p.coordinateur.nom}`.trim() : null,
+    coordinateurId: p.coordinateur ? ref(p.coordinateur) : null,
+    researchAxis: p.axes.map(a => a.nom).join(', ') || null,
+    partenaires: p.partenaires.filter(x => x.etablissement.trim()).map(x => ({ etablissement: x.etablissement.trim(), pays: x.pays.trim() || null, role: x.role })),
+    membres: p.membres.flatMap(m => {
+      const refId = ref(m);
+      return refId == null ? [] : [{ type: m.type, refId, role: m.role }];
+    }),
   };
 }
 

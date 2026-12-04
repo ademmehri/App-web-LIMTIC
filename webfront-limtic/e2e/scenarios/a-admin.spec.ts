@@ -204,16 +204,35 @@ test.describe('Parcours A — administrateur', () => {
     expect(issues.console).toEqual([]);
   });
 
-  test('A7 — créer un projet mis en avant', async () => {
+  test('A7 — créer un projet mis en avant (type, financeur, coordinateur, budget, partenaires, équipe)', async () => {
     const ctx = await api(token);
-    const p = await json<any>(ctx.post('/api/moderateur/projects', { data: {
-      title: `Projet e2e IRM ${RUN}`, description: 'Projet fictif de segmentation IRM.', startDate: '2026-01-01', endDate: '2028-12-31',
-      featured: true, coordinator: 'Amel Testeur', funder: 'Partenaire fictif A, Partenaire fictif B', type: 'PRF', researchAxis: AXE,
-    } }));
+    const corps = {
+      title: `Projet e2e IRM ${RUN}`, acronyme: 'IRMSEG', description: 'Projet fictif de segmentation IRM.', startDate: '2026-01-01', endDate: '2028-12-31',
+      featured: true, type: 'NATIONAL', funder: 'Ministère fictif de la recherche', programme: 'PRF', referenceConvention: 'PRF-E2E-001',
+      budget: 120000, researchAxis: AXE, coordinateurId: ids['chercheur1'],
+      partenaires: [{ etablissement: 'Partenaire fictif A', pays: 'Tunisie', role: 'COORDINATEUR' }, { etablissement: 'Partenaire fictif B', pays: 'France' }],
+      membres: [{ type: 'CHERCHEUR', refId: ids['chercheur2'], role: 'Responsable du lot 2' }, { type: 'DOCTORANT', refId: ids['doctorant'] }],
+    };
+    // Contrôles du modèle : partenaire sans établissement, budget négatif, fin avant début
+    expect((await ctx.post('/api/moderateur/projects', { data: { ...corps, partenaires: [{ pays: 'Italie' }] } })).status()).toBe(400);
+    expect((await ctx.post('/api/moderateur/projects', { data: { ...corps, budget: -1 } })).status()).toBe(400);
+    expect((await ctx.post('/api/moderateur/projects', { data: { ...corps, endDate: '2025-01-01' } })).status()).toBe(400);
+
+    const p = await json<any>(ctx.post('/api/moderateur/projects', { data: corps }));
+    expect(p.coordinator, 'nom du coordinateur repris de sa fiche').toBe('Amel Testeur');
+    expect(p.partenaires.map((x: any) => `${x.etablissement}/${x.pays}/${x.role}`)).toEqual(['Partenaire fictif A/Tunisie/COORDINATEUR', 'Partenaire fictif B/France/PARTENAIRE']);
+    expect(p.membres.map((m: any) => `${m.type}:${m.prenom} ${m.nom}`)).toEqual(['CHERCHEUR:Bilel Essai', 'DOCTORANT:Chiraz Doctorante']);
+    expect(Number(p.budget)).toBe(120000);
     ids['projet'] = p.id;
     saveState({ projetId: p.id, projetTitre: p.title });
     const featured = await json<any[]>((await api()).get('/api/moderateur/projects/featured'));
     expect(featured.some(x => x.id === p.id), 'projet visible publiquement en avant').toBe(true);
+
+    // Propriété (D2) : un membre de l'équipe modifie le projet mais ne le supprime pas
+    const membre = await api((await loginAs('chercheur2')).accessToken);
+    await json(membre.put(`/api/moderateur/projects/${p.id}`, { data: { ...corps, description: 'Projet fictif de segmentation IRM (mis à jour par l’équipe).' } }));
+    expect((await membre.delete(`/api/moderateur/projects/${p.id}`)).status(), 'suppression réservée au coordinateur').toBe(403);
+    await membre.dispose();
     await ctx.dispose();
   });
 

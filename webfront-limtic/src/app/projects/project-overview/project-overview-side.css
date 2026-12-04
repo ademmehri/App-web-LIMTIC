@@ -18,3 +18,5 @@
 }
 .chip--link { background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
 .chip--link:hover { background: rgb(var(--limtic-green-rgb) / 0.18); }
+.partners { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.partners__country { color: var(--limtic-text-muted); }

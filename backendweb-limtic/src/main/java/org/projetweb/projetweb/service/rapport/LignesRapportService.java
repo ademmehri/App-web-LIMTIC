@@ -555,10 +555,18 @@ public class LignesRapportService {
         }).stream().map(l -> {
             Project p = parId.get(l.getRefId());
             return src("F17", l, "Projet : " + nz(p.getTitle()),
-                    cellules("intitule", p.getTitle(), "acronyme", null, "coordinateur", p.getCoordinator(),
-                            "financement", p.getFunder(), "debut", iso(p.getStartDate()), "fin", iso(p.getEndDate())),
+                    cellules("intitule", p.getTitle(), "acronyme", p.getAcronyme(), "coordinateur", p.getCoordinator(),
+                            "financement", financement(p), "debut", iso(p.getStartDate()), "fin", iso(p.getEndDate())),
                     null, new Origine("Projets", "/admin/projets", p.getId()), null, null, p.getResearchAxis());
         }).toList();
+    }
+
+    /** Financeur et programme du projet (« PRF · Programme national »), sans doublon. */
+    private static String financement(Project p) {
+        List<String> parts = new ArrayList<>();
+        if (p.getFunder() != null && !p.getFunder().isBlank()) parts.add(p.getFunder().trim());
+        if (p.getProgramme() != null && !p.getProgramme().isBlank() && !parts.contains(p.getProgramme().trim())) parts.add(p.getProgramme().trim());
+        return parts.isEmpty() ? null : String.join(" · ", parts);
     }
 
     private Source budget(BudgetRapport b) {

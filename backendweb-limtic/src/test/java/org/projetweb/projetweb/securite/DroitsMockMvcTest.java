@@ -93,6 +93,7 @@ class DroitsMockMvcTest {
     @MockBean ProjectRepository projectRepository;
     @MockBean EventRepository eventRepository;
     @MockBean PublicationRepository publicationRepository;
+    @MockBean org.projetweb.projetweb.repository.ChercheurRepository chercheurRepository;
 
     static final Map<String, Compte> PROFILS = Map.of(
             "utilisateur", compte(1L, Role.ROLE_UTILISATEUR),
@@ -314,6 +315,22 @@ class DroitsMockMvcTest {
         when(projectRepository.findById(2L)).thenReturn(Optional.of(new Project()));
         mvc.perform(delete("/api/moderateur/projects/2").with(en("chercheur"))).andExpect(status().isForbidden());
         mvc.perform(delete("/api/moderateur/projects/2").with(en("admin"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void membreDeLEquipeModifieLeProjetMaisNeLeSupprimePas() throws Exception {
+        Project p = new Project();
+        p.setAuteurId(ID_CHERCHEUR);
+        p.getMembres().add(new org.projetweb.projetweb.model.ModeratorModel.ProjetMembre("CHERCHEUR", 70L, "Bilel", "Essai", null));
+        when(projectRepository.findById(5L)).thenReturn(Optional.of(p));
+        when(chercheurRepository.findByCompteId(11L)).thenReturn(Optional.of(
+                org.projetweb.projetweb.model.Chercheur.builder().id(70L).build()));
+        mvc.perform(put("/api/moderateur/projects/5").with(en("autreChercheur"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"SAPHIRA\"}")).andExpect(status().isOk());
+        mvc.perform(delete("/api/moderateur/projects/5").with(en("autreChercheur"))).andExpect(status().isForbidden());
+        // Coordinateur : modification et suppression
+        p.setCoordinateurId(70L);
+        mvc.perform(delete("/api/moderateur/projects/5").with(en("autreChercheur"))).andExpect(status().isOk());
     }
 
     // ─── Mot de passe provisoire : la session ne sert qu'à le changer (BUG-13) ───

@@ -2,7 +2,11 @@
 package org.projetweb.projetweb.model.ModeratorModel;
 
 import jakarta.persistence.*;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "projects")
@@ -42,6 +46,35 @@ public class Project {
     /** Compte qui a créé le projet (contrôle de propriété, Y-5). Null pour les projets antérieurs. */
     @Column(name = "auteur_id")
     private Long auteurId;
+
+    // ── Modèle complet (BUG-21) ──────────────────────────────────────────────
+    @Column(length = 40)
+    private String acronyme;
+
+    /** Programme ou appel (PRIMA, PRF, Horizon Europe…). */
+    @Column(length = 120)
+    private String programme;
+
+    @Column(length = 80)
+    private String referenceConvention;
+
+    /** Budget total en dinars (TND). */
+    @Column(precision = 14, scale = 3)
+    private BigDecimal budget;
+
+    /** Fiche du chercheur coordinateur (le nom est recopié dans {@code coordinator}). */
+    @Column(name = "coordinateur_chercheur_id")
+    private Long coordinateurId;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "project_partenaires", joinColumns = @JoinColumn(name = "project_id"))
+    @OrderColumn(name = "position")
+    private List<ProjetPartenaire> partenaires = new ArrayList<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "project_membres", joinColumns = @JoinColumn(name = "project_id"))
+    @OrderColumn(name = "position")
+    private List<ProjetMembre> membres = new ArrayList<>();
 
     public Project() {
     }
@@ -159,4 +192,19 @@ public class Project {
     public void setAuteurId(Long auteurId) {
         this.auteurId = auteurId;
     }
+
+    public String getAcronyme() { return acronyme; }
+    public void setAcronyme(String acronyme) { this.acronyme = acronyme; }
+    public String getProgramme() { return programme; }
+    public void setProgramme(String programme) { this.programme = programme; }
+    public String getReferenceConvention() { return referenceConvention; }
+    public void setReferenceConvention(String referenceConvention) { this.referenceConvention = referenceConvention; }
+    public BigDecimal getBudget() { return budget; }
+    public void setBudget(BigDecimal budget) { this.budget = budget; }
+    public Long getCoordinateurId() { return coordinateurId; }
+    public void setCoordinateurId(Long coordinateurId) { this.coordinateurId = coordinateurId; }
+    public List<ProjetPartenaire> getPartenaires() { return partenaires; }
+    public void setPartenaires(List<ProjetPartenaire> partenaires) { this.partenaires = partenaires; }
+    public List<ProjetMembre> getMembres() { return membres; }
+    public void setMembres(List<ProjetMembre> membres) { this.membres = membres; }
 }

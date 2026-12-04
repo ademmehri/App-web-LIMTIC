@@ -49,7 +49,7 @@ public class ModeratorProjectController {
     @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<Map<String, String>> delete(@PathVariable Long id,
             @AuthenticationPrincipal Compte acteur) {
-        propriete.verifierProjet(id, acteur);
+        propriete.verifierSuppressionProjet(id, acteur);
         projectService.delete(id);
 
         Map<String, String> response = new HashMap<>();

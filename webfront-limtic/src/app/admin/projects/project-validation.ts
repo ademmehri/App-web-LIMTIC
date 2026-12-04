@@ -2,12 +2,12 @@ import { ResearchProject } from '../../models/project.model';
 import { normalizeProject, slugify } from '../../projects/project-utils';
 
 export type ProjectField =
-  | 'titre' | 'acronyme' | 'slug' | 'type' | 'programme' | 'projectUrl' | 'dateDebut' | 'dateFin' | 'coordinateur' | 'axes'
+  | 'titre' | 'acronyme' | 'slug' | 'type' | 'programme' | 'budget' | 'projectUrl' | 'dateDebut' | 'dateFin' | 'coordinateur' | 'axes'
   | 'description' | 'imageUrl' | 'lots';
 
 /** Sections du formulaire complet (navigation et compteur d'erreurs). */
 export const SECTIONS: { key: string; label: string; fields: ProjectField[] }[] = [
-  { key: 'identite', label: 'Identité', fields: ['titre', 'acronyme', 'slug', 'type', 'programme', 'projectUrl'] },
+  { key: 'identite', label: 'Identité', fields: ['titre', 'acronyme', 'slug', 'type', 'programme', 'budget', 'projectUrl'] },
   { key: 'periode', label: 'Période', fields: ['dateDebut', 'dateFin'] },
   { key: 'equipe', label: 'Équipe', fields: ['coordinateur'] },
   { key: 'partenaires', label: 'Partenaires', fields: [] },
@@ -28,6 +28,7 @@ export function projectErrors(p: ResearchProject, rich: boolean): Partial<Record
   else if (p.titre.length > 200) e.titre = 'L’intitulé dépasse 200 caractères.';
   if (p.acronyme && p.acronyme.length > 24) e.acronyme = 'L’acronyme dépasse 24 caractères.';
   if (rich && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug)) e.slug = 'Lettres minuscules, chiffres et tirets uniquement.';
+  if (p.budget != null && (!Number.isFinite(p.budget) || p.budget < 0)) e.budget = 'Montant positif attendu (en dinars).';
   if (p.projectUrl && !URL_RE.test(p.projectUrl)) e.projectUrl = 'Adresse complète attendue (https://…).';
   if (p.imageUrl && !p.imageUrl.startsWith('blob:') && !URL_RE.test(p.imageUrl) && !p.imageUrl.startsWith('assets/')) e.imageUrl = 'Adresse complète attendue (https://…).';
   if (!p.dateDebut) e.dateDebut = 'Indiquez la date de début.';
@@ -36,7 +37,7 @@ export function projectErrors(p: ResearchProject, rich: boolean): Partial<Record
   if (!p.description.replace(/<[^>]*>/g, '').trim()) e.description = 'Rédigez une description, même courte.';
   if (rich) {
     if (!p.type) e.type = 'Choisissez le type de projet.';
-    if (!p.programme?.trim()) e.programme = 'Indiquez le programme ou le financeur.';
+    if (!p.programme?.trim() && !p.financeur?.trim()) e.programme = 'Indiquez le programme ou le financeur.';
     if (!p.coordinateur) e.coordinateur = 'Choisissez le coordinateur au LIMTIC.';
     if (!p.axes.length) e.axes = 'Rattachez le projet à au moins un axe.';
   }

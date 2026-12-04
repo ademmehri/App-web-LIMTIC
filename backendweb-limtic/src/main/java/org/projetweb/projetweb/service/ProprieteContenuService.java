@@ -2,6 +2,8 @@ package org.projetweb.projetweb.service;
 
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.model.Compte;
+import org.projetweb.projetweb.model.ModeratorModel.Project;
+import org.projetweb.projetweb.repository.ChercheurRepository;
 import org.projetweb.projetweb.repository.ModeratorRepository.EventRepository;
 import org.projetweb.projetweb.repository.ModeratorRepository.NewsRepository;
 import org.projetweb.projetweb.repository.ModeratorRepository.ProjectRepository;
@@ -27,6 +29,7 @@ public class ProprieteContenuService {
     private final NewsRepository newsRepository;
     private final ProjectRepository projectRepository;
     private final EventRepository eventRepository;
+    private final ChercheurRepository chercheurRepository;
 
     public static boolean estStaff(Compte compte) {
         return compte != null && compte.getRole() != null && compte.getRole().estStaff();
@@ -42,8 +45,29 @@ public class ProprieteContenuService {
                 verifier(acteur, n.getAuthor() == null ? null : n.getAuthor().getId(), "actualités"));
     }
 
+    /** Modification d'un projet : son auteur, son coordinateur ou un chercheur de son équipe (D2). */
     public void verifierProjet(Long id, Compte acteur) {
-        projectRepository.findById(id).ifPresent(p -> verifier(acteur, p.getAuteurId(), "projets"));
+        projectRepository.findById(id).ifPresent(p -> {
+            if (acteur != null && !estStaff(acteur) && participe(p, acteur, true)) return;
+            verifier(acteur, p.getAuteurId(), "projets");
+        });
+    }
+
+    /** Suppression d'un projet : son auteur ou son coordinateur (un membre de l'équipe ne supprime pas). */
+    public void verifierSuppressionProjet(Long id, Compte acteur) {
+        projectRepository.findById(id).ifPresent(p -> {
+            if (acteur != null && !estStaff(acteur) && participe(p, acteur, false)) return;
+            verifier(acteur, p.getAuteurId(), "projets");
+        });
+    }
+
+    /** Le compte est le coordinateur du projet (ou, si {@code membres}, un chercheur de l'équipe). */
+    private boolean participe(Project p, Compte acteur, boolean membres) {
+        Long fiche = chercheurRepository.findByCompteId(acteur.getId()).map(c -> c.getId()).orElse(null);
+        if (fiche == null) return false;
+        if (fiche.equals(p.getCoordinateurId())) return true;
+        return membres && p.getMembres().stream()
+                .anyMatch(m -> "CHERCHEUR".equals(m.getType()) && fiche.equals(m.getRefId()));
     }
 
     public void verifierEvenement(Long id, Compte acteur) {

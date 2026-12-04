@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
-import { Observable, delay, finalize, forkJoin, from, map, shareReplay } from 'rxjs';
+import { Observable, catchError, delay, finalize, forkJoin, from, map, of, shareReplay } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
@@ -10,8 +10,9 @@ import {
 import { DEFAULT_QUERY } from '../projects/project-filter-state';
 import { isPending, pendingFile } from '../shared/pending-uploads';
 import { ResponseStatus } from './api/api-helpers';
+import { MembersApi } from './api/members-api.service';
 import {
-  fromLegacy, homeSelection, normalizeProject, publicView, queryProjects, relatedOf, statsOf,
+  fromLegacy, homeSelection, normalizeProject, publicView, queryProjects, relatedOf, statsOf, toLegacyDto,
 } from '../projects/project-utils';
 
 type MockModule = typeof import('../mocks/projects.mock');
@@ -32,6 +33,12 @@ export class ProjectService {
   private readonly api = `${environment.apiUrl}/projets`;
   private readonly adminApi = `${environment.apiUrl}/admin/projets`;
   private readonly legacyApi = `${environment.apiUrl}/moderateur/projects`;
+  private readonly membersApi = inject(MembersApi);
+
+  /** Axes publics (id, nom) : relient les noms d'axes d'un projet à leur page. */
+  private axes(): Observable<{ id: number; nom: string }[]> {
+    return environment.membersApi ? this.membersApi.axes().pipe(catchError(() => of([]))) : of([]);
+  }
 
   /** Le back accepte-t-il les champs enrichis (type, équipe, lots…) ? */
   readonly richFields = environment.useMocks || environment.projectsApi;
@@ -85,10 +92,10 @@ export class ProjectService {
     const mock = this.fromMock(m => m.mockFeatured());
     if (mock) return mock;
     if (!environment.projectsApi) {
-      return forkJoin({ featured: this.http.get<LegacyProject[]>(`${this.legacyApi}/featured`), all: this.legacy() }).pipe(
-        map(({ featured, all }) => {
+      return forkJoin({ featured: this.http.get<LegacyProject[]>(`${this.legacyApi}/featured`), all: this.legacy(), axes: this.axes() }).pipe(
+        map(({ featured, all, axes }) => {
           const ids = new Set(featured.map(p => p.id));
-          return [...featured.map(fromLegacy), ...homeSelection(all.filter(p => !ids.has(p.id)))].slice(0, 6);
+          return [...featured.map(p => fromLegacy(p, axes)), ...homeSelection(all.filter(p => !ids.has(p.id)))].slice(0, 6);
         }),
       );
     }
@@ -113,7 +120,9 @@ export class ProjectService {
   adminList(): Observable<ResearchProject[]> {
     const mock = this.fromMock(m => m.mockAdminList());
     if (mock) return mock;
-    if (!environment.projectsApi) return this.http.get<LegacyProject[]>(this.legacyApi).pipe(map(l => l.map(fromLegacy)));
+    if (!environment.projectsApi) {
+      return forkJoin([this.http.get<LegacyProject[]>(this.legacyApi), this.axes()]).pipe(map(([l, axes]) => l.map(p => fromLegacy(p, axes))));
+    }
     return this.http.get<ResearchProject[]>(this.adminApi).pipe(map(l => l.map(normalizeProject)));
   }
 
@@ -121,25 +130,25 @@ export class ProjectService {
   adminGet(id: number): Observable<ResearchProject> {
     const mock = this.fromMock(m => m.mockAdminGet(id));
     if (mock) return mock;
-    if (!environment.projectsApi) return this.http.get<LegacyProject>(`${this.legacyApi}/${id}`).pipe(map(fromLegacy));
+    if (!environment.projectsApi) {
+      return forkJoin([this.http.get<LegacyProject>(`${this.legacyApi}/${id}`), this.axes()]).pipe(map(([p, axes]) => fromLegacy(p, axes)));
+    }
     return this.http.get<ResearchProject>(`${this.adminApi}/${id}`).pipe(map(normalizeProject));
   }
 
   /**
    * POST/PUT /api/admin/projets (multipart : `donnees` JSON, `image`, `logo_{n}` pour le n-ième partenaire).
    * Les fichiers choisis (aperçus `blob:`) sont joints, et leur adresse vaut `null` dans `donnees`.
-   * Avec l'API actuelle : POST/PUT /api/moderateur/projects, champs actuels seulement (sans fichier).
+   * Avec l'API actuelle : POST/PUT /api/moderateur/projects, JSON (sans fichier) : identité, financement, budget,
+   * coordinateur, équipe, partenaires et axes (BUG-21) ; objectifs, lots et publications liées ne sont pas enregistrés.
    */
   save(p: ResearchProject): Observable<ResearchProject> {
     const mock = this.fromMock(m => m.mockSave(p));
     if (mock) return mock;
     if (!environment.projectsApi) {
-      const dto: LegacyProjectDto = {
-        title: p.titre, description: p.description, startDate: p.dateDebut, endDate: p.dateFin, featured: p.featured,
-        imageUrl: isPending(p.imageUrl) ? null : p.imageUrl, technologies: p.motsCles.join(', '), projectUrl: p.projectUrl,
-      };
+      const dto: LegacyProjectDto = toLegacyDto(p, isPending(p.imageUrl) ? null : p.imageUrl);
       const req = p.id ? this.http.put<LegacyProject>(`${this.legacyApi}/${p.id}`, dto) : this.http.post<LegacyProject>(this.legacyApi, dto);
-      return req.pipe(map(fromLegacy));
+      return forkJoin([req, this.axes()]).pipe(map(([r, axes]) => fromLegacy(r, axes)));
     }
     const form = new FormData();
     const data: ResearchProject = {
@@ -192,8 +201,8 @@ export class ProjectService {
 
   /** GET /api/moderateur/projects, partagé le temps d'une navigation. */
   private legacy(): Observable<ResearchProject[]> {
-    this.legacy$ ??= this.http.get<LegacyProject[]>(this.legacyApi).pipe(
-      map(l => l.map(fromLegacy)),
+    this.legacy$ ??= forkJoin([this.http.get<LegacyProject[]>(this.legacyApi), this.axes()]).pipe(
+      map(([l, axes]) => l.map(p => fromLegacy(p, axes))),
       finalize(() => (this.legacy$ = null)),
       shareReplay({ bufferSize: 1, refCount: true }),
     );

@@ -15,6 +15,8 @@ export type ProjectVisibility = 'PUBLIC' | 'INTERNE';
 
 /** Membre du LIMTIC (chercheur ou doctorant). */
 export interface ProjectMember {
+  /** Identifiant de la fiche (chercheur ou doctorant), si connu. */
+  id?: number | null;
   /** Slug de la page publique (/chercheurs/… ou /laboratoire/doctorants/…), `null` sans page. */
   slug: string | null;
   prenom: string;
@@ -84,8 +86,12 @@ export interface ResearchProject {
   imageUrl: string | null;
   projectUrl: string | null;
   type: ProjectType | null;
-  /** Programme ou financeur (« PRIMA », « Coopération tuniso-coréenne »). */
+  /** Programme ou appel (« PRIMA », « PRF »). */
   programme: string | null;
+  /** Organisme financeur (« Ministère de l'Enseignement supérieur »). */
+  financeur?: string | null;
+  /** Budget total en dinars (TND). */
+  budget?: number | null;
   referenceConvention: string | null;
   coordinateur: ProjectMember | null;
   membres: ProjectMember[];
@@ -154,9 +160,26 @@ export interface LegacyProject {
   imageUrl?: string | null;
   technologies?: string | null;
   projectUrl?: string | null;
+  /** Modèle complet (BUG-21). */
+  acronyme?: string | null;
+  type?: string | null;
+  funder?: string | null;
+  programme?: string | null;
+  referenceConvention?: string | null;
+  budget?: number | string | null;
+  /** Nom du coordinateur (repris de sa fiche) et identifiant de la fiche. */
+  coordinator?: string | null;
+  coordinateurId?: number | null;
+  /** Noms des axes, séparés par des virgules. */
+  researchAxis?: string | null;
+  partenaires?: LegacyPartner[];
+  membres?: LegacyMember[];
 }
 
-/** Corps de POST/PUT /api/moderateur/projects (champs actuels uniquement). */
+export interface LegacyPartner { etablissement: string; pays: string | null; role: string | null }
+export interface LegacyMember { type: 'CHERCHEUR' | 'DOCTORANT'; refId: number; prenom?: string | null; nom?: string | null; role: string | null }
+
+/** Corps de POST/PUT /api/moderateur/projects. */
 export type LegacyProjectDto = Omit<LegacyProject, 'id'>;
 
 /** PATCH /api/admin/projets/{id}/livrables/{livrableId} */

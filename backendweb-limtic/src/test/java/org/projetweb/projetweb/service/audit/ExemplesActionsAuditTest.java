@@ -114,7 +114,7 @@ class ExemplesActionsAuditTest {
         ProjectDto dto = new ProjectDto();
         dto.setTitle("Plateforme de données de santé");
         dto.setFunder("PRF");
-        new ProjectService(repo, audit).create(dto, CHERCHEUR);
+        new ProjectService(repo, audit, mock(org.projetweb.projetweb.repository.ChercheurRepository.class), mock(org.projetweb.projetweb.repository.DoctorantRepository.class)).create(dto, CHERCHEUR);
 
         EvenementAudit e = journalise();
         assertThat(e.action()).isEqualTo(ActionAudit.CREATION);
@@ -154,7 +154,7 @@ class ExemplesActionsAuditTest {
         p.setId(3L);
         p.setTitle("Vision par ordinateur pour l'agriculture");
         when(repo.findById(3L)).thenReturn(Optional.of(p));
-        new ProjectService(repo, audit).delete(3L);
+        new ProjectService(repo, audit, mock(org.projetweb.projetweb.repository.ChercheurRepository.class), mock(org.projetweb.projetweb.repository.DoctorantRepository.class)).delete(3L);
 
         EvenementAudit e = journalise();
         assertThat(e.action()).isEqualTo(ActionAudit.SUPPRESSION);

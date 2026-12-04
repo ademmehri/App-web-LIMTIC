@@ -2,8 +2,9 @@
 @let id = formId();
 <form class="form" [class.form--full]="full()" [id]="id" novalidate (submit)="onSubmit($event)">
   @if (!rich()) {
-    <p class="bo-note">Le serveur n’enregistre pour l’instant que l’intitulé, la description, les dates, les mots-clés, l’image,
-      le site et la mise en avant. Les autres champs seront conservés dès que l’API des projets sera disponible.</p>
+    <p class="bo-note">Le serveur enregistre l’identité, le financement, le budget, les dates, l’équipe, les partenaires, les axes,
+      les mots-clés, l’image, le site et la mise en avant. Les objectifs, les lots de travail, les participants externes
+      et les publications liées ne sont pas encore enregistrés.</p>
   }
 
   <!-- ── Identité ─────────────────────────────────────────────── -->
@@ -30,7 +31,7 @@
         @if (err('type')) { <p class="bo-field__error">{{ err('type') }}</p> }
       </div>
       <div class="bo-field" [class.is-invalid]="err('programme')">
-        <label [for]="id + '-prog'">Programme / financeur@if (rich()) {<span class="bo-req">*</span>}</label>
+        <label [for]="id + '-prog'">Programme@if (rich()) {<span class="bo-req">*</span>}</label>
         <input [id]="id + '-prog'" [value]="p.programme ?? ''" [attr.list]="id + '-progs'" maxlength="120"
                (input)="patch({ programme: text($event).trim() || null })" [attr.aria-invalid]="!!err('programme')" />
         <datalist [id]="id + '-progs'">@for (x of programmes(); track x) { <option [value]="x"></option> }</datalist>
@@ -57,6 +58,19 @@
         </div>
       </div>
     }
+    <div class="row row--3">
+      <div class="bo-field">
+        <label [for]="id + '-funder'">Financeur</label>
+        <input [id]="id + '-funder'" [value]="p.financeur ?? ''" maxlength="160" placeholder="Ministère de l’Enseignement supérieur…"
+               (input)="patch({ financeur: text($event).trim() || null })" />
+      </div>
+      <div class="bo-field" [class.is-invalid]="err('budget')">
+        <label [for]="id + '-budget'">Budget total (TND)</label>
+        <input [id]="id + '-budget'" type="number" min="0" step="0.001" inputmode="decimal" [value]="p.budget ?? ''"
+               (input)="setBudget(text($event))" [attr.aria-invalid]="!!err('budget')" />
+        @if (err('budget')) { <p class="bo-field__error">{{ err('budget') }}</p> }
+      </div>
+    </div>
   </section>
 
   <!-- ── Période ──────────────────────────────────────────────── -->
@@ -106,7 +120,7 @@
       <legend class="bo-label">Axes de recherche@if (rich()) {<span class="bo-req">*</span>}</legend>
       <div class="chips">
         @for (a of axes(); track a.slug) {
-          <label class="chip-check"><input type="checkbox" [checked]="hasAxis(a.slug)" (change)="toggleAxis(a, checked($event))" /><span>{{ a.nom }}</span></label>
+          <label class="chip-check"><input type="checkbox" [checked]="hasAxis(a)" (change)="toggleAxis(a, checked($event))" /><span>{{ a.nom }}</span></label>
         }
       </div>
       @if (err('axes')) { <p class="bo-field__error">{{ err('axes') }}</p> }
