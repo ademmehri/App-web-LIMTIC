@@ -21,6 +21,9 @@
         <jjwt.version>0.12.3</jjwt.version>
         <!-- ✅ Migré vers Spring AI 1.0.0 stable (plus besoin du repo milestone) -->
         <spring-ai.version>1.0.0</spring-ai.version>
+        <!-- Lombok récent : la 1.18.36 fournie par Spring Boot 3.3 ne fonctionne pas avec le javac récent
+             de l'extension Oracle Java de VS Code (erreurs « not initialized in the default constructor »). -->
+        <lombok.version>1.18.48</lombok.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
@@ -104,6 +107,23 @@
         </dependency>
 
         <!-- ===== UTILITAIRES ===== -->
+        <!-- Nettoyage HTML (liste blanche) et SVG avant stockage (phase 2) -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.18.1</version>
+        </dependency>
+        <!-- Rapport d'activité (phase 5) : Word et Excel (Apache POI), PDF de repli sans LibreOffice (OpenPDF) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>1.3.30</version>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

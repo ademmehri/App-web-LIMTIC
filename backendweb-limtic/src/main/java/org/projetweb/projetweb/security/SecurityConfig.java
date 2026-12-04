@@ -149,6 +149,17 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/api/public/**","/error" ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/accueil/**").permitAll()
+                        // Phase 2 : contenus publics du site, en lecture seule (écritures sous /api/admin/**)
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/parametres",
+                                "/api/parametres/contact",
+                                "/api/laboratoire/presentation",
+                                "/api/laboratoire/directeur",
+                                "/api/pages-legales/*",
+                                "/api/fichiers/*"
+                        ).permitAll()
+                        // Phase 5 : fichier du rapport par lien signé (HMAC, 10 min, vérifié par le contrôleur)
+                        .requestMatchers(HttpMethod.GET, "/api/report/files/*/contenu").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/publications/**").hasAnyRole("MODERATEUR", "ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/domaines").permitAll()
