@@ -15,6 +15,8 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
     // Recherche par statut (utilisé par l'admin et le modérateur)
     List<Publication> findByStatut(StatutPublication statut);
 
+    long countByStatut(StatutPublication statut);
+
     // Recherche par compte (toutes les publications d'un utilisateur)
     List<Publication> findByCompteId(Long compteId);
 
