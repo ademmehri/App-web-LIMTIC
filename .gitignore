@@ -30,3 +30,11 @@ webfront-limtic/.angular/cache/
 **/application-local.properties
 .env
 .env.*
+!.env.example
+
+# Documents du professeur et sauvegardes locales (jamais commites)
+publications-avant-refonte-backup/
+rapport_activite*.docx
+Cahier_des_charges*
+*.pptx
+docs/*.pdf
