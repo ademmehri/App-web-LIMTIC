@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { chromium } from '@playwright/test';
 import { join } from 'node:path';
 import { ACCOUNTS, API, api, loginAs } from '../support/helpers';
 
@@ -13,6 +14,19 @@ export default async function globalSetup() {
     const res = await fetch(url).catch(() => null);
     if (!res || res.status >= 500) throw new Error(`${name} injoignable (${url}) : lancez-le avant les tests.`);
   }
+
+  // Préchauffage du serveur de développement : le premier chargement après une recompilation peut afficher
+  // l'incrustation d'erreur de Vite le temps que les modules soient servis ; on la signale et on recharge.
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  for (let essai = 0; essai < 3; essai++) {
+    await page.goto('http://localhost:4200/auth', { waitUntil: 'networkidle' });
+    const overlay = await page.locator('vite-error-overlay').count();
+    if (!overlay) break;
+    const texte = await page.evaluate(() => document.querySelector('vite-error-overlay')?.shadowRoot?.textContent ?? '');
+    console.warn(`Incrustation Vite au préchauffage (essai ${essai + 1}) : ${texte.replace(/\s+/g, ' ').slice(0, 400)}`);
+  }
+  await browser.close();
 
   const admin = await loginAs('admin');
   const ctx = await api(admin.accessToken);
