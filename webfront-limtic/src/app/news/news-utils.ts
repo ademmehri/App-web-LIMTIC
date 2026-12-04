@@ -195,15 +195,15 @@ export function fromLegacy(n: News): NewsItem {
     axe: null,
     elementLie: null,
     image: null,
-    auteur: n.authorNom || n.authorPrenom
-      ? { slug: null, prenom: n.authorPrenom ?? '', nom: n.authorNom ?? '', grade: null, photoUrl: null }
+    auteur: n.author || n.authorNom || n.authorPrenom
+      ? { slug: null, prenom: n.author?.prenom ?? n.authorPrenom ?? '', nom: n.author?.nom ?? n.authorNom ?? '', grade: null, photoUrl: null }
       : null,
     aLaUne: false,
-    statut: n.published ? 'PUBLIEE' : 'BROUILLON',
-    datePublication: n.published ? n.createdAt ?? null : null,
+    statut: n.statut ?? (n.published ? 'PUBLIEE' : 'BROUILLON'),
+    datePublication: n.published ? n.dateValidation ?? n.createdAt ?? null : null,
     createdAt: n.createdAt ?? '',
     updatedAt: null,
-    motifRejet: null,
+    motifRejet: n.statut === 'REJETEE' ? n.motifRejet ?? null : null,
   };
 }
 
@@ -212,7 +212,8 @@ export function toLegacyDto(d: NewsDraft): NewsDto {
     title: d.titre.trim(),
     content: sanitizeArticle(d.contenu),
     type: (TYPE_TO_CATEGORY.has(d.categorie) ? d.categorie : 'ACTUALITY') as NewsType,
-    published: d.statut === 'PUBLIEE',
+    // « Publier » (administration) ou « Soumettre » (chercheur) : le back décide (PUBLIEE ou EN_ATTENTE).
+    published: d.statut === 'PUBLIEE' || d.statut === 'EN_ATTENTE',
   };
 }
 

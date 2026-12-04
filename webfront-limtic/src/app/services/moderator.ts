@@ -36,6 +36,14 @@ export class ModeratorService {
   updateNews(id: number, dto: NewsDto): Observable<News> {
     return this.http.put<News>(`${this.NEWS}/${id}`, dto);
   }
+  /** PUT /api/moderateur/news/{id}/valider (administration) */
+  validateNews(id: number): Observable<News> {
+    return this.http.put<News>(`${this.NEWS}/${id}/valider`, {});
+  }
+  /** PUT /api/moderateur/news/{id}/rejeter { motif } (motif obligatoire) */
+  rejectNews(id: number, motif: string): Observable<News> {
+    return this.http.put<News>(`${this.NEWS}/${id}/rejeter`, { motif });
+  }
   deleteNews(id: number): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(`${this.NEWS}/${id}`);
   }

@@ -86,8 +86,8 @@ export class NewsFormPanel {
 
   protected readonly isNew = computed(() => !this.item());
   protected readonly heading = computed(() => (this.isNew() ? 'Nouvelle actualité' : 'Modifier l’actualité'));
-  /** Un chercheur soumet ses actualités à validation (champs enrichis seulement). */
-  protected readonly needsReview = computed(() => this.rich && !this.staff());
+  /** Un chercheur soumet ses actualités à validation (BUG-11) ; l’administration publie directement. */
+  protected readonly needsReview = computed(() => !this.staff());
   protected readonly choice = computed<Choice>(() => {
     const s = this.draft().statut;
     return s === 'PROGRAMMEE' ? 'PROGRAMMEE' : s === 'BROUILLON' ? 'BROUILLON' : 'PUBLIEE';

@@ -5,11 +5,13 @@ import { Observable, catchError, map, of } from 'rxjs';
 import { AuditEntry } from '../../../models/audit.model';
 import { EventProposal } from '../../../models/event.model';
 import { Chercheur } from '../../../models/moderator.model';
+import { NewsItem } from '../../../models/news.model';
 import { PublicationResponse } from '../../../models/publication.model';
 import { Doctorant, Student, isDoctorant } from '../../../models/student.model';
 import { AdminService } from '../../../services/admin-service';
 import { AuditService } from '../../../services/audit.service';
 import { AuthService } from '../../../services/auth-service';
+import { NewsService } from '../../../services/news.service';
 import { StudentService } from '../../../services/student.service';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { TYPE_LABEL } from '../../../events/event-dates';
@@ -50,6 +52,9 @@ export class DashboardPage {
   private readonly chercheurs = signal<Load<Chercheur[]>>(undefined);
   private readonly doctorants = signal<Load<Doctorant[]>>(undefined);
   private readonly audit = signal<Load<AuditEntry[]>>(undefined);
+  /** Actualités proposées par les chercheurs, en attente de validation (administration). */
+  private readonly newsPending = signal<Load<NewsItem[]>>(undefined);
+  private readonly news = inject(NewsService);
 
   protected readonly intro = computed(() => {
     const name = this.auth.user()?.prenom;
@@ -143,7 +148,12 @@ export class DashboardPage {
           by: e.proposePar, date: e.soumisLe, link: '/admin/evenements', query: null,
         }))
       : [];
-    return [...pubs, ...events].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const news: PendingRow[] = (this.newsPending() ?? []).map(n => ({
+      key: `news:${n.id}`, icon: 'file', title: n.titre, kind: 'Actualité',
+      by: [n.auteur?.prenom, n.auteur?.nom].filter(Boolean).join(' '), date: n.createdAt,
+      link: '/admin/actualites', query: { statut: 'EN_ATTENTE' } as Record<string, string>,
+    }));
+    return [...pubs, ...events, ...news].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   });
 
   constructor() {
@@ -152,6 +162,7 @@ export class DashboardPage {
       this.load(inject(AdminService).getChercheurs(), this.chercheurs);
       this.load<Doctorant[]>(students.adminList('doctorants').pipe(map((list: Student[]) => list.filter(isDoctorant))), this.doctorants);
       this.load(inject(AuditService).recent(5), this.audit);
+      this.load(this.news.adminList().pipe(map(l => l.filter(n => n.statut === 'EN_ATTENTE'))), this.newsPending);
     } else {
       this.chercheurs.set([]);
       this.audit.set(null);
@@ -174,6 +185,22 @@ export class DashboardPage {
               error: err => this.toast.error(httpErrorMessage(err, 'Impossible d’annuler la validation.')),
             }),
           });
+        },
+        error: err => {
+          this.setBusy(row.key, false);
+          this.toast.error(httpErrorMessage(err, 'La validation a échoué. Réessayez.'));
+        },
+      });
+      return;
+    }
+    if (kind === 'news') {
+      const item = this.newsPending()?.find(n => n.id === Number(id));
+      if (!item) return this.setBusy(row.key, false);
+      this.news.decide(item, 'PUBLIEE', null).subscribe({
+        next: () => {
+          this.setBusy(row.key, false);
+          this.newsPending.update(l => l?.filter(n => n.id !== item.id) ?? l);
+          this.toast.success(`Actualité validée et publiée : « ${row.title} ».`);
         },
         error: err => {
           this.setBusy(row.key, false);

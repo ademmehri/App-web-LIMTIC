@@ -4,7 +4,6 @@ import jakarta.validation.Valid;
 import org.projetweb.projetweb.dto.ModeratorDto.NewsDto;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.ModeratorModel.News;
-import org.projetweb.projetweb.model.enums.Role;
 import org.projetweb.projetweb.service.ModeratorService.NewsService;
 import org.projetweb.projetweb.service.ProprieteContenuService;
 import org.springframework.http.HttpStatus;
@@ -44,7 +43,7 @@ public class ModeratorNewsController {
             @Valid @RequestBody NewsDto dto,
             @AuthenticationPrincipal Compte acteur) {
         propriete.verifierActualite(id, acteur);
-        return ResponseEntity.ok(newsService.update(id, dto));
+        return ResponseEntity.ok(newsService.update(id, dto, acteur));
     }
 
     @DeleteMapping("/{id}")
@@ -60,16 +59,29 @@ public class ModeratorNewsController {
         return ResponseEntity.ok(response);
     }
 
+    /** Validation d'une actualité proposée (administration et directeur). */
+    @PutMapping("/{id}/valider")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<News> valider(@PathVariable Long id, @AuthenticationPrincipal Compte validateur) {
+        return ResponseEntity.ok(newsService.valider(id, validateur));
+    }
+
+    /** Rejet motivé (motif obligatoire, visible par l'auteur). */
+    @PutMapping("/{id}/rejeter")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<News> rejeter(@PathVariable Long id, @RequestBody(required = false) Map<String, String> corps,
+                                        @AuthenticationPrincipal Compte validateur) {
+        return ResponseEntity.ok(newsService.rejeter(id, corps == null ? null : corps.get("motif"), validateur));
+    }
+
     /**
-     * Liste publique : un visiteur (ou un simple utilisateur inscrit) ne voit que les actualités
-     * publiées ; l'administration et les chercheurs voient aussi les brouillons.
+     * Liste : un visiteur (ou un simple utilisateur inscrit) ne voit que les actualités publiées ; un chercheur
+     * voit aussi les siennes (brouillon, en attente, rejetée) ; l'administration voit tout. {@code ?statut=}
+     * filtre (ex. EN_ATTENTE pour la file de validation).
      */
     @GetMapping
-    public ResponseEntity<List<News>> getAll(@AuthenticationPrincipal Compte compte) {
-        List<News> toutes = newsService.findAll();
-        if (compte == null || compte.getRole() == Role.ROLE_UTILISATEUR) {
-            return ResponseEntity.ok(toutes.stream().filter(News::isPublished).toList());
-        }
-        return ResponseEntity.ok(toutes);
+    public ResponseEntity<List<News>> getAll(@AuthenticationPrincipal Compte compte,
+                                             @RequestParam(required = false) News.Statut statut) {
+        return ResponseEntity.ok(newsService.visiblesPar(compte, statut));
     }
 }

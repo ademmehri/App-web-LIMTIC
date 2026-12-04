@@ -27,7 +27,7 @@ test.describe('Parcours C — validation', () => {
     const c2 = await api((await loginAs('chercheur2')).accessToken);
     const mine = await json<any[]>(c2.get('/api/publications/mes-publications'));
     await c2.dispose();
-    expect.soft(JSON.stringify(mine.find(p => p.id === ids['pubChercheur2'])), 'motif visible par l’auteur').toContain('Hors du périmètre');
+    expect(JSON.stringify(mine.find(p => p.id === ids['pubChercheur2'])), 'motif visible par l’auteur').toContain('Hors du périmètre');
 
     // Écran d'administration : statuts affichés
     await useSession(page, admin);
@@ -37,15 +37,40 @@ test.describe('Parcours C — validation', () => {
     expect(issues.http).toEqual([]);
   });
 
-  test('C2 — valider l’actualité proposée par le chercheur', async () => {
-    // Aucun circuit de validation des actualités côté back (NewsDto : published seulement).
-    // L'administrateur peut seulement la (dé)publier : on vérifie au moins que c'est possible.
+  test('C2 — rejeter puis valider l’actualité proposée par le chercheur', async ({ page, issues }) => {
     const admin = await loginAs('admin');
     const ctx = await api(admin.accessToken);
-    const list = await json<any[]>(ctx.get('/api/moderateur/news'));
-    const n = list.find(x => x.id === ids['newsChercheur']);
-    expect(n, 'actualité proposée visible par l’admin').toBeTruthy();
-    await json(ctx.put(`/api/moderateur/news/${n.id}`, { data: { title: n.title, content: n.content, type: n.type, published: true } }));
+    const enAttente = await json<any[]>(ctx.get('/api/moderateur/news', { params: { statut: 'EN_ATTENTE' } }));
+    const n = enAttente.find(x => x.id === ids['newsChercheur']);
+    expect(n, 'actualité proposée dans la file « en attente »').toBeTruthy();
+
+    // Écran d'administration : pastille « En attente »
+    await useSession(page, admin);
+    await page.goto('/admin/actualites?statut=EN_ATTENTE');
+    await settle(page);
+    await expect(page.getByText(n.title).first()).toBeVisible();
+    await expect(page.getByText('En attente').first()).toBeVisible();
+
+    // Rejet : motif obligatoire, visible par l'auteur
+    expect((await ctx.put(`/api/moderateur/news/${n.id}/rejeter`, { data: { motif: '  ' } })).status()).toBe(400);
+    const rej = await json<any>(ctx.put(`/api/moderateur/news/${n.id}/rejeter`, { data: { motif: 'Préciser la date de l’événement (test e2e).' } }));
+    expect(rej.statut).toBe('REJETEE');
+    const c1 = await api((await loginAs('chercheur1')).accessToken);
+    const vue = (await json<any[]>(c1.get('/api/moderateur/news'))).find(x => x.id === n.id);
+    expect(vue?.statut).toBe('REJETEE');
+    expect(vue?.motifRejet).toContain('Préciser la date');
+    // Le chercheur corrige et soumet de nouveau : retour en attente
+    const resoumise = await json<any>(c1.put(`/api/moderateur/news/${n.id}`, { data: { title: n.title, content: `${n.content} Le 12 mars.`, type: n.type, published: true } }));
+    expect(resoumise.statut).toBe('EN_ATTENTE');
+    expect(resoumise.motifRejet ?? null).toBeNull();
+    await c1.dispose();
+
+    // Validation : publiée, visible du public
+    const ok = await json<any>(ctx.put(`/api/moderateur/news/${n.id}/valider`));
+    expect(ok.statut).toBe('PUBLIEE');
+    expect(ok.published).toBe(true);
+    expect((await json<any[]>((await api()).get('/api/moderateur/news'))).some(x => x.id === n.id)).toBe(true);
     await ctx.dispose();
+    expect(issues.http).toEqual([]);
   });
 });

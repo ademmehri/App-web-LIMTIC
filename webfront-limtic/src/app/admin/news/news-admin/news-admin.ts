@@ -143,6 +143,7 @@ export class NewsAdmin {
     add('BROUILLON', 'brouillon', 'brouillons');
     add('PROGRAMMEE', 'programmée', 'programmées');
     add('EN_ATTENTE', 'en attente', 'en attente');
+    add('REJETEE', 'rejetée', 'rejetées');
     return parts.join(' · ');
   });
 
@@ -207,12 +208,14 @@ export class NewsAdmin {
     const s = n ? effectiveStatus(n) : null;
     const any = n === null;
     const out: NewsCardAction[] = [];
-    if (this.staff && this.rich && (any || s === 'EN_ATTENTE')) {
+    if (this.staff && (any || s === 'EN_ATTENTE')) {
       out.push({ key: 'validate', label: 'Valider et publier', icon: 'check' }, { key: 'reject', label: 'Rejeter', icon: 'close' });
     }
     if (this.staff && this.rich && (any || (s === 'PUBLIEE' && !n!.aLaUne))) out.push({ key: 'feature', label: 'Mettre à la une', icon: 'award' });
     if (this.staff && this.rich && (any || (s === 'PUBLIEE' && n!.aLaUne))) out.push({ key: 'unfeature', label: 'Retirer de la une', icon: 'award' });
-    if ((this.staff || !this.rich) && (any || s === 'BROUILLON')) out.push({ key: 'publish', label: 'Publier', icon: 'upload' });
+    if (this.staff && (any || s === 'BROUILLON')) out.push({ key: 'publish', label: 'Publier', icon: 'upload' });
+    // Un chercheur soumet son actualité à la validation (après correction, si elle a été rejetée).
+    if (!this.staff && (any || s === 'BROUILLON' || s === 'REJETEE')) out.push({ key: 'submit', label: 'Soumettre à validation', icon: 'upload' });
     out.push({ key: 'duplicate', label: 'Dupliquer', icon: 'copy' });
     if (any || s === 'PUBLIEE' || s === 'PROGRAMMEE') out.push({ key: 'unpublish', label: 'Dépublier', icon: 'eyeOff' });
     out.push({ key: 'delete', label: 'Supprimer', icon: 'trash', danger: true });
@@ -231,6 +234,7 @@ export class NewsAdmin {
       case 'feature': this.feature(n, true); break;
       case 'unfeature': this.feature(n, false); break;
       case 'publish': this.setStatus(n, 'PUBLIEE'); break;
+      case 'submit': this.setStatus(n, 'EN_ATTENTE'); break;
       case 'unpublish': this.setStatus(n, 'BROUILLON'); break;
       case 'duplicate': this.duplicate(n); break;
       case 'validate': this.decide(n, 'PUBLIEE', null); break;
@@ -270,7 +274,7 @@ export class NewsAdmin {
     this.service.setStatus(n, statut).subscribe({
       next: saved => {
         this.upsert(saved);
-        this.toast.success(statut === 'PUBLIEE' ? `« ${n.titre} » est publiée.` : `« ${n.titre} » est retirée du site.`, {
+        this.toast.success(saved.statut === 'PUBLIEE' ? `« ${n.titre} » est publiée.` : saved.statut === 'EN_ATTENTE' ? `« ${n.titre} » est soumise à validation.` : `« ${n.titre} » est retirée du site.`, {
           label: 'Annuler', run: () => this.setStatus(saved, n.statut),
         });
       },

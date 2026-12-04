@@ -122,10 +122,21 @@ test.describe('Parcours B — chercheur', () => {
       title: `Proposition d’actualité ${RUN}`, content: 'Proposée par un chercheur.', type: 'ACTUALITY', published: true,
     } }));
     ids['newsChercheur'] = n.id;
+    // D2 (BUG-11) : une proposition de chercheur attend la validation de l'administration.
+    expect(n.statut).toBe('EN_ATTENTE');
+    expect(n.published).toBe(false);
+    const miennes = await json<any[]>(ctx.get('/api/moderateur/news'));
+    expect(miennes.find(x => x.id === n.id)?.statut, 'le chercheur voit le statut de sa proposition').toBe('EN_ATTENTE');
     await ctx.dispose();
     const publicList = await json<any[]>((await api()).get('/api/moderateur/news'));
-    // Attendu : une proposition de chercheur n'est pas publiée avant validation.
-    expect.soft(publicList.some(x => x.id === n.id), 'actualité de chercheur publiée sans validation').toBe(false);
+    expect(publicList.some(x => x.id === n.id), 'actualité de chercheur publiée sans validation').toBe(false);
+    // Un autre chercheur ne voit pas la proposition et ne peut ni la modifier ni la supprimer.
+    const c2 = await api((await loginAs('chercheur2')).accessToken);
+    expect((await json<any[]>(c2.get('/api/moderateur/news'))).some(x => x.id === n.id)).toBe(false);
+    expect((await c2.put(`/api/moderateur/news/${n.id}`, { data: { title: 'x', content: 'x', type: 'ACTUALITY', published: true } })).status()).toBe(403);
+    expect((await c2.delete(`/api/moderateur/news/${n.id}`)).status()).toBe(403);
+    expect((await c2.put(`/api/moderateur/news/${n.id}/valider`)).status(), 'un chercheur ne valide pas').toBe(403);
+    await c2.dispose();
   });
 });
 

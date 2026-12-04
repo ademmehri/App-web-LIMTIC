@@ -23,6 +23,28 @@ public class News {
 
     private boolean published = true; // Indique si le contenu est publié (visible) ou non
 
+    /**
+     * Circuit de validation (BUG-11) : une actualité proposée par un chercheur attend la validation de
+     * l'administration. {@code published} reste synchronisé (vrai seulement pour PUBLIEE) pour la compatibilité.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Statut statut;
+
+    @Column(columnDefinition = "TEXT")
+    private String motifRejet;
+
+    @ManyToOne
+    @JoinColumn(name = "valide_par_id")
+    @JsonIgnoreProperties({"domainesInterets", "email", "role", "actif", "authorities", "username", "enabled",
+            "accountNonLocked", "accountNonExpired", "credentialsNonExpired", "motDePasseProvisoire",
+            "dateCreation", "dateDerniereModification", "hibernateLazyInitializer", "handler", "password", "motDePasse"})
+    private Compte validePar;
+
+    private LocalDateTime dateValidation;
+
+    public enum Statut { BROUILLON, EN_ATTENTE, PUBLIEE, REJETEE }
+
     private LocalDateTime createdAt; // Date de création
     private LocalDateTime updatedAt; // Date de dernière modification
 
@@ -43,6 +65,46 @@ public class News {
 
     public News() {
         // Constructeur vide requis par JPA
+    }
+
+    /** Actualités antérieures au circuit de validation : statut déduit de {@code published}. */
+    @PostLoad
+    void statutParDefaut() {
+        if (statut == null) statut = published ? Statut.PUBLIEE : Statut.BROUILLON;
+    }
+
+    public Statut getStatut() {
+        return statut;
+    }
+
+    /** Fixe le statut et garde {@code published} cohérent. */
+    public void setStatut(Statut statut) {
+        this.statut = statut;
+        this.published = statut == Statut.PUBLIEE;
+    }
+
+    public String getMotifRejet() {
+        return motifRejet;
+    }
+
+    public void setMotifRejet(String motifRejet) {
+        this.motifRejet = motifRejet;
+    }
+
+    public Compte getValidePar() {
+        return validePar;
+    }
+
+    public void setValidePar(Compte validePar) {
+        this.validePar = validePar;
+    }
+
+    public LocalDateTime getDateValidation() {
+        return dateValidation;
+    }
+
+    public void setDateValidation(LocalDateTime dateValidation) {
+        this.dateValidation = dateValidation;
     }
 
     // Getters and setters

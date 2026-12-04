@@ -329,7 +329,7 @@ class DroitsMockMvcTest {
         News news = new News();
         news.setTitle("Prix");
         news.setAuthor(PROFILS.get("chercheur"));
-        when(newsService.findAll()).thenReturn(java.util.List.of(news));
+        when(newsService.visiblesPar(any(), any())).thenReturn(java.util.List.of(news));
         mvc.perform(get("/api/moderateur/news"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].author.email").value("c10@limtic.tn"))

@@ -20,6 +20,11 @@ export interface News {
   content: string;
   type: NewsType;
   published: boolean;
+  /** Circuit de validation (BUG-11) ; absent des réponses antérieures. */
+  statut?: 'BROUILLON' | 'EN_ATTENTE' | 'PUBLIEE' | 'REJETEE';
+  motifRejet?: string | null;
+  dateValidation?: string | null;
+  author?: { id: number; nom: string; prenom: string } | null;
   authorNom?: string;
   authorPrenom?: string;
   createdAt?: string;

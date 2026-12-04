@@ -144,8 +144,14 @@ export class NewsService {
 
   /** PATCH /api/admin/actualites/{id}/decision { statut, motif } — validation ou rejet (motif obligatoire). */
   decide(n: NewsItem, statut: NewsDecision, motif: string | null): Observable<NewsItem> {
-    return this.fromMock(m => m.mockNewsDecide(n.id, statut === 'PUBLIEE', motif))
-      ?? this.http.patch<NewsItem>(`${this.adminApi}/${n.id}/decision`, { statut, motif });
+    const mock = this.fromMock(m => m.mockNewsDecide(n.id, statut === 'PUBLIEE', motif));
+    if (mock) return mock;
+    if (!environment.newsApi) {
+      this.legacy$ = null;
+      const req$ = statut === 'PUBLIEE' ? this.moderator.validateNews(n.id) : this.moderator.rejectNews(n.id, motif ?? '');
+      return req$.pipe(map(fromLegacy));
+    }
+    return this.http.patch<NewsItem>(`${this.adminApi}/${n.id}/decision`, { statut, motif });
   }
 
   /** DELETE /api/admin/actualites/{id} (ancien modèle : /api/moderateur/news/{id}). */
