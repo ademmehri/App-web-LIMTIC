@@ -70,6 +70,7 @@ public class CompteAdminService {
                 .prenom(r.getPrenom().trim())
                 .email(r.getEmail().trim())
                 .motDePasse(passwordEncoder.encode(r.getMotDePasse()))
+                .motDePasseProvisoire(Boolean.TRUE.equals(r.getMotDePasseProvisoire()))
                 .role(role)
                 .actif(true)
                 .build();

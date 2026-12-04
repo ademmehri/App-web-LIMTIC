@@ -316,6 +316,29 @@ class DroitsMockMvcTest {
         mvc.perform(delete("/api/moderateur/projects/2").with(en("admin"))).andExpect(status().isOk());
     }
 
+    // ─── Mot de passe provisoire : la session ne sert qu'à le changer (BUG-13) ───
+
+    @Test
+    void motDePasseProvisoireAChangerAvantToutAccesProtege() throws Exception {
+        Compte provisoire = compte(30L, Role.ROLE_ADMIN);
+        provisoire.setMotDePasseProvisoire(true);
+        mvc.perform(get("/api/admin/comptes").with(user(provisoire)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MOT_DE_PASSE_PROVISOIRE"));
+        mvc.perform(post("/api/moderateur/projects").with(user(provisoire))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"SAPHIRA\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MOT_DE_PASSE_PROVISOIRE"));
+        // Changement du mot de passe et pages publiques : autorisés
+        mvc.perform(put("/api/compte/moi/mot-de-passe").with(user(provisoire)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ancienMotDePasse\":\"Provisoire-1\",\"nouveauMotDePasse\":\"Definitif-2026\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/publications").with(user(provisoire))).andExpect(status().isOk());
+        // Une fois changé, l'accès est normal
+        provisoire.setMotDePasseProvisoire(false);
+        mvc.perform(get("/api/admin/comptes").with(user(provisoire))).andExpect(status().isOk());
+    }
+
     @Test
     void projetCreeAvecSonAuteur() throws Exception {
         mvc.perform(post("/api/moderateur/projects").with(en("chercheur"))

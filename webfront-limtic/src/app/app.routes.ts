@@ -2,7 +2,7 @@ import { Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
 
 import { Homepage } from './homepage/homepage';
-import { guestGuard } from './guards/auth.guard';
+import { guestGuard, passwordChangeGuard } from './guards/auth.guard';
 import { Publications } from './publications/publications';
 
 export const routes: Routes = [
@@ -10,6 +10,8 @@ export const routes: Routes = [
   { path: 'home',                 component: Homepage },
   { path: 'auth', canActivate: [guestGuard],
     loadComponent: () => import('./auth/auth-page/auth-page').then(m => m.AuthPage) },
+  { path: 'changer-mot-de-passe', canActivate: [passwordChangeGuard],
+    loadComponent: () => import('./auth/password-change-page/password-change-page').then(m => m.PasswordChangePage) },
   { path: 'publications',         component: Publications },
   // Ancienne adresse : /projects?projet={id} → /projets/{id}, /projects → /projets (filtres conservés)
   { path: 'projects', redirectTo: ({ queryParams }) => {

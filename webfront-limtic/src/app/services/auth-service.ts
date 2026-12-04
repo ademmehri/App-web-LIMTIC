@@ -26,6 +26,8 @@ readonly isAdmin = computed(() => {
   const role = this._user()?.role?.toUpperCase() ?? '';
   return role === 'ADMIN' || role === 'ROLE_ADMIN'; // ✅ les deux cas couverts
 });
+  /** Mot de passe provisoire : la session ne donne accès qu'à la page de changement (BUG-13). */
+  readonly mustChangePassword = computed(() => !!this._user()?.motDePasseProvisoire);
 
   constructor(private http: HttpClient, private router: Router) {}
 
@@ -119,6 +121,17 @@ readonly isAdmin = computed(() => {
     })
   );
 }
+
+  /**
+   * Le serveur a répondu 403 MOT_DE_PASSE_PROVISOIRE : la session est marquée et l'utilisateur est envoyé
+   * sur la page de changement du mot de passe.
+   */
+  exigerChangementMotDePasse(): void {
+    const user = this._user();
+    if (!user) return;
+    if (!user.motDePasseProvisoire) this.saveSession({ ...user, motDePasseProvisoire: true });
+    if (!this.router.url.startsWith('/changer-mot-de-passe')) this.router.navigateByUrl('/changer-mot-de-passe');
+  }
 
   // PUT /api/compte/moi/mot-de-passe
   changerMotDePasse(ancienMotDePasse: string, nouveauMotDePasse: string): Observable<any> {

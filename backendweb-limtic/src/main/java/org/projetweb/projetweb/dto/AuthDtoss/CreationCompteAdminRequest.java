@@ -25,4 +25,7 @@ public class CreationCompteAdminRequest {
     private String motDePasse;
 
     private Role role;
+
+    /** Mot de passe à changer à la première connexion (BUG-13) ; faux par défaut. */
+    private Boolean motDePasseProvisoire;
 }

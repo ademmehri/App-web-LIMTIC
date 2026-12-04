@@ -17,6 +17,15 @@ export const guestGuard: CanActivateFn = route => {
   return router.parseUrl(destinationAfterLogin(auth.user(), route.queryParamMap.get('redirect')));
 };
 
+/** Page de changement du mot de passe : seulement pour une session dont le mot de passe est provisoire. */
+export const passwordChangeGuard: CanActivateFn = route => {
+  const auth   = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isLogged()) return router.createUrlTree(['/auth']);
+  if (auth.mustChangePassword()) return true;
+  return router.parseUrl(destinationAfterLogin(auth.user(), route.queryParamMap.get('redirect')));
+};
+
 export const publicationGuestGuard: CanActivateFn = () => {
   const auth   = inject(AuthService);
   const router = inject(Router);

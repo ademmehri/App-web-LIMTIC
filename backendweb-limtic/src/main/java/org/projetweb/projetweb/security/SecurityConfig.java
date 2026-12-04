@@ -187,7 +187,9 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 // Après le filtre JWT : la limite s'applique par compte connecté, sinon par adresse IP.
-                .addFilterAfter(limiteIa, JwtAuthenticationFilter.class);
+                .addFilterAfter(limiteIa, JwtAuthenticationFilter.class)
+                // Mot de passe provisoire : la session ne sert qu'à le changer (BUG-13)
+                .addFilterAfter(new MotDePasseProvisoireFilter(), JwtAuthenticationFilter.class);
 
         return http.build();
     }

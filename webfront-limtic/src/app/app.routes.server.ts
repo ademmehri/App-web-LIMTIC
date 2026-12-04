@@ -28,6 +28,7 @@ export const serverRoutes: ServerRoute[] = [
   // Connexion : rendue à la demande pour respecter ?mode=inscription dès le premier affichage
   { path: 'auth', renderMode: RenderMode.Server },
   // Espace d'administration : rendu côté navigateur uniquement (session locale)
+  { path: 'changer-mot-de-passe', renderMode: RenderMode.Client },
   { path: 'admin', renderMode: RenderMode.Client },
   { path: 'admin/**', renderMode: RenderMode.Client },
   { path: 'admin-dashboard', renderMode: RenderMode.Client },

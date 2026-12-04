@@ -37,6 +37,8 @@ export interface AuthResponse {
   role: 'ROLE_MODERATEUR' | 'ADMIN' | 'ROLE_UTILISATEUR';
   /** Connexion Google : compte créé à cette occasion (étape « centres d'intérêt »). */
   nouveauCompte?: boolean;
+  /** Mot de passe provisoire (premier administrateur, compte créé par l'administration) : à changer avant tout accès. */
+  motDePasseProvisoire?: boolean;
 }
 
 // ── TOKEN STORAGE KEYS ───────────────────────────────────────────────────────

@@ -3,8 +3,10 @@ import { AuthResponse } from '../models/auth.model';
 /**
  * Page d'arrivée après connexion : la page demandée avant connexion (`?redirect=`, chemin interne seulement),
  * sinon selon le rôle, comme avant la refonte : utilisateur → publications, autres rôles → administration.
+ * Un mot de passe provisoire mène d'abord à la page de changement (BUG-13).
  */
 export function destinationAfterLogin(user: AuthResponse | null, redirect: string | null): string {
+  if (user?.motDePasseProvisoire) return '/changer-mot-de-passe';
   if (redirect && /^\/(?!\/)/.test(redirect) && !redirect.startsWith('/auth') && !/[\\\s]/.test(redirect)) return redirect;
   return user?.role === 'ROLE_UTILISATEUR' ? '/publications' : '/admin';
 }

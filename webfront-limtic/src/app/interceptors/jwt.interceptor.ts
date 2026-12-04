@@ -60,6 +60,10 @@ export const jwtInterceptor: HttpInterceptorFn = (
           })
         );
       }
+      // Mot de passe provisoire non changé (BUG-13) : seule la page de changement est accessible
+      if (err.status === 403 && token && (err.error as { code?: string } | null)?.code === 'MOT_DE_PASSE_PROVISOIRE') {
+        auth.exigerChangementMotDePasse();
+      }
       return throwError(() => err);
     })
   );

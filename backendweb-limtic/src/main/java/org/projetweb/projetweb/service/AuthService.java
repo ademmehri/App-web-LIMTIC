@@ -193,6 +193,10 @@ public class AuthService {
             throw new MotDePasseIncorrectException(
                     "L'ancien mot de passe est incorrect.");
         }
+        // Changement forcé d'un mot de passe provisoire (BUG-13) : le nouveau doit être différent
+        if (request.getNouveauMotDePasse().equals(request.getAncienMotDePasse())) {
+            throw new IllegalArgumentException("Le nouveau mot de passe doit être différent de l'ancien.");
+        }
         compte.setMotDePasse(
                 passwordEncoder.encode(request.getNouveauMotDePasse()));
         compte.setMotDePasseProvisoire(false);

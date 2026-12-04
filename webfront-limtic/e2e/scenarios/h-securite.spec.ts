@@ -97,6 +97,58 @@ test.describe('Parcours H — sécurité', () => {
     await anon.dispose();
   });
 
+  test('H8 — mot de passe provisoire : tout accès bloqué jusqu’au changement (API et interface)', async ({ page, issues }) => {
+    const run = loadState().run;
+    const compte = { nom: 'Provisoire', prenom: 'Compte', email: `provisoire.${run}.${Date.now()}@limtic.test`, motDePasse: 'Provisoire-E2e-2026!', role: 'ROLE_ADMIN', motDePasseProvisoire: true };
+    const definitif = 'Definitif-E2e-2026!';
+    const admin = await api((await loginAs('admin')).accessToken);
+    await json(admin.post('/api/admin/comptes', { data: compte }));
+    await admin.dispose();
+
+    // API : la connexion signale le mot de passe provisoire, toute autre requête protégée est refusée
+    const anon = await api();
+    const s = await json<any>(anon.post('/api/auth/connexion', { data: { email: compte.email, motDePasse: compte.motDePasse } }));
+    expect(s.motDePasseProvisoire).toBe(true);
+    const bloque = await api(s.accessToken);
+    for (const p of ['/api/admin/comptes', '/api/admin/chercheurs', '/api/documents']) {
+      const r = await bloque.get(p);
+      expect(r.status(), `${p} avant le changement`).toBe(403);
+      expect((await r.json()).code).toBe('MOT_DE_PASSE_PROVISOIRE');
+    }
+    expect((await bloque.get('/api/compte/moi')).status(), 'son propre compte reste lisible').toBe(200);
+    const meme = await bloque.put('/api/compte/moi/mot-de-passe', { data: { ancienMotDePasse: compte.motDePasse, nouveauMotDePasse: compte.motDePasse } });
+    expect(meme.status(), 'nouveau mot de passe identique au provisoire').toBe(400);
+    await bloque.dispose();
+
+    // Interface : la connexion mène à la page de changement, l'administration y renvoie
+    await page.goto('/auth');
+    await page.locator('#login-email').fill(compte.email);
+    await page.locator('#login-password').fill(compte.motDePasse);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL(/\/changer-mot-de-passe/);
+    await page.goto('/admin/comptes');
+    await expect(page).toHaveURL(/\/changer-mot-de-passe/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choisissez votre mot de passe');
+    await page.locator('#pwd-ancien').fill(compte.motDePasse);
+    await page.locator('#pwd-nouveau').fill(definitif);
+    await page.locator('#pwd-confirmation').fill('Autre-E2e-2026!');
+    await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
+    await expect(page.getByText('Les deux mots de passe ne correspondent pas.')).toBeVisible();
+    await page.locator('#pwd-confirmation').fill(definitif);
+    await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
+    await expect(page).toHaveURL(/\/admin\/comptes/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    // Après le changement : ancien mot de passe refusé, accès ouvert avec le nouveau
+    expect((await anon.post('/api/auth/connexion', { data: { email: compte.email, motDePasse: compte.motDePasse } })).status()).toBe(401);
+    const apres = await json<any>(anon.post('/api/auth/connexion', { data: { email: compte.email, motDePasse: definitif } }));
+    expect(apres.motDePasseProvisoire).toBe(false);
+    const libre = await api(apres.accessToken);
+    expect((await libre.get('/api/admin/comptes')).status()).toBe(200);
+    await libre.dispose(); await anon.dispose();
+    expect(issues.console, 'erreurs console').toEqual([]);
+  });
+
   test('H6 — aucun secret dans le dépôt (git grep)', () => {
     const racine = join(__dirname, '..', '..', '..');
     const suivis = execSync('git ls-files', { cwd: racine, encoding: 'utf8' }).split('\n');
