@@ -49,6 +49,13 @@ export class DocumentOps {
     );
   }
 
+  /** Suppression définitive (administration et direction). */
+  remove(list: DocumentDto[]): Observable<BatchResult> {
+    return this.batch(list, d => this.documents.remove(d.id)).pipe(
+      tap(r => this.report(r, list, 'supprimé', 'supprimés', 'La suppression a échoué.')),
+    );
+  }
+
   setVisibility(list: DocumentDto[], choice: VisibilityChoice): Observable<BatchResult> {
     return this.batch(list, d => this.documents.setVisibility(d.id, choice)).pipe(
       tap(r => {

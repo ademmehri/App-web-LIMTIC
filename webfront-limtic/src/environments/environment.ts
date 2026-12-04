@@ -46,10 +46,10 @@ export const environment = {
   eventsApi: true,
   /** Contact (partie Brahim) : POST /api/contact/messages, /api/contact/admin/messages. Prioritaire sur `useMocks`. */
   contactApi: true,
-  /** true dès que le back expose PUT /api/documents/{id} (métadonnées corrigées, docs/backend-todo.md). */
-  documentsMetadataApi: false,
-  /** true dès que le back expose POST /api/documents/{id}/retraiter. */
-  documentsReprocessApi: false,
+  /** PUT /api/documents/{id} : correction des métadonnées extraites. */
+  documentsMetadataApi: true,
+  /** POST /api/documents/{id}/retraiter : nouveau traitement du document. */
+  documentsReprocessApi: true,
   useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

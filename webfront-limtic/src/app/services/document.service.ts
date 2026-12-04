@@ -112,6 +112,14 @@ export class DocumentService {
     );
   }
 
+  /** DELETE /api/documents/{id} : fiche, pages, passages indexés et fichier (administration). */
+  remove(id: number): Observable<void> {
+    return this.http.delete(`${this.api}/${id}`).pipe(
+      tap(() => this.documents.update(list => list?.filter(d => d.id !== id) ?? null)),
+      map(() => undefined),
+    );
+  }
+
   /** Remplace (ou ajoute en tête) un document dans la liste partagée. */
   patch(doc: DocumentDto): void {
     this.documents.update(list => {

@@ -2,7 +2,7 @@
  * Configuration des tests de bout en bout (ng serve --configuration e2e, Playwright).
  * Vrai back Spring Boot (useMocks: false) ; seuls les drapeaux dont l'endpoint existe sont activés.
  * Restent à false : searchApi (format de /api/search différent), exportApi, doiApi, projectsApi,
- * newsApi, documentsMetadataApi, documentsReprocessApi (endpoints absents côté back).
+ * newsApi (endpoints absents côté back).
  */
 export const environment = {
   production: false,
@@ -18,8 +18,8 @@ export const environment = {
   membersApi: true,
   eventsApi: true,
   contactApi: true,
-  documentsMetadataApi: false,
-  documentsReprocessApi: false,
+  documentsMetadataApi: true,
+  documentsReprocessApi: true,
   useMocks: false,
   captcha: {
     provider: 'altcha' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',

@@ -7,6 +7,10 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'confidentialite', renderMode: RenderMode.Server },
   { path: 'mentions-legales', renderMode: RenderMode.Server },
   { path: 'credits', renderMode: RenderMode.Server },
+  // Recherche documentaire publique (partie 3)
+  { path: 'documents', renderMode: RenderMode.Server },
+  { path: 'documents/:id', renderMode: RenderMode.Server },
+  { path: 'thematiques', renderMode: RenderMode.Server },
   { path: 'laboratoire/directeur', renderMode: RenderMode.Server },
   { path: 'laboratoire/doctorants', renderMode: RenderMode.Server },
   { path: 'laboratoire/doctorants/:slug', renderMode: RenderMode.Server },

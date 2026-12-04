@@ -2,7 +2,7 @@ import { DocumentDto } from '../../models/document.model';
 import { MenuItem } from './document-menu/document-menu';
 import { isProcessing } from './document-format';
 
-export type DocumentActionKey = 'review' | 'download' | 'visibility' | 'attach' | 'history' | 'retire' | 'republish';
+export type DocumentActionKey = 'review' | 'download' | 'visibility' | 'attach' | 'history' | 'retire' | 'republish' | 'delete';
 
 const REPUBLISH_BLOCKED = 'Le serveur ne publie que les documents à vérifier (voir docs/backend-todo.md).';
 

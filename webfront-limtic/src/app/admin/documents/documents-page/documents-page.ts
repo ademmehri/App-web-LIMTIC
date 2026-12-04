@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { DataTable } from '../../ui/data-table/data-table';
 import { DtAction, DtActionEvent, DtColumn, DtPrimary } from '../../ui/data-table/data-table.types';
 import { DtCell } from '../../ui/data-table/dt-cell.directive';
+import { AdminAccess } from '../../core/admin-access.service';
 import { DocumentActionKey } from '../document-actions';
 import { DocumentCard } from '../document-card/document-card';
 import {
@@ -90,6 +91,8 @@ export class DocumentsPage {
 
   protected readonly visibilityFor = signal<{ list: DocumentDto[]; publish: boolean } | null>(null);
   protected readonly retireFor = signal<DocumentDto[] | null>(null);
+  protected readonly deleteFor = signal<DocumentDto[] | null>(null);
+  private readonly access = inject(AdminAccess);
   protected readonly busy = signal(false);
 
   protected readonly loading = computed(() => this.docs.documents() === null && !this.docs.failed());
@@ -157,6 +160,7 @@ export class DocumentsPage {
     { key: 'attach', label: 'Rattacher à une publication', icon: 'link' },
     { key: 'history', label: 'Historique', icon: 'history' },
     { key: 'retire', label: 'Retirer', icon: 'archive', danger: true, when: d => d.statut !== 'RETIRE' && !isProcessing(d) },
+    { key: 'delete', label: 'Supprimer définitivement', icon: 'trash', danger: true, when: d => this.access.isStaff() && d.statut !== 'EN_TRAITEMENT' },
   ];
   protected readonly selectionPublishable = computed(() => this.selection().filter(d => this.ops.canPublish(d)).length);
 
@@ -263,6 +267,7 @@ export class DocumentsPage {
       case 'download': this.ops.download(d); break;
       case 'visibility': this.visibilityFor.set({ list, publish: false }); break;
       case 'retire': this.retireFor.set(list); break;
+      case 'delete': this.deleteFor.set(list); break;
     }
   }
 
@@ -289,6 +294,17 @@ export class DocumentsPage {
     this.ops.retire(list).subscribe(() => {
       this.busy.set(false);
       this.retireFor.set(null);
+      this.table()?.clearSelection();
+    });
+  }
+
+  protected confirmDelete(): void {
+    const list = this.deleteFor();
+    if (!list) return;
+    this.busy.set(true);
+    this.ops.remove(list).subscribe(() => {
+      this.busy.set(false);
+      this.deleteFor.set(null);
       this.table()?.clearSelection();
     });
   }

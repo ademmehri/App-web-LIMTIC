@@ -1,0 +1,48 @@
+:host { --page-x: clamp(16px, 4vw, 48px); display: block; background: var(--limtic-white); }
+
+.page { max-width: calc(var(--content-max) + 2 * var(--page-x)); margin: 0 auto; padding: 24px var(--page-x) 96px; }
+
+.head { padding: clamp(28px, 5vw, 56px) clamp(20px, 5vw, 64px); border-radius: var(--radius-lg); background: var(--limtic-green-soft); }
+.crumbs ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.crumbs li + li::before { content: '/'; margin-right: 4px; color: rgb(var(--limtic-dark-rgb) / 0.25); }
+.crumbs a { color: var(--limtic-text-muted); text-decoration: none; }
+.crumbs a:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs [aria-current] { color: var(--limtic-text); font-weight: 500; }
+.head__title { margin: 20px 0 0; font-size: clamp(1.75rem, 4vw, 3rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.head__lead { max-width: 680px; margin: 16px 0 0; color: var(--limtic-text-muted); font-size: 1.0625rem; line-height: 1.6; }
+
+.search { display: flex; gap: 8px; max-width: 680px; margin-top: 24px; }
+.search input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid var(--limtic-border); border-radius: var(--radius-pill); background: var(--limtic-white); font: inherit; }
+.search input:focus-visible, .btn:focus-visible, a:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.4); outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: var(--radius-pill); background: var(--limtic-green-ink); color: var(--limtic-white); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.btn--ghost { border: 1px solid var(--limtic-border); background: var(--limtic-white); color: var(--limtic-text); }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+
+.block { margin-top: clamp(32px, 5vw, 56px); }
+.block__title { margin: 0 0 16px; font-size: clamp(1.25rem, 2.2vw, 1.5rem); font-weight: 600; letter-spacing: -0.02em; }
+.muted { color: var(--limtic-text-muted); }
+.status { margin: 24px 0 0; color: var(--limtic-text-muted); }
+
+.hits { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.hit { padding: 20px 24px; border: 1px solid var(--limtic-border); border-radius: var(--radius-lg); }
+.hit__title { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+.hit__title a { color: var(--limtic-text); text-decoration: none; overflow-wrap: anywhere; }
+.hit__title a:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 3px; }
+.hit__meta { margin: 6px 0 0; color: var(--limtic-text-muted); font-size: 0.875rem; }
+.hit__excerpt { margin: 10px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+.hit__excerpt mark { padding: 0 2px; border-radius: 3px; background: rgb(var(--limtic-green-rgb) / 0.22); color: inherit; }
+
+.pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 24px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border: 1px solid var(--limtic-border); border-radius: var(--radius-pill); background: var(--limtic-white); color: var(--limtic-text); font-size: 0.875rem; text-decoration: none; }
+.chip:hover { border-color: var(--limtic-green-ink); color: var(--limtic-green-ink); }
+.chip__count { color: var(--limtic-text-muted); font-size: 0.75rem; }
+
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 24px; margin: 0; }
+.facts dt { color: var(--limtic-text-muted); font-size: 0.875rem; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.abstract { max-width: 760px; margin: 0; line-height: 1.7; white-space: pre-line; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.note { margin: 0; color: var(--limtic-text-muted); font-size: 0.875rem; }
+.block__more { margin: 16px 0 0; font-size: 0.9375rem; }

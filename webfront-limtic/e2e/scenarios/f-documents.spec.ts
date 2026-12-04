@@ -2,9 +2,8 @@ import { join } from 'node:path';
 import { api, expect, ids, json, loginAs, OUT, settle, test, useSession } from '../support/helpers';
 
 /**
- * Parcours F — Moteur de recherche documentaire.
- * Le front public n'a pas d'écran de recherche documentaire (searchApi coupé : forme de /api/search
- * différente) : la recherche est vérifiée par l'API, l'administration par l'interface.
+ * Parcours F — Moteur de recherche documentaire : API de recherche, pages publiques (/documents,
+ * /documents/{id}, /thematiques) et administration par l'interface.
  */
 const TITRES = {
   fr: 'Segmentation des images médicales par apprentissage profond',
@@ -98,7 +97,7 @@ test.describe('Parcours F — documents', () => {
     expect(sim.map(x => x.id)).toContain(ids['doc_en']);
   });
 
-  test('F6 — ZÉRO FUITE : « résumé seul » et privé (bloquant)', async () => {
+  test('F6 — ZÉRO FUITE : « résumé seul » et privé (bloquant)', async ({ page, issues }) => {
     test.setTimeout(120_000);
     const admin = await api((await loginAs('admin')).accessToken);
     expect((await admin.put(`/api/documents/${ids['doc_fr']}/visibilite`, { data: { visibilite: 'PUBLIC_RESUME_SEUL' } })).status()).toBe(200);
@@ -138,7 +137,36 @@ test.describe('Parcours F — documents', () => {
     expect(JSON.stringify(await json<any[]>(c.get('/api/themes')))).not.toContain('réseaux de capteurs');
     const hybThese = await json<any[]>(c.get('/api/search/hybrid', { params: { q: 'optimisation énergétique des réseaux de capteurs sans fil' } }));
     expect(hybThese.map(x => x.documentId)).not.toContain(ids['doc_these']);
+
+    // Fiche publique : résumé seul sans téléchargement, document privé introuvable
+    const fr = await json<any>(c.get(`/api/public/documents/${ids['doc_fr']}`));
+    expect(fr.telechargeable).toBe(false);
+    expect(JSON.stringify(fr)).not.toContain('zygomorphique');
+    expect((await json<any>(c.get(`/api/public/documents/${ids['doc_en']}`))).telechargeable).toBe(true);
+    expect((await c.get(`/api/public/documents/${ids['doc_these']}`)).status(), 'document privé').toBe(404);
     await c.dispose();
+
+    // Pages publiques
+    await page.goto('/documents?q=zygomorphique');
+    await expect(page.getByRole('heading', { name: /Aucun document pour « zygomorphique »/ })).toBeVisible();
+    await page.goto('/documents?q=segmentation');
+    await expect(page.getByRole('link', { name: TITRES.fr })).toBeVisible();
+    await expect(page.getByRole('link', { name: TITRES.en })).toBeVisible();
+    await expect(page.locator('.hit__excerpt mark').first()).toBeVisible();
+    await page.getByRole('link', { name: TITRES.fr }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITRES.fr);
+    await expect(page.getByText('Seul le résumé de ce document est public.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Télécharger le PDF' })).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('zygomorphique');
+    await page.goto(`/documents/${ids['doc_en']}`);
+    await expect(page.getByRole('link', { name: 'Télécharger le PDF' })).toBeVisible();
+    const res = await page.goto(`/documents/${ids['doc_these']}`);
+    expect(res?.status(), 'document privé : 404 en SSR').toBe(404);
+    await expect(page.getByRole('heading', { name: 'Document introuvable' })).toBeVisible();
+    await page.goto('/thematiques');
+    await expect(page.getByRole('link', { name: /^segmentation/ })).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('réseaux de capteurs');
+    expect(issues.console.filter(m => !/404/.test(m)), 'erreurs console').toEqual([]);
   });
 
   test('F7 — évaluation de la recherche (30 requêtes jugées, nDCG@10, fuite)', async () => {
@@ -155,5 +183,37 @@ test.describe('Parcours F — documents', () => {
     expect(r.fuitePriveDetectee).toBe(false);
     expect(r.ndcgAt10Moyen).toBeGreaterThan(0);
     expect(r.rapportMarkdown).toContain('nDCG');
+  });
+
+  test('F8 — gestion : métadonnées corrigées, nouveau traitement, suppression (administration)', async () => {
+    test.setTimeout(180_000);
+    const admin = await api((await loginAs('admin')).accessToken);
+    const id = ids['doc_these'];
+    const avant = await json<any>(admin.get(`/api/documents/${id}`));
+    const corps = { titre: TITRES.these, auteurs: 'Amel Testeur ; Bilel Essai', annee: 2025, doi: '', langue: 'FR',
+      resumeFr: avant.resumeFr ?? 'Résumé fictif.', resumeEn: avant.resumeEn ?? null, motsCles: 'capteurs; énergie; réseaux' };
+    expect((await admin.put(`/api/documents/${id}`, { data: { ...corps, annee: 1800 } })).status(), 'année invalide').toBe(400);
+    expect((await admin.put(`/api/documents/${id}`, { data: { ...corps, doi: 'pas-un-doi' } })).status(), 'DOI invalide').toBe(400);
+    const modifie = await json<any>(admin.put(`/api/documents/${id}`, { data: corps }));
+    expect(modifie.auteurs).toBe('Amel Testeur; Bilel Essai');
+    expect(modifie.annee).toBe(2025);
+    const chercheur = await api((await loginAs('chercheur1')).accessToken);
+    expect((await chercheur.delete(`/api/documents/${id}`)).status(), 'suppression réservée à l’administration').toBe(403);
+    await chercheur.dispose();
+
+    // Nouveau traitement : le document repasse « à vérifier », métadonnées réextraites
+    expect((await admin.post(`/api/documents/${id}/retraiter`)).status()).toBe(202);
+    await expect.poll(async () => (await json<any>(admin.get(`/api/documents/${id}`))).statut, { timeout: 120_000 }).toBe('A_VERIFIER');
+    const histo = await json<any[]>(admin.get(`/api/documents/${id}/historique`));
+    expect(histo.map(h => h.etape)).toEqual(expect.arrayContaining(['METADONNEES_MODIFIEES', 'RETRAITEMENT']));
+    const pagee = await json<any>(admin.get('/api/documents', { params: { page: 0, taille: 2 } }));
+    expect(pagee.elements.length).toBeLessThanOrEqual(2);
+    expect(pagee.total).toBeGreaterThanOrEqual(3);
+
+    // Suppression définitive
+    expect((await admin.delete(`/api/documents/${id}`)).status()).toBe(204);
+    expect((await admin.get(`/api/documents/${id}`)).status()).toBe(404);
+    expect((await admin.get(`/api/documents/${id}/download`)).status()).toBe(404);
+    await admin.dispose();
   });
 });

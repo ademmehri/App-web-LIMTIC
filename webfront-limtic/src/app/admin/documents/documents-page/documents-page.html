@@ -195,3 +195,10 @@
                       [message]="retireMessage(list)" confirmLabel="Retirer" icon="archive" [busy]="busy()"
                       (confirm)="confirmRetire()" (cancel)="retireFor.set(null)" />
 }
+
+@if (deleteFor(); as list) {
+  <app-confirm-dialog [heading]="list.length === 1 ? 'Supprimer ce document ?' : 'Supprimer ' + list.length + ' documents ?'"
+                      message="Le fichier PDF, le texte extrait et l’historique seront supprimés définitivement. Cette action ne peut pas être annulée."
+                      confirmLabel="Supprimer" icon="trash" [busy]="busy()"
+                      (confirm)="confirmDelete()" (cancel)="deleteFor.set(null)" />
+}
