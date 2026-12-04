@@ -90,10 +90,14 @@ export function researcherAxes(chercheurs: Chercheur[]): DonutSlice[] {
   return toSlices([...counts].map(([key, c]) => ({ key, ...c })));
 }
 
-/** Chercheurs ayant au moins une publication (calcul repris de l'ancien tableau de bord). */
+/**
+ * Chercheurs ayant au moins une publication : déposant (calcul de l'ancien tableau de bord) ou coauteur relié
+ * à sa fiche dans les auteurs de la publication.
+ */
 export function activeResearchers(chercheurs: Chercheur[], pubs: PublicationResponse[]): number {
-  const authors = new Set(pubs.map(p => p.compteId));
-  return chercheurs.filter(c => authors.has(c.compte?.id)).length;
+  const comptes = new Set(pubs.map(p => p.compteId));
+  const fiches = new Set(pubs.flatMap(p => (p.details?.auteurs ?? []).map(a => a.chercheurId)).filter((id): id is number => id != null));
+  return chercheurs.filter(c => fiches.has(c.id) || comptes.has(c.compte?.id)).length;
 }
 
 export function fromAudit(entries: AuditEntry[]): ActivityItem[] {
