@@ -21,6 +21,7 @@ import org.projetweb.projetweb.repository.CompteRepository;
 import org.projetweb.projetweb.repository.rapport.CampagneRapportRepository;
 import org.projetweb.projetweb.repository.rapport.LigneRapportRepository;
 import org.projetweb.projetweb.service.GradeCorpsService;
+import org.projetweb.projetweb.service.PublicationDetailsService;
 import org.projetweb.projetweb.service.WorkflowService;
 import org.projetweb.projetweb.service.audit.DonneesAudit;
 import org.projetweb.projetweb.service.rapport.Rubriques.Rubrique;
@@ -52,8 +53,8 @@ public class LignesRapportService {
 
     public static final String SYSTEME = "systeme";
 
-    /** F9 : les publications n'ont pas encore de type « chapitre » (Ahmed) ; le récapitulatif II-3 vaut « — ». */
-    public static final boolean CHAPITRES_DISPONIBLES = false;
+    /** F9 : chapitres d'ouvrage tirés des publications de type CHAPITRE ; le récapitulatif II-3 est calculé. */
+    public static final boolean CHAPITRES_DISPONIBLES = true;
 
     @PersistenceContext
     private EntityManager em;
@@ -155,8 +156,8 @@ public class LignesRapportService {
             case "F5" -> cadres(annee);
             case "F6" -> masteriens(annee);
             case "F7" -> publications(annee, creer);
-            case "F8" -> parAnnee(Ouvrage.class, annee).stream().map(this::ouvrage).toList();
-            case "F9" -> List.of(); // les publications n'ont pas encore de type « chapitre » (Ahmed)
+            case "F8" -> ouvrages(annee, creer);
+            case "F9" -> chapitres(annee, creer);
             case "F10" -> parAnnee(Brevet.class, annee).stream().map(this::brevet).toList();
             case "F11" -> parAnnee(ObtentionVegetale.class, annee).stream().map(this::obtention).toList();
             case "F12" -> parAnnee(Habilitation.class, annee).stream().map(this::habilitation).toList();
@@ -367,22 +368,82 @@ public class LignesRapportService {
         return out;
     }
 
-    private List<Source> publications(int annee, boolean creer) {
+    /** Rubrique d'une publication selon son type : F7 (articles, communications), F8 (ouvrages), F9 (chapitres). */
+    public static String rubriqueDe(Publication p) {
+        if (p.getType() == null) return "F7"; // publications saisies avant le modèle bibliographique
+        return switch (p.getType()) {
+            case REVUE, CONFERENCE_INTERNATIONALE, CONFERENCE_NATIONALE -> "F7";
+            case OUVRAGE -> "F8";
+            case CHAPITRE -> "F9";
+            case RAPPORT_TECHNIQUE -> null; // hors rapport d'activité
+        };
+    }
+
+    /** Publications validées de l'année rangées dans la rubrique (par id). */
+    private Map<Long, Publication> publicationsDe(int annee, String rubrique) {
         Map<Long, Publication> parId = new LinkedHashMap<>();
         em.createQuery("select p from Publication p where p.anneePublication = :a and p.statut = :s order by p.id",
                         Publication.class).setParameter("a", annee).setParameter("s", Publication.StatutPublication.PUBLIEE)
-                .getResultList().forEach(p -> parId.put(p.getId(), p));
+                .getResultList().stream().filter(p -> rubrique.equals(rubriqueDe(p))).forEach(p -> parId.put(p.getId(), p));
+        return parId;
+    }
+
+    private static PieceJointe pdf(Publication p) {
+        return p.getCheminFichierPdf() == null ? null : new PieceJointe(
+                p.getNomFichierPdf() == null ? "publication.pdf" : p.getNomFichierPdf(),
+                "/api/publications/" + p.getId() + "/pdf");
+    }
+
+    private static Origine originePublication(Publication p) {
+        return new Origine("Publications", "/admin/publications", p.getId());
+    }
+
+    /** F7 : articles de revue et communications ; revue ou conférence, indexation (bases et quartile ou rang). */
+    private List<Source> publications(int annee, boolean creer) {
+        Map<Long, Publication> parId = publicationsDe(annee, "F7");
         return lignesSite(annee, "F7", parId.keySet(), creer,
                 id -> email(parId.get(id).getCompte())).stream().map(l -> {
             Publication p = parId.get(l.getRefId());
-            PieceJointe pj = p.getCheminFichierPdf() == null ? null : new PieceJointe(
-                    p.getNomFichierPdf() == null ? "publication.pdf" : p.getNomFichierPdf(),
-                    "/api/publications/" + p.getId() + "/pdf");
             return src("F7", l, "Publication : " + p.getTitre(),
-                    cellules("auteurs", nom(p.getCompte()), "titre", p.getTitre(), "revue", null,
-                            "annee", String.valueOf(p.getAnneePublication()), "indexation", null, "doi", p.getDoi()),
-                    null, new Origine("Publications", "/admin/publications", p.getId()), pj, null, null);
+                    cellules("auteurs", PublicationDetailsService.auteursTexte(p), "titre", p.getTitre(),
+                            "revue", PublicationDetailsService.venue(p),
+                            "annee", String.valueOf(p.getAnneePublication()),
+                            "indexation", PublicationDetailsService.indexationTexte(p), "doi", p.getDoi()),
+                    null, originePublication(p), pdf(p), null, axePrincipal(p));
         }).toList();
+    }
+
+    /** F8 : ouvrages saisis dans le rapport, puis publications validées de type OUVRAGE. */
+    private List<Source> ouvrages(int annee, boolean creer) {
+        List<Source> out = new ArrayList<>(parAnnee(Ouvrage.class, annee).stream().map(this::ouvrage).toList());
+        Map<Long, Publication> parId = publicationsDe(annee, "F8");
+        lignesSite(annee, "F8", parId.keySet(), creer, id -> email(parId.get(id).getCompte())).forEach(l -> {
+            Publication p = parId.get(l.getRefId());
+            out.add(src("F8", l, "Ouvrage : " + p.getTitre(),
+                    cellules("titre", p.getTitre(), "auteurs", PublicationDetailsService.auteursTexte(p),
+                            "editeur", p.getEditeur(), "edition", p.getVolume(),
+                            "annee", String.valueOf(p.getAnneePublication()), "isbn", p.getIsbn()),
+                    null, originePublication(p), pdf(p), null, axePrincipal(p)));
+        });
+        return out;
+    }
+
+    /** F9 : chapitres d'ouvrage (publications validées de type CHAPITRE). */
+    private List<Source> chapitres(int annee, boolean creer) {
+        Map<Long, Publication> parId = publicationsDe(annee, "F9");
+        return lignesSite(annee, "F9", parId.keySet(), creer,
+                id -> email(parId.get(id).getCompte())).stream().map(l -> {
+            Publication p = parId.get(l.getRefId());
+            return src("F9", l, "Chapitre : " + p.getTitre(),
+                    cellules("auteurs", PublicationDetailsService.auteursTexte(p), "titre", p.getTitre(),
+                            "ouvrage", p.getOuvrage(), "editeur", p.getEditeur(),
+                            "annee", String.valueOf(p.getAnneePublication())),
+                    null, originePublication(p), pdf(p), null, axePrincipal(p));
+        }).toList();
+    }
+
+    private static String axePrincipal(Publication p) {
+        return p.getAxes().stream().min(Comparator.comparing(Domaine::getId)).map(Domaine::getNom).orElse(null);
     }
 
     private Source ouvrage(Ouvrage o) {

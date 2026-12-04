@@ -70,8 +70,10 @@ test.describe('Parcours G — rapport d’activité', () => {
       expect(rows.length, `${code} prérempli`).toBeGreaterThan(0);
       if (texte) expect(JSON.stringify(rows), `${code} contient « ${texte} »`).toContain(texte);
     }
-    const f7 = (await records(d, 'F7'))[0];
-    expect.soft(f7.cellules.revue, 'F7 : revue reprise de la publication (BUG-10)').toBeTruthy();
+    const f7 = (await records(d, 'F7')).find((r: any) => JSON.stringify(r).includes(`Segmentation IRM par apprentissage profond ${st.run}`));
+    expect(f7.cellules.revue, 'F7 : revue reprise de la publication (BUG-10)').toBe('Journal of Test Imaging');
+    expect(f7.cellules.indexation, 'F7 : indexation (quartile SJR)').toContain('Q1');
+    expect(f7.cellules.auteurs, 'F7 : auteurs dans l’ordre de signature').toMatch(/Bilel.*Jean Externe/);
     // CIN des doctorants : masqué dans les lignes du rapport
     expect(JSON.stringify(await records(d, 'F4'))).not.toContain('09900001');
     await d.dispose();
@@ -122,8 +124,8 @@ test.describe('Parcours G — rapport d’activité', () => {
 
     ctl = await json<any>(d.post(`${R}/checks/run`));
     const restants = ctl.resultats.filter((r: any) => r.niveau === 'BLOQUANT' && r.etat !== 'REUSSI');
-    // F7 : revue et indexation introuvables (le modèle de publication ne les a pas) → bloquant permanent (BUG-10)
-    expect.soft(restants.map((r: any) => r.id), 'aucun contrôle bloquant après saisie complète').toEqual([]);
+    // F7 : revue et indexation reprises de la publication (BUG-10, BUG-29) → plus aucun bloquant
+    expect(restants.map((r: any) => r.id), 'aucun contrôle bloquant après saisie complète').toEqual([]);
     // Bilan sans chiffre : pas d'avertissement inventé par le modèle
     expect(ctl.resultats.find((r: any) => r.code === 'BILAN_CHIFFRES')?.etat ?? 'REUSSI').not.toBe('ECHEC');
 
@@ -176,18 +178,8 @@ test.describe('Parcours G — rapport d’activité', () => {
     const d = await directeur();
     await json(d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'REVUE' } }));
     const essai = await d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'CLOTUREE' } });
-    expect.soft(essai.status(), `clôture sans contournement (BUG-10/F7) : ${await essai.text()}`).toBe(200);
-    if (essai.status() !== 200) {
-      const force = await d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'CLOTUREE', force: true, motif: 'Essai de forçage (e2e)' } });
-      expect(force.status(), 'un contrôle bloquant ne se force pas').toBe(409);
-      // Contournement documenté : la publication sort du rapport, F7 passe « Néant »
-      const admin = await api((await loginAs('admin')).accessToken);
-      await json(admin.patch(`/api/admin/publications/${ids['pubChercheur1']}/statut`, { data: { statut: 'REJETEE', motif: 'Retrait temporaire pour clôturer le rapport (e2e)' } }));
-      await admin.dispose();
-      await json(d.patch(`${R}/sections/F7`, { data: { neant: true, motif: 'Aucune publication indexée exploitable' } }));
-      await json(d.post(`${R}/checks/run`));
-      await json(d.patch(`/api/report/campaigns/${Y}/status`, { data: { statut: 'CLOTUREE' } }));
-    }
+    // Sans contournement : la publication reste en F7 (revue et indexation renseignées, BUG-29)
+    expect(essai.status(), `clôture : ${await essai.text()}`).toBe(200);
     const c = await json<any>(d.get(`/api/report/campaigns/${Y}`));
     expect(c.statut).toBe('CLOTUREE');
     expect(c.verrouillee).toBe(true);
