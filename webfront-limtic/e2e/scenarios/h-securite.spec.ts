@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
-import { api, expect, ids, json, loadState, loginAs, test } from '../support/helpers';
+import { api, expect, ids, json, loadState, loginAs, solveAltcha, test } from '../support/helpers';
 
 /** Parcours H — Sécurité (la limitation des connexions est dans z-limite-connexion.spec.ts, joué en dernier). */
 const PROTEGES = ['/api/admin/chercheurs', '/api/admin/comptes', '/api/admin/doctorants', '/api/documents', '/api/report/campaigns',
@@ -46,7 +46,14 @@ test.describe('Parcours H — sécurité', () => {
     await admin.dispose();
     // Inscription publique avec un rôle forcé : le compte reste utilisateur
     const domaines = await json<any[]>(anon.get('/api/domaines'));
-    const r = await anon.post('/api/auth/inscription', { data: { ...corps, domaineIds: [domaines[0].id] } });
+    // Captcha ALTCHA obligatoire, à usage unique (BUG-14)
+    expect((await anon.post('/api/auth/inscription', { data: { ...corps, domaineIds: [domaines[0].id] } })).status(), 'sans captcha').toBe(400);
+    expect((await anon.post('/api/auth/inscription', { data: { ...corps, domaineIds: [domaines[0].id], captchaToken: 'dev-token' } })).status(), 'captcha factice').toBe(400);
+    const jeton = await solveAltcha();
+    const r = await anon.post('/api/auth/inscription', { data: { ...corps, domaineIds: [domaines[0].id], captchaToken: jeton } });
+    expect(r.status(), 'inscription avec un vrai captcha').toBe(201);
+    const rejoue = await anon.post('/api/auth/inscription', { data: { ...corps, email: `rejeu.${loadState().run}@limtic.test`, domaineIds: [domaines[0].id], captchaToken: jeton } });
+    expect(rejoue.status(), 'solution de captcha rejouée').toBe(400);
     if (r.status() < 300) {
       const s = await json<any>(anon.post('/api/auth/connexion', { data: { email: corps.email, motDePasse: corps.motDePasse } }));
       expect(s.role ?? s.compte?.role).toBe('ROLE_UTILISATEUR');

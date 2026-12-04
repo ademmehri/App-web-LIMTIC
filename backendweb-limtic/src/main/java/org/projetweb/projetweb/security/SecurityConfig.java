@@ -169,6 +169,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/news").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/projects", "/api/moderateur/projects/featured").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/events/**").permitAll() // new line added to allow public access to events
+                        .requestMatchers(HttpMethod.GET, "/api/captcha/challenge").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact/messages").permitAll()//new line added to allow public access to contact messages
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/gallery/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/documents/*/download").permitAll()

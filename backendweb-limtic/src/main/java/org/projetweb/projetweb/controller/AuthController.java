@@ -8,6 +8,7 @@ import org.projetweb.projetweb.dto.AuthDtoss.*;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AuthService;
 import org.projetweb.projetweb.service.CompteAdminService;
+import org.projetweb.projetweb.service.ModeratorService.CaptchaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,6 +25,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final CompteAdminService compteAdminService;
+    private final CaptchaService captchaService;
 
     /**
      * POST /api/auth/inscription
@@ -32,6 +34,10 @@ public class AuthController {
     @PostMapping("/inscription")
     public ResponseEntity<AuthResponse> inscrire(
             @Valid @RequestBody InscriptionRequest request) {
+        // Captcha ALTCHA (BUG-14) : solution valide, non expirée et jamais utilisée.
+        if (!captchaService.verifierToken(request.getCaptchaToken())) {
+            throw new IllegalArgumentException("Vérification anti-robot invalide ou expirée.");
+        }
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(authService.inscrire(request));

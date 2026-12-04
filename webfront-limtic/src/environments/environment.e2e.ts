@@ -22,7 +22,7 @@ export const environment = {
   documentsReprocessApi: false,
   useMocks: false,
   captcha: {
-    provider: 'dev' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
+    provider: 'altcha' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
     challengeUrl: 'http://localhost:8080/api/captcha/challenge',
     siteKey: '',
   },

@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Tests de bout en bout LIMTIC (docs/tests/rapport-e2e.md).
  * Prérequis : back sur :8080 (base limtic_e2e), `ng serve --configuration e2e` sur :4200,
- * bouchon Turnstile sur :8099 (e2e/stubs/turnstile-stub.mjs), Ollama sur :11434.
+ * Ollama sur :11434. Captcha : ALTCHA local (le back émet le défi, le widget ou `solveAltcha` le résout).
  * Les parcours s'enchaînent dans l'ordre des fichiers (a- … i-) : les données de l'un servent au suivant.
  */
 export default defineConfig({

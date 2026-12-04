@@ -24,7 +24,7 @@
 
         @switch (step()) {
           @case ('interests') {
-            <app-interests-step context="inscription" [busy]="busy()" [error]="stepError()" (confirm)="register($event)" (back)="backToForm()" />
+            <app-interests-step context="inscription" [busy]="busy()" [error]="stepError()" (captchaToken)="captcha.set($event)" (confirm)="register($event)" (back)="backToForm()" />
           }
           @case ('google-interests') {
             <app-interests-step context="google" [busy]="busy()" [error]="stepError()" (confirm)="saveGoogleInterests($event)" (skip)="finishGoogle()" />

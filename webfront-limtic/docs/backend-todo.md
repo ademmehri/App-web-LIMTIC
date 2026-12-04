@@ -42,7 +42,7 @@ conventions, galerie globale, documents (`/api/documents`), recherche documentai
   change son propre rôle ni ne désactive ou supprime son propre compte. Rôle refusé à la création de compte.
 - `POST /api/auth/inscriptionAdmin` : directeur seulement (il était public), renvoie un `CompteDto` sans jeton.
 - Premier administrateur créé au démarrage depuis `ADMIN_EMAIL` / `ADMIN_PASSWORD` si aucun administrateur n'existe.
-- Secrets : `DB_PASSWORD`, `JWT_SECRET` (Base64 ≥ 32 octets), `CIN_KEY` (32 caractères), `TURNSTILE_SECRET_KEY` vérifiés
+- Secrets : `DB_PASSWORD`, `JWT_SECRET` (Base64 ≥ 32 octets), `CIN_KEY` (32 caractères), `ALTCHA_HMAC_KEY` vérifiés
   au démarrage (échec avec la liste des variables manquantes) ; modèle `backendweb-limtic/.env.example`.
 - `AuthResponse` contient aussi `tokenType` et `expiresIn` (secondes ; le jeton d'accès dure aujourd'hui 24 h).
 - Un compte désactivé perd l'accès immédiatement (filtre JWT et `refresh-token` refusés).
@@ -218,25 +218,16 @@ validation, points d'attention, activité : administrateur et directeur ; **for�
 - Reste : thèses, habilitations, mastères soutenus, établissements et grades hors workflow (création / modification
   non journalisées), galerie, téléchargement des PDF publics (publications, programmes, conventions), purge du journal.
 
-### Décision à prendre : captcha du formulaire de contact
-Le front utilise **ALTCHA** (preuve de travail), le back de Brahim vérifie un jeton **Cloudflare Turnstile**. Les deux
-ne sont pas compatibles : un jeton ALTCHA est refusé par Turnstile en production.
-
-| | ALTCHA (front actuel) | Cloudflare Turnstile (back actuel) |
-|---|---|---|
-| Dépendance externe | Aucune : bibliothèque `altcha` (npm/Maven), défi généré par notre serveur | Script `challenges.cloudflare.com` dans le navigateur + appel serveur à `siteverify` |
-| Clé à créer | Une clé HMAC secrète, générée par nous (variable d'environnement) | Un site Cloudflare : clé de site (front) + clé secrète (back) |
-| Fonctionne hors ligne / en local | Oui | Non (le navigateur et le serveur doivent joindre Cloudflare) |
-| Données envoyées à un tiers | Aucune | Adresse IP et empreinte du navigateur envoyées à Cloudflare (à mentionner dans la politique de confidentialité) |
-| Conformité « tout en local » du cahier des charges | Conforme | Non conforme pour cette fonction (le cahier vise surtout les documents, à confirmer avec l'encadrant) |
-| Travail restant | Back : `GET /api/captcha/challenge` + vérification de la solution (≈ ½ jour) | Front : composant Turnstile + `siteKey` dans `environment` (≈ ½ jour) |
-
-**À décider par l'équipe (Adem, Brahim)**. En attendant, en développement, le front envoie `dev-token` (captcha
-`provider: 'dev'`) et le back accepte tout jeton avec la clé secrète de test Cloudflare
-`TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA` : le formulaire fonctionne.
+### Captcha : ALTCHA, 100 % local (décision prise, BUG-14)
+Le back n'utilise plus aucun service de captcha tiers (ancienne configuration et bouchon de test supprimés) :
+- `GET /api/captcha/challenge` : défi signé (HMAC-SHA-256, clé `ALTCHA_HMAC_KEY`), expiration 5 minutes dans le sel,
+  difficulté `ALTCHA_NOMBRE_MAX` (100 000 par défaut) ;
+- la solution du widget (`captchaToken`, JSON en Base64) est vérifiée par `CaptchaService` dans `POST /api/contact/messages`
+  et `POST /api/auth/inscription` ; une solution déjà acceptée est refusée (protection contre la réutilisation) ;
+- aucun appel réseau externe ; le front utilise `provider: 'altcha'` (le fournisseur `dev` ne passe plus côté serveur).
 
 ### Nouveaux écarts relevés à la fusion
-- **Secrets** : `application.properties` lit désormais `DB_PASSWORD`, `JWT_SECRET`, `CIN_KEY` et `TURNSTILE_SECRET_KEY`
+- **Secrets** : `application.properties` lit désormais `DB_PASSWORD`, `JWT_SECRET`, `CIN_KEY` et `ALTCHA_HMAC_KEY`
   dans l'environnement (plus aucune valeur commitée). Chacun doit les définir avant `./mvnw spring-boot:run` (`CIN_KEY` : exactement 32 caractères ASCII).
 - **`.gitignore`** (Brahim) ignore `**/application.properties`, mais le fichier est déjà suivi : la règle n'a pas d'effet
   sur lui et prête à confusion. Proposition : garder le fichier suivi (sans secrets) et retirer cette ligne.
@@ -362,7 +353,7 @@ Branché : `POST /api/contact/messages` et `/api/contact/admin/messages` (liste,
 - `traite`, `archive`, `noteInterne` (+ `noteAuteur`, `noteModifieeLe`) et `PATCH /api/contact/admin/messages/{id}`
   (« marquer non lu » compris) : actions affichées comme indisponibles ;
 - `GET /api/contact/admin/messages/compteurs` (le front compte à partir de la liste) ;
-- **captcha** : voir « Décision à prendre » en tête de document ;
+- **captcha** : ALTCHA local (voir « Captcha : ALTCHA ») ;
 - purge automatique (`conservationMessagesMois`) et journal d'audit (Y-12).
 
 ### B-4. Projets de recherche (accueil, `/projets`, `/projets/:slug`, `/admin/projets`) · P2

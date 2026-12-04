@@ -55,7 +55,7 @@ export const environment = {
    * `recaptcha` / `hcaptcha` : renseigner `siteKey`. `dev` : case à cocher, développement uniquement.
    */
   captcha: {
-    provider: 'dev' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
+    provider: 'altcha' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
     challengeUrl: 'http://localhost:8080/api/captcha/challenge',
     siteKey: '',
   },

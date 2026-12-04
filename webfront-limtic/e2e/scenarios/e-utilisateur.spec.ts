@@ -1,4 +1,4 @@
-import { ACCOUNTS, api, expect, json, loadState, login, settle, test } from '../support/helpers';
+import { ACCOUNTS, api, checkAltcha, expect, json, loadState, login, settle, solveAltcha, test } from '../support/helpers';
 
 /** Parcours E — Utilisateur inscrit : recommandations. */
 test.describe('Parcours E — utilisateur inscrit', () => {
@@ -7,7 +7,7 @@ test.describe('Parcours E — utilisateur inscrit', () => {
   test('E1 — inscription avec choix des domaines d’intérêt (au moins un obligatoire)', async ({ page, issues }) => {
     // Sans domaine : refusé par le back…
     const anon = await api();
-    const sans = await anon.post('/api/auth/inscription', { data: { nom: 'Sans', prenom: 'Domaine', email: `sans.domaine.${loadState().run}@limtic.test`, motDePasse: 'Utilisateur-E2e!', domaineIds: [] } });
+    const sans = await anon.post('/api/auth/inscription', { data: { nom: 'Sans', prenom: 'Domaine', email: `sans.domaine.${loadState().run}@limtic.test`, motDePasse: 'Utilisateur-E2e!', domaineIds: [], captchaToken: await solveAltcha() } });
     expect(sans.status(), 'inscription sans domaine acceptée par le back').toBe(400);
     await anon.dispose();
 
@@ -26,6 +26,10 @@ test.describe('Parcours E — utilisateur inscrit', () => {
     await expect(page.getByRole('alert').first(), 'message : au moins un domaine').toContainText(/au moins un/i);
     await page.locator('button.chip').filter({ hasText: loadState().axeNom }).click();
     await page.locator('button.chip').filter({ hasText: 'Intelligence artificielle' }).click();
+    // Captcha ALTCHA (BUG-14) : obligatoire, résolu par le widget
+    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+    await expect(page.getByRole('alert').first()).toContainText(/robot/i);
+    await checkAltcha(page);
     await page.getByRole('button', { name: 'Créer mon compte' }).click();
     await page.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 20_000 });
     expect(issues.http).toEqual([]);

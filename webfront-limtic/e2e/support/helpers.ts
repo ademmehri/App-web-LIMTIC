@@ -110,3 +110,26 @@ export async function expectNoHorizontalOverflow(page: Page) {
 export async function settle(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
 }
+
+/**
+ * Résout un vrai défi ALTCHA du back (GET /api/captcha/challenge) : recherche du nombre n tel que
+ * SHA-256(sel + n) = challenge, puis solution encodée comme le widget (JSON en Base64). Usage unique.
+ */
+export async function solveAltcha(): Promise<string> {
+  const { createHash } = await import('node:crypto');
+  const ctx = await api();
+  const d = await json<{ algorithm: string; challenge: string; maxnumber: number; salt: string; signature: string }>(ctx.get('/api/captcha/challenge'));
+  await ctx.dispose();
+  for (let n = 0; n <= d.maxnumber; n++) {
+    if (createHash('sha256').update(d.salt + n).digest('hex') === d.challenge) {
+      return Buffer.from(JSON.stringify({ algorithm: d.algorithm, challenge: d.challenge, number: n, salt: d.salt, signature: d.signature })).toString('base64');
+    }
+  }
+  throw new Error('défi ALTCHA sans solution');
+}
+
+/** Coche le widget ALTCHA et attend la fin de la preuve de travail. */
+export async function checkAltcha(page: Page) {
+  await page.getByLabel(/Je ne suis pas un robot/).check();
+  await expect(page.locator('altcha-widget').getByText('Vérifié')).toBeVisible({ timeout: 30_000 });
+}

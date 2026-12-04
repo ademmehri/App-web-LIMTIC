@@ -31,7 +31,8 @@ public class VerificationSecretsEnvironmentPostProcessor implements EnvironmentP
             new Secret("application.cin.key", "CIN_KEY", v ->
                     v.getBytes(StandardCharsets.UTF_8).length == 32 && v.chars().allMatch(c -> c < 128)
                             ? null : "exactement 32 caractères ASCII attendus"),
-            new Secret("captcha.turnstile.secret-key", "TURNSTILE_SECRET_KEY", v -> null)
+            new Secret("captcha.altcha.hmac-key", "ALTCHA_HMAC_KEY", v ->
+                    v.getBytes(StandardCharsets.UTF_8).length >= 16 ? null : "au moins 16 caractères attendus")
     );
 
     @Override

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith } from 'rxjs';
 
 import { AdminService } from '../../services/admin-service';
+import { Captcha } from '../../contact/captcha/captcha';
 
 type Domaines = { id: number; nom: string }[] | null | 'error';
 
@@ -13,6 +14,7 @@ type Domaines = { id: number; nom: string }[] | null | 'error';
 @Component({
   selector: 'app-interests-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Captcha],
   template: `
     <div class="step">
       <p class="kicker" tabindex="-1">{{ context() === 'inscription' ? 'Étape 2 sur 2 : vos centres d’intérêt' : 'Dernière étape : vos centres d’intérêt' }}</p>
@@ -43,6 +45,10 @@ type Domaines = { id: number; nom: string }[] | null | 'error';
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M12 7.5v5.5M12 16.5h.01" stroke-linecap="round" /></svg>
           <span>{{ e }}</span>
         </p>
+      }
+
+      @if (context() === 'inscription') {
+        <app-captcha (token)="captchaToken.emit($event)" />
       }
 
       <button type="button" class="submit" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="confirm.emit([...picked()])">
@@ -93,6 +99,8 @@ export class InterestsStep {
   readonly confirm = output<number[]>();
   readonly back = output<void>();
   readonly skip = output<void>();
+  /** Captcha ALTCHA de l'inscription (`null` tant qu'il n'est pas résolu ou s'il a expiré). */
+  readonly captchaToken = output<string | null>();
 
   protected readonly picked = signal<ReadonlySet<number>>(new Set());
   protected readonly domaines = toSignal(inject(AdminService).getDomaines().pipe(

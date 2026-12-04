@@ -6,6 +6,8 @@ export interface InscriptionRequest {
   email:      string;
   motDePasse: string;
   domaineIds: number[];   // obligatoire dans l'appel, optionnel côté back
+  /** Solution du captcha ALTCHA (vérifiée par le back, usage unique). */
+  captchaToken: string | null;
 }
 
 export interface ConnexionRequest {

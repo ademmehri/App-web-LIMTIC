@@ -17,7 +17,7 @@ class VerificationSecretsTest {
                 .withProperty("spring.datasource.password", "factice")
                 .withProperty("application.jwt.secret", "ZmFjdGljZS1zZWNyZXQtand0LXBvdXItbGVzLXRlc3RzLXVuaXF1ZW1lbnQtMDAwMDA=")
                 .withProperty("application.cin.key", "cle-cin-factice-tests-32-octets!")
-                .withProperty("captcha.turnstile.secret-key", "1x0000000000000000000000000000000AA");
+                .withProperty("captcha.altcha.hmac-key", "cle-hmac-altcha-factice-tests");
     }
 
     @Test

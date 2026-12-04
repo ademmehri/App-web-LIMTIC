@@ -47,6 +47,7 @@ export class AuthPage {
   protected readonly draft = signal<RegisterDraft | null>(null);
   protected readonly busy = signal(false);
   protected readonly stepError = signal<string | null>(null);
+  protected readonly captcha = signal<string | null>(null);
   protected readonly googleError = signal<string | null>(null);
   protected readonly googleBusy = signal(false);
 
@@ -94,9 +95,13 @@ export class AuthPage {
       this.stepError.set('Choisissez au moins un domaine d’intérêt pour créer votre compte.');
       return;
     }
+    if (!this.captcha()) {
+      this.stepError.set('Cochez « Je ne suis pas un robot » pour créer votre compte.');
+      return;
+    }
     this.busy.set(true);
     this.stepError.set(null);
-    this.auth.inscrire({ ...d, domaineIds }).subscribe({
+    this.auth.inscrire({ ...d, domaineIds, captchaToken: this.captcha() }).subscribe({
       next: user => this.loggedIn(user),
       error: err => { this.busy.set(false); this.stepError.set(authErrorMessage(err, 'inscription')); },
     });

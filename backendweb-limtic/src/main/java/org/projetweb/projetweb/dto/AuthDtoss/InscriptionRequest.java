@@ -30,4 +30,8 @@ public  class InscriptionRequest {
     /** Domaines d'intérêt : au moins un, ils alimentent les recommandations. */
     @NotEmpty(message = "Choisissez au moins un domaine d'intérêt")
     private List<Long> domaineIds = new ArrayList<>();
+
+    /** Solution du captcha ALTCHA (vérifiée par CaptchaService, usage unique). */
+    @NotBlank(message = "La vérification anti-robot est obligatoire")
+    private String captchaToken;
 }

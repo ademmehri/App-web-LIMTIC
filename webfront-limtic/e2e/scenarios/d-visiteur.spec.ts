@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Page } from '@playwright/test';
-import { api, expect, expectNoHorizontalOverflow, ids, json, loadState, loginAs, settle, test } from '../support/helpers';
+import { api, checkAltcha, expect, expectNoHorizontalOverflow, ids, json, loadState, loginAs, settle, test } from '../support/helpers';
 
 /** Parcours D — Visiteur : le site public. */
 const st = () => loadState();
@@ -136,7 +136,7 @@ test.describe('Parcours D — visiteur', () => {
     await page.locator('#cf-objet').selectOption({ index: 1 });
     await page.locator('#cf-msg').fill(`${sujet} : demande d’information sur les stages de recherche au laboratoire.`);
     await page.waitForTimeout(3500); // délai minimal de saisie (anti-robot)
-    await page.getByLabel(/Je ne suis pas un robot/).check();
+    await checkAltcha(page); // vrai défi ALTCHA émis par le back
     await page.getByLabel(/J’accepte que mes données/).check();
     await page.getByRole('button', { name: /Envoyer/ }).click();
     await expect(page.getByRole('heading', { name: 'Message envoyé' })).toBeVisible({ timeout: 15_000 });
