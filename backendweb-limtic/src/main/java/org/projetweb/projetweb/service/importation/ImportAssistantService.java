@@ -167,8 +167,9 @@ public class ImportAssistantService {
         VerificationImport.Referentiel ref = referentiel();
         List<Rejet> rejets = new ArrayList<>();
         List<MotDePasse> motsDePasse = new ArrayList<>();
+        List<LigneIgnoree> ignorees = new ArrayList<>();
         int creees = 0;
-        Map<String, int[]> parType = new LinkedHashMap<>(); // type → { lignes, créées, rejetées }
+        Map<String, int[]> parType = new LinkedHashMap<>(); // type → { lignes, créées, rejetées, écartées }
         String statutMin = directeur ? "VALIDE" : "SOUMIS";
 
         List<Tableau> ordre = new ArrayList<>(r.tableaux());
@@ -177,11 +178,15 @@ public class ImportAssistantService {
             return i < 0 ? 99 : i;
         }));
         for (Tableau tab : ordre) {
-            int[] compte = parType.computeIfAbsent(tab.type(), k -> new int[3]);
+            int[] compte = parType.computeIfAbsent(tab.type(), k -> new int[4]);
             compte[0] += tab.lignes().size();
             for (LigneImport l : tab.lignes()) {
                 t.traitees++;
-                if (VerificationImport.ignoree(r, tab.type(), l.ligne())) continue;
+                if (VerificationImport.ignoree(r, tab.type(), l.ligne())) {
+                    ignorees.add(new LigneIgnoree(tab.type(), l.ligne()));
+                    compte[3]++;
+                    continue;
+                }
                 List<Probleme> p = VerificationImport.verifierLigne(tab.type(), l, false, ref, cinsVus, emailsVus);
                 Optional<Probleme> err = p.stream().filter(x -> x.niveau().equals("ERREUR")).findFirst();
                 if (err.isPresent()) {
@@ -215,14 +220,14 @@ public class ImportAssistantService {
         for (Map.Entry<String, int[]> e : parType.entrySet()) {
             int[] c = e.getValue();
             audit.enregistrer(EvenementAudit.de(ActionAudit.IMPORT, TypeAudit.deCategorie(e.getKey()), null,
-                            "Import de " + e.getKey() + " : " + c[1] + " créée(s), " + c[2] + " rejetée(s)")
+                            "Import de " + e.getKey() + " : " + c[1] + " créée(s), " + c[2] + " rejetée(s), " + c[3] + " écartée(s)")
                     .par(acteur).fichier(r.fichier(), c[0])
-                    .apres(DonneesAudit.etat("importId", lot.getId(), "creees", c[1], "rejetees", c[2],
+                    .apres(DonneesAudit.etat("importId", lot.getId(), "creees", c[1], "rejetees", c[2], "ecartees", c[3],
                             "mettreAJour", r.mettreAJour())));
         }
         OffsetDateTime limite = creees == 0 ? null : lot.getDate().plus(ANNULATION).atZone(ZoneId.systemDefault()).toOffsetDateTime();
         return new CompteRendu(lot.getId(), creees, 0, rejets.size(), rejets, statutMin, limite,
-                motsDePasse);
+                motsDePasse, ignorees);
     }
 
     /** Soumission (et validation pour le directeur) de la fiche créée ; renvoie le statut atteint. */
@@ -257,7 +262,7 @@ public class ImportAssistantService {
         CompteRendu c = t.compteRendu;
         if (c != null && !c.motsDePasse().isEmpty()) {
             t.compteRendu = new CompteRendu(c.importId(), c.creees(), c.misesAJour(), c.rejetees(), c.rejets(),
-                    c.statutFiches(), c.annulableJusqua(), List.of());
+                    c.statutFiches(), c.annulableJusqua(), List.of(), c.ignorees());
         }
         return dto;
     }

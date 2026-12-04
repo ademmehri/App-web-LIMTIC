@@ -20,7 +20,7 @@
                                     (corrected)="checkNow(800)" (recheck)="checkNow(0)" (back)="goTo(1)" (redeposit)="redeposit()" (start)="startImport()" />
       }
       @case (3) {
-        <app-import-result-step [task]="task()" [fileName]="choice()?.file?.name ?? ''" [staff]="staff()"
+        <app-import-result-step [task]="task()" [fileName]="choice()?.file?.name ?? ''" [staff]="staff()" [issues]="verification()?.problemes ?? []"
                                 [cancelled]="cancelled()" [cancelling]="cancelling()"
                                 (viewImported)="viewImported()" (newImport)="newImport()" (cancelImport)="cancelImport()" (back)="goTo(2)" />
       }

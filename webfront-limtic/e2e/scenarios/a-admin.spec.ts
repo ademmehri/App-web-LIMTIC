@@ -216,8 +216,8 @@ test.describe('Parcours A — administrateur', () => {
     await expect(page.getByRole('heading', { name: 'Import terminé' })).toBeVisible({ timeout: 60_000 });
     const report = await page.locator('main').innerText();
     expect(report).toMatch(/\b2\b[^\n]*(créé|import)/i);
-    // Le compte rendu doit mentionner la ligne écartée (CIN de 7 chiffres), pas « 0 ligne rejetée ».
-    expect.soft(report, 'compte rendu : ligne écartée mentionnée').toMatch(/\b1\b[^\n]*(rejet|écart|ignor)/i);
+    // Le compte rendu mentionne la ligne écartée à la vérification (CIN de 7 chiffres) et son motif.
+    expect(report, 'compte rendu : ligne écartée mentionnée (BUG-09)').toMatch(/\b1\b[^\n]*(rejet|écart|ignor)/i);
     const ctx = await api(token);
     const docs = await json<any[]>(ctx.get('/api/admin/doctorants'));
     await ctx.dispose();

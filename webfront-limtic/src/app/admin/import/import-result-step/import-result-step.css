@@ -18,11 +18,12 @@
 }
 .done-icon--muted { background: var(--bo-bg); color: var(--limtic-text-muted); }
 
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .tile { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--bo-line); border-radius: 12px; border-left-width: 4px; }
 .tile--ok { border-left-color: var(--limtic-green); }
 .tile--info { border-left-color: var(--limtic-petrol); }
 .tile--bad { border-left-color: var(--limtic-danger); }
+.tile--muted { border-left-color: var(--limtic-border-strong, var(--limtic-text-muted)); }
 .tile__value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .tile__label { color: var(--limtic-text-muted); font-size: 13px; }
 

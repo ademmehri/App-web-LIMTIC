@@ -38,9 +38,11 @@ public final class ImportDtos {
     /**
      * statutFiches : VALIDE (import par le directeur), SOUMIS (administrateur : un autre doit valider),
      * BROUILLON (soumission refusée, par exemple campagne en préparation).
+     * ignorees : lignes écartées par l'utilisateur à la vérification (BUG-09), ni importées ni rejetées par le serveur.
      */
     public record CompteRendu(long importId, int creees, int misesAJour, int rejetees, List<Rejet> rejets,
-                              String statutFiches, OffsetDateTime annulableJusqua, List<MotDePasse> motsDePasse) {}
+                              String statutFiches, OffsetDateTime annulableJusqua, List<MotDePasse> motsDePasse,
+                              List<LigneIgnoree> ignorees) {}
 
     /** GET /api/import/taches/{id} : EN_COURS, TERMINEE, ECHEC. */
     public record Tache(String id, String statut, int progression, int traitees, int total, CompteRendu compteRendu,

@@ -43,6 +43,9 @@
         <div class="tile tile--ok"><span class="tile__value">{{ s.creees }}</span><span class="tile__label">{{ s.creees > 1 ? 'fiches créées' : 'fiche créée' }}</span></div>
         <div class="tile tile--info"><span class="tile__value">{{ s.misesAJour }}</span><span class="tile__label">{{ s.misesAJour > 1 ? 'mises à jour' : 'mise à jour' }}</span></div>
         <div class="tile tile--bad"><span class="tile__value">{{ s.rejetees }}</span><span class="tile__label">{{ s.rejetees > 1 ? 'lignes rejetées' : 'ligne rejetée' }}</span></div>
+        @if (ignored().length; as n) {
+          <div class="tile tile--muted"><span class="tile__value">{{ n }}</span><span class="tile__label">{{ n > 1 ? 'lignes écartées' : 'ligne écartée' }} à la vérification</span></div>
+        }
       </div>
 
       @if (!cancelled()) {
@@ -66,6 +69,23 @@
               <thead><tr><th scope="col">Ligne</th><th scope="col">Type</th><th scope="col">Motif</th></tr></thead>
               <tbody>
                 @for (r of s.rejets; track r.type + r.ligne) {
+                  <tr><td class="num">{{ r.ligne }}</td><td>{{ typeLabel(r.type) }}</td><td>{{ r.message }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @if (ignored().length) {
+        <div class="rejects">
+          <p class="section-title">Lignes écartées à la vérification</p>
+          <div class="rejects__wrap" tabindex="0" aria-label="Lignes écartées (défilement)">
+            <table class="rejects__table">
+              <caption class="visually-hidden">Lignes écartées à la vérification et motif</caption>
+              <thead><tr><th scope="col">Ligne</th><th scope="col">Type</th><th scope="col">Motif</th></tr></thead>
+              <tbody>
+                @for (r of ignored(); track r.type + r.ligne) {
                   <tr><td class="num">{{ r.ligne }}</td><td>{{ typeLabel(r.type) }}</td><td>{{ r.message }}</td></tr>
                 }
               </tbody>

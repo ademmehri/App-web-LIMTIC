@@ -67,6 +67,8 @@ export interface ImportSummary {
   misesAJour: number;
   rejetees: number;
   rejets: ImportRejection[];
+  /** Lignes écartées à la vérification (erreurs ignorées par l'utilisateur), ni importées ni rejetées par le serveur. */
+  ignorees?: { type: ImportTarget; ligne: number }[];
   /** Statut donné aux fiches : `VALIDE` (administration) ou `BROUILLON` (chercheur). */
   statutFiches: 'BROUILLON' | 'VALIDE';
   /** ISO : l'import peut être annulé jusqu'à cette date (24 h), `null` sinon. */
