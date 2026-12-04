@@ -185,6 +185,11 @@ public class PublicationService {
 
     @Transactional
     public PublicationResponse changerStatut(Long id, ChangerStatutRequest request) {
+        // Un rejet doit être motivé : le motif est transmis à l'auteur et conservé au journal d'audit.
+        if (request.getStatut() == StatutPublication.REJETEE
+                && (request.getMotif() == null || request.getMotif().isBlank())) {
+            throw new IllegalArgumentException("Le motif du rejet est obligatoire.");
+        }
         Publication publication = trouverEntiteParId(id);
         StatutPublication ancien = publication.getStatut();
         publication.setStatut(request.getStatut());
