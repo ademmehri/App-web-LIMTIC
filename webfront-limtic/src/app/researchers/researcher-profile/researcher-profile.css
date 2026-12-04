@@ -22,17 +22,7 @@
 /* ── En-tête ─────────────────────────────────────────────────── */
 .head { grid-area: head; padding-bottom: 32px; }
 
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 32px;
-  color: var(--limtic-text-muted);
-  font-size: 0.8125rem;
-}
-.crumbs a { color: var(--limtic-text-muted); text-decoration: underline; text-underline-offset: 3px; }
-.crumbs a:hover { color: var(--limtic-green-ink); }
-.crumbs [aria-current] { color: var(--limtic-text); font-weight: 600; }
+.crumbs { margin-bottom: 32px; }
 
 .head__main { display: flex; align-items: flex-start; gap: 32px; }
 .head__photo {

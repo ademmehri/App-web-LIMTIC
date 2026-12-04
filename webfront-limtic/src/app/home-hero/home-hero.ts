@@ -11,6 +11,7 @@ import { HeroHighlight, HomeDataService, KeyFigures } from '../services/home-dat
 import { PublicationResponse } from '../models/publication.model';
 import { RESEARCHERS_LINK } from '../data/site-links';
 import { HERO_SLIDES } from '../data/hero-slides';
+import { HeroHighlightCard } from './hero-highlight-card';
 
 type FigureKey = keyof KeyFigures;
 
@@ -25,7 +26,7 @@ export function heroImageLoader({ src, width }: ImageLoaderConfig): string {
 @Component({
   selector: 'app-home-hero',
   standalone: true,
-  imports: [NgOptimizedImage, RouterLink],
+  imports: [NgOptimizedImage, RouterLink, HeroHighlightCard],
   templateUrl: './home-hero.html',
   styleUrls: ['./home-hero.css', './home-hero-slides.css'],
   providers: [{ provide: IMAGE_LOADER, useValue: heroImageLoader }],
@@ -185,15 +186,6 @@ export class HomeHero implements OnInit {
 
   protected formatNumber(n: number): string {
     return new Intl.NumberFormat(this.i18n.locale()).format(n);
-  }
-
-  protected formatDate(iso: string | null): string {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat(this.i18n.locale(), {
-      day: 'numeric', month: 'long', year: 'numeric',
-    }).format(d);
   }
 
   /** Comptage animé (navigateur uniquement, désactivé si prefers-reduced-motion). */

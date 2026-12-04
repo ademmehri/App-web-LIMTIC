@@ -238,3 +238,10 @@ img { max-width: 100%; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Fil d’Ariane des pages publiques : base commune ; chaque composant ne fixe que sa marge
+ * (ou redéfinit ses liens, comme les pages légales, les actualités et l’administration). */
+.crumbs { display: flex; flex-wrap: wrap; gap: 8px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
+.crumbs a { color: var(--limtic-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs a:hover { color: var(--limtic-green-ink); }
+.crumbs [aria-current] { color: var(--limtic-text); font-weight: 600; }

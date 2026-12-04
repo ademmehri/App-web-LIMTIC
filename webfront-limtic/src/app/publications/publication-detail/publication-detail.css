@@ -2,10 +2,7 @@
 
 .detail { max-width: 800px; margin: 0 auto; padding: 32px var(--page-x) 96px; }
 
-.crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; color: var(--limtic-text-muted); font-size: 0.8125rem; }
-.crumbs a { color: var(--limtic-text-muted); text-decoration: underline; text-underline-offset: 3px; }
-.crumbs a:hover { color: var(--limtic-green-ink); }
-.crumbs [aria-current] { color: var(--limtic-text); font-weight: 600; }
+.crumbs { margin-bottom: 40px; }
 
 .pub__meta { margin: 0; color: var(--limtic-text-muted); font-size: 0.875rem; }
 .pub__title {
