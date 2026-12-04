@@ -40,10 +40,11 @@ export interface MasterienPublicDto {
   dateSoutenance: string | null; mention: string | null; axe: DomaineSimpleDto | null;
 }
 export interface DoctorantAdminDto extends Omit<DoctorantPublicDto, never> {
-  cin: string | null; etablissement: EtablissementRefDto | null;
+  /** « •••• 1234 » : le CIN en clair passe par GET /api/admin/doctorants/{id}/cin (journalisé). */
+  cinMasque: string | null; etablissement: EtablissementRefDto | null;
 }
 export interface MasterienAdminDto extends MasterienPublicDto {
-  cin: string | null; etablissement: EtablissementRefDto | null; anneePremiereInscription: number | null;
+  cinMasque: string | null; etablissement: EtablissementRefDto | null; anneePremiereInscription: number | null;
 }
 export interface AxeDetailDto {
   id: number; nom: string; description: string | null;
@@ -278,13 +279,13 @@ export function toValidation(s: FormulaireResumeDto['statutValidation'] | undefi
   return s === 'VALIDE' || s === 'VERROUILLE' ? 'VALIDE' : s === 'SOUMIS' ? 'SOUMIS' : 'BROUILLON';
 }
 
-/** Fiche d'administration (CIN inclus, réservé à l'administration). */
+/** Fiche d'administration (CIN masqué ; le CIN en clair se consulte à la demande). */
 export function toAdminDoctorant(d: DoctorantAdminDto, validation: ValidationStatus): AdminStudent {
-  return { ...toDoctorant(d, d.etablissement?.nom ?? ''), cin: d.cin, validation };
+  return { ...toDoctorant(d, d.etablissement?.nom ?? ''), cin: d.cinMasque, validation };
 }
 
 export function toAdminMasterien(d: MasterienAdminDto, validation: ValidationStatus): AdminStudent {
-  return { ...toMasterien(d, d.etablissement?.nom ?? ''), cin: d.cin, validation };
+  return { ...toMasterien(d, d.etablissement?.nom ?? ''), cin: d.cinMasque, validation };
 }
 
 export { slugify };

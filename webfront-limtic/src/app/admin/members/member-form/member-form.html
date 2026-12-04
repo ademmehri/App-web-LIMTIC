@@ -50,10 +50,20 @@
       @if (showCin() && k !== 'chercheurs') {
         <div class="bo-field" [class.is-invalid]="err('cin')">
           <label [for]="formId() + '-cin'">CIN</label>
+          @if (cinMasked()) {
+            <div class="cin-ro">
+              <output [id]="formId() + '-cin'" [attr.aria-describedby]="formId() + '-cin-h'">{{ cinClear() ?? f.cin }}</output>
+              <button type="button" class="cin-ro__btn" [attr.aria-pressed]="!!cinClear()" (click)="revealCin()">{{ cinClear() ? 'Masquer' : 'Afficher' }}</button>
+              <button type="button" class="cin-ro__btn" (click)="editCin()">Modifier</button>
+            </div>
+            @if (cinError()) { <p class="bo-field__error" role="alert">{{ cinError() }}</p> }
+          } @else {
           <input [id]="formId() + '-cin'" inputmode="numeric" maxlength="8" [value]="f.cin" (input)="set('cin', $any($event.target).value)" (blur)="touch('cin')"
                  autocomplete="off" [attr.aria-invalid]="!!err('cin')" [attr.aria-describedby]="formId() + '-cin-h'" />
           @if (err('cin')) { <p class="bo-field__error" [id]="formId() + '-cin-h'">{{ err('cin') }}</p> }
           @else { <p class="bo-field__hint" [id]="formId() + '-cin-h'">Visible uniquement par l’administration.</p> }
+          }
+          @if (cinMasked()) { <p class="bo-field__hint" [id]="formId() + '-cin-h'">Chaque affichage du CIN est inscrit au journal d’audit.</p> }
         </div>
       }
       @if (k === 'chercheurs' && isNew()) {

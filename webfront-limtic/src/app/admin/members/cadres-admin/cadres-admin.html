@@ -12,7 +12,7 @@
       <span class="dt-person__text"><strong>{{ label(c) }}</strong><span>{{ c.email || 'E-mail non renseigné' }}</span></span>
     </span>
   </ng-template>
-  <ng-template dtCell="cin" let-c><app-cin-mask [cin]="c.cin" /></ng-template>
+  <ng-template dtCell="cin" let-c><app-cin-mask [cin]="c.cin" kind="cadres" [memberId]="c.id" /></ng-template>
   <ng-template dtCell="axe" let-c>
     @if (c.axe) { {{ c.axe.nom }} } @else { <span class="bo-muted">Non rattaché</span> }
   </ng-template>

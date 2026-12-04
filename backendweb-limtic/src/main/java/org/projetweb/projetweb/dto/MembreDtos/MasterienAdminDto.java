@@ -10,7 +10,8 @@ public record MasterienAdminDto(
         Long id,
         String nom,
         String prenom,
-        String cin,
+        /** CIN masqué (« •••• 1234 ») ; le CIN en clair : GET /api/admin/{type}/{id}/cin (journalisé). */
+        String cinMasque,
         EtablissementRefDto etablissement,
         String sujetMemoire,
         List<MembreSimpleDto> encadrants,

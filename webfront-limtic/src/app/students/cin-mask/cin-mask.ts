@@ -1,18 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { CinKind, MemberCinService, isMaskedCin } from '../../services/member-cin.service';
 import { Icon } from '../../shared/icon/icon';
 
-/** CIN masqué par défaut (« •••• 1234 »), affichable à la demande. Administration uniquement. */
+/**
+ * CIN masqué (« •••• 1234 »). Le back ne renvoie que la forme masquée : « Afficher » demande le CIN en clair
+ * (GET /api/admin/{type}/{id}/cin, journalisé) quand `kind` et `memberId` sont fournis ; sinon pas de bouton.
+ */
 @Component({
   selector: 'app-cin-mask',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
     @if (cin(); as value) {
-      <span class="value">{{ shown() ? value : masked() }}</span>
+      <span class="value">{{ clear() ?? masked() }}</span>
+      @if (canReveal()) {
       <button type="button" class="toggle" [attr.aria-pressed]="shown()" aria-label="Afficher le CIN"
-              (click)="$event.stopPropagation(); shown.set(!shown())">
+              (click)="$event.stopPropagation(); toggle()">
         <app-icon [name]="shown() ? 'eyeOff' : 'eye'" [size]="16" />
       </button>
+      }
     } @else {
       <span class="missing">CIN non renseigné</span>
     }
@@ -30,6 +36,21 @@ import { Icon } from '../../shared/icon/icon';
 })
 export class CinMask {
   readonly cin = input<string | null>(null);
+  readonly kind = input<CinKind | null>(null);
+  readonly memberId = input<number | null>(null);
+  private readonly api = inject(MemberCinService);
   protected readonly shown = signal(false);
-  protected readonly masked = computed(() => `•••• ${(this.cin() ?? '').slice(-4)}`);
+  private readonly fetched = signal<string | null>(null);
+  protected readonly masked = computed(() => (isMaskedCin(this.cin()) ? this.cin()! : `•••• ${(this.cin() ?? '').slice(-4)}`));
+  /** Valeur en clair déjà connue (données de démonstration locales) ou obtenue du back. */
+  protected readonly canReveal = computed(() => !isMaskedCin(this.cin()) || (this.kind() != null && this.memberId() != null));
+  protected readonly clear = computed(() => (!this.shown() ? null : isMaskedCin(this.cin()) ? this.fetched() : this.cin()));
+
+  protected toggle(): void {
+    const show = !this.shown();
+    this.shown.set(show);
+    if (show && isMaskedCin(this.cin()) && !this.fetched()) {
+      this.api.reveal(this.kind()!, this.memberId()!).subscribe({ next: c => this.fetched.set(c), error: () => this.shown.set(false) });
+    }
+  }
 }

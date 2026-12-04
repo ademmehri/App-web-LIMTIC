@@ -6,7 +6,8 @@ public record CadreAdminDto(
         Long id,
         String nom,
         String prenom,
-        String cin,
+        /** CIN masqué (« •••• 1234 ») ; le CIN en clair : GET /api/admin/{type}/{id}/cin (journalisé). */
+        String cinMasque,
         EtablissementRefDto etablissement,
         String grade,
         LocalDate dateEntree,

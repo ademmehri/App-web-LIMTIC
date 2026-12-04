@@ -3,6 +3,7 @@ package org.projetweb.projetweb.service;
 import org.projetweb.projetweb.dto.DomaineDtos.DomaineSimpleDto;
 import org.projetweb.projetweb.dto.MembreDtos.*;
 import org.projetweb.projetweb.model.*;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,7 +25,7 @@ public class MembreMapper {
     }
 
     public DoctorantAdminDto doctorantAdmin(Doctorant d) {
-        return new DoctorantAdminDto(d.getId(), d.getNom(), d.getPrenom(), d.getCin(),
+        return new DoctorantAdminDto(d.getId(), d.getNom(), d.getPrenom(), DonneesAudit.masquerCin(d.getCin()),
                 etablissement(d.getEtablissement()), d.getSujetThese(),
                 d.getDirecteurs().stream().map(this::simple).toList(),
                 d.getDateInscription(), d.getAnneePremiereInscription(), d.getStatut(),
@@ -40,7 +41,7 @@ public class MembreMapper {
     }
 
     public MasterienAdminDto masterienAdmin(Masterien m) {
-        return new MasterienAdminDto(m.getId(), m.getNom(), m.getPrenom(), m.getCin(),
+        return new MasterienAdminDto(m.getId(), m.getNom(), m.getPrenom(), DonneesAudit.masquerCin(m.getCin()),
                 etablissement(m.getEtablissement()), m.getSujetMemoire(),
                 m.getEncadrants().stream().map(this::simple).toList(),
                 m.getPromotion(), m.getAnneePremiereInscription(), m.getStatut(),
@@ -56,7 +57,7 @@ public class MembreMapper {
     }
 
     public CadreAdminDto cadreAdmin(CadreEquivalent c) {
-        return new CadreAdminDto(c.getId(), c.getNom(), c.getPrenom(), c.getCin(),
+        return new CadreAdminDto(c.getId(), c.getNom(), c.getPrenom(), DonneesAudit.masquerCin(c.getCin()),
                 etablissement(c.getEtablissement()), c.getGrade(),
                 c.getDateEntree(), c.getDateSortie(), c.getPhotoUrl());
     }

@@ -61,6 +61,7 @@ export type ValidationStatus = 'BROUILLON' | 'SOUMIS' | 'VALIDE';
 
 /** Champs réservés à l'administration (GET /api/admin/doctorants…). */
 export interface AdminFields {
+  /** Masqué (« •••• 1234 ») ; le CIN en clair se consulte à la demande (journalisé). */
   cin: string | null;
   email?: string | null;
   validation: ValidationStatus;

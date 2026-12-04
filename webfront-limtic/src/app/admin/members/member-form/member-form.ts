@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 
 import { Cadre, CadreInput, CadreStatut, CADRE_GRADES } from '../../../models/cadre.model';
 import { Domaine } from '../../../models/domain.model';
@@ -6,6 +6,7 @@ import { Chercheur } from '../../../models/moderator.model';
 import { ResearchAxis } from '../../../models/researcher.model';
 import { AdminStudent, StudentInput, ValidationStatus, isDoctorant } from '../../../models/student.model';
 import { ChercheurCreation, ChercheurUpdate } from '../../../services/admin-service';
+import { MemberCinService, isMaskedCin } from '../../../services/member-cin.service';
 import { Icon } from '../../../shared/icon/icon';
 import { Avatar } from '../../ui/avatar/avatar';
 import { PersonPicker, PickOption } from '../../ui/person-picker/person-picker';
@@ -85,6 +86,12 @@ export class MemberForm implements OnInit, OnDestroy {
   protected readonly photoUrl = signal<string | null>(null);
   protected readonly photoError = signal<string | null>(null);
 
+  /** CIN : la fiche n'en connaît que la forme masquée ; « Afficher » le demande au back (consultation journalisée). */
+  private readonly cinApi = inject(MemberCinService);
+  protected readonly cinMasked = computed(() => isMaskedCin(this.v().cin));
+  protected readonly cinClear = signal<string | null>(null);
+  protected readonly cinError = signal<string | null>(null);
+
   protected readonly isStudent = computed(() => this.kind() === 'doctorants' || this.kind() === 'masteriens');
   protected readonly isNew = computed(() => !this.student() && !this.cadre() && !this.chercheur());
   protected readonly supervisorLabel = computed(() => (this.kind() === 'doctorants' ? 'Directeur(s) de thèse' : 'Encadrant'));
@@ -97,7 +104,7 @@ export class MemberForm implements OnInit, OnDestroy {
     if (!v.prenom.trim()) e.prenom = 'Indiquez le prénom.';
     if (!v.nom.trim()) e.nom = 'Indiquez le nom.';
     if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Adresse e-mail invalide.';
-    if (v.cin && !/^\d{8}$/.test(v.cin)) e.cin = 'Le CIN comporte 8 chiffres.';
+    if (v.cin && !isMaskedCin(v.cin) && !/^\d{8}$/.test(v.cin)) e.cin = 'Le CIN comporte 8 chiffres.';
     if (this.isStudent()) {
       if (!v.sujet.trim()) e.sujet = `Indiquez le sujet ${k === 'doctorants' ? 'de thèse' : 'du mémoire'}.`;
       if (!v.directeurs.length) e.directeurs = k === 'doctorants' ? 'Choisissez au moins un directeur.' : 'Choisissez l’encadrant.';
@@ -144,6 +151,24 @@ export class MemberForm implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => this.dirtyChange.emit(JSON.stringify(this.v()) !== this.initial || this.photo() !== null));
+  }
+
+  protected revealCin(): void {
+    if (this.cinClear()) { this.cinClear.set(null); return; }
+    const id = this.student()?.id ?? this.cadre()?.id;
+    const kind = this.kind();
+    if (id == null || kind === 'chercheurs') return;
+    this.cinError.set(null);
+    this.cinApi.reveal(kind, id).subscribe({
+      next: cin => this.cinClear.set(cin),
+      error: () => this.cinError.set('Le CIN n’a pas pu être affiché.'),
+    });
+  }
+
+  /** « Modifier » : champ vide, saisie d'un nouveau CIN ; sans saisie, le back conserve l'ancien. */
+  protected editCin(): void {
+    this.cinClear.set(null);
+    this.set('cin', '');
   }
 
   ngOnInit(): void {

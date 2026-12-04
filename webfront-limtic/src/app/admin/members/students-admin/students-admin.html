@@ -12,7 +12,7 @@
       <span class="dt-person__text"><strong>{{ label(s) }}</strong><span>{{ s.email || s.etablissement }}</span></span>
     </span>
   </ng-template>
-  <ng-template dtCell="cin" let-s><app-cin-mask [cin]="s.cin" /></ng-template>
+  <ng-template dtCell="cin" let-s><app-cin-mask [cin]="s.cin" [kind]="type" [memberId]="s.id" /></ng-template>
   <ng-template dtCell="sujet" let-s><span class="dt-clamp" [attr.title]="s.sujet">{{ s.sujet }}</span></ng-template>
   <ng-template dtCell="encadrants" let-s>
     @let list = supervisors(s);

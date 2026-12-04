@@ -5,19 +5,20 @@ import { Observable, delay, from, map, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Cadre, CadreInput } from '../models/cadre.model';
 import { endpointMissing } from './api/api-helpers';
+import { cinToSend } from './member-cin.service';
 import { MembersApi } from './api/members-api.service';
 import { EtablissementRefDto } from './api/members.api';
 
 /** DTO de GET /api/admin/cadres (partie Iheb). */
 interface CadreAdminDto {
-  id: number; nom: string; prenom: string; cin: string | null; etablissement: EtablissementRefDto | null;
+  id: number; nom: string; prenom: string; cinMasque: string | null; etablissement: EtablissementRefDto | null;
   grade: string | null; dateEntree: string | null; dateSortie: string | null; photoUrl: string | null;
 }
 
 /** Statut déduit de la date de sortie ; le back ne gère ni e-mail ni axe pour un cadre (laissés vides). */
 function toCadre(d: CadreAdminDto): Cadre {
   return {
-    id: d.id, nom: d.nom ?? '', prenom: d.prenom ?? '', email: null, cin: d.cin, photoUrl: d.photoUrl,
+    id: d.id, nom: d.nom ?? '', prenom: d.prenom ?? '', email: null, cin: d.cinMasque, photoUrl: d.photoUrl,
     grade: d.grade ?? '', etablissement: d.etablissement?.nom ?? '', axe: null,
     dateRecrutement: d.dateEntree ?? '', statut: d.dateSortie ? 'ARCHIVE' : 'ACTIF',
   };
@@ -38,7 +39,7 @@ export class CadreService {
   /** CadreRequest : l'archivage pose la date de sortie (aujourd'hui) s'il n'y en a pas déjà une. */
   private request(i: CadreInput, current?: Cadre) {
     return this.members.etablissementId(i.etablissement).pipe(map(etablissementId => ({
-      nom: i.nom, prenom: i.prenom, cin: i.cin || null, etablissementId, grade: i.grade,
+      nom: i.nom, prenom: i.prenom, cin: cinToSend(i.cin), etablissementId, grade: i.grade,
       dateEntree: i.dateRecrutement || null,
       dateSortie: i.statut === 'ARCHIVE' ? (current?.statut === 'ARCHIVE' ? null : today()) : null,
     })));

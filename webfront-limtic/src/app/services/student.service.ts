@@ -11,6 +11,7 @@ import {
 } from '../models/student.model';
 import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
 import { MembersApi } from './api/members-api.service';
+import { cinToSend } from './member-cin.service';
 import {
   DoctorantAdminDto, FormulaireResumeDto, MasterienAdminDto, toAdminDoctorant, toAdminMasterien,
   toDoctorant, toDoctorantProfile, toMasterien, toMasterienProfile, toValidation,
@@ -195,7 +196,7 @@ export class StudentService {
     const premiere = i.anneeThese ? academic - i.anneeThese + 1 : null;
     return this.members.etablissementId(i.etablissement).pipe(map(etablissementId => {
       const common = {
-        nom: i.nom, prenom: i.prenom, cin: i.cin || null, etablissementId,
+        nom: i.nom, prenom: i.prenom, cin: cinToSend(i.cin), etablissementId,
         axeId: i.axe ? idFromSlug(i.axe) : null,
         anneePremiereInscription: premiere,
         statut: creation ? 'EN_COURS' : null,

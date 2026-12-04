@@ -9,7 +9,7 @@ export interface Cadre {
   nom: string;
   prenom: string;
   email: string | null;
-  /** Renvoyé uniquement à l'administrateur et au directeur. */
+  /** Masqué (« •••• 1234 ») ; le CIN en clair se consulte à la demande (journalisé). */
   cin: string | null;
   photoUrl: string | null;
   grade: string;

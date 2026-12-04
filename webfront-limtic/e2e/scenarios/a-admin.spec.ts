@@ -115,8 +115,22 @@ test.describe('Parcours A — administrateur', () => {
       sujetMemoire: 'Détection de fraudes par graphes', encadrantIds: [ids['chercheur1']],
       promotion: '2025-2026', anneePremiereInscription: 2025, axeId: ids['axe'],
     } }));
-    // BUG-? (non corrigé, décision) : les fiches doctorant/mastérien/cadre renvoient le CIN en clair à l'administration.
-    expect.soft(JSON.stringify(d), 'CIN du doctorant en clair dans la réponse admin').not.toContain('09990001');
+    // D1 (BUG-08) : CIN masqué dans les réponses et les listes ; le CIN en clair passe par l'endpoint dédié, journalisé.
+    expect(JSON.stringify(d), 'CIN du doctorant en clair dans la réponse admin').not.toContain('09990001');
+    expect(d.cinMasque).toBe('•••• 0001');
+    expect(JSON.stringify(m)).not.toContain('09990002');
+    for (const t of ['doctorants', 'masteriens']) {
+      expect(await (await ctx.get(`/api/admin/${t}`)).text(), `liste ${t}`).not.toMatch(/"\d{8}"/);
+    }
+    // Modification sans CIN : l'ancien CIN est conservé (pas d'écrasement par la valeur masquée)
+    await json(ctx.put(`/api/admin/doctorants/${d.id}`, { data: { nom: 'Doctorante', prenom: 'Chiraz', cin: null } }));
+    expect((await json<any>(ctx.get(`/api/admin/doctorants/${d.id}/cin`))).cin).toBe('09990001');
+    expect((await json<any>(ctx.get(`/api/admin/masteriens/${m.id}/cin`))).cin).toBe('09990002');
+    const journal = await json<any>(ctx.get('/api/admin/audit', { params: { q: 'Chiraz' } }));
+    expect(JSON.stringify(journal), 'consultation du CIN journalisée').toContain('Consultation du CIN en clair');
+    const cher = await api((await loginAs('chercheur1')).accessToken);
+    expect((await cher.get(`/api/admin/doctorants/${d.id}/cin`)).status(), 'chercheur : pas de CIN').toBe(403);
+    await cher.dispose();
     ids['doctorant'] = d.id; ids['masterien'] = m.id;
     saveState({ doctorantId: d.id, masterienId: m.id });
     await ctx.dispose();
@@ -127,6 +141,9 @@ test.describe('Parcours A — administrateur', () => {
     const c = await json<any>(ctx.post('/api/admin/cadres', { data: {
       nom: 'Cadre', prenom: 'Hela', cin: '09990003', etablissementId: ids['etab'], grade: 'Ingénieur principal', dateEntree: '2022-01-01',
     } }));
+    expect(JSON.stringify(c), 'CIN du cadre en clair').not.toContain('09990003');
+    expect(await (await ctx.get('/api/admin/cadres')).text()).not.toMatch(/"\d{8}"/);
+    expect((await json<any>(ctx.get(`/api/admin/cadres/${c.id}/cin`))).cin).toBe('09990003');
     ids['cadre'] = c.id;
     saveState({ cadreId: c.id });
     await ctx.dispose();

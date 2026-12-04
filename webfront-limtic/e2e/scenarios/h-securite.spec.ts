@@ -72,9 +72,11 @@ test.describe('Parcours H — sécurité', () => {
       expect(t, `${p} : empreinte`).not.toMatch(/\$2[aby]\$\d{2}\$/);
       expect(t, `${p} : CIN en clair`).not.toMatch(/0999\d{4}/);
     }
-    // BUG-08 : doctorants, mastériens, cadres
+    // D1 (BUG-08) : doctorants, mastériens, cadres — CIN masqué dans les listes
     for (const p of ['/api/admin/doctorants', '/api/admin/masteriens', '/api/admin/cadres']) {
-      expect.soft(await (await admin.get(p)).text(), `${p} : CIN en clair (BUG-08)`).not.toMatch(/"cin"\s*:\s*"\d{8}"/);
+      const t = await (await admin.get(p)).text();
+      expect(t, `${p} : CIN en clair (BUG-08)`).not.toMatch(/"\d{8}"/);
+      expect(t, `${p} : champ cin`).not.toMatch(/"cin"\s*:/);
     }
     await admin.dispose(); await anon.dispose();
   });

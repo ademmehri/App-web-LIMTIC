@@ -76,3 +76,12 @@
 .chip-check input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .chip-check.is-on { border-color: var(--limtic-green-ink); background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
 .chip-check:focus-within { outline: 3px solid var(--limtic-teal); outline-offset: 2px; }
+
+/* CIN masqué : valeur en lecture seule, « Afficher » (journalisé) et « Modifier » */
+.cin-ro { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.cin-ro output { flex: 1; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.cin-ro__btn {
+  min-height: 36px; padding: 0 12px; border: 1.5px solid var(--limtic-border); border-radius: var(--radius-pill);
+  background: var(--limtic-white); color: var(--limtic-text); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer;
+}
+.cin-ro__btn:hover { border-color: var(--limtic-teal); }
