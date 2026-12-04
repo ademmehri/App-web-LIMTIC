@@ -17,7 +17,7 @@ import { EventSpeakers } from '../event-speakers/event-speakers';
 import { EventSchedule } from '../event-schedule/event-schedule';
 import { EventGallery } from '../event-gallery/event-gallery';
 import { EventCompact } from '../event-compact/event-compact';
-import { TYPE_LABEL, dateRange, hours, isMultiDay, statusOf } from '../event-dates';
+import { TYPE_LABEL, dateRange, hours, isMultiDay } from '../event-dates';
 
 /** Page d'un événement (/evenements/:slug). */
 @Component({
@@ -56,10 +56,6 @@ export class EventPage {
     return s.status === 'error' && s.notFound;
   });
   protected readonly html = computed(() => sanitizeRichText(this.event()?.description));
-  protected readonly isPast = computed(() => {
-    const e = this.event();
-    return !!e && statusOf(e, this.now) === 'PASSE';
-  });
   protected readonly when = computed(() => {
     const e = this.event();
     return e ? dateRange(e) : '';

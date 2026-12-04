@@ -3,6 +3,7 @@ package org.projetweb.projetweb.service.ModeratorService;
 
 import org.projetweb.projetweb.dto.ModeratorDto.GalleryPhotoDto;
 import org.projetweb.projetweb.model.ModeratorModel.GalleryPhoto;
+import org.projetweb.projetweb.repository.ModeratorRepository.EventRepository;
 import org.projetweb.projetweb.repository.ModeratorRepository.GalleryRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -17,12 +18,22 @@ import java.util.*;
 public class GalleryService {
 
     private final GalleryRepository galleryRepository;
+    private final EventRepository eventRepository;
 
     @Value("${application.upload.gallery-path:./uploads/gallery}")
     private String uploadPath;
 
-    public GalleryService(GalleryRepository galleryRepository) {
+    public GalleryService(GalleryRepository galleryRepository, EventRepository eventRepository) {
         this.galleryRepository = galleryRepository;
+        this.eventRepository = eventRepository;
+    }
+
+    /** Photos d'un événement (BUG-22), dans l'ordre d'affichage. */
+    public List<GalleryPhotoDto> photosDeLEvenement(Long evenementId) {
+        return galleryRepository.findByEventIdOrderByDisplayOrderAscCreatedAtAsc(evenementId)
+                .stream()
+                .map(this::convertirEnDto)
+                .toList();
     }
 
     public List<GalleryPhotoDto> obtenirToutesLesPhotos() {
@@ -36,9 +47,21 @@ public class GalleryService {
             List<MultipartFile> fichiers,
             List<String> legendes,
             List<Integer> ordres) throws IOException {
+        return ajouterPhotos(fichiers, legendes, ordres, null);
+    }
+
+    /** Ajout de photos, rattachées à un événement existant si {@code evenementId} est donné (BUG-22). */
+    public List<GalleryPhotoDto> ajouterPhotos(
+            List<MultipartFile> fichiers,
+            List<String> legendes,
+            List<Integer> ordres,
+            Long evenementId) throws IOException {
 
         if (fichiers == null || fichiers.isEmpty()) {
             throw new IllegalArgumentException("Aucune image sélectionnée.");
+        }
+        if (evenementId != null && !eventRepository.existsById(evenementId)) {
+            throw new IllegalArgumentException("Événement inconnu : " + evenementId + ".");
         }
 
         Path dossier = Paths.get(uploadPath).toAbsolutePath().normalize();
@@ -79,6 +102,7 @@ public class GalleryService {
             photo.setCaption(legendes != null && i < legendes.size() ? legendes.get(i) : "");
             photo.setDisplayOrder(ordres != null && i < ordres.size() && ordres.get(i) != null
                     ? ordres.get(i) : i);
+            photo.setEventId(evenementId);
 
             resultats.add(convertirEnDto(galleryRepository.save(photo)));
         }
@@ -115,7 +139,7 @@ public class GalleryService {
     }
 
     private GalleryPhotoDto convertirEnDto(GalleryPhoto photo) {
-        return new GalleryPhotoDto(
+        GalleryPhotoDto dto = new GalleryPhotoDto(
                 photo.getId(),
                 photo.getFileName(),
                 photo.getCaption(),
@@ -123,5 +147,7 @@ public class GalleryService {
                 photo.getCreatedAt(),
                 "/api/moderateur/gallery/image/" + photo.getId()
         );
+        dto.setEvenementId(photo.getEventId());
+        return dto;
     }
 }

@@ -252,12 +252,19 @@ test.describe('Parcours A — administrateur', () => {
     } }));
     await json(ctx.post('/api/moderateur/gallery/upload', { multipart: {
       fichiers: { name: 'photo.png', mimeType: 'image/png', buffer: fs.readFileSync(join(OUT, 'photo.png')) },
-      legendes: 'Ouverture de la journée',
+      legendes: 'Ouverture de la journée', evenementId: String(e.id),
     } }));
     await json(ctx.post('/api/moderateur/gallery/upload', { multipart: {
       fichiers: { name: 'photo2.png', mimeType: 'image/png', buffer: fs.readFileSync(join(OUT, 'photo2.png')) },
-      legendes: 'Session posters',
+      legendes: 'Session posters', evenementId: String(e.id),
     } }));
+    // Galerie de l'événement (BUG-22) : lecture publique, événement inconnu refusé
+    const photos = await json<any[]>((await api()).get('/api/moderateur/gallery', { params: { evenement: e.id } }));
+    expect(photos.map(x => x.caption)).toEqual(['Ouverture de la journée', 'Session posters']);
+    expect(photos.every(x => x.evenementId === e.id)).toBe(true);
+    expect((await ctx.post('/api/moderateur/gallery/upload', { multipart: {
+      fichiers: { name: 'photo.png', mimeType: 'image/png', buffer: fs.readFileSync(join(OUT, 'photo.png')) }, evenementId: '999999',
+    } })).status(), 'événement inconnu').toBe(400);
     saveState({ eventId: e.id, eventTitre: e.title });
     await ctx.dispose();
   });

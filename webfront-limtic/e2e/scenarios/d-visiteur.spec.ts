@@ -124,7 +124,8 @@ test.describe('Parcours D — visiteur', () => {
     await expect(page.locator('h1')).toContainText(st().eventTitre);
     await expect(page.getByText(/Amel Testeur/).first(), 'intervenants').toBeVisible();
     await expect(page.getByRole('link', { name: /programme/i }).first(), 'programme PDF').toBeVisible();
-    expect.soft(await page.locator('main img').count(), 'photos de galerie sur la page de l’événement').toBeGreaterThanOrEqual(2);
+    // Galerie de l'événement (BUG-22) : les deux photos envoyées en A8
+    await expect(page.getByRole('list', { name: 'Toutes les photos' }).locator('img'), 'photos de galerie sur la page de l’événement').toHaveCount(2);
 
     await open(page, '/actualites');
     await page.getByText(st().newsTitre).first().click();

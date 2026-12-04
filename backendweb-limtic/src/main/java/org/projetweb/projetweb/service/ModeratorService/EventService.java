@@ -35,9 +35,13 @@ public class EventService {
 
     private final AuditService audit;
 
-    public EventService(EventRepository eventRepository, AuditService audit) {
+    private final org.projetweb.projetweb.repository.ModeratorRepository.GalleryRepository galleryRepository;
+
+    public EventService(EventRepository eventRepository, AuditService audit,
+                        org.projetweb.projetweb.repository.ModeratorRepository.GalleryRepository galleryRepository) {
         this.eventRepository = eventRepository;
         this.audit = audit;
+        this.galleryRepository = galleryRepository;
     }
 
     /** État journalisé d'un événement (champs du formulaire). */
@@ -106,6 +110,8 @@ public class EventService {
         Event event = findById(id);
 
         deletePhysicalFile(event.getProgramPdfPath());
+        // Photos de l'événement (BUG-22) : conservées dans la galerie générale
+        galleryRepository.detacherDeLEvenement(id);
 
         eventRepository.delete(event);
         journal(ActionAudit.SUPPRESSION, event, etat(event), null);

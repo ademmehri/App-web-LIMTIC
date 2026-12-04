@@ -27,6 +27,18 @@ public class GalleryPhoto {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** Événement dont la photo fait partie (BUG-22) ; null pour la galerie générale du laboratoire. */
+    @Column(name = "event_id")
+    private Long eventId;
+
+    public Long getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(Long eventId) {
+        this.eventId = eventId;
+    }
+
     public GalleryPhoto() {
     }
 

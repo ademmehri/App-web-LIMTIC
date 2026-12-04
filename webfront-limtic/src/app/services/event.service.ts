@@ -1,9 +1,10 @@
 import { HttpClient, HttpEvent, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
-import { Observable, concat, defer, delay, finalize, from, map, of, shareReplay, switchMap, take, timer } from 'rxjs';
+import { Observable, catchError, concat, defer, delay, finalize, forkJoin, from, map, of, shareReplay, switchMap, take, timer } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { AxisGalleryItem } from '../models/axis.model';
 import { CalendarMonth, EventPage, EventProposal, EventQuery, LabEvent, LabEventSummary } from '../models/event.model';
 import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
 import { EventResponseDto, calendarOf, filterEvents, toEventDto, toEventSummary, toLabEvent } from './api/events.api';
@@ -12,6 +13,9 @@ type MockModule = typeof import('../mocks/events.mock');
 type AdminMockModule = typeof import('../mocks/admin.mock');
 
 export type ProposalDecision = 'VALIDEE' | 'REJETEE' | 'EN_ATTENTE';
+
+/** Photo de GET /api/moderateur/gallery (`?evenement=` : photos d'un événement, BUG-22). */
+interface GalleryPhotoDto { id: number; caption: string | null; displayOrder: number | null; imageUrl: string; evenementId: number | null }
 
 /** Agenda du laboratoire. En développement, `environment.useMocks` utilise `src/app/mocks/`. */
 @Injectable({ providedIn: 'root' })
@@ -25,6 +29,9 @@ export class EventService {
   /** Événements de la partie Brahim : /api/moderateur/events (lecture publique, écriture MODERATEUR). */
   private readonly real = environment.eventsApi;
   private readonly back = `${environment.apiUrl}/moderateur/events`;
+  private readonly galleryApi = `${environment.apiUrl}/moderateur/gallery`;
+  /** Adresse du back (les images sont servies sous /api/…). */
+  private readonly origin = environment.apiUrl.replace(/\/api\/?$/, '');
   private readonly status = inject(ResponseStatus);
   private all$: Observable<EventResponseDto[]> | null = null;
 
@@ -72,7 +79,7 @@ export class EventService {
       return this.raw().pipe(
         switchMap(l => {
           const e = id == null ? undefined : l.find(x => x.id === id);
-          return e ? of(toLabEvent(e, environment.apiUrl)) : notFound<LabEvent>();
+          return e ? this.withGallery(toLabEvent(e, environment.apiUrl)) : notFound<LabEvent>();
         }),
         this.status.markNotFound(),
       );
@@ -107,6 +114,18 @@ export class EventService {
     return this.fromMock(m => m.mockFeatured()) ?? this.http.get<LabEventSummary[]>(`${this.api}/a-la-une`);
   }
 
+  /** Photos de l'événement (BUG-22), dans l'ordre d'affichage ; sans galerie si la liste ne répond pas. */
+  withGallery(e: LabEvent): Observable<LabEvent> {
+    if (!this.real || !e.id) return of(e);
+    return this.http.get<GalleryPhotoDto[]>(this.galleryApi, { params: { evenement: e.id } }).pipe(
+      map(list => ({ ...e, galerie: list.map((g, i): AxisGalleryItem => ({
+        id: g.id, url: `${this.origin}${g.imageUrl}`, alt: g.caption || e.titre, titre: g.caption || e.titre,
+        annee: Number(e.debut?.slice(0, 4)) || null, legende: g.caption || null, ordre: i + 1,
+      })) })),
+      catchError(() => of(e)),
+    );
+  }
+
   // ── Administration ─────────────────────────────────────────────────
   /** GET /api/admin/evenements */
   adminList(): Observable<LabEvent[]> {
@@ -119,7 +138,7 @@ export class EventService {
    * `image`, `programmePdf` et `galerie[]` (fichiers facultatifs).
    */
   save(event: LabEvent, files: { image: File | null; pdf: File | null; gallery: File[] }): Observable<LabEvent> {
-    if (this.real) return this.saveReal(event, files.pdf);
+    if (this.real) return this.saveReal(event, files.pdf, files.gallery);
     const mock = this.fromMock(m => m.mockSaveEvent(event));
     if (mock) return mock;
     const form = new FormData();
@@ -137,8 +156,8 @@ export class EventService {
    */
   saveWithProgress(event: LabEvent, files: { image: File | null; pdf: File | null; gallery: File[]; attachments: File[] }): Observable<HttpEvent<LabEvent>> {
     if (this.real) {
-      // JSON puis programme PDF : pas de progression d'envoi par fichier (image, galerie et pièces jointes non gérées)
-      return this.saveReal(event, files.pdf).pipe(map(body => new HttpResponse({ body, status: 200 }) as HttpEvent<LabEvent>));
+      // JSON, programme PDF puis galerie : pas de progression d'envoi par fichier (image et pièces jointes non gérées)
+      return this.saveReal(event, files.pdf, files.gallery).pipe(map(body => new HttpResponse({ body, status: 200 }) as HttpEvent<LabEvent>));
     }
     if (environment.useMocks) {
       const total = [files.image, files.pdf, ...files.gallery, ...files.attachments].reduce((n, f) => n + (f?.size ?? 0), 0);
@@ -180,8 +199,11 @@ export class EventService {
       ?? this.http.patch<void>(`${environment.apiUrl}/admin/evenements/propositions/${p.id}`, { statut });
   }
 
-  /** POST/PUT /api/moderateur/events (JSON) puis, s'il y a un fichier, POST /{id}/program. */
-  private saveReal(event: LabEvent, pdf: File | null): Observable<LabEvent> {
+  /**
+   * POST/PUT /api/moderateur/events (JSON), POST /{id}/program s'il y a un fichier, puis la galerie de l'événement
+   * (BUG-22) : photos retirées supprimées, légende et ordre des autres enregistrés, nouvelles photos envoyées.
+   */
+  private saveReal(event: LabEvent, pdf: File | null, gallery: File[] = []): Observable<LabEvent> {
     return defer(() => {
       const body = toEventDto(event);
       const save$ = event.id
@@ -194,9 +216,36 @@ export class EventService {
           form.append('file', pdf);
           return this.http.post<EventResponseDto>(`${this.back}/${saved.id}/program`, form);
         }),
-        map(saved => { this.invalidate(); return toLabEvent(saved, environment.apiUrl); }),
+        switchMap(saved => this.syncGallery(saved.id, event, gallery).pipe(map(() => saved))),
+        switchMap(saved => { this.invalidate(); return this.withGallery(toLabEvent(saved, environment.apiUrl)); }),
       );
     });
+  }
+
+  private syncGallery(eventId: number, event: LabEvent, files: File[]): Observable<unknown> {
+    const kept = event.galerie.filter(g => g.id > 0);
+    const added = event.galerie.filter(g => !g.id);
+    const existing$ = event.id
+      ? this.http.get<GalleryPhotoDto[]>(this.galleryApi, { params: { evenement: eventId } })
+      : of([] as GalleryPhotoDto[]);
+    return existing$.pipe(switchMap(existing => {
+      const keptIds = new Set(kept.map(g => g.id));
+      const calls: Observable<unknown>[] = [
+        ...existing.filter(p => !keptIds.has(p.id)).map(p => this.http.delete(`${this.galleryApi}/${p.id}`)),
+        ...kept.map(g => this.http.put(`${this.galleryApi}/${g.id}`, null, { params: { legende: g.legende ?? g.titre ?? '', ordre: g.ordre } })),
+      ];
+      if (files.length) {
+        const form = new FormData();
+        files.forEach((f, i) => {
+          form.append('fichiers', f);
+          form.append('legendes', added[i]?.legende ?? added[i]?.titre ?? '');
+          form.append('ordres', String(added[i]?.ordre ?? kept.length + i + 1));
+        });
+        form.append('evenementId', String(eventId));
+        calls.push(this.http.post(`${this.galleryApi}/upload`, form));
+      }
+      return calls.length ? forkJoin(calls) : of(null);
+    }));
   }
 
   private fromAdminMock<T>(pick: (m: AdminMockModule) => T): Observable<T> | null {

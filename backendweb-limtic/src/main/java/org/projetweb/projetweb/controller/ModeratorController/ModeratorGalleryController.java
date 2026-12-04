@@ -26,9 +26,10 @@ public class ModeratorGalleryController {
         this.galleryService = galleryService;
     }
 
+    /** Toutes les photos, ou celles d'un événement ({@code ?evenement=}, BUG-22). */
     @GetMapping
-    public List<GalleryPhotoDto> obtenirPhotos() {
-        return galleryService.obtenirToutesLesPhotos();
+    public List<GalleryPhotoDto> obtenirPhotos(@RequestParam(value = "evenement", required = false) Long evenement) {
+        return evenement == null ? galleryService.obtenirToutesLesPhotos() : galleryService.photosDeLEvenement(evenement);
     }
 
     @PostMapping("/upload")
@@ -36,9 +37,10 @@ public class ModeratorGalleryController {
     public List<GalleryPhotoDto> ajouterPhotos(
             @RequestParam("fichiers") List<MultipartFile> fichiers,
             @RequestParam(value = "legendes", required = false) List<String> legendes,
-            @RequestParam(value = "ordres", required = false) List<Integer> ordres
+            @RequestParam(value = "ordres", required = false) List<Integer> ordres,
+            @RequestParam(value = "evenementId", required = false) Long evenementId
     ) throws IOException {
-        return galleryService.ajouterPhotos(fichiers, legendes, ordres);
+        return galleryService.ajouterPhotos(fichiers, legendes, ordres, evenementId);
     }
 
     @GetMapping("/image/{id}")

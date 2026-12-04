@@ -86,8 +86,11 @@ export class EventEditor {
         const found = list.find(e => e.id === this.id);
         this.rooms.set([...new Set(list.map(e => e.lieu).filter((l): l is string => !!l))].sort((a, b) => a.localeCompare(b, 'fr')));
         if (!found) { this.loading.set(false); this.notFound.set(true); return; }
-        this.fill(found);
-        this.loading.set(false);
+        // Photos de l'événement (BUG-22)
+        this.service.withGallery(found).subscribe(full => {
+          this.fill(full);
+          this.loading.set(false);
+        });
       },
       error: () => { this.loading.set(false); this.notFound.set(true); },
     });

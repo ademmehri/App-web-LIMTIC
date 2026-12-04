@@ -11,6 +11,8 @@ public class GalleryPhotoDto {
     private Integer displayOrder;
     private LocalDateTime createdAt;
     private String imageUrl;
+    /** Événement de la photo (BUG-22), null pour la galerie générale. */
+    private Long evenementId;
 
     public GalleryPhotoDto() {
     }
@@ -43,4 +45,7 @@ public class GalleryPhotoDto {
 
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public Long getEvenementId() { return evenementId; }
+    public void setEvenementId(Long evenementId) { this.evenementId = evenementId; }
 }
