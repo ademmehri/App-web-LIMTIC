@@ -80,6 +80,8 @@ class DroitsMockMvcTest {
     @MockBean JwtService jwtService;
     @MockBean UserDetailsService userDetailsService;
     @MockBean AuthService authService;
+    @MockBean org.projetweb.projetweb.service.IaService iaService;
+    @MockBean org.projetweb.projetweb.service.ModeratorService.CaptchaService captchaService;
     @MockBean CompteAdminService compteAdminService;
     @MockBean CompteRepository compteRepository;
     @MockBean NewsService newsService;
@@ -332,7 +334,7 @@ class DroitsMockMvcTest {
         when(newsService.visiblesPar(any(), any())).thenReturn(java.util.List.of(news));
         mvc.perform(get("/api/moderateur/news"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].author.email").value("c10@limtic.tn"))
+                .andExpect(jsonPath("$[0].author.email").doesNotExist())
                 .andExpect(jsonPath("$[0].author.motDePasse").doesNotExist())
                 .andExpect(jsonPath("$[0].author.password").doesNotExist());
     }
