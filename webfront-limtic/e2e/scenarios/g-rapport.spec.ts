@@ -101,7 +101,7 @@ test.describe('Parcours G — rapport d’activité', () => {
     await page.goto('/admin/rapport');
     await settle(page);
     await expect(page.locator('main, [role=main]').first()).toContainText(String(Y));
-    // GET /api/report/{y}/events : appelé par le front, absent du back (BUG-G4)
+    // GET /api/report/{y}/events : activité récente de la campagne (BUG-31)
     expect.soft(issues.http, 'aucune erreur HTTP sur /admin/rapport').toEqual([]);
   });
 

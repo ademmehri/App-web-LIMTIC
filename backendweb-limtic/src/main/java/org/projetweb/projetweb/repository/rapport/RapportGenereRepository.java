@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface RapportGenereRepository extends JpaRepository<RapportGenere, Long> {
     List<RapportGenere> findByVersionIdOrderByIdAsc(Long versionId);
+
+    List<RapportGenere> findByAnneeOrderByDateDesc(Integer annee);
 }
