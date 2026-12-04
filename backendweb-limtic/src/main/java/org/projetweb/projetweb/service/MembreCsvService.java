@@ -1,5 +1,11 @@
 package org.projetweb.projetweb.service;
 
+import org.projetweb.projetweb.model.audit.ActionAudit;
+import org.projetweb.projetweb.model.audit.OrigineAudit;
+import org.projetweb.projetweb.model.audit.TypeAudit;
+import org.projetweb.projetweb.service.audit.AuditService;
+import org.projetweb.projetweb.service.audit.DonneesAudit;
+import org.projetweb.projetweb.service.audit.EvenementAudit;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.ChercheurDtos.CreationChercheurRequest;
 import org.projetweb.projetweb.dto.MembreDtos.*;
@@ -30,7 +36,7 @@ public class MembreCsvService {
 
     private static final List<String> COL_DOCTORANTS = List.of("nom", "prenom", "cin", "etablissement",
             "sujetThese", "directeurs", "anneePremiereInscription", "statut", "dateSoutenance",
-            "mention", "axe");
+            "mention", "axe", "dateInscription");
     private static final List<String> REQ_DOCTORANTS = List.of("nom", "prenom", "cin", "sujetThese", "directeurs");
 
     private static final List<String> COL_MASTERIENS = List.of("nom", "prenom", "cin", "etablissement",
@@ -42,6 +48,7 @@ public class MembreCsvService {
             "grade", "dateEntree", "dateSortie");
     private static final List<String> REQ_CADRES = List.of("nom", "prenom", "cin", "grade");
 
+    private final AuditService audit;
     private final ChercheurRepository chercheurRepository;
     private final DoctorantRepository doctorantRepository;
     private final MasterienRepository masterienRepository;
@@ -56,19 +63,31 @@ public class MembreCsvService {
     private final MasterienService masterienService;
     private final CadreEquivalentService cadreService;
 
-    /** Resultat du traitement d'une ligne : doublon (motif) ou importee (+ mot de passe provisoire). */
-    private record Resultat(String doublon, String motDePasseProvisoire) {
-        static Resultat importee() {
-            return new Resultat(null, null);
+    /**
+     * Resultat du traitement d'une ligne : doublon (motif) ou importee (+ mot de passe provisoire et identifiant
+     * de la fiche creee, pour l'annulation d'un import de l'assistant).
+     */
+    public record Resultat(String doublon, String motDePasseProvisoire, Long id) {
+        static Resultat importee(Long id) {
+            return new Resultat(null, null, id);
         }
 
-        static Resultat importee(String motDePasse) {
-            return new Resultat(null, motDePasse);
+        static Resultat importee(Long id, String motDePasse) {
+            return new Resultat(null, motDePasse, id);
         }
 
         static Resultat doublon(String motif) {
-            return new Resultat(motif, null);
+            return new Resultat(motif, null, null);
         }
+    }
+
+    /**
+     * Import d'une ligne deja associee (assistant /admin/import du front, phase 5) : memes regles que l'import
+     * CSV ; la ligne est enregistree dans sa propre transaction (services des membres).
+     */
+    public Resultat importerLigne(String categorie, CsvUtil.Ligne ligne) {
+        colonnes(categorie);
+        return traiter(categorie, ligne);
     }
 
     // ═══ Export ════════════════════════════════════════════════════════════
@@ -83,7 +102,7 @@ public class MembreCsvService {
         if (corps != null && !"chercheurs".equals(categorie)) {
             throw new IllegalArgumentException("Le filtre corps ne s'applique qu'aux chercheurs.");
         }
-        return switch (categorie) {
+        byte[] csv = switch (categorie) {
             case "chercheurs" -> CsvUtil.ecrire(COL_CHERCHEURS, chercheurRepository.findAll().stream()
                     .filter(c -> corps == null || corps == gradeCorpsService.corpsDe(c.getGrade()))
                     .sorted(Comparator.comparing((Chercheur c) -> nomTri(c)))
@@ -107,6 +126,12 @@ public class MembreCsvService {
                             c.getDateSortie())).toList());
             default -> throw categorieInconnue(categorie);
         };
+        int lignes = Math.max(0, new String(csv, java.nio.charset.StandardCharsets.UTF_8).split("\r\n", -1).length - 2);
+        audit.enregistrer(EvenementAudit.de(ActionAudit.EXPORT, TypeAudit.deCategorie(categorie), null,
+                        "Export CSV : " + categorie + (corps == null ? "" : " (corps " + corps + ")") + ", " + lignes + " ligne(s)")
+                .motif(avecCin ? "Export avec CIN en clair" : null)
+                .apres(DonneesAudit.etat("categorie", categorie, "avecCin", avecCin, "corps", corps, "lignes", lignes)));
+        return csv;
     }
 
     private List<String> ligneChercheur(Chercheur c, boolean avecCin) {
@@ -121,8 +146,24 @@ public class MembreCsvService {
 
     // ═══ Import ════════════════════════════════════════════════════════════
 
-    /** Pas de @Transactional ici : chaque ligne est enregistree dans sa propre transaction. */
+    /**
+     * Pas de @Transactional ici : chaque ligne est enregistree dans sa propre transaction.
+     * Journal : origine IMPORT pour les fiches créées, puis une entrée IMPORT récapitulative.
+     */
     public ImportRapportDto importer(String categorie, byte[] contenu) {
+        AuditService.Contexte ctx = audit.capturer();
+        AuditService.Contexte contexte = (ctx == null ? new AuditService.Contexte(null, null, null, null) : ctx)
+                .origine(OrigineAudit.IMPORT);
+        ImportRapportDto r = audit.avec(contexte, () -> importerCsv(categorie, contenu));
+        audit.enregistrer(EvenementAudit.de(ActionAudit.IMPORT, TypeAudit.deCategorie(categorie), null,
+                        "Import CSV de " + categorie + " : " + r.importees() + " importée(s), " + r.rejetees()
+                                + " rejetée(s), " + r.doublons() + " doublon(s)")
+                .origine(OrigineAudit.IMPORT).fichier(null, r.total())
+                .apres(DonneesAudit.etat("importees", r.importees(), "rejetees", r.rejetees(), "doublons", r.doublons())));
+        return r;
+    }
+
+    private ImportRapportDto importerCsv(String categorie, byte[] contenu) {
         List<String> requises = switch (categorie) {
             case "chercheurs" -> REQ_CHERCHEURS;
             case "doctorants" -> REQ_DOCTORANTS;
@@ -189,7 +230,7 @@ public class MembreCsvService {
         Saisie.exiger(l.get("nom"), "Le nom");
         Saisie.exiger(l.get("prenom"), "Le prénom");
         Saisie.exiger(l.get("email"), "L'email");
-        Saisie.exiger(l.get("telephone"), "Le téléphone");
+        // Téléphone facultatif (absent de l'assistant d'import du front) ; valeur unique quand elle est donnée.
         Saisie.exiger(l.get("institution"), "L'institution");
         if (compteRepository.existsByEmail(l.get("email"))) {
             return Resultat.doublon("Email déjà présent : " + l.get("email"));
@@ -200,10 +241,10 @@ public class MembreCsvService {
         if (axes.isEmpty()) throw new IllegalArgumentException("Au moins un axe de recherche est requis.");
 
         String motDePasse = MotDePasseProvisoire.generer();
-        chercheurService.creerChercheur(CreationChercheurRequest.builder()
+        Chercheur cree = chercheurService.creerChercheur(CreationChercheurRequest.builder()
                 .nom(l.get("nom")).prenom(l.get("prenom")).email(l.get("email"))
                 .motDePasse(motDePasse).motDePasseProvisoire(true)
-                .telephone(l.get("telephone")).institution(l.get("institution")).domaineIds(axes)
+                .telephone(l.get("telephone").isBlank() ? null : l.get("telephone")).institution(l.get("institution")).domaineIds(axes)
                 .grade(l.get("grade")).specialite(l.get("specialite")).bureau(l.get("bureau"))
                 .etablissementId(idEtablissement(l.get("etablissement")))
                 .statut(enumeration(StatutChercheur.class, l.get("statut")))
@@ -211,48 +252,67 @@ public class MembreCsvService {
                 .dateEntree(date(l.get("dateEntree"))).dateSortie(date(l.get("dateSortie")))
                 .orcid(l.get("orcid")).cin(l.get("cin"))
                 .build());
-        return Resultat.importee(motDePasse);
+        return Resultat.importee(cree.getId(), motDePasse);
     }
 
     private Resultat importerDoctorant(CsvUtil.Ligne l) {
         if (cinService.existe(l.get("cin"))) return Resultat.doublon("CIN déjà présent.");
-        doctorantService.creer(new DoctorantRequest(
+        LocalDate inscription = date(l.get("dateInscription"));
+        Integer premiere = entier(l.get("anneePremiereInscription"));
+        if (premiere == null && inscription != null) premiere = inscription.getYear();
+        return Resultat.importee(doctorantService.creer(new DoctorantRequest(
                 l.get("nom"), l.get("prenom"), l.get("cin"),
                 idEtablissement(l.get("etablissement")), l.get("sujetThese"),
-                idsChercheurs(l.get("directeurs")), null,
-                entier(l.get("anneePremiereInscription")),
+                idsChercheurs(l.get("directeurs")), inscription, premiere,
                 enumeration(StatutDoctorant.class, l.get("statut")),
-                date(l.get("dateSoutenance")), l.get("mention"), idAxe(l.get("axe")), null));
-        return Resultat.importee();
+                date(l.get("dateSoutenance")), l.get("mention"), idAxe(l.get("axe")), null)).id());
     }
 
     private Resultat importerMasterien(CsvUtil.Ligne l) {
         if (cinService.existe(l.get("cin"))) return Resultat.doublon("CIN déjà présent.");
-        masterienService.creer(new MasterienRequest(
+        return Resultat.importee(masterienService.creer(new MasterienRequest(
                 l.get("nom"), l.get("prenom"), l.get("cin"),
                 idEtablissement(l.get("etablissement")), l.get("sujetMemoire"),
                 idsChercheurs(l.get("encadrants")), l.get("promotion"),
                 entier(l.get("anneePremiereInscription")),
                 enumeration(StatutMasterien.class, l.get("statut")),
-                date(l.get("dateSoutenance")), l.get("mention"), idAxe(l.get("axe")), null));
-        return Resultat.importee();
+                date(l.get("dateSoutenance")), l.get("mention"), idAxe(l.get("axe")), null)).id());
     }
 
     private Resultat importerCadre(CsvUtil.Ligne l) {
         if (cinService.existe(l.get("cin"))) return Resultat.doublon("CIN déjà présent.");
-        cadreService.creer(new CadreRequest(
+        return Resultat.importee(cadreService.creer(new CadreRequest(
                 l.get("nom"), l.get("prenom"), l.get("cin"),
                 idEtablissement(l.get("etablissement")), l.get("grade"),
-                date(l.get("dateEntree")), date(l.get("dateSortie")), null));
-        return Resultat.importee();
+                date(l.get("dateEntree")), date(l.get("dateSortie")), null)).id());
     }
 
     // ═══ Resolution des references (par nom ou email) ══════════════════════
 
     private Long idEtablissement(String nom) {
         if (nom.isBlank()) return null;
-        return etablissementRepository.findByNomIgnoreCase(nom.trim()).map(Etablissement::getId)
+        return etablissement(nom).map(Etablissement::getId)
                 .orElseThrow(() -> new IllegalArgumentException("Établissement introuvable : " + nom));
+    }
+
+    /**
+     * Etablissement par son nom exact, sinon par la partie avant la virgule (« ISI, Université de Tunis
+     * El Manar », format de l'assistant du front) ou un nom qui la contient (« ISI » → « ISI El Manar »).
+     */
+    public Optional<Etablissement> etablissement(String valeur) {
+        if (valeur == null || valeur.isBlank()) return Optional.empty();
+        String v = valeur.trim();
+        Optional<Etablissement> exact = etablissementRepository.findByNomIgnoreCase(v);
+        if (exact.isPresent()) return exact;
+        String court = cle(v.contains(",") ? v.substring(0, v.indexOf(',')) : v);
+        List<Etablissement> tous = etablissementRepository.findAll();
+        return tous.stream().filter(e -> cle(e.getNom()).equals(court)).findFirst()
+                .or(() -> tous.stream().filter(e -> cle(e.getNom()).startsWith(court + " ")).findFirst());
+    }
+
+    private static String cle(String s) {
+        return Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase().replaceAll("[^a-z0-9]+", " ").trim();
     }
 
     private Long idAxe(String nom) {
@@ -266,21 +326,43 @@ public class MembreCsvService {
     }
 
     private Long trouverAxe(String nom, List<Domaine> tous) {
-        return tous.stream().filter(d -> d.getNom().equalsIgnoreCase(nom.trim())).map(Domaine::getId)
+        return tous.stream().filter(d -> cle(d.getNom()).equals(cle(nom))).map(Domaine::getId)
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Axe de recherche introuvable : " + nom));
     }
 
     private List<Long> idsChercheurs(String valeur) {
         List<Long> ids = new ArrayList<>();
-        for (String email : separer(valeur)) {
-            Compte compte = compteRepository.findByEmail(email)
-                    .orElseThrow(() -> new IllegalArgumentException("Chercheur introuvable (email) : " + email));
-            Chercheur c = chercheurRepository.findByCompteId(compte.getId())
-                    .orElseThrow(() -> new IllegalArgumentException("Aucun chercheur pour l'email : " + email));
-            ids.add(c.getId());
-        }
+        for (String v : separer(valeur)) ids.add(chercheur(v).getId());
         return ids;
+    }
+
+    /** Chercheur par son e-mail, ou par « Prénom Nom » / « Nom Prénom » (accents et casse ignorés). */
+    public Chercheur chercheur(String valeur) {
+        String v = valeur.trim();
+        if (v.contains("@")) {
+            Compte compte = compteRepository.findByEmail(v)
+                    .orElseThrow(() -> new IllegalArgumentException("Chercheur introuvable (email) : " + v));
+            return chercheurRepository.findByCompteId(compte.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Aucun chercheur pour l'email : " + v));
+        }
+        String n = cle(v);
+        List<Chercheur> trouves = chercheurRepository.findAll().stream().filter(c -> c.getCompte() != null
+                && (cle(c.getCompte().getPrenom() + " " + c.getCompte().getNom()).equals(n)
+                || cle(c.getCompte().getNom() + " " + c.getCompte().getPrenom()).equals(n))).toList();
+        if (trouves.isEmpty()) {
+            throw new IllegalArgumentException("Chercheur introuvable : « " + v
+                    + " » ne correspond à aucun chercheur du laboratoire.");
+        }
+        if (trouves.size() > 1) throw new IllegalArgumentException("Plusieurs chercheurs s'appellent « " + v + " » : utilisez l'e-mail.");
+        return trouves.get(0);
+    }
+
+    /** Axe de recherche par son nom (accents et casse ignorés) ; vide si inconnu. */
+    public Optional<Domaine> axe(String nom) {
+        if (nom == null || nom.isBlank()) return Optional.empty();
+        String n = cle(nom);
+        return domaineRepository.findAll().stream().filter(d -> cle(d.getNom()).equals(n)).findFirst();
     }
 
     // ═══ Conversions ═══════════════════════════════════════════════════════

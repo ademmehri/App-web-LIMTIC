@@ -29,6 +29,13 @@ public final class CsvUtil {
         public String get(String colonne) {
             return valeurs.getOrDefault(normaliser(colonne), "");
         }
+
+        /** Ligne construite à partir de valeurs déjà associées (assistant d'import du front). */
+        public static Ligne de(int numero, Map<String, String> valeurs) {
+            Map<String, String> v = new HashMap<>();
+            valeurs.forEach((k, x) -> v.put(normaliser(k), x == null ? "" : x.trim()));
+            return new Ligne(numero, v);
+        }
     }
 
     public record Fichier(Set<String> entetes, List<Ligne> lignes) {}
