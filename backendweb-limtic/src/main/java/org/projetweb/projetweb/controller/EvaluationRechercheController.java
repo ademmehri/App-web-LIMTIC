@@ -14,7 +14,7 @@ public class EvaluationRechercheController {
     private final EvaluationRechercheService service;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN', 'DIRECTEUR')")
     public EvaluationResponse evaluer(@Valid @RequestBody EvaluationRequest request) {
         return service.evaluer(request);
     }

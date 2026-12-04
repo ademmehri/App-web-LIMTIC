@@ -20,7 +20,7 @@ public class DocumentPageController {
     private final DocumentExtractionService extractionService;
 
     @GetMapping("/{id}/pages")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<DocumentPageResponseDto>> obtenirPages(
             @PathVariable Long id) {
 

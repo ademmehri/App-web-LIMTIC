@@ -34,7 +34,7 @@ public class ContactController {
 
     // Consulter tous les messages (administrateur)
     @GetMapping("/admin/messages")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<ContactResponse>> obtenirTous() {
         List<ContactResponse> messages = contactService.obtenirTous()
                 .stream()
@@ -46,7 +46,7 @@ public class ContactController {
 
     // Filtrer les messages lus ou non lus
     @GetMapping("/admin/messages/statut/{lu}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<ContactResponse>> obtenirParStatut(
             @PathVariable boolean lu) {
 
@@ -60,7 +60,7 @@ public class ContactController {
 
     // Consulter un message
     @GetMapping("/admin/messages/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<ContactResponse> obtenirParId(@PathVariable Long id) {
         return ResponseEntity.ok(
                 new ContactResponse(contactService.obtenirParId(id))
@@ -69,7 +69,7 @@ public class ContactController {
 
     // Marquer un message comme lu
     @PutMapping("/admin/messages/{id}/lu")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<ContactResponse> marquerCommeLu(@PathVariable Long id) {
         return ResponseEntity.ok(
                 new ContactResponse(contactService.marquerCommeLu(id))
@@ -78,7 +78,7 @@ public class ContactController {
 
     // Supprimer un message
     @DeleteMapping("/admin/messages/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
         contactService.supprimer(id);
         return ResponseEntity.noContent().build();

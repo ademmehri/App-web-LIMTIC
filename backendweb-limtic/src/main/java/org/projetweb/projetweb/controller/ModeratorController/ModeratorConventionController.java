@@ -55,7 +55,7 @@ public class ModeratorConventionController {
 
     // 4. Créer une convention
     @PostMapping
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<ConventionResponseDto> creer(
             @Valid @RequestBody ConventionDto dto) {
 
@@ -64,7 +64,7 @@ public class ModeratorConventionController {
 
     // 5. Modifier une convention
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<ConventionResponseDto> modifier(
             @PathVariable Long id,
             @Valid @RequestBody ConventionDto dto) {
@@ -74,7 +74,7 @@ public class ModeratorConventionController {
 
     // 6. Supprimer une convention
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<String> supprimer(@PathVariable Long id) {
 
         conventionService.supprimer(id);
@@ -84,7 +84,7 @@ public class ModeratorConventionController {
 
     // 7. Ajouter ou remplacer le PDF
     @PostMapping(value = "/{id}/pdf", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<ConventionResponseDto> ajouterPdf(
             @PathVariable Long id,
             @RequestParam("file") MultipartFile fichier) {
@@ -118,7 +118,7 @@ public class ModeratorConventionController {
 
     // 9. Supprimer uniquement le PDF
     @DeleteMapping("/{id}/pdf")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<String> supprimerPdf(@PathVariable Long id) {
 
         conventionService.supprimerPdf(id);

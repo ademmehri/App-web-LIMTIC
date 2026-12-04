@@ -68,7 +68,7 @@ export class ReportSummaryPage {
   protected readonly preview = computed(() => this.summary()?.source === 'apercu');
   protected readonly hasPrevious = computed(() => !!this.summary()?.precedent);
   protected readonly computedAt = computed(() => (this.summary() ? dateTime(this.summary()!.calculeLe) : null));
-  protected readonly excelAvailable = environment.reportApi;
+  protected readonly excelAvailable = environment.reportApi && environment.reportPreviewApi;
 
   protected readonly rows = computed<SummaryRow[] | null>(() => {
     const s = this.summary();

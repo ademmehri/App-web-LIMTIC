@@ -27,9 +27,14 @@ export const environment = {
    * true dès que le back expose /api/report/… (docs/backend-todo.md, Y-17). Sinon le tableau de bord du
    * rapport n'affiche que le récapitulatif provisoire, calculé dans le navigateur.
    */
-  reportApi: false,
+
+  reportApi: true,
+  reportSectionsApi: true,
+  reportChecksApi: true,
+  reportPreviewApi: true,
   /** true dès que le back produit l'aperçu PDF du rapport (GET /api/report/{year}/preview.pdf, Y-20). Sinon : aperçu HTML paginé. */
   reportPreviewPdf: false,
+
   /**
    * Identifiant client OAuth de Google Identity Services (docs/google-login.md). Vide : bouton
    * « Continuer avec Google » masqué. Le back doit exposer POST /api/auth/google (docs/backend-todo.md, Y-21).
@@ -44,7 +49,7 @@ export const environment = {
   eventsApi: true,
   /** Contact (partie Brahim) : POST /api/contact/messages, /api/contact/admin/messages. Prioritaire sur `useMocks`. */
   contactApi: true,
-  useMocks: true,
+  useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).
    * `altcha` : sans cookie ni service tiers, défi servi par `challengeUrl`.

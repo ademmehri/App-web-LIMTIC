@@ -110,20 +110,20 @@ export class ReportService {
   /** GET /api/report/{year}/sections/{code}/records?mine= — lignes d'une rubrique avec les cellules du tableau du rapport. */
   sectionRows(year: number, code: SectionCode, me: string, mine: boolean): Observable<SectionRow[]> {
     return this.fromFormsMock(m => m.mockSectionRows(year, code, me, mine))
-      ?? this.remote(() => this.http.get<SectionRow[]>(`${this.api}/${year}/sections/${code}/records`, { params: { mine } }));
+      ?? this.remoteGroup(environment.reportSectionsApi, () => this.http.get<SectionRow[]>(`${this.api}/${year}/sections/${code}/records`, { params: { mine } }));
   }
 
   /** GET /api/report/{year}/records/{id} (ligne, problèmes) et /history (historique), réunis par le serveur. */
   recordDetail(year: number, id: string, me: string): Observable<RecordDetail> {
     return this.fromFormsMock(m => m.mockRecordDetail(year, id, me))
-      ?? this.remote(() => this.http.get<RecordDetail>(`${this.api}/${year}/records/${encodeURIComponent(id)}`));
+      ?? this.remoteGroup(environment.reportSectionsApi, () => this.http.get<RecordDetail>(`${this.api}/${year}/records/${encodeURIComponent(id)}`));
   }
 
   /** POST /api/forms/{code} (création) ou PUT /api/forms/{code}/{id} : rubriques propres au rapport. */
   saveFormRecord(year: number, code: SectionCode, valeurs: Record<string, string | null>, id: string | null, me: string): Observable<SectionRow> {
     const body = { annee: year, valeurs };
     return this.fromFormsMock(m => m.mockSaveFormRecord(year, code, valeurs, id, me))
-      ?? this.remote(() => (id
+      ?? this.remoteGroup(environment.reportSectionsApi, () => (id
         ? this.http.put<SectionRow>(`${environment.apiUrl}/forms/${code}/${encodeURIComponent(id)}`, body)
         : this.http.post<SectionRow>(`${environment.apiUrl}/forms/${code}`, body)));
   }
@@ -131,7 +131,7 @@ export class ReportService {
   /** DELETE /api/forms/{code}/{id} */
   deleteFormRecord(year: number, code: SectionCode, id: string): Observable<void> {
     return this.fromFormsMock(m => m.mockDeleteFormRecord(year, id))
-      ?? this.remote(() => this.http.delete<void>(`${environment.apiUrl}/forms/${code}/${encodeURIComponent(id)}`, { params: { annee: year } }));
+      ?? this.remoteGroup(environment.reportSectionsApi, () => this.http.delete<void>(`${environment.apiUrl}/forms/${code}/${encodeURIComponent(id)}`, { params: { annee: year } }));
   }
 
   /** GET /api/forms/F2?annee= */
@@ -233,18 +233,18 @@ export class ReportService {
 
   /** GET /api/report/{year}/checks/details — résultat de chaque contrôle, rubrique par rubrique. */
   checksDetail(year: number): Observable<ReportChecksDetail> {
-    return this.fromChecksMock(m => m.mockChecksDetail(year)) ?? this.remote(() => this.http.get<ReportChecksDetail>(`${this.api}/${year}/checks/details`));
+    return this.fromChecksMock(m => m.mockChecksDetail(year)) ?? this.remoteGroup(environment.reportChecksApi, () => this.http.get<ReportChecksDetail>(`${this.api}/${year}/checks/details`));
   }
 
   /** POST /api/report/{year}/checks/run */
   runChecks(year: number): Observable<ReportChecksDetail> {
-    return this.fromChecksMock(m => m.mockRunChecks(year), 900) ?? this.remote(() => this.http.post<ReportChecksDetail>(`${this.api}/${year}/checks/run`, {}));
+    return this.fromChecksMock(m => m.mockRunChecks(year), 900) ?? this.remoteGroup(environment.reportChecksApi, () => this.http.post<ReportChecksDetail>(`${this.api}/${year}/checks/run`, {}));
   }
 
   /** PATCH /api/report/{year}/checks/{id}/ignore { motif } — `motif` nul : l'avertissement est rétabli. */
   ignoreCheck(year: number, id: string, motif: string | null): Observable<ReportChecksDetail> {
     return this.fromChecksMock(m => m.mockIgnoreCheck(year, id, motif))
-      ?? this.remote(() => this.http.patch<ReportChecksDetail>(`${this.api}/${year}/checks/${encodeURIComponent(id)}/ignore`, { motif }));
+      ?? this.remoteGroup(environment.reportChecksApi, () => this.http.patch<ReportChecksDetail>(`${this.api}/${year}/checks/${encodeURIComponent(id)}/ignore`, { motif }));
   }
 
   // ── Récapitulatif et aperçu ────────────────────────────────────────
@@ -259,17 +259,17 @@ export class ReportService {
 
   /** GET /api/report/{year}/summary/export?format=csv|xlsx */
   summaryExport(year: number, format: 'csv' | 'xlsx'): Observable<Blob> {
-    return this.remote(() => this.http.get(`${this.api}/${year}/summary/export`, { params: { format }, responseType: 'blob' }));
+    return this.remoteGroup(environment.reportPreviewApi, () => this.http.get(`${this.api}/${year}/summary/export`, { params: { format }, responseType: 'blob' }));
   }
 
   /** GET /api/report/{year}/preview?format=json — données validées du document. */
   previewData(year: number): Observable<ReportPreviewData> {
-    return this.fromChecksMock(m => m.mockPreviewData(year)) ?? this.remote(() => this.http.get<ReportPreviewData>(`${this.api}/${year}/preview`, { params: { format: 'json' } }));
+    return this.fromChecksMock(m => m.mockPreviewData(year)) ?? this.remoteGroup(environment.reportPreviewApi, () => this.http.get<ReportPreviewData>(`${this.api}/${year}/preview`, { params: { format: 'json' } }));
   }
 
   /** GET /api/report/{year}/preview.pdf?cin= — aperçu PDF produit par le serveur (`environment.reportPreviewPdf`). */
   previewPdf(year: number, withCin: boolean): Observable<Blob> {
-    return this.remote(() => this.http.get(`${this.api}/${year}/preview.pdf`, { params: { cin: withCin }, responseType: 'blob' }));
+    return this.remoteGroup(environment.reportPreviewApi, () => this.http.get(`${this.api}/${year}/preview.pdf`, { params: { cin: withCin }, responseType: 'blob' }));
   }
 
   // ── Versions, génération, téléchargements ──────────────────────────
@@ -367,6 +367,11 @@ export class ReportService {
 
   private remote<T>(call: () => Observable<T>): Observable<T> {
     return environment.reportApi ? call() : throwError(() => new ReportUnavailableError());
+  }
+
+  /** Groupe d'endpoints que le serveur ne gère pas encore : indisponible tant que son drapeau n'est pas levé. */
+  private remoteGroup<T>(enabled: boolean, call: () => Observable<T>): Observable<T> {
+    return environment.reportApi && enabled ? call() : throwError(() => new ReportUnavailableError());
   }
 
   private fromChecksMock<T>(pick: (m: ChecksMock) => T, wait = 250): Observable<T> | null {

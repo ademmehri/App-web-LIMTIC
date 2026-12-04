@@ -5,7 +5,6 @@ import { Observable, catchError, forkJoin, of } from 'rxjs';
 import { Compte, ROLE_LABEL, Role } from '../../../models/compte.model';
 import { AdminService } from '../../../services/admin-service';
 import { AuthService } from '../../../services/auth-service';
-import { Icon } from '../../../shared/icon/icon';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { Avatar } from '../../ui/avatar/avatar';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
@@ -25,17 +24,17 @@ interface AccountForm {
   actif: boolean;
 }
 
-const ROLES: Role[] = ['ROLE_ADMIN', 'ROLE_MODERATEUR', 'ROLE_UTILISATEUR'];
+const ROLES: Role[] = ['ROLE_ADMIN', 'ROLE_DIRECTEUR', 'ROLE_MODERATEUR', 'ROLE_UTILISATEUR'];
 const blank = (): AccountForm => ({ nom: '', prenom: '', email: '', motDePasse: '', role: 'ROLE_MODERATEUR', actif: true });
 
 /**
  * Comptes d'accès. Rôle et activation : PATCH /api/admin/comptes/{id}/role|activer.
- * Nom, prénom et e-mail restent en lecture seule tant que PUT /api/admin/comptes/{id} n'existe pas.
+ * Nom, prénom et e-mail : PUT /api/admin/comptes/{id}.
  */
 @Component({
   selector: 'app-accounts-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DataTable, DtCell, Avatar, StatusPill, SidePanel, ConfirmDialog, Icon],
+  imports: [FormsModule, DataTable, DtCell, Avatar, StatusPill, SidePanel, ConfirmDialog],
   templateUrl: './accounts-admin.html',
 })
 export class AccountsAdmin {
@@ -74,6 +73,7 @@ export class AccountsAdmin {
     return [
       { label: 'Comptes', icon: 'idCard', value: rows?.length, apply: {} },
       { label: 'Administrateurs', icon: 'shield', value: n(c => c.role === 'ROLE_ADMIN'), apply: { filters: { role: 'ROLE_ADMIN' } } },
+      { label: 'Directeurs', icon: 'award', value: n(c => c.role === 'ROLE_DIRECTEUR'), apply: { filters: { role: 'ROLE_DIRECTEUR' } } },
       { label: 'Chercheurs', icon: 'users', value: n(c => c.role === 'ROLE_MODERATEUR'), apply: { filters: { role: 'ROLE_MODERATEUR' } } },
       { label: 'Désactivés', icon: 'alert', value: n(c => !c.actif), apply: { filters: { etat: 'inactif' } } },
     ];
@@ -126,12 +126,12 @@ export class AccountsAdmin {
   }
 
   protected errors(): Partial<Record<keyof AccountForm, string>> {
-    if (this.panel()?.item) return {};
     const e: Partial<Record<keyof AccountForm, string>> = {};
+    const edition = !!this.panel()?.item;
     if (!this.f.prenom.trim()) e.prenom = 'Indiquez le prénom.';
     if (!this.f.nom.trim()) e.nom = 'Indiquez le nom.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.f.email)) e.email = 'Indiquez une adresse e-mail valide.';
-    if (this.f.motDePasse.length < 8) e.motDePasse = '8 caractères minimum.';
+    if (!edition && this.f.motDePasse.length < 8) e.motDePasse = '8 caractères minimum.';
     return e;
   }
 
@@ -150,6 +150,9 @@ export class AccountsAdmin {
       return;
     }
     const calls: Observable<unknown>[] = [];
+    if (this.f.nom !== item.nom || this.f.prenom !== item.prenom || this.f.email !== item.email) {
+      calls.push(this.admin.modifierCompte(item.id, { nom: this.f.nom.trim(), prenom: this.f.prenom.trim(), email: this.f.email.trim() }));
+    }
     if (this.f.role !== item.role) calls.push(this.admin.changerRoleCompte(item.id, this.f.role));
     if (this.f.actif !== item.actif) calls.push(this.admin.activerCompte(item.id, this.f.actif));
     if (!calls.length) { this.busy.set(false); this.panel.set(null); return; }

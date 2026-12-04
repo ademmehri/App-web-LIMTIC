@@ -2,11 +2,13 @@ package org.projetweb.projetweb.controller.ModeratorController;
 
 import jakarta.validation.Valid;
 import org.projetweb.projetweb.dto.ModeratorDto.ProjectDto;
+import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.ModeratorModel.Project;
 import org.projetweb.projetweb.service.ModeratorService.ProjectService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -24,23 +26,26 @@ public class ModeratorProjectController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('MODERATEUR')")
-    public ResponseEntity<Project> create(@Valid @RequestBody ProjectDto dto) {
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
+    public ResponseEntity<Project> create(@Valid @RequestBody ProjectDto dto,
+            @AuthenticationPrincipal Compte author) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(projectService.create(dto));
+                .body(projectService.create(dto, author));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
     public ResponseEntity<Project> update(@PathVariable Long id,
-            @Valid @RequestBody ProjectDto dto) {
-        return ResponseEntity.ok(projectService.update(id, dto));
+            @Valid @RequestBody ProjectDto dto,
+            @AuthenticationPrincipal Compte caller) {
+        return ResponseEntity.ok(projectService.update(id, dto, caller));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
-    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id) {
-        projectService.delete(id);
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
+    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id,
+            @AuthenticationPrincipal Compte caller) {
+        projectService.delete(id, caller);
 
         Map<String, String> response = new HashMap<>();
         response.put("message", "Le projet a été supprimé avec succès.");

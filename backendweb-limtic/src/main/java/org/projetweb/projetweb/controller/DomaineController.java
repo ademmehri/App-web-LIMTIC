@@ -29,7 +29,7 @@ public class DomaineController {
      * Lister tous les domaines
      */
     @GetMapping("/api/domaines")
-    //@PreAuthorize("hasRole('ADMIN')")
+    //@PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<Domaine>> listerDomaines() {
         return ResponseEntity.ok(DomaineService.listerDomaines());
     }
@@ -39,7 +39,7 @@ public class DomaineController {
      * Voir le détail d'un domaine
      */
     @GetMapping("/api/voir/domaines/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Domaine> voirDomaine(@PathVariable Long id) {
         return DomaineRepository.findById(id)
                 .map(ResponseEntity::ok)
@@ -51,7 +51,7 @@ public class DomaineController {
      * Créer un nouveau domaine
      */
     @PostMapping("/api/admin/domaines")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Domaine> creerDomaine(
             @Valid @RequestBody CreationDomaineRequest request) {
         try {
@@ -71,7 +71,7 @@ public class DomaineController {
      * Modifier un domaine existant
      */
     @PutMapping("/api/admin/domaines/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Domaine> modifierDomaine(
             @PathVariable Long id,
             @Valid @RequestBody ModificationDomaineRequest request) {
@@ -90,7 +90,7 @@ public class DomaineController {
      * Supprimer un domaine
      */
     @DeleteMapping("/api/admin/domaines/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Map<String, String>> supprimerDomaine(@PathVariable Long id) {
         if (!DomaineRepository.existsById(id)) {
             return ResponseEntity.notFound().build();
@@ -110,7 +110,7 @@ public class DomaineController {
      * Rechercher les domaines par nom
      */
     @GetMapping("/api/admin/domaines/search")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<Domaine>> search(@RequestParam(name = "q") String searchTerm) {
         try {
             List<Domaine> domaines = DomaineService.search(searchTerm);

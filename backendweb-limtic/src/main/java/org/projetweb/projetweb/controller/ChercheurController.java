@@ -23,13 +23,13 @@ public class ChercheurController {
     private final ChercheurRepository chercheurRepository;
 
     @GetMapping("/api/admin/chercheurs")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<Chercheur>> listerChercheurs() {
         return ResponseEntity.ok(chercheurService.listerChercheurs());
     }
 
     @GetMapping("/api/admin/chercheurs/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Chercheur> voirChercheur(@PathVariable Long id) {
         return chercheurService.obtenirChercheur(id)
                 .map(ResponseEntity::ok)
@@ -37,7 +37,7 @@ public class ChercheurController {
     }
 
     @PostMapping("/api/admin/chercheurs")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Chercheur> creerChercheur(
             @Valid @RequestBody CreationChercheurRequest request) {
         try {
@@ -50,7 +50,7 @@ public class ChercheurController {
     }
 
     @PutMapping("/api/admin/chercheurs/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Chercheur> modifierChercheur(
             @PathVariable Long id,
             @Valid @RequestBody ModificationChercheurRequest request) {
@@ -62,7 +62,7 @@ public class ChercheurController {
     }
 
     @DeleteMapping("/api/admin/chercheurs/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Map<String, String>> supprimerChercheur(@PathVariable Long id) {
         try {
             chercheurService.supprimerChercheur(id);
@@ -74,7 +74,7 @@ public class ChercheurController {
     }
 
     @GetMapping("/api/admin/chercheurs/search")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<Chercheur>> search(@RequestParam(name = "q") String searchTerm) {
         try {
             return ResponseEntity.ok(chercheurService.search(searchTerm));

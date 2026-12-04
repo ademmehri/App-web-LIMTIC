@@ -137,6 +137,11 @@ export class AdminService {
     return this.http.post<unknown>(`${this.apiUrl}/comptes`, request).pipe(map(toCompte));
   }
 
+  /** PUT /api/admin/comptes/{id} : nom, prénom, e-mail. */
+  modifierCompte(id: number, body: { nom: string; prenom: string; email: string }): Observable<Compte> {
+    return this.http.put<unknown>(`${this.apiUrl}/comptes/${id}`, body).pipe(map(toCompte));
+  }
+
   /** PATCH /api/admin/comptes/{id}/role */
   changerRoleCompte(id: number, role: Role): Observable<Compte> {
     return this.http.patch<unknown>(`${this.apiUrl}/comptes/${id}/role`, { role }).pipe(map(toCompte));

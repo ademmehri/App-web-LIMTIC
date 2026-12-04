@@ -87,24 +87,43 @@ public class SecurityConfig {
                                 "/api/publications/recherche",
                                 "/api/publications/recherche/annee"
                         ).permitAll()
-                        .requestMatchers("/api/auth/**", "/api/public/**","/error" ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/inscriptionAdmin").hasRole("ADMIN")
+                        .requestMatchers(
+                                "/api/auth/inscription",
+                                "/api/auth/connexion",
+                                "/api/auth/refresh-token",
+                                "/api/auth/google",
+                                "/api/auth/mot-de-passe-oublie",
+                                "/api/auth/reinitialiser",
+                                "/api/public/**",
+                                "/error"
+                        ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/accueil/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/publications/**").hasAnyRole("MODERATEUR", "ADMIN")
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/parametres",
+                                "/api/parametres/contact",
+                                "/api/laboratoire/presentation",
+                                "/api/pages-legales/**",
+                                "/api/report/files/signed/**",
+                                "/api/fichiers/public/**",
+                                "/fichiers/**"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/publications/**").hasAnyRole("MODERATEUR", "ADMIN", "DIRECTEUR")
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "DIRECTEUR", "GESTIONNAIRE")
                         .requestMatchers("/api/domaines").permitAll()
-                        .requestMatchers("/api/moderateur/home/content/**").hasAnyRole("MODERATEUR", "ADMIN")
+                        .requestMatchers("/api/moderateur/home/content/**").hasRole("ADMIN")
                         .requestMatchers("/api/moderateur/home/contents/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/news").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/projects").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/moderateur/events/**").permitAll() // new line added to allow public access to events
-                        .requestMatchers(HttpMethod.POST, "/api/contact/messages").permitAll()//new line added to allow public access to contact messages
+                        .requestMatchers(HttpMethod.GET, "/api/moderateur/events/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/contact/messages").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/gallery/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/documents/*/download").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/moderateur/conventions/**").permitAll()
-                        .requestMatchers(HttpMethod.POST,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN")
-                        .requestMatchers(HttpMethod.PUT,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN")
+                        .requestMatchers(HttpMethod.POST,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN", "DIRECTEUR")
+                        .requestMatchers(HttpMethod.PUT,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN", "DIRECTEUR")
+                        .requestMatchers(HttpMethod.DELETE,"/api/moderateur/conventions/**").hasAnyRole("MODERATEUR", "ADMIN", "DIRECTEUR")
                         .requestMatchers("/api/search/**", "/api/search", "/api/themes").permitAll()
                         .requestMatchers("/api/ia/**").permitAll()
                         .requestMatchers("/api/chat/**").permitAll()

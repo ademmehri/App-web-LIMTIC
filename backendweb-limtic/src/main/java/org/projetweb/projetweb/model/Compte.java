@@ -2,6 +2,7 @@ package org.projetweb.projetweb.model;
 
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -47,9 +48,13 @@ public class Compte implements UserDetails {
     @Size(max = 150)
     private String email;
 
+    @JsonIgnore
     @NotBlank
     @Size(min = 8)
     private String motDePasse;
+
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -3,12 +3,12 @@ package org.projetweb.projetweb.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.projetweb.projetweb.dto.AuthDtoss.*;
-
 import org.projetweb.projetweb.dto.DomaineDtos.DomaineSimpleDto;
 import org.projetweb.projetweb.dto.DomaineDtos.DomainesInteretsRequest;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.enums.Role;
 import org.projetweb.projetweb.repository.CompteRepository;
+import org.projetweb.projetweb.service.AuditService;
 import org.projetweb.projetweb.service.AuthService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,34 +23,33 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CompteController {
 
-    private final AuthService      authService;
+    private final AuthService authService;
     private final CompteRepository compteRepository;
+    private final AuditService auditService;
+    private final org.projetweb.projetweb.repository.PasswordResetTokenRepository passwordResetTokenRepository;
+    private final org.projetweb.projetweb.service.RefreshTokenService refreshTokenService;
 
     // =========================================================================
     //  PROFIL UTILISATEUR  — /api/compte
     // =========================================================================
 
-    /** GET /api/compte/moi — Voir son propre profil */
     @GetMapping("/api/compte/moi")
-    public ResponseEntity<Compte> monProfil(
+    public ResponseEntity<CompteResponseDto> monProfil(
             @AuthenticationPrincipal Compte compte) {
-        return ResponseEntity.ok(compte);
+        return ResponseEntity.ok(CompteResponseDto.from(compte));
     }
 
-    /** PUT /api/compte/moi — Modifier ses informations personnelles */
     @PutMapping("/api/compte/moi")
     public ResponseEntity<?> modifierProfil(
             @AuthenticationPrincipal Compte compte,
             @RequestBody Map<String, String> body) {
 
-        String nom    = body.getOrDefault("nom",    compte.getNom());
+        String nom = body.getOrDefault("nom", compte.getNom());
         String prenom = body.getOrDefault("prenom", compte.getPrenom());
-        String email  = body.getOrDefault("email",  compte.getEmail());
+        String email = body.getOrDefault("email", compte.getEmail());
 
-        if (!email.equals(compte.getEmail()) &&
-                compteRepository.existsByEmail(email)) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
+        if (!email.equals(compte.getEmail()) && compteRepository.existsByEmail(email)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "Cet email est déjà utilisé."));
         }
 
@@ -58,56 +57,38 @@ public class CompteController {
         compte.setPrenom(prenom);
         compte.setEmail(email);
         compteRepository.save(compte);
+        auditService.enregistrer(compte, "MODIFICATION", "COMPTE", compte.getId(),
+                compte.getPrenom() + " " + compte.getNom(), "Modification du profil");
 
         return ResponseEntity.ok(authService.regenererTokens(compte));
     }
 
-    /** PUT /api/compte/moi/mot-de-passe — Changer son mot de passe */
     @PutMapping("/api/compte/moi/mot-de-passe")
     public ResponseEntity<Map<String, String>> changerMotDePasse(
             @AuthenticationPrincipal Compte compte,
             @Valid @RequestBody ChangerMotDePasseRequest request) {
 
         authService.changerMotDePasse(compte, request);
-        return ResponseEntity.ok(
-                Map.of("message", "Mot de passe modifié avec succès."));
+        auditService.enregistrer(compte, "MODIFICATION", "COMPTE", compte.getId(),
+                compte.getEmail(), "Changement de mot de passe");
+        return ResponseEntity.ok(Map.of("message", "Mot de passe modifié avec succès."));
     }
 
-    // =========================================================================
-    //  DOMAINES D'INTÉRÊT  ← NOUVEAU BLOC
-    // =========================================================================
-
-    /**
-     * GET /api/compte/domaines
-     * Récupérer les domaines d'intérêt du compte connecté.
-     */
     @GetMapping("/api/compte/domaines")
     public ResponseEntity<List<DomaineSimpleDto>> obtenirDomaines(
             @AuthenticationPrincipal Compte compte) {
-
-        return ResponseEntity.ok(
-                authService.obtenirDomainesInterets(compte));
+        return ResponseEntity.ok(authService.obtenirDomainesInterets(compte));
     }
 
-    /**
-     * PUT /api/compte/domaines
-     * Remplacer les domaines d'intérêt du compte connecté.
-     * Body : { "domaineIds": [1, 3, 7] }
-     */
     @PutMapping("/api/compte/domaines")
     public ResponseEntity<?> mettreAJourDomaines(
             @AuthenticationPrincipal Compte compte,
-            @Valid @RequestBody org.projetweb.projetweb.dto.DomaineDtos.DomainesInteretsRequest request) {
-
+            @Valid @RequestBody DomainesInteretsRequest request) {
         try {
-            List<DomaineSimpleDto> domaines =
-                    authService.mettreAJourDomainesInterets(
-                            compte, request.getDomaineIds());
-            return ResponseEntity.ok(domaines);
-
+            return ResponseEntity.ok(
+                    authService.mettreAJourDomainesInterets(compte, request.getDomaineIds()));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
 
@@ -115,70 +96,104 @@ public class CompteController {
     //  ESPACE ADMIN  — /api/admin/comptes
     // =========================================================================
 
-    /** GET /api/admin/comptes — Lister tous les comptes */
     @GetMapping("/api/admin/comptes")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Compte>> listerComptes() {
-        return ResponseEntity.ok(compteRepository.findAll());
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
+    public ResponseEntity<List<CompteResponseDto>> listerComptes() {
+        return ResponseEntity.ok(compteRepository.findAll().stream()
+                .map(CompteResponseDto::from)
+                .toList());
     }
 
-    /** GET /api/admin/comptes/{id} — Voir le détail d'un compte */
     @GetMapping("/api/admin/comptes/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Compte> voirCompte(@PathVariable Long id) {
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
+    public ResponseEntity<CompteResponseDto> voirCompte(@PathVariable Long id) {
         return compteRepository.findById(id)
+                .map(CompteResponseDto::from)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /** POST /api/admin/comptes — Créer un compte avec rôle spécifique */
     @PostMapping("/api/admin/comptes")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Compte> creerCompte(
+    public ResponseEntity<CompteResponseDto> creerCompte(
+            @AuthenticationPrincipal Compte caller,
             @Valid @RequestBody CreationCompteAdminRequest request) {
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(authService.creerCompteAdminn(request));
+        Compte created = authService.creerCompteAdminn(request);
+        auditService.enregistrer(caller, "CREATION", "COMPTE", created.getId(),
+                created.getPrenom() + " " + created.getNom(), "Création de compte (" + created.getRole() + ")");
+        return ResponseEntity.status(HttpStatus.CREATED).body(CompteResponseDto.from(created));
     }
 
-    /** PATCH /api/admin/comptes/{id}/role — Modifier le rôle d'un compte */
+    @PutMapping("/api/admin/comptes/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> modifierCompte(
+            @AuthenticationPrincipal Compte caller,
+            @PathVariable Long id,
+            @Valid @RequestBody ModifierCompteAdminRequest request) {
+        return compteRepository.findById(id).map(compte -> {
+            if (!request.getEmail().equals(compte.getEmail())
+                    && compteRepository.existsByEmail(request.getEmail())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body((Object) Map.of("message", "Cet email est déjà utilisé."));
+            }
+            compte.setNom(request.getNom());
+            compte.setPrenom(request.getPrenom());
+            compte.setEmail(request.getEmail());
+            Compte saved = compteRepository.save(compte);
+            auditService.enregistrer(caller, "MODIFICATION", "COMPTE", saved.getId(),
+                    saved.getPrenom() + " " + saved.getNom(), "Mise à jour des informations du compte");
+            return ResponseEntity.ok((Object) CompteResponseDto.from(saved));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
     @PatchMapping("/api/admin/comptes/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Compte> changerRole(
+    public ResponseEntity<CompteResponseDto> changerRole(
+            @AuthenticationPrincipal Compte caller,
             @PathVariable Long id,
             @RequestBody Map<String, String> body) {
 
         return compteRepository.findById(id).map(compte -> {
-            compte.setRole(Role.valueOf(body.get("role")));
-            return ResponseEntity.ok(compteRepository.save(compte));
+            Role nouveauRole = Role.valueOf(body.get("role"));
+            compte.setRole(nouveauRole);
+            Compte saved = compteRepository.save(compte);
+            auditService.enregistrer(caller, "MODIFICATION", "COMPTE", saved.getId(),
+                    saved.getPrenom() + " " + saved.getNom(), "Changement de rôle → " + nouveauRole.name());
+            return ResponseEntity.ok(CompteResponseDto.from(saved));
         }).orElse(ResponseEntity.notFound().build());
     }
 
-    /** PATCH /api/admin/comptes/{id}/activer — Activer/désactiver un compte */
     @PatchMapping("/api/admin/comptes/{id}/activer")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> toggleActif(
+            @AuthenticationPrincipal Compte caller,
             @PathVariable Long id,
             @RequestBody Map<String, Boolean> body) {
 
         return compteRepository.findById(id).map(compte -> {
-            compte.setActif(body.getOrDefault("actif", true));
+            boolean actif = body.getOrDefault("actif", true);
+            compte.setActif(actif);
             compteRepository.save(compte);
-            String statut = compte.isActif() ? "activé" : "désactivé";
+            String statut = actif ? "activé" : "désactivé";
+            auditService.enregistrer(caller, "MODIFICATION", "COMPTE", compte.getId(),
+                    compte.getPrenom() + " " + compte.getNom(), "Compte " + statut);
             return ResponseEntity.ok(Map.of("message", "Compte " + statut + "."));
         }).orElse(ResponseEntity.notFound().build());
     }
 
-    /** DELETE /api/admin/comptes/{id} — Supprimer un compte */
     @DeleteMapping("/api/admin/comptes/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> supprimerCompte(
+            @AuthenticationPrincipal Compte caller,
             @PathVariable Long id) {
 
-        if (!compteRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        compteRepository.deleteById(id);
-        return ResponseEntity.ok(Map.of("message", "Compte supprimé avec succès."));
+        return compteRepository.findById(id).map(compte -> {
+            String label = compte.getPrenom() + " " + compte.getNom();
+            passwordResetTokenRepository.deleteByCompte(compte);
+            refreshTokenService.supprimerParCompte(compte);
+            compteRepository.deleteById(id);
+            auditService.enregistrer(caller, "SUPPRESSION", "COMPTE", null, label, "Suppression du compte");
+            return ResponseEntity.ok(Map.of("message", "Compte supprimé avec succès."));
+        }).orElse(ResponseEntity.notFound().build());
     }
 }

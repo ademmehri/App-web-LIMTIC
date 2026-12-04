@@ -30,3 +30,5 @@ webfront-limtic/.angular/cache/
 **/application-local.properties
 .env
 .env.*
+!.env.example
+

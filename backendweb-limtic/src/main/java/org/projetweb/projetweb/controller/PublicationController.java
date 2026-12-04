@@ -158,7 +158,7 @@ public class PublicationController {
      * Lister toutes les publications (tous statuts).
      */
     @GetMapping("/api/admin/publications")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<PublicationResponse>> listerToutes() {
         return ResponseEntity.ok(publicationService.listerToutes());
     }
@@ -168,7 +168,7 @@ public class PublicationController {
      * Filtrer par statut.
      */
     @GetMapping("/api/admin/publications/statut")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<List<PublicationResponse>> listerParStatut(
             @RequestParam StatutPublication statut) {
         return ResponseEntity.ok(publicationService.listerParStatut(statut));
@@ -179,7 +179,7 @@ public class PublicationController {
      * Changer le statut d'une publication (PUBLIEE / REJETEE / EN_ATTENTE).
      */
     @PatchMapping("/api/admin/publications/{id}/statut")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<PublicationResponse> changerStatut(
             @PathVariable Long id,
             @Valid @RequestBody ChangerStatutRequest request) {
@@ -191,7 +191,7 @@ public class PublicationController {
      * Supprimer n'importe quelle publication (sans vérification de propriété).
      */
     @DeleteMapping("/api/admin/publications/{id}")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
     public ResponseEntity<Map<String, String>> supprimerParAdmin(@PathVariable Long id) {
         publicationService.supprimerParAdmin(id);
         return ResponseEntity.ok(

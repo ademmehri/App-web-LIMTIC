@@ -14,7 +14,8 @@ public class Event {
         CONFERENCE,
         JOURNEE_SCIENTIFIQUE,
         SEMINAIRE,
-        ATELIER
+        ATELIER,
+        SOUTENANCE
     }
 
     public enum EventStatus {

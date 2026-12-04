@@ -52,7 +52,7 @@ public class DocumentController {
     // =====================================================
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<DocumentResponseDto> televerser(
             @RequestParam("fichier") MultipartFile fichier) {
 
@@ -70,7 +70,7 @@ public class DocumentController {
     // =====================================================
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     @Transactional(readOnly = true)
     public ResponseEntity<List<DocumentResponseDto>> consulterTous() {
 
@@ -87,7 +87,7 @@ public class DocumentController {
     // =====================================================
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     @Transactional(readOnly = true)
     public ResponseEntity<DocumentResponseDto> consulter(
             @PathVariable Long id) {
@@ -102,7 +102,7 @@ public class DocumentController {
     // =====================================================
 
     @GetMapping("/{id}/historique")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     @Transactional(readOnly = true)
     public ResponseEntity<List<DocumentHistoriqueResponseDto>> consulterHistorique(@PathVariable Long id) {
 
@@ -132,6 +132,7 @@ public class DocumentController {
                 && authentication.isAuthenticated()
                 && authentication.getAuthorities().stream()
                         .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")
+                                || authority.getAuthority().equals("ROLE_DIRECTEUR")
                                 || authority.getAuthority().equals("ROLE_MODERATEUR"));
 
         boolean documentPublic = document.getStatut() == Document.StatutDocument.PUBLIE
@@ -197,7 +198,7 @@ public class DocumentController {
     // =====================================================
 
     @PutMapping("/{id}/publier")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<String> publier(@PathVariable Long id) {
 
         documentService.publier(id);
@@ -211,7 +212,7 @@ public class DocumentController {
     // =====================================================
 
     @PutMapping("/{id}/retirer")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<String> retirer(@PathVariable Long id) {
 
         documentService.retirer(id);
@@ -230,7 +231,7 @@ public class DocumentController {
     }
 
     @PutMapping("/{id}/visibilite")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<String> modifierVisibilite(
             @PathVariable Long id,
             @RequestBody VisibiliteRequest request) {
@@ -255,7 +256,7 @@ public class DocumentController {
     // =====================================================
 
     @GetMapping("/{id}/references")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     @Transactional(readOnly = true)
     public ResponseEntity<List<DocumentReferenceDto>> references(
             @PathVariable Long id) {
@@ -275,7 +276,7 @@ public class DocumentController {
     // =====================================================
 
     @PutMapping("/{id}/publication/{publicationId}")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<String> rattacherPublication(
             @PathVariable Long id,
             @PathVariable Long publicationId) {
@@ -291,7 +292,7 @@ public class DocumentController {
     // =====================================================
 
     @DeleteMapping("/{id}/publication")
-    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN', 'DIRECTEUR')")
     public ResponseEntity<String> detacherPublication(
             @PathVariable Long id) {
 

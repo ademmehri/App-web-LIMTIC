@@ -14,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/masters-soutenus")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR')")
 @RequiredArgsConstructor
 public class MasterSoutenuAdminController {
 

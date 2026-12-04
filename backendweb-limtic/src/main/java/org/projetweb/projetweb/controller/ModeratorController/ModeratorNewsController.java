@@ -27,7 +27,7 @@ public class ModeratorNewsController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
     public ResponseEntity<News> create(@Valid @RequestBody NewsDto dto,
             @AuthenticationPrincipal Compte author) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -35,16 +35,18 @@ public class ModeratorNewsController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
     public ResponseEntity<News> update(@PathVariable Long id,
-            @Valid @RequestBody NewsDto dto) {
-        return ResponseEntity.ok(newsService.update(id, dto));
+            @Valid @RequestBody NewsDto dto,
+            @AuthenticationPrincipal Compte caller) {
+        return ResponseEntity.ok(newsService.update(id, dto, caller));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATEUR')")
-    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id) {
-        newsService.delete(id);
+    @PreAuthorize("hasAnyRole('ADMIN', 'DIRECTEUR', 'MODERATEUR')")
+    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id,
+            @AuthenticationPrincipal Compte caller) {
+        newsService.delete(id, caller);
 
         Map<String, String> response = new HashMap<>();
         response.put("message", "L'actualité a été supprimée avec succès.");

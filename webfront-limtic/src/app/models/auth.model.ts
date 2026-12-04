@@ -32,7 +32,7 @@ export interface AuthResponse {
   email: string;
   nom: string;
   prenom: string;
-  role: 'ROLE_MODERATEUR' | 'ADMIN' | 'ROLE_UTILISATEUR';
+  role: 'ROLE_MODERATEUR' | 'ROLE_DIRECTEUR' | 'ROLE_GESTIONNAIRE' | 'ROLE_ADMIN' | 'ADMIN' | 'ROLE_UTILISATEUR';
   /** Connexion Google : compte créé à cette occasion (étape « centres d'intérêt »). */
   nouveauCompte?: boolean;
 }
