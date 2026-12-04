@@ -18,7 +18,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Component
 @ConditionalOnProperty(name = "app.demo.charger-donnees", havingValue = "true")
@@ -43,6 +45,8 @@ public class DonneesDemoLoader implements CommandLineRunner {
     private final CadreEquivalentService cadreService;
     private final TheseService theseService;
     private final WorkflowService workflowService;
+    private final CompteAdminService compteAdminService;
+    private final DonneesDemoContenu contenu;
 
     private final Compte acteurSysteme = Compte.builder()
             .email("systeme@demo.limtic.tn").role(Role.ROLE_ADMIN).build();
@@ -55,22 +59,19 @@ public class DonneesDemoLoader implements CommandLineRunner {
         }
         log.info("Chargement des donnees de demonstration (personnes et CIN fictifs)...");
 
-        // ── Referentiels ──────────────────────────────────────────────────
+        // ── Referentiels : les trois axes de la demonstration (noms sans virgule) ──
         Long isi = etablissement("ISI El Manar", "Université de Tunis El Manar", "Ariana");
         Long fst = etablissement("Faculté des Sciences de Tunis", "Université de Tunis El Manar", "Tunis");
 
         Long modelisation = axe("Modélisation et optimisation des problèmes informatiques",
                 "Modèles formels, optimisation et systèmes distribués.",
                 "optimisation, métaheuristiques, modélisation, systèmes distribués, cloud");
-        Long imagerie = axe("Reconnaissance de la parole, imagerie et extraction des connaissances",
-                "Parole, imagerie médicale et fouille de connaissances.",
+        Long imagerie = axe("Imagerie et extraction des connaissances",
+                "Reconnaissance de la parole, imagerie médicale et fouille de connaissances.",
                 "segmentation, imagerie médicale, reconnaissance de la parole, extraction de connaissances");
-        Long indexation = axe("Indexation d'information multi-source",
-                "Recherche et indexation d'information hétérogène.",
-                "indexation, recherche d'information, résumé automatique, texte, vidéo");
         Long ia = axe("Intelligence artificielle",
-                "Apprentissage automatique et apprentissage profond.",
-                "apprentissage automatique, réseaux de neurones, deep learning, graphes");
+                "Apprentissage automatique, apprentissage profond et indexation d'information multi-source.",
+                "apprentissage automatique, réseaux de neurones, deep learning, graphes, indexation, recherche d'information, résumé automatique");
 
         // ── Chercheurs (le premier devient directeur seulement s'il n'y en a pas) ──
         boolean directeurLibre = chercheurRepository.findFirstByDirecteurTrue().isEmpty();
@@ -81,11 +82,15 @@ public class DonneesDemoLoader implements CommandLineRunner {
         Long c3 = chercheur("Gharbi", "Mehdi", "mehdi.gharbi@demo.limtic.tn", "+21670000003", "90000003",
                 "Maître Assistant", "Systèmes distribués", "B-103", isi, modelisation, false);
         Long c4 = chercheur("Jlassi", "Sonia", "sonia.jlassi@demo.limtic.tn", "+21670000004", "90000004",
-                "Maître de Conférences", "Recherche d'information", "B-104", fst, indexation, false);
+                "Maître de Conférences", "Recherche d'information", "B-104", fst, ia, false);
         Long c5 = chercheur("Hamdi", "Walid", "walid.hamdi@demo.limtic.tn", "+21670000005", "90000005",
                 "Maître Assistant", "Apprentissage automatique", "B-105", isi, ia, false);
-        chercheur("Mejri", "Nadia", "nadia.mejri@demo.limtic.tn", "+21670000006", "90000006",
+        Long c6 = chercheur("Mejri", "Nadia", "nadia.mejri@demo.limtic.tn", "+21670000006", "90000006",
                 "Technologue", "Ingénierie logicielle", "B-106", fst, modelisation, false);
+        Long c7 = chercheur("Ferchichi", "Anis", "anis.ferchichi@demo.limtic.tn", "+21670000007", "90000007",
+                "Maître Assistant", "Indexation multimédia", "B-107", isi, ia, false);
+        Long c8 = chercheur("Dridi", "Amira", "amira.dridi@demo.limtic.tn", "+21670000008", "90000008",
+                "Maître de Conférences", "Recherche opérationnelle", "B-108", fst, modelisation, false);
 
         // ── Doctorants ────────────────────────────────────────────────────
         DoctorantAdminDto d1 = doctorantService.creer(new DoctorantRequest("Haddad", "Slim", "91000001", isi,
@@ -112,10 +117,25 @@ public class DonneesDemoLoader implements CommandLineRunner {
                 StatutDoctorant.EN_COURS, null, null, modelisation, null));
         validerFormulaire("doctorants", d3.id());
 
+        DoctorantAdminDto d4 = doctorantService.creer(new DoctorantRequest("Mzoughi", "Sarra", "91000004", fst,
+                "Reconnaissance de la parole en dialecte tunisien", List.of(c2), null, 2023,
+                StatutDoctorant.EN_COURS, null, null, imagerie, null));
+        validerFormulaire("doctorants", d4.id());
+
+        DoctorantAdminDto d5 = doctorantService.creer(new DoctorantRequest("Sassi", "Youssef", "91000005", isi,
+                "Apprentissage fédéré pour les données de santé", List.of(c5, c1), null, 2024,
+                StatutDoctorant.EN_COURS, null, null, ia, null));
+        validerFormulaire("doctorants", d5.id());
+
+        DoctorantAdminDto d6 = doctorantService.creer(new DoctorantRequest("Naceur", "Mariem", "91000006", fst,
+                "Évaluation des moteurs de recherche documentaire", List.of(c4), null, 2025,
+                StatutDoctorant.EN_COURS, null, null, ia, null));
+        validerFormulaire("doctorants", d6.id());
+
         // ── Mastériens ────────────────────────────────────────────────────
         MasterienAdminDto m1 = masterienService.creer(new MasterienRequest("Ben Youssef", "Rim", "92000001", fst,
                 "Résumé automatique de textes scientifiques", List.of(c4), "2025-2026", 2024,
-                StatutMasterien.DIPLOME, LocalDate.of(2026, 7, 8), "Bien", indexation, null));
+                StatutMasterien.DIPLOME, LocalDate.of(2026, 7, 8), "Bien", ia, null));
         validerFormulaire("masteriens", m1.id());
         masterSoutenuRepository.findAll().stream()
                 .filter(ms -> ms.getEtudiant() != null && ms.getEtudiant().getId().equals(m1.id()))
@@ -126,6 +146,16 @@ public class DonneesDemoLoader implements CommandLineRunner {
                 StatutMasterien.EN_COURS, null, null, ia, null));
         validerFormulaire("masteriens", m2.id());
 
+        MasterienAdminDto m3 = masterienService.creer(new MasterienRequest("Bouazizi", "Amine", "92000003", isi,
+                "Débruitage d'images échographiques", List.of(c2), "2025-2026", 2025,
+                StatutMasterien.EN_COURS, null, null, imagerie, null));
+        validerFormulaire("masteriens", m3.id());
+
+        MasterienAdminDto m4 = masterienService.creer(new MasterienRequest("Tlili", "Yasmine", "92000004", fst,
+                "Routage de véhicules électriques par essaims particulaires", List.of(c8), "2025-2026", 2025,
+                StatutMasterien.EN_COURS, null, null, modelisation, null));
+        validerFormulaire("masteriens", m4.id());
+
         // ── Cadres equivalents assistant ──────────────────────────────────
         CadreAdminDto k1 = cadreService.creer(new CadreRequest("Mansouri", "Hela", "93000001", isi,
                 "Post-doctorant", LocalDate.of(2025, 1, 1), null, null));
@@ -134,10 +164,41 @@ public class DonneesDemoLoader implements CommandLineRunner {
                 "Assistant contractuel", LocalDate.of(2024, 9, 1), null, null));
         validerFormulaire("cadres", k2.id());
 
+        // ── Directeur : le compte lie a la fiche « directeur » recoit ROLE_DIRECTEUR ──
+        Compte directeur = compteRepository.findByEmail(EMAIL_TEMOIN).orElseThrow();
+        if (directeurLibre && !compteRepository.existsByRoleAndActifTrue(Role.ROLE_DIRECTEUR)) {
+            compteAdminService.changerRole(directeur.getId(), Role.ROLE_DIRECTEUR.name(), acteurSysteme);
+            directeur = compteRepository.findByEmail(EMAIL_TEMOIN).orElseThrow();
+        }
+
+        // ── Contenu du site : publications, projets, evenements, actualites, documents, campagne ──
+        Map<String, DonneesDemoContenu.Personne> personnes = new HashMap<>();
+        personne(personnes, "bensalah", c1, "Karim", "Ben Salah", false);
+        personne(personnes, "trabelsi", c2, "Leila", "Trabelsi", false);
+        personne(personnes, "gharbi", c3, "Mehdi", "Gharbi", false);
+        personne(personnes, "jlassi", c4, "Sonia", "Jlassi", false);
+        personne(personnes, "hamdi", c5, "Walid", "Hamdi", false);
+        personne(personnes, "mejri", c6, "Nadia", "Mejri", false);
+        personne(personnes, "ferchichi", c7, "Anis", "Ferchichi", false);
+        personne(personnes, "dridi", c8, "Amira", "Dridi", false);
+        personne(personnes, "haddad", d1.id(), "Slim", "Haddad", true);
+        personne(personnes, "zouari", d2.id(), "Ines", "Zouari", true);
+        personne(personnes, "karray", d3.id(), "Omar", "Karray", true);
+        personne(personnes, "mzoughi", d4.id(), "Sarra", "Mzoughi", true);
+        personne(personnes, "sassi", d5.id(), "Youssef", "Sassi", true);
+        personne(personnes, "naceur", d6.id(), "Mariem", "Naceur", true);
+        contenu.charger(new DonneesDemoContenu.Membres(
+                Map.of("modelisation", modelisation, "imagerie", imagerie, "ia", ia), personnes, directeur));
+
         log.info("Donnees de demonstration chargees. Comptes chercheurs : *@demo.limtic.tn / {}", MOT_DE_PASSE_DEMO);
     }
 
     // ─── Aides ─────────────────────────────────────────────────────────────
+
+    private static void personne(Map<String, DonneesDemoContenu.Personne> m, String cle, Long id, String prenom,
+                                 String nom, boolean doctorant) {
+        m.put(cle, new DonneesDemoContenu.Personne(id, prenom, nom, doctorant));
+    }
 
     private Long etablissement(String nom, String universite, String ville) {
         return etablissementRepository.findByNomIgnoreCase(nom)

@@ -43,8 +43,8 @@ async function changementForceAdmin() {
 
 /**
  * Avant les parcours : génère les fichiers de test, vérifie que le back, le front et Ollama
- * répondent, change le mot de passe provisoire du premier administrateur (étape 0), puis crée le
- * compte directeur (ROLE_DIRECTEUR) s'il n'existe pas.
+ * répondent, change le mot de passe provisoire du premier administrateur (étape 0), puis vérifie que le
+ * compte du directeur (données de démonstration) a le rôle ROLE_DIRECTEUR.
  */
 export default async function globalSetup() {
   execFileSync(process.execPath, [join(__dirname, 'generate.mjs')], { stdio: 'inherit' });
@@ -70,13 +70,10 @@ export default async function globalSetup() {
   await changementForceAdmin();
   const admin = await loginAs('admin');
   const ctx = await api(admin.accessToken);
-  // Le rôle directeur ne s'attribue pas à la création : on promeut le compte lié à la fiche du directeur.
+  // Le compte du directeur vient des données de démonstration, qui lui donnent ROLE_DIRECTEUR (phase 4).
   const comptes = await (await ctx.get('/api/admin/comptes')).json();
   const dir = comptes.find((c: any) => c.email === ACCOUNTS.directeur.email);
   if (!dir) throw new Error(`Compte directeur ${ACCOUNTS.directeur.email} absent : chargez les données de démonstration.`);
-  if (dir.role !== 'ROLE_DIRECTEUR') {
-    const res = await ctx.patch(`/api/admin/comptes/${dir.id}/role`, { data: { role: 'ROLE_DIRECTEUR' } });
-    if (!res.ok()) throw new Error(`Promotion du directeur : HTTP ${res.status()} ${await res.text()}`);
-  }
+  if (dir.role !== 'ROLE_DIRECTEUR') throw new Error(`Le compte ${dir.email} n'a pas le rôle directeur (${dir.role}) : données de démonstration incomplètes.`);
   await ctx.dispose();
 }
