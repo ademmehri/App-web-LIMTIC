@@ -7,3 +7,4 @@
 .nowrap { white-space: nowrap; }
 .feat { display: inline-flex; align-items: center; gap: 4px; color: var(--limtic-green-ink); font-weight: 600; }
 .late { display: inline-flex; align-items: center; gap: 4px; color: var(--limtic-danger); font-weight: 600; }
+.reject-motif { display: block; margin-top: 4px; max-width: 24ch; font-size: 12px; }

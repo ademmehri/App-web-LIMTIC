@@ -3,20 +3,18 @@
     @if (staff) {
       <p>Projets de recherche du laboratoire : fiches publiques, lots de travail et livrables. Ces projets alimentent le rapport d’activité.</p>
     } @else {
-      <p>Projets dont vous êtes coordinateur ou membre. Mettez à jour l’avancement des lots et les livrables.</p>
+      <p>Projets dont vous êtes coordinateur ou membre, et ceux que vous avez proposés. Un projet que vous créez ou modifiez est publié sur le site après validation par l’administration.</p>
     }
   </div>
-  @if (staff) {
-    <button type="button" class="bo-btn bo-btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> Ajouter un projet</button>
-  }
+  <button type="button" class="bo-btn bo-btn--primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> Ajouter un projet</button>
 </div>
 
 <app-data-table id="projets" [caption]="staff ? 'Projets' : 'Mes projets'" [rows]="rows()" [error]="error()" [columns]="columns"
                 [rowKey]="key" [rowLabel]="label" [stats]="stats()" [tabs]="tabs" [tabMatch]="tabMatch" [filters]="filters()"
-                [primary]="primary" [actions]="actions()" [addLabel]="staff ? 'Ajouter un projet' : null" [canDelete]="staff" [selectable]="staff"
+                [primary]="primary" [actions]="actions()" addLabel="Ajouter un projet" [canDelete]="staff" [selectable]="staff"
                 [itemNames]="['projet', 'projets']" searchPlaceholder="Titre, acronyme, programme, membre…"
                 [emptyTitle]="staff ? 'Aucun projet' : 'Aucun projet à votre nom'"
-                [emptyText]="staff ? '' : 'Les projets dont vous êtes coordinateur ou membre apparaîtront ici.'"
+                [emptyText]="staff ? '' : 'Les projets dont vous êtes coordinateur ou membre, et ceux que vous proposez, apparaîtront ici.'"
                 exportName="projets" defaultSort="-dates"
                 (add)="openCreate()" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()">
   <ng-template dtCell="projet" let-p>
@@ -35,6 +33,11 @@
   <ng-template dtCell="statut" let-p>
     @let s = status(p);
     <app-status-pill [status]="s" [label]="statusLabel[s]" [tone]="tone[s]" />
+  </ng-template>
+  <ng-template dtCell="validation" let-p>
+    @let v = validation(p);
+    <app-status-pill [status]="v" [label]="validationLabel[v]" [tone]="validationTone[v]" />
+    @if (v === 'BROUILLON' && p.motifRejet) { <span class="bo-muted dt-clamp reject-motif" [title]="p.motifRejet">{{ p.motifRejet }}</span> }
   </ng-template>
   <ng-template dtCell="accueil" let-p>
     @if (p.featured) { <span class="feat"><app-icon name="check" [size]="15" /> Oui</span> } @else { <span class="bo-muted">Non</span> }
@@ -65,4 +68,15 @@
 @if (toArchive(); as p) {
   <app-confirm-dialog heading="Archiver ce projet ?" [message]="'« ' + (p.acronyme ?? p.titre) + ' » disparaîtra du site et de la liste. Ses données restent dans le rapport d’activité.'"
                       confirmLabel="Archiver" tone="primary" icon="archive" [busy]="busy()" (confirm)="confirmArchive()" (cancel)="toArchive.set(null)" />
+}
+@if (toReject(); as p) {
+  <app-confirm-dialog heading="Rejeter ce projet ?" [message]="'« ' + (p.acronyme ?? p.titre) + ' » ne sera pas publié. Son auteur verra le motif ci-dessous, corrigera le projet et l’enregistrera pour le soumettre à nouveau.'"
+                      confirmLabel="Rejeter" icon="close" [busy]="busy()" (confirm)="confirmReject()" (cancel)="toReject.set(null)">
+    <div class="bo-field" [class.is-invalid]="motifError()">
+      <label for="project-reject-motif">Motif du rejet<span class="bo-req" aria-hidden="true">*</span></label>
+      <textarea id="project-reject-motif" rows="3" maxlength="500" required [value]="motif()" (input)="motif.set($any($event.target).value); motifError.set(false)"
+                [attr.aria-invalid]="motifError()" [attr.aria-describedby]="motifError() ? 'project-reject-err' : null"></textarea>
+      @if (motifError()) { <p class="bo-field__error" id="project-reject-err" role="alert">Indiquez le motif : il sera communiqué à l’auteur.</p> }
+    </div>
+  </app-confirm-dialog>
 }

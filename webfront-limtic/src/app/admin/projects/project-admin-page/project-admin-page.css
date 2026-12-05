@@ -33,3 +33,10 @@ app-icon.late { display: inline-flex; margin-right: 4px; vertical-align: -1px; }
   .props-card { padding: 8px 16px; }
   .head__actions { width: 100%; }
 }
+
+/* Validation par l'administration */
+.validation { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; padding: 12px 14px;
+  border: 1px solid var(--limtic-border); border-left: 4px solid var(--limtic-amber); border-radius: var(--radius-md); background: var(--limtic-amber-soft); }
+.validation--rejected { border-left-color: var(--limtic-danger); background: var(--limtic-white); }
+.validation__text { flex: 1 1 280px; margin: 0; }
+.validation__actions { display: flex; gap: 8px; }

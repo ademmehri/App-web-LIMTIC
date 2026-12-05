@@ -40,8 +40,11 @@ export class ProjectService {
     return environment.membersApi ? this.membersApi.axes().pipe(catchError(() => of([]))) : of([]);
   }
 
+  /** Données fictives : `useMocks`, sauf si les projets passent par le vrai back (`moderatorProjectsApi`). */
+  private readonly mocks = environment.useMocks && !environment.moderatorProjectsApi;
+
   /** Le back accepte-t-il les champs enrichis (type, équipe, lots…) ? */
-  readonly richFields = environment.useMocks || environment.projectsApi;
+  readonly richFields = this.mocks || environment.projectsApi;
 
   /** GET /api/projets?statut=&type=&programme=&axe=&annee=&pays=&q=&tri=&page= */
   list(q: ProjectQuery): Observable<ProjectPage> {
@@ -116,12 +119,15 @@ export class ProjectService {
   }
 
   // ── Administration ─────────────────────────────────────────────────
-  /** GET /api/admin/projets (tous, y compris internes et suspendus). */
+  /**
+   * GET /api/admin/projets (tous, y compris internes et suspendus). API actuelle : GET /api/moderateur/projects/gestion,
+   * qui ajoute les projets en attente de validation ou rejetés (tous pour l'administration, les siens pour un chercheur).
+   */
   adminList(): Observable<ResearchProject[]> {
     const mock = this.fromMock(m => m.mockAdminList());
     if (mock) return mock;
     if (!environment.projectsApi) {
-      return forkJoin([this.http.get<LegacyProject[]>(this.legacyApi), this.axes()]).pipe(map(([l, axes]) => l.map(p => fromLegacy(p, axes))));
+      return forkJoin([this.http.get<LegacyProject[]>(`${this.legacyApi}/gestion`), this.axes()]).pipe(map(([l, axes]) => l.map(p => fromLegacy(p, axes))));
     }
     return this.http.get<ResearchProject[]>(this.adminApi).pipe(map(l => l.map(normalizeProject)));
   }
@@ -176,6 +182,16 @@ export class ProjectService {
     return this.http.delete(url).pipe(map(() => undefined));
   }
 
+  /** POST /api/moderateur/projects/{id}/valider (administration, direction) : le projet est publié. */
+  validate(id: number): Observable<ResearchProject> {
+    return forkJoin([this.http.post<LegacyProject>(`${this.legacyApi}/${id}/valider`, {}), this.axes()]).pipe(map(([r, axes]) => fromLegacy(r, axes)));
+  }
+
+  /** POST /api/moderateur/projects/{id}/rejeter { motif } : le projet repasse en brouillon, le motif est montré à son auteur. */
+  reject(id: number, motif: string): Observable<ResearchProject> {
+    return forkJoin([this.http.post<LegacyProject>(`${this.legacyApi}/${id}/rejeter`, { motif }), this.axes()]).pipe(map(([r, axes]) => fromLegacy(r, axes)));
+  }
+
   /** PATCH /api/admin/projets/{id}/livrables/{livrableId} { statut?, avancement? } (Kanban). */
   patchDeliverable(projectId: number, id: number, patch: DeliverablePatch): Observable<Deliverable> {
     return this.fromMock(m => m.mockPatchDeliverable(projectId, id, patch))
@@ -210,7 +226,7 @@ export class ProjectService {
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (!this.mocks) return null;
     const done = this.pending.add();
     return from(import('../mocks/projects.mock')).pipe(map(pick), delay(this.isServer ? 0 : 250), finalize(done));
   }

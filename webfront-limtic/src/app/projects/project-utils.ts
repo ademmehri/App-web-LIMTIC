@@ -194,6 +194,9 @@ export function fromLegacy(p: LegacyProject, axes: readonly { id: number; nom: s
     visibilite: 'PUBLIC',
     suspendu: false,
     archive: false,
+    validation: p.statutValidation ?? null,
+    motifRejet: p.motifRejet ?? null,
+    modifiable: p.modifiable ?? null,
   };
 }
 

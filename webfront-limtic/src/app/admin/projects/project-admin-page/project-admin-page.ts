@@ -21,7 +21,7 @@ import { DeliverablesCalendar } from '../deliverables-calendar/deliverables-cale
 import { DeliverableMove, DeliverablesKanban } from '../deliverables-kanban/deliverables-kanban';
 import { DeliverableDraft, DeliverableForm, deliverableErrors } from '../deliverable-form/deliverable-form';
 import { ProjectProperties } from '../project-properties/project-properties';
-import { DeliverableRow, dueLabel, isMine } from '../project-admin-labels';
+import { DeliverableRow, VALIDATION_LABEL, VALIDATION_TONE, dueLabel, isMine, isPublished, validationOf } from '../project-admin-labels';
 import { newId } from '../work-packages-editor/work-packages-editor';
 
 type View = 'tableau' | 'kanban' | 'calendrier';
@@ -81,6 +81,13 @@ export class ProjectAdminPage {
   protected readonly busy = signal(false);
   protected readonly toDelete = signal<DeliverableRow | null>(null);
   protected readonly confirmProjectDelete = signal(false);
+  protected readonly rejecting = signal(false);
+  protected readonly motif = signal('');
+  protected readonly motifError = signal(false);
+  protected readonly validation = validationOf;
+  protected readonly validationLabel = VALIDATION_LABEL;
+  protected readonly validationTone = VALIDATION_TONE;
+  protected readonly published = isPublished;
 
   private readonly me = computed(() => {
     const u = this.auth.user();
@@ -184,6 +191,44 @@ export class ProjectAdminPage {
         this.toast.success(featured ? 'Projet mis en avant sur la page d’accueil.' : 'Projet retiré de la page d’accueil.');
       },
       error: err => this.toast.error(httpErrorMessage(err, 'La modification a échoué.')),
+    });
+  }
+
+  // ── Validation par l'administration ────────────────────────────────
+  protected validate(): void {
+    const p = this.project();
+    if (!p) return;
+    this.busy.set(true);
+    this.service.validate(p.id).subscribe({
+      next: saved => {
+        this.busy.set(false);
+        this.project.set({ ...p, validation: saved.validation, motifRejet: saved.motifRejet });
+        this.toast.success('Projet validé : il est publié sur le site.');
+      },
+      error: err => { this.busy.set(false); this.toast.error(httpErrorMessage(err, 'La validation du projet a échoué.')); },
+    });
+  }
+
+  protected openReject(): void {
+    this.motif.set('');
+    this.motifError.set(false);
+    this.rejecting.set(true);
+  }
+
+  protected confirmReject(): void {
+    const p = this.project();
+    const motif = this.motif().trim();
+    if (!p) return;
+    if (!motif) { this.motifError.set(true); return; }
+    this.busy.set(true);
+    this.service.reject(p.id, motif).subscribe({
+      next: saved => {
+        this.busy.set(false);
+        this.rejecting.set(false);
+        this.project.set({ ...p, validation: saved.validation, motifRejet: saved.motifRejet });
+        this.toast.success('Projet rejeté : le motif est affiché à son auteur.');
+      },
+      error: err => { this.busy.set(false); this.toast.error(httpErrorMessage(err, 'Le rejet du projet a échoué.')); },
     });
   }
 

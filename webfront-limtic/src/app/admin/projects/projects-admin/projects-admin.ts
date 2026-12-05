@@ -22,11 +22,14 @@ import { DtAction, DtActionEvent, DtColumn, DtFilter, DtPrimary, DtStat, DtTab }
 import { DtCell } from '../../ui/data-table/dt-cell.directive';
 import { SidePanel } from '../../ui/side-panel/side-panel';
 import { StatusPill } from '../../ui/status-pill/status-pill';
-import { STATUS_TONE, isMine } from '../project-admin-labels';
+import { STATUS_TONE, VALIDATION_LABEL, VALIDATION_TONE, ValidationKey, isMine, isPublished, validationOf } from '../project-admin-labels';
 import { ProjectForm } from '../project-form/project-form';
 import { blankProject, projectErrors } from '../project-validation';
 
-/** Projets (/admin/projets) : tableau, création rapide ; un chercheur ne voit que ses projets. */
+/**
+ * Projets (/admin/projets) : tableau, création rapide ; un chercheur ne voit que ses projets. Un projet créé ou modifié
+ * par un chercheur attend la validation de l'administration (Valider / Rejeter) avant d'apparaître sur le site.
+ */
 @Component({
   selector: 'app-projects-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +63,9 @@ export class ProjectsAdmin {
   protected readonly busy = signal(false);
   protected readonly toDelete = signal<ResearchProject | null>(null);
   protected readonly toArchive = signal<ResearchProject | null>(null);
+  protected readonly toReject = signal<ResearchProject | null>(null);
+  protected readonly motif = signal('');
+  protected readonly motifError = signal(false);
 
   private readonly now = new Date();
   protected readonly status = (p: ResearchProject) => statusOf(p, this.now);
@@ -68,6 +74,9 @@ export class ProjectsAdmin {
   protected readonly dates = dateRange;
   protected readonly fullName = fullName;
   protected readonly late = (p: ResearchProject) => deliverables(p).filter(d => isOverdue(d, this.now)).length;
+  protected readonly validation = validationOf;
+  protected readonly validationLabel = VALIDATION_LABEL;
+  protected readonly validationTone = VALIDATION_TONE;
 
   protected readonly columns: DtColumn<ResearchProject>[] = [
     { key: 'projet', label: 'Projet', primary: true, hideable: false, width: 'lg', value: p => `${p.acronyme ?? ''} ${p.titre}`.trim() },
@@ -75,6 +84,7 @@ export class ProjectsAdmin {
     { key: 'coordinateur', label: 'Coordination', width: 'md', value: p => (p.coordinateur ? fullName(p.coordinateur) : null) },
     { key: 'dates', label: 'Période', width: 'md', value: p => p.dateDebut },
     { key: 'statut', label: 'Statut', width: 'sm', value: p => STATUS_LABEL[statusOf(p, this.now)] },
+    { key: 'validation', label: 'Validation', width: 'sm', value: p => VALIDATION_LABEL[validationOf(p)] },
     { key: 'accueil', label: 'Mis en avant', width: 'sm', value: p => (p.featured ? 'Oui' : 'Non') },
     { key: 'type', label: 'Type', width: 'sm', visible: false, value: p => (p.type ? TYPE_LABEL[p.type] : null) },
     { key: 'retard', label: 'Livrables en retard', align: 'end', width: 'xs', visible: false, value: p => this.late(p) },
@@ -86,6 +96,8 @@ export class ProjectsAdmin {
   protected readonly filters = computed<DtFilter<ResearchProject>[]>(() => {
     const programmes = [...new Set((this.rows() ?? []).map(p => p.programme).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'fr'));
     return [
+      { key: 'validation', label: 'Validation', options: (['SOUMIS', 'BROUILLON', 'VALIDE'] as ValidationKey[]).map(v => ({ value: v, label: VALIDATION_LABEL[v] })),
+        match: (p, v) => validationOf(p) === v },
       { key: 'type', label: 'Type', options: PROJECT_TYPES.map(t => ({ value: t, label: TYPE_LABEL[t] })), match: (p, v) => p.type === v },
       { key: 'programme', label: 'Programme', options: programmes.map(x => ({ value: x, label: x })), match: (p, v) => p.programme === v },
       { key: 'axe', label: 'Axe', options: this.options().axes.map(a => ({ value: a.slug, label: a.nom })), match: (p, v) => p.axes.some(a => a.slug === v) },
@@ -95,6 +107,7 @@ export class ProjectsAdmin {
     const rows = this.rows();
     const n = (f: (p: ResearchProject) => boolean) => (rows ? rows.filter(f).length : undefined);
     return [
+      ...(this.staff ? [{ label: 'À valider', icon: 'clock', value: n(p => validationOf(p) === 'SOUMIS'), apply: { filters: { validation: 'SOUMIS' } } } as DtStat] : []),
       { label: 'En cours', icon: 'flask', value: n(p => statusOf(p, this.now) === 'EN_COURS'), apply: { tab: 'en-cours' } },
       { label: 'Mis en avant sur l’accueil', icon: 'home', value: n(p => p.featured) },
       { label: 'Livrables en retard', icon: 'flag', value: rows ? rows.reduce((s, p) => s + this.late(p), 0) : undefined },
@@ -104,8 +117,10 @@ export class ProjectsAdmin {
   protected readonly primary = (): DtPrimary => ({ key: 'view', label: 'Voir' });
   protected readonly actions = computed<DtAction<ResearchProject>[]>(() => [
     { key: 'edit', label: 'Modifier', icon: 'edit' },
-    { key: 'public', label: 'Voir la page publique', icon: 'external', when: p => p.visibilite === 'PUBLIC' && !p.archive },
+    { key: 'public', label: 'Voir la page publique', icon: 'external', when: p => p.visibilite === 'PUBLIC' && !p.archive && isPublished(p) },
     ...(this.staff ? [
+      { key: 'validate', label: 'Valider et publier', icon: 'check', when: (p: ResearchProject) => validationOf(p) === 'SOUMIS' } as DtAction<ResearchProject>,
+      { key: 'reject', label: 'Rejeter', icon: 'close', when: (p: ResearchProject) => validationOf(p) === 'SOUMIS' } as DtAction<ResearchProject>,
       { key: 'feature', label: 'Mettre en avant sur l’accueil', icon: 'home', when: (p: ResearchProject) => !p.featured } as DtAction<ResearchProject>,
       { key: 'unfeature', label: 'Retirer de l’accueil', icon: 'home', when: (p: ResearchProject) => p.featured } as DtAction<ResearchProject>,
       { key: 'duplicate', label: 'Dupliquer', icon: 'copy' } as DtAction<ResearchProject>,
@@ -155,7 +170,9 @@ export class ProjectsAdmin {
       next: saved => {
         this.busy.set(false);
         this.creating.set(null);
-        this.toast.success(`Projet « ${saved.acronyme ?? saved.titre} » créé : ajoutez l’équipe, les partenaires et les lots de travail.`);
+        this.toast.success(this.staff
+          ? `Projet « ${saved.acronyme ?? saved.titre} » créé : ajoutez l’équipe, les partenaires et les lots de travail.`
+          : `Projet « ${saved.acronyme ?? saved.titre} » créé et soumis à la validation de l’administration : complétez l’équipe, les partenaires et les lots de travail.`);
         this.router.navigate(['/admin/projets', saved.id, 'modifier']);
       },
       error: err => { this.busy.set(false); this.toast.error(this.message(err, 'La création du projet a échoué.')); },
@@ -173,6 +190,8 @@ export class ProjectsAdmin {
       case 'unfeature': this.setFeatured(p, false); break;
       case 'duplicate': this.duplicate(p); break;
       case 'archive': this.toArchive.set(p); break;
+      case 'validate': this.validate(p); break;
+      case 'reject': this.motif.set(''); this.motifError.set(false); this.toReject.set(p); break;
       case 'delete': this.toDelete.set(p); break;
     }
   }
@@ -205,6 +224,34 @@ export class ProjectsAdmin {
         this.router.navigate(['/admin/projets', saved.id, 'modifier']);
       },
       error: err => this.toast.error(this.message(err, 'La duplication a échoué.')),
+    });
+  }
+
+  // ── Validation par l'administration ────────────────────────────────
+  private validate(p: ResearchProject): void {
+    this.service.validate(p.id).subscribe({
+      next: saved => {
+        this.replace(saved);
+        this.toast.success(`« ${saved.acronyme ?? saved.titre} » validé : il est publié sur le site.`);
+      },
+      error: err => this.toast.error(httpErrorMessage(err, 'La validation du projet a échoué.')),
+    });
+  }
+
+  protected confirmReject(): void {
+    const p = this.toReject();
+    if (!p) return;
+    const motif = this.motif().trim();
+    if (!motif) { this.motifError.set(true); return; }
+    this.busy.set(true);
+    this.service.reject(p.id, motif).subscribe({
+      next: saved => {
+        this.busy.set(false);
+        this.toReject.set(null);
+        this.replace(saved);
+        this.toast.success(`« ${saved.acronyme ?? saved.titre} » rejeté : le motif est affiché à son auteur.`);
+      },
+      error: err => { this.busy.set(false); this.toast.error(httpErrorMessage(err, 'Le rejet du projet a échoué.')); },
     });
   }
 

@@ -13,6 +13,12 @@ export type ProjectStatus = 'A_VENIR' | 'EN_COURS' | 'TERMINE' | 'SUSPENDU';
 
 export type ProjectVisibility = 'PUBLIC' | 'INTERNE';
 
+/**
+ * Validation par l'administration : un projet créé ou modifié par un chercheur est `SOUMIS`, rejeté il repasse en
+ * `BROUILLON` (avec un motif), validé il est `VALIDE`. `null` : projet antérieur à la validation, publié.
+ */
+export type ProjectValidation = 'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'VERROUILLE';
+
 /** Membre du LIMTIC (chercheur ou doctorant). */
 export interface ProjectMember {
   /** Identifiant de la fiche (chercheur ou doctorant), si connu. */
@@ -108,6 +114,11 @@ export interface ResearchProject {
   visibilite: ProjectVisibility;
   suspendu: boolean;
   archive: boolean;
+  /** Espace membres uniquement : statut de validation, motif du rejet. */
+  validation?: ProjectValidation | null;
+  motifRejet?: string | null;
+  /** Espace membres uniquement : le compte connecté peut modifier ce projet (calculé par le serveur). */
+  modifiable?: boolean | null;
 }
 
 export type ProjectSort = 'recents' | 'fin' | 'titre';
@@ -174,13 +185,16 @@ export interface LegacyProject {
   researchAxis?: string | null;
   partenaires?: LegacyPartner[];
   membres?: LegacyMember[];
+  statutValidation?: ProjectValidation | null;
+  motifRejet?: string | null;
+  modifiable?: boolean | null;
 }
 
 export interface LegacyPartner { etablissement: string; pays: string | null; role: string | null }
 export interface LegacyMember { type: 'CHERCHEUR' | 'DOCTORANT'; refId: number; prenom?: string | null; nom?: string | null; role: string | null }
 
 /** Corps de POST/PUT /api/moderateur/projects. */
-export type LegacyProjectDto = Omit<LegacyProject, 'id'>;
+export type LegacyProjectDto = Omit<LegacyProject, 'id' | 'statutValidation' | 'motifRejet' | 'modifiable'>;
 
 /** PATCH /api/admin/projets/{id}/livrables/{livrableId} */
 export type DeliverablePatch = Partial<Pick<Deliverable, 'statut' | 'avancement'>>;

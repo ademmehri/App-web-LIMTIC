@@ -52,6 +52,11 @@ export const environment = {
   documentsReprocessApi: true,
   /** Import de données : /api/import/{type}/verification, /api/import/{type}, /api/import/taches/{id}. Prioritaire sur `useMocks`. */
   importApi: true,
+  /**
+   * Projets : /api/moderateur/projects (liste de l'espace membres, fiche, validation par l'administration).
+   * Prioritaire sur `useMocks`.
+   */
+  moderatorProjectsApi: true,
   useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

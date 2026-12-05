@@ -106,7 +106,9 @@ export class ProjectEditor implements LeaveGuarded {
       next: saved => {
         this.saving.set(false);
         this.ready(saved);
-        this.toast.success(`Projet « ${saved.acronyme ?? saved.titre} » enregistré.`);
+        this.toast.success(this.staff
+          ? `Projet « ${saved.acronyme ?? saved.titre} » enregistré.`
+          : `Projet « ${saved.acronyme ?? saved.titre} » enregistré et soumis à la validation de l’administration.`);
         this.router.navigate(['/admin/projets', saved.id]);
       },
       error: err => { this.saving.set(false); this.toast.error(httpErrorMessage(err, 'L’enregistrement a échoué.')); },

@@ -47,7 +47,7 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('../axes/axis-admin/axis-admin').then(m => m.AxisAdmin) },
       { path: 'projets', data: { title: 'Projets', section: 'Production scientifique' },
         loadComponent: () => import('./projects/projects-admin/projects-admin').then(m => m.ProjectsAdmin) },
-      { path: 'projets/nouveau', canActivate: [staffGuard], canDeactivate: [unsavedSettingsGuard], data: { title: 'Nouveau projet', section: 'Projets' }, loadComponent: projectEditor },
+      { path: 'projets/nouveau', canDeactivate: [unsavedSettingsGuard], data: { title: 'Nouveau projet', section: 'Projets' }, loadComponent: projectEditor },
       { path: 'projets/:id', data: { title: 'Projet', section: 'Projets' },
         loadComponent: () => import('./projects/project-admin-page/project-admin-page').then(m => m.ProjectAdminPage) },
       { path: 'projets/:id/modifier', canDeactivate: [unsavedSettingsGuard], data: { title: 'Modifier un projet', section: 'Projets' }, loadComponent: projectEditor },

@@ -24,7 +24,7 @@
         @if (p.programme) { <span class="programme">{{ p.programme }}</span> }
       </div>
       <div class="head__actions">
-        @if (p.visibilite === 'PUBLIC' && !p.archive) {
+        @if (p.visibilite === 'PUBLIC' && !p.archive && published(p)) {
           <a class="bo-btn" [href]="'/projets/' + p.slug" target="_blank" rel="noopener"><app-icon name="external" [size]="16" /> Voir la page publique<span class="visually-hidden"> (nouvel onglet)</span></a>
           <button type="button" class="bo-btn" (click)="share()"><app-icon [name]="copied() ? 'check' : 'share'" [size]="16" /> {{ copied() ? 'Lien copié' : 'Partager' }}</button>
         }
@@ -50,6 +50,27 @@
       </div>
     </div>
     <p class="head__full">{{ p.titre }}</p>
+    @let v = validation(p);
+    @if (v !== 'VALIDE') {
+      <div class="validation" [class.validation--rejected]="v === 'BROUILLON'" role="status">
+        <app-status-pill [status]="v" [label]="validationLabel[v]" [tone]="validationTone[v]" />
+        <p class="validation__text">
+          @if (v === 'SOUMIS') {
+            {{ staff ? 'Ce projet a été proposé par un chercheur : il sera publié sur le site après votre validation.'
+                     : 'En attente de validation par l’administration : le projet sera publié sur le site une fois validé.' }}
+          } @else {
+            <strong>Motif du rejet :</strong> {{ p.motifRejet || 'non précisé' }}.
+            @if (!staff) { Corrigez le projet puis enregistrez-le pour le soumettre à nouveau. }
+          }
+        </p>
+        @if (staff && v === 'SOUMIS') {
+          <div class="validation__actions">
+            <button type="button" class="bo-btn" [disabled]="busy()" (click)="openReject()"><app-icon name="close" [size]="16" /> Rejeter</button>
+            <button type="button" class="bo-btn bo-btn--primary" [disabled]="busy()" (click)="validate()"><app-icon name="check" [size]="16" /> Valider et publier</button>
+          </div>
+        }
+      </div>
+    }
     <span class="visually-hidden" role="status">{{ copied() ? 'Lien de la page publique copié.' : '' }}</span>
   </header>
 
@@ -172,6 +193,17 @@
   @if (toDelete(); as d) {
     <app-confirm-dialog heading="Supprimer ce livrable ?" [message]="'« ' + d.titre + ' » sera retiré du lot ' + (d.lot.code ?? d.lot.titre) + '.'"
                         confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+  }
+  @if (rejecting()) {
+    <app-confirm-dialog heading="Rejeter ce projet ?" [message]="'« ' + (p.acronyme ?? p.titre) + ' » ne sera pas publié. Son auteur verra le motif ci-dessous, corrigera le projet et l’enregistrera pour le soumettre à nouveau.'"
+                        confirmLabel="Rejeter" icon="close" [busy]="busy()" (confirm)="confirmReject()" (cancel)="rejecting.set(false)">
+      <div class="bo-field" [class.is-invalid]="motifError()">
+        <label for="project-page-reject-motif">Motif du rejet<span class="bo-req" aria-hidden="true">*</span></label>
+        <textarea id="project-page-reject-motif" rows="3" maxlength="500" required [value]="motif()" (input)="motif.set($any($event.target).value); motifError.set(false)"
+                  [attr.aria-invalid]="motifError()" [attr.aria-describedby]="motifError() ? 'project-page-reject-err' : null"></textarea>
+        @if (motifError()) { <p class="bo-field__error" id="project-page-reject-err" role="alert">Indiquez le motif : il sera communiqué à l’auteur.</p> }
+      </div>
+    </app-confirm-dialog>
   }
   @if (confirmProjectDelete()) {
     <app-confirm-dialog heading="Supprimer ce projet ?" [message]="'« ' + (p.acronyme ?? p.titre) + ' », ses lots et ses livrables seront définitivement supprimés.'"

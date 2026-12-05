@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 
 import { ProjectMember, ProjectType, ResearchProject } from '../../../models/project.model';
 import { ResearchAxis } from '../../../models/researcher.model';
@@ -6,6 +6,7 @@ import { PROJECT_TYPES, TYPE_LABEL } from '../../../projects/project-utils';
 import { Icon } from '../../../shared/icon/icon';
 import { previewUrl } from '../../../shared/pending-uploads';
 import { RichTextEditor } from '../../../shared/rich-text-editor/rich-text-editor';
+import { AdminAccess } from '../../core/admin-access.service';
 import { FileDropzone } from '../../ui/file-dropzone/file-dropzone';
 import { PersonPicker, PickOption } from '../../ui/person-picker/person-picker';
 import { ProjectField, projectErrors, suggestedSlug } from '../project-validation';
@@ -33,6 +34,8 @@ const MAX_KEYWORDS = 12;
   styleUrls: ['./project-form.css', './project-form-content.css'],
 })
 export class ProjectForm {
+  /** La mise en avant sur l'accueil est réservée à l'administration ; un chercheur voit l'étape de validation. */
+  protected readonly staff = inject(AdminAccess).isStaff();
   readonly formId = input.required<string>();
   readonly project = input.required<ResearchProject>();
   readonly full = input(false);

@@ -204,7 +204,11 @@
   <!-- ── Publication ──────────────────────────────────────────── -->
   <section class="sec" id="sec-publication" aria-labelledby="h-publication">
     @if (full()) { <h3 class="sec__title" id="h-publication">Publication</h3> }
-    <label class="bo-switch"><input type="checkbox" [checked]="p.featured" (change)="patch({ featured: checked($event) })" /> Mettre en avant sur la page d’accueil</label>
+    @if (staff) {
+      <label class="bo-switch"><input type="checkbox" [checked]="p.featured" (change)="patch({ featured: checked($event) })" /> Mettre en avant sur la page d’accueil</label>
+    } @else {
+      <p class="bo-note"><app-icon name="info" [size]="16" /> Le projet est publié sur le site après validation par l’administration. Chaque modification est de nouveau soumise à validation.</p>
+    }
     @if (full() && rich()) {
       <div class="bo-field visibility">
         <label [for]="id + '-vis'">Visibilité</label>

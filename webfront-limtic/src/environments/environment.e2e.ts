@@ -21,6 +21,11 @@ export const environment = {
   documentsMetadataApi: true,
   documentsReprocessApi: true,
   importApi: true,
+  /**
+   * Projets : /api/moderateur/projects (liste de l'espace membres, fiche, validation par l'administration).
+   * Prioritaire sur `useMocks`.
+   */
+  moderatorProjectsApi: true,
   useMocks: false,
   captcha: {
     provider: 'altcha' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',

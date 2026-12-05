@@ -255,6 +255,13 @@ test.describe('Parcours A — administrateur', () => {
     await json(membre.put(`/api/moderateur/projects/${p.id}`, { data: { ...corps, description: 'Projet fictif de segmentation IRM (mis à jour par l’équipe).' } }));
     expect((await membre.delete(`/api/moderateur/projects/${p.id}`)).status(), 'suppression réservée au coordinateur').toBe(403);
     await membre.dispose();
+
+    // Validation : modifié par un chercheur, le projet attend l'administration et quitte le site public
+    const publics = await json<any[]>((await api()).get('/api/moderateur/projects'));
+    expect(publics.some(x => x.id === p.id), 'projet modifié par un chercheur : retiré du site jusqu’à validation').toBe(false);
+    const valide = await json<any>(ctx.post(`/api/moderateur/projects/${p.id}/valider`));
+    expect(valide.statutValidation).toBe('VALIDE');
+    expect(valide.featured, 'mise en avant conservée').toBe(true);
     await ctx.dispose();
   });
 
