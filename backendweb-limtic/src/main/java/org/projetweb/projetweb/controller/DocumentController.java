@@ -8,7 +8,9 @@ import org.projetweb.projetweb.dto.DocumentDto.DocumentHistoriqueResponseDto;
 import org.projetweb.projetweb.dto.DocumentDto.DocumentReferenceDto;
 import org.projetweb.projetweb.repository.DocumentRepository.DocumentReferenceRepository;
 
+import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.DocumentModel.Document;
+import org.projetweb.projetweb.service.AccesDocumentService;
 import org.projetweb.projetweb.service.DocumentService;
 import org.projetweb.projetweb.service.DocumentProcessingService;
 
@@ -22,14 +24,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -46,6 +47,7 @@ public class DocumentController {
     private final DocumentService documentService;
     private final DocumentProcessingService processingService;
     private final DocumentReferenceRepository referenceRepository;
+    private final AccesDocumentService acces;
 
     // =====================================================
     // 1. TELEVERSEMENT D'UN DOCUMENT PDF
@@ -54,9 +56,11 @@ public class DocumentController {
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     public ResponseEntity<DocumentResponseDto> televerser(
-            @RequestParam("fichier") MultipartFile fichier) {
+            @RequestParam("fichier") MultipartFile fichier,
+            @AuthenticationPrincipal Compte deposant) {
 
-        Document document = documentService.televerser(fichier);
+        // Le déposant vient du compte connecté, jamais de la requête.
+        Document document = documentService.televerser(fichier, deposant == null ? null : deposant.getId());
 
         processingService.traiterAsync(document.getId());
 
@@ -72,9 +76,10 @@ public class DocumentController {
     @GetMapping
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     @Transactional(readOnly = true)
-    public ResponseEntity<List<DocumentResponseDto>> consulterTous() {
+    public ResponseEntity<List<DocumentResponseDto>> consulterTous(@AuthenticationPrincipal Compte acteur) {
 
-        List<DocumentResponseDto> documents = documentService.trouverTousLesDocuments()
+        // Staff : tous les documents ; chercheur : ceux qu'il a téléversés.
+        List<DocumentResponseDto> documents = acces.liste(acteur)
                 .stream()
                 .map(DocumentResponseDto::from)
                 .toList();
@@ -90,9 +95,9 @@ public class DocumentController {
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     @Transactional(readOnly = true)
     public ResponseEntity<DocumentResponseDto> consulter(
-            @PathVariable Long id) {
+            @PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
 
-        Document document = documentService.trouverDocument(id);
+        Document document = acces.verifier(id, acteur);
 
         return ResponseEntity.ok(DocumentResponseDto.from(document));
     }
@@ -104,9 +109,10 @@ public class DocumentController {
     @GetMapping("/{id}/historique")
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     @Transactional(readOnly = true)
-    public ResponseEntity<List<DocumentHistoriqueResponseDto>> consulterHistorique(@PathVariable Long id) {
+    public ResponseEntity<List<DocumentHistoriqueResponseDto>> consulterHistorique(@PathVariable Long id,
+            @AuthenticationPrincipal Compte acteur) {
 
-        Document document = documentService.trouverDocument(id);
+        Document document = acces.verifier(id, acteur);
 
         List<DocumentHistoriqueResponseDto> historique = document.getHistorique()
                 .stream()
@@ -122,18 +128,12 @@ public class DocumentController {
 
     @GetMapping("/{id}/download")
     @Transactional(readOnly = true)
-    public ResponseEntity<Resource> telecharger(@PathVariable Long id) {
+    public ResponseEntity<Resource> telecharger(@PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
 
         Document document = documentService.trouverDocument(id);
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        boolean gestionnaire = authentication != null
-                && authentication.isAuthenticated()
-                && authentication.getAuthorities().stream()
-                        .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")
-                                || authority.getAuthority().equals("ROLE_DIRECTEUR")
-                                || authority.getAuthority().equals("ROLE_MODERATEUR"));
+        // Hors document public : l'administration, la direction et le chercheur qui l'a téléversé.
+        boolean gestionnaire = AccesDocumentService.peutGerer(document, acteur);
 
         boolean documentPublic = document.getStatut() == Document.StatutDocument.PUBLIE
                 && document.getVisibilite() == Document.VisibiliteDocument.PUBLIC
@@ -141,9 +141,10 @@ public class DocumentController {
                         || !document.getDateFinEmbargo().isAfter(LocalDateTime.now()));
 
         if (!documentPublic && !gestionnaire) {
+            // 404 plutôt que 403 : on ne confirme pas l'existence d'un document non public.
             throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Ce document n'est pas accessible publiquement.");
+                    HttpStatus.NOT_FOUND,
+                    "Document introuvable.");
         }
 
         if (document.getFichiers() == null
@@ -199,7 +200,9 @@ public class DocumentController {
 
     @PutMapping("/{id}/publier")
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
-    public ResponseEntity<String> publier(@PathVariable Long id) {
+    public ResponseEntity<String> publier(@PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
+
+        acces.verifier(id, acteur);
 
         documentService.publier(id);
 
@@ -213,7 +216,9 @@ public class DocumentController {
 
     @PutMapping("/{id}/retirer")
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
-    public ResponseEntity<String> retirer(@PathVariable Long id) {
+    public ResponseEntity<String> retirer(@PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
+
+        acces.verifier(id, acteur);
 
         documentService.retirer(id);
 
@@ -234,7 +239,10 @@ public class DocumentController {
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     public ResponseEntity<String> modifierVisibilite(
             @PathVariable Long id,
-            @RequestBody VisibiliteRequest request) {
+            @RequestBody VisibiliteRequest request,
+            @AuthenticationPrincipal Compte acteur) {
+
+        acces.verifier(id, acteur);
 
         if (request.visibilite() == null) {
             throw new ResponseStatusException(
@@ -259,9 +267,9 @@ public class DocumentController {
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     @Transactional(readOnly = true)
     public ResponseEntity<List<DocumentReferenceDto>> references(
-            @PathVariable Long id) {
+            @PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
 
-        documentService.trouverDocument(id);
+        acces.verifier(id, acteur);
 
         return ResponseEntity.ok(
                 referenceRepository
@@ -279,7 +287,10 @@ public class DocumentController {
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     public ResponseEntity<String> rattacherPublication(
             @PathVariable Long id,
-            @PathVariable Long publicationId) {
+            @PathVariable Long publicationId,
+            @AuthenticationPrincipal Compte acteur) {
+
+        acces.verifier(id, acteur);
 
         documentService.rattacherPublication(id, publicationId);
 
@@ -294,7 +305,9 @@ public class DocumentController {
     @DeleteMapping("/{id}/publication")
     @PreAuthorize("hasAnyRole('MODERATEUR', 'ADMIN')")
     public ResponseEntity<String> detacherPublication(
-            @PathVariable Long id) {
+            @PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
+
+        acces.verifier(id, acteur);
 
         documentService.detacherPublication(id);
 

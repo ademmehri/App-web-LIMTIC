@@ -58,8 +58,14 @@ public class DocumentService {
     // 1. TELEVERSEMENT D'UN DOCUMENT
     // =====================================================
 
+    /** Téléversement sans déposant (données de démonstration) : document visible de l'administration seule. */
     @Transactional
     public Document televerser(MultipartFile fichier) {
+        return televerser(fichier, null);
+    }
+
+    @Transactional
+    public Document televerser(MultipartFile fichier, Long deposantId) {
 
         if (fichier == null || fichier.isEmpty()) {
             throw new ResponseStatusException(
@@ -148,6 +154,7 @@ public class DocumentService {
 
             // Création du document
             Document document = new Document();
+            document.setDeposantId(deposantId);
 
             String titre = Paths.get(nomOriginal)
                     .getFileName()

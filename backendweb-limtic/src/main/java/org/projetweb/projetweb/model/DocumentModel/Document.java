@@ -83,6 +83,13 @@ public class Document {
     @OrderBy("dateEtape ASC")
     private List<DocumentHistorique> historique = new ArrayList<>();
 
+    /**
+     * Compte qui a téléversé le document, fixé par le serveur au téléversement et jamais modifié ensuite.
+     * Un chercheur ne gère que ses documents ; null pour les documents antérieurs (visibles de l'administration seule).
+     */
+    @Column(name = "deposant_id", updatable = false)
+    private Long deposantId;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime dateCreation;
 

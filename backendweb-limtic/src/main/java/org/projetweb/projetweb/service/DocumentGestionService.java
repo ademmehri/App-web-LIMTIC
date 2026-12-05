@@ -51,13 +51,15 @@ public class DocumentGestionService {
     private final DocumentPageRepository pages;
     private final DocumentReferenceRepository references;
     private final JdbcTemplate jdbc;
+    private final AccesDocumentService acces;
 
     public DocumentGestionService(DocumentRepository documents, DocumentPageRepository pages,
-                                  DocumentReferenceRepository references, JdbcTemplate jdbc) {
+                                  DocumentReferenceRepository references, JdbcTemplate jdbc, AccesDocumentService acces) {
         this.documents = documents;
         this.pages = pages;
         this.references = references;
         this.jdbc = jdbc;
+        this.acces = acces;
     }
 
     /**
@@ -85,10 +87,11 @@ public class DocumentGestionService {
                 && (d.getDateFinEmbargo() == null || !d.getDateFinEmbargo().isAfter(java.time.LocalDateTime.now()));
     }
 
+    /** Liste paginée de l'espace de gestion : tous les documents pour le staff, ses propres documents pour un chercheur. */
     @Transactional(readOnly = true)
-    public PageDocuments page(int page, int taille) {
+    public PageDocuments page(org.projetweb.projetweb.model.Compte compte, int page, int taille) {
         if (page < 0 || taille < 1 || taille > 200) throw new IllegalArgumentException("Pagination : page ≥ 0, taille de 1 à 200.");
-        var p = documents.findAll(org.springframework.data.domain.PageRequest.of(page, taille, Sort.by(Sort.Direction.DESC, "dateCreation")));
+        var p = acces.page(compte, org.springframework.data.domain.PageRequest.of(page, taille, Sort.by(Sort.Direction.DESC, "dateCreation")));
         return new PageDocuments(p.getContent(), p.getTotalElements(), page, taille);
     }
 
