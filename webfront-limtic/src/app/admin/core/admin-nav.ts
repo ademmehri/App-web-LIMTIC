@@ -29,6 +29,7 @@ const STAFF_MENU: NavSection[] = [
       { label: 'Mastériens', icon: 'book', link: '/admin/masteriens' },
       { label: 'Cadres', icon: 'briefcase', link: '/admin/cadres' },
       { label: 'Comptes', icon: 'idCard', link: '/admin/comptes' },
+      { label: 'Établissements', icon: 'building', link: '/admin/etablissements' },
     ],
   },
   {

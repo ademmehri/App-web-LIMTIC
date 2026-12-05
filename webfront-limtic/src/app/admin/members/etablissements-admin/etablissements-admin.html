@@ -1,0 +1,51 @@
+<app-data-table id="etablissements" caption="Établissements" [rows]="rows()" [error]="error()" [columns]="columns"
+                [rowKey]="key" [rowLabel]="label" [stats]="stats()"
+                [primary]="primary" [actions]="actions" addLabel="Ajouter un établissement" [canDelete]="true"
+                [itemNames]="['établissement', 'établissements']" searchPlaceholder="Nom, université, ville…"
+                emptyTitle="Aucun établissement"
+                emptyText="Ajoutez les établissements de rattachement des membres : les fiches et l’import de données les retrouvent par leur nom."
+                exportName="etablissements" defaultSort="nom"
+                (add)="open(null)" (action)="onAction($event)" (deleteRows)="deleteMany($event)" (retry)="load()" />
+
+@if (panel(); as p) {
+  @let e = submitted() ? errors() : {};
+  <app-side-panel #side [heading]="p.item ? 'Modifier l’établissement' : 'Ajouter un établissement'" [subtitle]="p.item ? p.item.nom : ''"
+                  [dirty]="dirty()" [busy]="busy()" (closed)="panel.set(null)">
+    <form id="etablissement-form" class="bo-form" novalidate (submit)="save($event)">
+      <div class="bo-field" [class.is-invalid]="e.nom">
+        <label for="etab-nom">Nom<span class="bo-req">*</span></label>
+        <input id="etab-nom" name="nom" [(ngModel)]="f.nom" (ngModelChange)="changed()" maxlength="200"
+               [attr.aria-invalid]="!!e.nom" aria-describedby="etab-nom-h" />
+        <p [class]="e.nom ? 'bo-field__error' : 'bo-field__hint'" id="etab-nom-h">
+          {{ e.nom ?? 'Nom court tel qu’il figure dans les fichiers importés, par exemple « ISI ».' }}
+        </p>
+      </div>
+      <div class="bo-form-grid">
+        <div class="bo-field" [class.is-invalid]="e.universite">
+          <label for="etab-univ">Université</label>
+          <input id="etab-univ" name="universite" [(ngModel)]="f.universite" (ngModelChange)="changed()" maxlength="200"
+                 [attr.aria-invalid]="!!e.universite" />
+          @if (e.universite) { <p class="bo-field__error">{{ e.universite }}</p> }
+        </div>
+        <div class="bo-field" [class.is-invalid]="e.ville">
+          <label for="etab-ville">Ville</label>
+          <input id="etab-ville" name="ville" [(ngModel)]="f.ville" (ngModelChange)="changed()" maxlength="100"
+                 [attr.aria-invalid]="!!e.ville" />
+          @if (e.ville) { <p class="bo-field__error">{{ e.ville }}</p> }
+        </div>
+      </div>
+      <p class="bo-note"><app-icon name="info" [size]="16" /> Dans un fichier importé, « ISI » ou « ISI, Université de Tunis El Manar » correspondent tous deux à l’établissement « ISI ».</p>
+    </form>
+    <div panel-footer>
+      <button type="button" class="bo-btn" (click)="side.requestClose()">Annuler</button>
+      <button type="submit" form="etablissement-form" class="bo-btn bo-btn--primary" [disabled]="busy()">
+        @if (busy()) { <span class="bo-spinner" aria-hidden="true"></span> } Enregistrer
+      </button>
+    </div>
+  </app-side-panel>
+}
+
+@if (toDelete(); as t) {
+  <app-confirm-dialog heading="Supprimer cet établissement ?" [message]="'« ' + t.nom + ' » sera retiré du référentiel. Un établissement encore rattaché à des membres ne peut pas être supprimé.'"
+                      confirmLabel="Supprimer" [busy]="busy()" (confirm)="confirmDelete()" (cancel)="toDelete.set(null)" />
+}

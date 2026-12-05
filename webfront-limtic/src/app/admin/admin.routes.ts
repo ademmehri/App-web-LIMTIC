@@ -30,6 +30,8 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./members/cadres-admin/cadres-admin').then(m => m.CadresAdmin) },
       { path: 'comptes', canActivate: [staffGuard], data: { title: 'Comptes', section: 'Membres' },
         loadComponent: () => import('./members/accounts-admin/accounts-admin').then(m => m.AccountsAdmin) },
+      { path: 'etablissements', canActivate: [staffGuard], data: { title: 'Établissements', section: 'Membres' },
+        loadComponent: () => import('./members/etablissements-admin/etablissements-admin').then(m => m.EtablissementsAdmin) },
 
       // ── Production scientifique ────────────────────────────────────
       { path: 'publications', canActivate: [staffGuard], data: { title: 'Publications', section: 'Production scientifique' }, loadComponent: publications },
