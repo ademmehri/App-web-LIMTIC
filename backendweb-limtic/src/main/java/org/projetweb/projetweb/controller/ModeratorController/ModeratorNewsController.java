@@ -46,6 +46,15 @@ public class ModeratorNewsController {
         return ResponseEntity.ok(newsService.update(id, dto, acteur));
     }
 
+    /** Image de couverture (multipart, champ « image ») : l'auteur de l'actualité ou l'administration. */
+    @PostMapping(value = "/{id}/image", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
+    public News image(@PathVariable Long id, @RequestParam("image") org.springframework.web.multipart.MultipartFile image,
+            @AuthenticationPrincipal Compte acteur) {
+        propriete.verifierActualite(id, acteur);
+        return newsService.enregistrerImage(id, image);
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<Map<String, String>> delete(@PathVariable Long id,

@@ -264,6 +264,13 @@ class DroitsMockMvcTest {
         verifier(delete("/api/moderateur/projects/1"), profil, attendu);
     }
 
+    @ParameterizedTest(name = "POST image d'une actualité en {0} → {1}")
+    @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,200", "autreChercheur,403", "admin,200", "directeur,200"})
+    void imageActualite(String profil, int attendu) throws Exception {
+        verifier(multipart("/api/moderateur/news/1/image").file(new org.springframework.mock.web.MockMultipartFile(
+                "image", "couverture.png", "image/png", new byte[]{1, 2, 3})), profil, attendu);
+    }
+
     @ParameterizedTest(name = "POST valider un projet en {0} → {1}")
     @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,403", "admin,200", "directeur,200"})
     void validerProjet(String profil, int attendu) throws Exception {

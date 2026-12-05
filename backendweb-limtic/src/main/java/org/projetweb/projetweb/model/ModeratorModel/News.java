@@ -43,6 +43,29 @@ public class News {
 
     private LocalDateTime dateValidation;
 
+    /** Image de couverture (cartes et page de l'actualité), servie par GET /api/fichiers/{nom}. */
+    @Column(length = 500)
+    private String imageUrl;
+
+    /** Texte alternatif de l'image (lecteurs d'écran). */
+    @Column(length = 200)
+    private String imageAlt;
+
+    @Column(length = 200)
+    private String imageLegende;
+
+    @Column(length = 120)
+    private String imageCredit;
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    public String getImageAlt() { return imageAlt; }
+    public void setImageAlt(String imageAlt) { this.imageAlt = imageAlt; }
+    public String getImageLegende() { return imageLegende; }
+    public void setImageLegende(String imageLegende) { this.imageLegende = imageLegende; }
+    public String getImageCredit() { return imageCredit; }
+    public void setImageCredit(String imageCredit) { this.imageCredit = imageCredit; }
+
     public enum Statut { BROUILLON, EN_ATTENTE, PUBLIEE, REJETEE }
 
     private LocalDateTime createdAt; // Date de création

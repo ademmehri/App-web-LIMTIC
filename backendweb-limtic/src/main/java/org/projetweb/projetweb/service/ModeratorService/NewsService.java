@@ -10,18 +10,26 @@ import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.ModeratorModel.News;
 import org.projetweb.projetweb.repository.ModeratorRepository.NewsRepository;
 import org.projetweb.projetweb.service.ProprieteContenuService;
+import org.projetweb.projetweb.service.site.FichierSiteService;
+import org.projetweb.projetweb.service.site.FichierSiteService.TypeFichier;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class NewsService {
+
+    static final java.util.Set<TypeFichier> IMAGES = java.util.Set.of(TypeFichier.JPEG, TypeFichier.PNG, TypeFichier.WEBP);
+
+    private final FichierSiteService fichiers;
     private final NewsRepository newsRepository;
 
     private final AuditService audit;
 
-    public NewsService(NewsRepository newsRepository, AuditService audit) {
+    public NewsService(NewsRepository newsRepository, AuditService audit, FichierSiteService fichiers) {
+        this.fichiers = fichiers;
         this.newsRepository = newsRepository;
         this.audit = audit;
     }
@@ -29,7 +37,7 @@ public class NewsService {
     /** État journalisé d'une actualité (champs du formulaire). */
     static java.util.Map<String, Object> etat(News n) {
         return DonneesAudit.etat("title", n.getTitle(), "content", n.getContent(), "type", n.getType(),
-                "published", n.isPublished(), "statut", n.getStatut());
+                "published", n.isPublished(), "statut", n.getStatut(), "imageUrl", n.getImageUrl(), "imageAlt", n.getImageAlt());
     }
 
     private void journal(ActionAudit action, News n, Object avant, Object apres) {
@@ -56,6 +64,7 @@ public class NewsService {
         news.setTitle(dto.getTitle());
         news.setContent(dto.getContent());
         news.setType(News.NewsType.valueOf(dto.getType()));
+        appliquerImage(news, dto);
         news.setStatut(statutDemande(dto.isPublished(), author));
         news.setCreatedAt(LocalDateTime.now());
         news.setAuthor(author);
@@ -72,6 +81,7 @@ public class NewsService {
         news.setTitle(dto.getTitle());
         news.setContent(dto.getContent());
         news.setType(News.NewsType.valueOf(dto.getType()));
+        appliquerImage(news, dto);
         // Un chercheur qui modifie une actualité publiée la renvoie en validation.
         news.setStatut(statutDemande(dto.isPublished(), acteur));
         if (news.getStatut() != News.Statut.REJETEE) news.setMotifRejet(null);
@@ -81,6 +91,42 @@ public class NewsService {
         journal(!etaitPubliee && modifiee.isPublished() ? ActionAudit.VALIDATION : ActionAudit.MODIFICATION,
                 modifiee, avant, etat(modifiee));
         return modifiee;
+    }
+
+    /**
+     * Image déjà en place : l'adresse doit être un fichier du serveur (ou une adresse https) ; null retire l'image.
+     * L'ancien fichier est supprimé une fois la modification enregistrée.
+     */
+    void appliquerImage(News news, NewsDto dto) {
+        String url = fichiers.verifierUrl(dto.getImageUrl(), "Image");
+        String ancienne = news.getImageUrl();
+        if (ancienne != null && !ancienne.equals(url)) fichiers.supprimerApresValidation(ancienne);
+        news.setImageUrl(url);
+        news.setImageAlt(url == null ? null : court(dto.getImageAlt(), 200, "Texte alternatif"));
+        news.setImageLegende(url == null ? null : court(dto.getImageLegende(), 200, "Légende"));
+        news.setImageCredit(url == null ? null : court(dto.getImageCredit(), 120, "Crédit"));
+    }
+
+    /** Nouvelle image de couverture (JPG, PNG ou WebP, 5 Mo au plus) ; l'ancienne est supprimée. */
+    @Transactional
+    public News enregistrerImage(Long id, MultipartFile image) {
+        News news = trouver(id);
+        java.util.Map<String, Object> avant = etat(news);
+        String url = fichiers.enregistrer(image, IMAGES, 5 * FichierSiteService.MO, "Image");
+        fichiers.supprimerSiAnnulation(url);
+        if (news.getImageUrl() != null && !news.getImageUrl().equals(url)) fichiers.supprimerApresValidation(news.getImageUrl());
+        news.setImageUrl(url);
+        news.setUpdatedAt(LocalDateTime.now());
+        News modifiee = newsRepository.save(news);
+        journal(ActionAudit.MODIFICATION, modifiee, avant, etat(modifiee), "Image de couverture modifiée");
+        return modifiee;
+    }
+
+    private static String court(String s, int max, String champ) {
+        if (s == null || s.isBlank()) return null;
+        String t = s.trim();
+        if (t.length() > max) throw new IllegalArgumentException(champ + " : " + max + " caractères au plus.");
+        return t;
     }
 
     /** Validation par l'administration : l'actualité est publiée. */
