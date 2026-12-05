@@ -53,6 +53,9 @@ export interface Chercheur {
   compte: Compte;
   domaines: Domaine[];
   photoUrl?: string | null;
+  /** Circuit de validation de la fiche : seules les fiches validées (ou verrouillées) sont publiques. */
+  statutValidation?: 'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'VERROUILLE';
+  motifRejet?: string | null;
   dateCreation: string;
   dateDerniereModification: string;
 }

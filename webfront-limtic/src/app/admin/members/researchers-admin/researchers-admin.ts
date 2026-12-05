@@ -6,6 +6,8 @@ import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { Chercheur } from '../../../models/moderator.model';
 import { AdminService } from '../../../services/admin-service';
 import { MembersApi } from '../../../services/api/members-api.service';
+import { personSlug } from '../../../services/api/members.api';
+import { FormWorkflowService } from '../../../services/form-workflow.service';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { AdminStore } from '../../core/admin-store.service';
 import { MemberOptions, MemberOptionsService } from '../../core/member-options.service';
@@ -15,17 +17,22 @@ import { DataTable } from '../../ui/data-table/data-table';
 import { DtAction, DtActionEvent, DtColumn, DtFilter, DtPrimary, DtStat } from '../../ui/data-table/data-table.types';
 import { DtCell } from '../../ui/data-table/dt-cell.directive';
 import { SidePanel } from '../../ui/side-panel/side-panel';
+import { StatusPill } from '../../ui/status-pill/status-pill';
 import { MemberForm, MemberSave } from '../member-form/member-form';
 import { frDate, fullName, plural } from '../format';
 import { importLot, openImport } from '../../import/import-link';
 
 const incomplete = (c: Chercheur) => !c.domaines?.length || !c.telephone || !c.institution;
+/** Fiche visible sur le site (validée, ou verrouillée après la clôture du rapport). */
+const published = (c: Chercheur) => c.statutValidation === 'VALIDE' || c.statutValidation === 'VERROUILLE';
+const validation = (c: Chercheur) => (c.statutValidation === 'VERROUILLE' ? 'VALIDE' : c.statutValidation ?? 'BROUILLON');
+const VALIDATION_LABEL: Record<string, string> = { BROUILLON: 'Brouillon', SOUMIS: 'À valider', VALIDE: 'Validée' };
 
 /** Chercheurs permanents (GET/POST/PUT/DELETE /api/admin/chercheurs). */
 @Component({
   selector: 'app-researchers-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataTable, DtCell, Avatar, SidePanel, MemberForm, ConfirmDialog],
+  imports: [DataTable, DtCell, Avatar, SidePanel, MemberForm, ConfirmDialog, StatusPill],
   templateUrl: './researchers-admin.html',
 })
 export class ResearchersAdmin {
@@ -35,6 +42,7 @@ export class ResearchersAdmin {
   private readonly toast = inject(ToastService);
   private readonly memberOptions = inject(MemberOptionsService);
   private readonly membersApi = inject(MembersApi);
+  private readonly workflow = inject(FormWorkflowService);
   private readonly form = viewChild(MemberForm);
 
   protected readonly rows = signal<Chercheur[] | null>(null);
@@ -58,6 +66,7 @@ export class ResearchersAdmin {
     { key: 'telephone', label: 'Téléphone', value: c => c.telephone, width: 'sm' },
     { key: 'institution', label: 'Institution', value: c => c.institution },
     { key: 'axes', label: 'Axes de recherche', width: 'lg', sortable: false, value: c => (c.domaines ?? []).map(d => d.nom).join(', ') },
+    { key: 'validation', label: 'Fiche', width: 'sm', value: c => VALIDATION_LABEL[validation(c)] },
     { key: 'publications', label: 'Publications', align: 'end', width: 'xs', value: c => this.pubCount().get(c.compte.id) ?? 0 },
     { key: 'creation', label: 'Ajouté le', width: 'sm', visible: false, value: c => frDate(c.dateCreation) },
   ];
@@ -67,6 +76,8 @@ export class ResearchersAdmin {
       match: (c, v) => (c.domaines ?? []).some(d => String(d.id) === v) },
     { key: 'fiche', label: 'Fiche', options: [{ value: 'incomplete', label: 'À compléter' }, { value: 'complete', label: 'Complète' }],
       match: (c, v) => (v === 'incomplete') === incomplete(c) },
+    { key: 'validation', label: 'Statut de la fiche', options: Object.entries(VALIDATION_LABEL).map(([value, label]) => ({ value, label })),
+      match: (c, v) => validation(c) === v },
   ]);
 
   protected readonly stats = computed<DtStat[]>(() => {
@@ -82,14 +93,19 @@ export class ResearchersAdmin {
   });
 
   protected readonly primary = (c: Chercheur): DtPrimary =>
-    incomplete(c) ? { key: 'edit', label: 'Compléter', emphasis: true } : { key: 'edit', label: 'Modifier' };
+    incomplete(c) ? { key: 'edit', label: 'Compléter', emphasis: true }
+      : !published(c) ? { key: 'validate', label: 'Valider', emphasis: true }
+      : { key: 'edit', label: 'Modifier' };
   protected readonly actions: DtAction<Chercheur>[] = [
     { key: 'edit', label: 'Modifier', icon: 'edit' },
+    { key: 'validate', label: 'Valider la fiche', icon: 'check', when: c => !published(c) },
+    { key: 'view', label: 'Voir la fiche publique', icon: 'external', when: published },
     { key: 'delete', label: 'Supprimer', icon: 'trash', danger: true },
   ];
   protected readonly key = (c: Chercheur) => c.id;
   protected readonly lot = importLot;
   protected readonly label = (c: Chercheur) => fullName(c.compte);
+  protected readonly validation = validation;
 
   constructor() {
     this.load();
@@ -113,6 +129,28 @@ export class ResearchersAdmin {
   protected onAction(e: DtActionEvent<Chercheur>): void {
     if (e.key === 'edit') this.open(e.row);
     if (e.key === 'delete') this.toDelete.set(e.row);
+    if (e.key === 'validate') this.validate(e.row);
+    if (e.key === 'view') window.open(`/chercheurs/${personSlug(e.row.compte.nom, e.row.compte.prenom, e.row.id)}`, '_blank', 'noopener');
+  }
+
+  /**
+   * Soumet la fiche si elle est en brouillon, puis la valide : elle apparaît sur le site. Le back applique la règle
+   * des quatre yeux (l'auteur de la saisie ne la valide pas, sauf le directeur) : son explication est affichée,
+   * et la fiche reste « À valider » pour un autre administrateur ou le directeur.
+   */
+  private validate(c: Chercheur): void {
+    this.workflow.validate('chercheurs', c.id).subscribe({
+      next: () => {
+        this.toast.success(`Fiche de ${fullName(c.compte)} validée : elle apparaît sur le site.`);
+        this.refreshLists();
+        this.load();
+      },
+      error: err => {
+        const message = (err as { error?: { message?: string } } | null)?.error?.message;
+        this.toast.error(message || httpErrorMessage(err, 'La validation de la fiche a échoué.'));
+        this.load();
+      },
+    });
   }
 
   protected open(item: Chercheur | null): void {

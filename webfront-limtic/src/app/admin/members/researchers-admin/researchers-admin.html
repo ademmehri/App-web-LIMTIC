@@ -12,6 +12,7 @@
       <span class="dt-person__text"><strong>{{ label(c) }}</strong><span>{{ c.compte.email }}</span></span>
     </span>
   </ng-template>
+  <ng-template dtCell="validation" let-c><app-status-pill [status]="validation(c)" /></ng-template>
   <ng-template dtCell="axes" let-c>
     <span class="dt-tags">
       @for (d of c.domaines; track d.id) { <span class="bo-pill bo-pill--plain bo-pill--teal">{{ d.nom }}</span> }
