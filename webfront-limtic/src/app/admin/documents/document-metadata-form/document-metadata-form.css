@@ -1,4 +1,5 @@
-:host { display: grid; gap: 4px; }
+/* Le formulaire s'adapte à la largeur de sa colonne (à côté de l'aperçu PDF), pas à celle de l'écran. */
+:host { display: grid; gap: 4px; min-width: 0; container-type: inline-size; }
 
 .sec { display: grid; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--bo-line); scroll-margin-top: 96px; }
 .sec:first-child { padding-top: 4px; }
@@ -11,10 +12,11 @@
 .mf-title { min-height: 0; font-size: 15px; font-weight: 600; }
 .bo-field textarea[readonly], .bo-field input[readonly], .bo-field select:disabled { background: var(--bo-bg); color: var(--limtic-text-muted); cursor: default; }
 
-.grid-3 { display: grid; grid-template-columns: 110px 150px minmax(0, 1fr); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: minmax(0, 110px) minmax(0, 150px) minmax(0, 1fr); gap: 12px; }
+.grid-3 > * { min-width: 0; }
 
 .doi__row { position: relative; display: flex; align-items: center; }
-.doi__row input { padding-right: 44px; }
+.doi__row input { min-width: 0; padding-right: 44px; }
 .doi__check {
   position: absolute;
   right: 6px;
@@ -55,16 +57,19 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
-  padding: 0 4px 0 10px;
+  min-height: 28px;
+  padding: 2px 4px 2px 10px;
   border: 1px solid var(--bo-line);
   border-radius: var(--radius-pill);
   background: var(--limtic-white);
+  max-width: 100%;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .kw.is-readonly .kw__chip { padding-right: 10px; }
 .kw__chip button {
   display: grid;
+  flex: none;
   place-items: center;
   width: 20px;
   height: 20px;
@@ -75,10 +80,10 @@
   cursor: pointer;
 }
 .kw__chip button:hover { background: var(--bo-hover); color: var(--limtic-text); }
-.kw input { flex: 1; min-width: 160px; height: 28px; border: 0; background: none; font: inherit; font-size: 14px; }
+.kw input { flex: 1; min-width: min(160px, 100%); height: 28px; border: 0; background: none; font: inherit; font-size: 14px; }
 .kw input:focus { outline: none; }
 
-@media (max-width: 560px) {
+@container (max-width: 520px) {
   .grid-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .doi { grid-column: 1 / -1; }
 }
