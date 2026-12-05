@@ -44,15 +44,26 @@ export class LabPeople {
     return this.cache$;
   }
 
-  /** Rapprochement « Prénom Nom » ou « Nom Prénom », sans accents ni casse. */
+  /**
+   * Rapprochement sans accents ni casse, quel que soit l'ordre (« Prénom Nom » ou « Nom Prénom »). L'affiliation
+   * entre parenthèses et les appels de note sont ignorés : « Karim Methlouthi (LIMTIC)¹ » est reconnu.
+   * À défaut, l'initiale du prénom suivie du nom (« S. Belkadhi ») suffit si un seul membre correspond.
+   */
   static match(author: string, people: LabPerson[]): LabPerson | null {
-    const n = normName(author);
-    if (!n) return null;
-    return people.find(p => {
-      const full = normName(p.name);
-      const parts = full.split(' ');
-      const inverse = [...parts.slice(1), parts[0]].join(' ');
-      return n === full || n === inverse;
-    }) ?? null;
+    const words = normName(author.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')).split(' ').filter(Boolean);
+    if (!words.length) return null;
+    const key = [...words].sort().join(' ');
+    const exact = people.find(p => normName(p.name).split(' ').sort().join(' ') === key);
+    if (exact) return exact;
+
+    const initials = words.filter(w => w.length === 1);
+    const rest = words.filter(w => w.length > 1);
+    if (!initials.length || !rest.length) return null;
+    const candidates = people.filter(p => {
+      const parts = normName(p.name).split(' ');
+      return rest.every(w => parts.includes(w))
+        && initials.every(i => parts.some(part => !rest.includes(part) && part.startsWith(i)));
+    });
+    return candidates.length === 1 ? candidates[0] : null;
   }
 }

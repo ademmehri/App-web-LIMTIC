@@ -46,8 +46,37 @@ export function displayTitle(d: DocumentDto): string {
   return d.titre?.trim() || d.fichiers[0]?.nomOriginal || `Document ${d.id}`;
 }
 
+/**
+ * Liste d'auteurs extraite ou enregistrée. S'il y a des points-virgules (format d'enregistrement), des barres
+ * ou des retours à la ligne, on ne coupe que sur eux : « Nom, Prénom » reste un seul auteur. Sinon on coupe
+ * sur les virgules, « et », « and » et « & », jamais à l'intérieur des parenthèses : « Karim Methlouthi
+ * (LIMTIC, Tunis) » reste un seul auteur.
+ */
 export function splitAuthors(raw: string | null): string[] {
-  return (raw ?? '').split(/\s*(?:;|\n|\|)\s*/).map(s => s.trim()).filter(Boolean);
+  const text = (raw ?? '').trim();
+  if (!text) return [];
+  const strong = /[;|\n]/.test(text);
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '(' || c === '[') depth++;
+    else if ((c === ')' || c === ']') && depth > 0) depth--;
+    if (depth === 0) {
+      const sep = strong ? c === ';' || c === '|' || c === '\n' : c === ',' || c === '&';
+      const word = strong ? null : /^\s+(?:et|and)\s+/i.exec(text.slice(i));
+      if (sep || word) {
+        out.push(cur);
+        cur = '';
+        if (word) i += word[0].length - 1;
+        continue;
+      }
+    }
+    cur += c;
+  }
+  out.push(cur);
+  return out.map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
 export function splitKeywords(raw: string | null): string[] {
