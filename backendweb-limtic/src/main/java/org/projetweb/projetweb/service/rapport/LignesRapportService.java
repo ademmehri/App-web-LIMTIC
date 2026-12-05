@@ -545,6 +545,7 @@ public class LignesRapportService {
         LocalDate debut = LocalDate.of(annee, 1, 1), fin = LocalDate.of(annee, 12, 31);
         Map<Long, Project> parId = new LinkedHashMap<>();
         for (Project p : em.createQuery("select p from Project p order by p.id", Project.class).getResultList()) {
+            if (!p.estPublie()) continue; // en attente de validation ou rejeté
             if (p.getStartDate() == null || p.getStartDate().isAfter(fin)) continue;
             if (p.getEndDate() != null && p.getEndDate().isBefore(debut)) continue;
             parId.put(p.getId(), p);

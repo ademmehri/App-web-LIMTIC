@@ -10,9 +10,12 @@ import org.projetweb.projetweb.dto.ModeratorDto.ProjectDto;
 import org.projetweb.projetweb.model.ModeratorModel.Project;
 import org.projetweb.projetweb.model.ModeratorModel.ProjetMembre;
 import org.projetweb.projetweb.model.ModeratorModel.ProjetPartenaire;
+import org.projetweb.projetweb.model.Compte;
+import org.projetweb.projetweb.model.enums.StatutValidation;
 import org.projetweb.projetweb.repository.ChercheurRepository;
 import org.projetweb.projetweb.repository.DoctorantRepository;
 import org.projetweb.projetweb.repository.ModeratorRepository.ProjectRepository;
+import org.projetweb.projetweb.service.ProprieteContenuService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,32 +53,52 @@ public class ProjectService {
                 "acronyme", p.getAcronyme(), "programme", p.getProgramme(), "budget", p.getBudget(),
                 "coordinateurId", p.getCoordinateurId(), "partenaires", p.getPartenaires().stream()
                         .map(x -> x.getEtablissement() + (x.getPays() == null ? "" : " (" + x.getPays() + ")")).toList(),
-                "membres", p.getMembres().stream().map(m -> m.getPrenom() + " " + m.getNom()).toList());
+                "membres", p.getMembres().stream().map(m -> m.getPrenom() + " " + m.getNom()).toList(),
+                "statutValidation", p.getStatutValidation());
     }
 
     private void journal(ActionAudit action, Project p, Object avant, Object apres) {
         audit.enregistrer(EvenementAudit.de(action, TypeAudit.PROJET, p.getId(), p.getTitle()).avant(avant).apres(apres));
     }
 
+    /**
+     * Création. Un projet créé par l'administration ou la direction est publié tout de suite ; créé par un
+     * chercheur, il est soumis à la validation de l'administration et ne peut pas être mis en avant.
+     */
     @Transactional
-    public Project create(ProjectDto dto, org.projetweb.projetweb.model.Compte auteur) {
+    public Project create(ProjectDto dto, Compte auteur) {
         Project project = new Project();
         project.setAuteurId(auteur == null ? null : auteur.getId());
 
         appliquer(project, dto);
+        if (ProprieteContenuService.estStaff(auteur)) {
+            project.setStatutValidation(StatutValidation.VALIDE);
+        } else {
+            project.setStatutValidation(StatutValidation.SOUMIS);
+            project.setFeatured(false);
+        }
 
         Project cree = projectRepository.save(project);
         journal(ActionAudit.CREATION, cree, null, etat(cree));
         return cree;
     }
 
+    /**
+     * Modification. Par un chercheur : le projet repasse à la validation de l'administration (il quitte le site
+     * public jusqu'à la nouvelle validation) et sa mise en avant sur l'accueil reste celle choisie par l'administration.
+     */
     @Transactional
-    public Project update(Long id, ProjectDto dto) {
-        Project project = projectRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Project not found"));
+    public Project update(Long id, ProjectDto dto, Compte acteur) {
+        Project project = trouver(id);
         java.util.Map<String, Object> avant = etat(project);
+        boolean featured = project.isFeatured();
 
         appliquer(project, dto);
+        if (!ProprieteContenuService.estStaff(acteur)) {
+            project.setFeatured(featured);
+            project.setStatutValidation(StatutValidation.SOUMIS);
+            project.setMotifRejet(null);
+        }
 
         Project modifie = projectRepository.save(project);
         journal(ActionAudit.MODIFICATION, modifie, avant, etat(modifie));
@@ -168,11 +191,49 @@ public class ProjectService {
         if (p != null) journal(ActionAudit.SUPPRESSION, p, etat(p), null);
     }
 
-    public List<Project> findAll() {
-        return projectRepository.findAll();
+    /** Validation par l'administration : le projet est publié. */
+    @Transactional
+    public Project valider(Long id) {
+        Project p = trouver(id);
+        if (p.estPublie()) throw new IllegalArgumentException("Ce projet est déjà validé.");
+        p.setStatutValidation(StatutValidation.VALIDE);
+        p.setMotifRejet(null);
+        Project valide = projectRepository.save(p);
+        journal(ActionAudit.VALIDATION, valide, null, etat(valide));
+        return valide;
     }
 
+    /** Rejet par l'administration : le projet repasse en brouillon, avec le motif communiqué à son auteur. */
+    @Transactional
+    public Project rejeter(Long id, String motif) {
+        if (motif == null || motif.isBlank()) throw new IllegalArgumentException("Indiquez le motif du rejet.");
+        if (motif.trim().length() > 500) throw new IllegalArgumentException("Le motif du rejet ne doit pas dépasser 500 caractères.");
+        Project p = trouver(id);
+        if (p.getStatutValidation() != StatutValidation.SOUMIS) throw new IllegalArgumentException("Seul un projet en attente de validation peut être rejeté.");
+        p.setStatutValidation(StatutValidation.BROUILLON);
+        p.setMotifRejet(motif.trim());
+        Project rejete = projectRepository.save(p);
+        journal(ActionAudit.REJET, rejete, null, java.util.Map.of("motif", rejete.getMotifRejet()));
+        return rejete;
+    }
+
+    public Project trouver(Long id) {
+        return projectRepository.findById(id)
+                .orElseThrow(() -> new org.projetweb.projetweb.exception.ResourceNotFoundException("Projet introuvable : " + id + "."));
+    }
+
+    /** Projets publiés (site public). */
+    public List<Project> findAll() {
+        return projectRepository.findAll().stream().filter(Project::estPublie).toList();
+    }
+
+    /** Projets publiés mis en avant sur l'accueil. */
     public List<Project> findFeatured() {
-        return projectRepository.findByFeaturedTrue();
+        return projectRepository.findByFeaturedTrue().stream().filter(Project::estPublie).toList();
+    }
+
+    /** Tous les projets, y compris ceux en attente de validation ou rejetés (espace membres). */
+    public List<Project> findAllGestion() {
+        return projectRepository.findAll();
     }
 }

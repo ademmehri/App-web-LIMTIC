@@ -264,6 +264,26 @@ class DroitsMockMvcTest {
         verifier(delete("/api/moderateur/projects/1"), profil, attendu);
     }
 
+    @ParameterizedTest(name = "POST valider un projet en {0} → {1}")
+    @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,403", "admin,200", "directeur,200"})
+    void validerProjet(String profil, int attendu) throws Exception {
+        verifier(post("/api/moderateur/projects/1/valider"), profil, attendu);
+    }
+
+    @ParameterizedTest(name = "POST rejeter un projet en {0} → {1}")
+    @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,403", "admin,200", "directeur,200"})
+    void rejeterProjet(String profil, int attendu) throws Exception {
+        verifier(post("/api/moderateur/projects/1/rejeter").contentType(MediaType.APPLICATION_JSON).content("""
+                {"motif":"Budget à préciser"}
+                """), profil, attendu);
+    }
+
+    @ParameterizedTest(name = "GET projets de l'espace membres en {0} → {1}")
+    @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,200", "admin,200", "directeur,200"})
+    void projetsEspaceMembres(String profil, int attendu) throws Exception {
+        verifier(get("/api/moderateur/projects/gestion"), profil, attendu);
+    }
+
     @ParameterizedTest(name = "PUT événement en {0} → {1}")
     @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,200", "autreChercheur,403", "admin,200", "directeur,200"})
     void modifierEvenement(String profil, int attendu) throws Exception {

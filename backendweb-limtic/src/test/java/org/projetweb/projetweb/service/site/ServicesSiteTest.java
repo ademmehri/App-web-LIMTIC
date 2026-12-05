@@ -224,7 +224,7 @@ class ServicesSiteTest {
         PublicationRepository publications = mock(PublicationRepository.class);
         when(publications.countByStatut(StatutPublication.PUBLIEE)).thenReturn(5L);
         ProjectRepository projets = mock(ProjectRepository.class);
-        when(projets.count()).thenReturn(2L);
+        when(projets.countPublies()).thenReturn(2L);
         TheseRepository theses = mock(TheseRepository.class);
         when(theses.findAll()).thenReturn(List.of());
         DomaineRepository axes = mock(DomaineRepository.class);

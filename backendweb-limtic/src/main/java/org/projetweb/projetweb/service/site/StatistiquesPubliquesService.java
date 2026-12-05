@@ -79,7 +79,7 @@ public class StatistiquesPubliquesService {
         long axes = domaineRepository.count();
 
         return new StatistiquesPubliquesDto(
-                chercheurs, doctorants, publications, projectRepository.count(),
+                chercheurs, doctorants, publications, projectRepository.countPublies(),
                 soutenances.isEmpty() ? null : (long) soutenances.size(),
                 axes == 0 ? null : axes,
                 null);

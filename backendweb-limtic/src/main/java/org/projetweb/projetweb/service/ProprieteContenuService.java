@@ -12,6 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -59,6 +60,30 @@ public class ProprieteContenuService {
             if (acteur != null && !estStaff(acteur) && participe(p, acteur, false)) return;
             verifier(acteur, p.getAuteurId(), "projets");
         });
+    }
+
+    /**
+     * Renseigne {@code modifiable} pour l'espace membres et retire ce que le compte ne doit pas voir : un chercheur
+     * voit les projets publiés et ceux qu'il peut modifier (auteur, coordinateur, membre de l'équipe), validés ou non.
+     */
+    public List<Project> projetsVisibles(List<Project> projets, Compte acteur) {
+        boolean staff = estStaff(acteur);
+        Long fiche = staff || acteur == null ? null
+                : chercheurRepository.findByCompteId(acteur.getId()).map(c -> c.getId()).orElse(null);
+        List<Project> visibles = new java.util.ArrayList<>();
+        for (Project p : projets) {
+            boolean modifiable = staff || (acteur != null && (Objects.equals(p.getAuteurId(), acteur.getId()) || dansLEquipe(p, fiche)));
+            if (!modifiable && !p.estPublie()) continue;
+            p.setModifiable(modifiable);
+            visibles.add(p);
+        }
+        return visibles;
+    }
+
+    private static boolean dansLEquipe(Project p, Long fiche) {
+        if (fiche == null) return false;
+        return fiche.equals(p.getCoordinateurId()) || p.getMembres().stream()
+                .anyMatch(m -> "CHERCHEUR".equals(m.getType()) && fiche.equals(m.getRefId()));
     }
 
     /** Le compte est le coordinateur du projet (ou, si {@code membres}, un chercheur de l'équipe). */

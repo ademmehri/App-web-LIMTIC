@@ -42,7 +42,7 @@ public class ModeratorProjectController {
             @Valid @RequestBody ProjectDto dto,
             @AuthenticationPrincipal Compte acteur) {
         propriete.verifierProjet(id, acteur);
-        return ResponseEntity.ok(projectService.update(id, dto));
+        return ResponseEntity.ok(projectService.update(id, dto, acteur));
     }
 
     @DeleteMapping("/{id}")
@@ -57,6 +57,36 @@ public class ModeratorProjectController {
         response.put("status", "success");
 
         return ResponseEntity.ok(response);
+    }
+
+    /** Espace membres : tous les projets pour le staff ; pour un chercheur, les publiés et les siens. */
+    @GetMapping("/gestion")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
+    public List<Project> gestion(@AuthenticationPrincipal Compte acteur) {
+        return propriete.projetsVisibles(projectService.findAllGestion(), acteur);
+    }
+
+    /** Fiche d'un projet dans l'espace membres (un projet non validé n'est visible que de ceux qui peuvent le modifier). */
+    @GetMapping("/{id:\\d+}")
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
+    public Project detail(@PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
+        List<Project> visible = propriete.projetsVisibles(List.of(projectService.trouver(id)), acteur);
+        if (visible.isEmpty()) throw new org.projetweb.projetweb.exception.ResourceNotFoundException("Projet introuvable : " + id + ".");
+        return visible.get(0);
+    }
+
+    /** Validation par l'administration (ou la direction) : le projet est publié sur le site. */
+    @PostMapping("/{id}/valider")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Project valider(@PathVariable Long id) {
+        return projectService.valider(id);
+    }
+
+    /** Rejet avec motif : le projet repasse en brouillon, son auteur le corrige puis l'enregistre pour le soumettre à nouveau. */
+    @PostMapping("/{id}/rejeter")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Project rejeter(@PathVariable Long id, @RequestBody(required = false) Map<String, String> corps) {
+        return projectService.rejeter(id, corps == null ? null : corps.get("motif"));
     }
 
     @GetMapping

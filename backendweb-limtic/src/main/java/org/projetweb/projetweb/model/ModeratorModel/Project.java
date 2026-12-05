@@ -2,6 +2,7 @@
 package org.projetweb.projetweb.model.ModeratorModel;
 
 import jakarta.persistence.*;
+import org.projetweb.projetweb.model.enums.StatutValidation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -76,8 +77,36 @@ public class Project {
     @OrderColumn(name = "position")
     private List<ProjetMembre> membres = new ArrayList<>();
 
+    /**
+     * Validation par l'administration : un projet créé ou modifié par un chercheur est SOUMIS, rejeté il repasse
+     * en BROUILLON (avec un motif), validé il est VALIDE. Null pour les projets antérieurs : ils restent publiés.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut_validation", length = 20)
+    private StatutValidation statutValidation;
+
+    @Column(name = "motif_rejet", length = 500)
+    private String motifRejet;
+
+    /** Le compte connecté peut modifier ce projet (renseigné pour l'espace membres, absent en public). */
+    @Transient
+    private Boolean modifiable;
+
     public Project() {
     }
+
+    /** Visible sur le site public, l'accueil, les statistiques et le rapport. */
+    public boolean estPublie() {
+        return statutValidation == null || statutValidation == StatutValidation.VALIDE
+                || statutValidation == StatutValidation.VERROUILLE;
+    }
+
+    public StatutValidation getStatutValidation() { return statutValidation; }
+    public void setStatutValidation(StatutValidation statutValidation) { this.statutValidation = statutValidation; }
+    public String getMotifRejet() { return motifRejet; }
+    public void setMotifRejet(String motifRejet) { this.motifRejet = motifRejet; }
+    public Boolean getModifiable() { return modifiable; }
+    public void setModifiable(Boolean modifiable) { this.modifiable = modifiable; }
 
     // Getters and setters
 
