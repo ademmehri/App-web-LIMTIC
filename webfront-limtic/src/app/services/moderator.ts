@@ -36,6 +36,12 @@ export class ModeratorService {
   updateNews(id: number, dto: NewsDto): Observable<News> {
     return this.http.put<News>(`${this.NEWS}/${id}`, dto);
   }
+  /** POST /api/moderateur/news/{id}/image (multipart « image ») : image de couverture. */
+  uploadNewsImage(id: number, image: File): Observable<News> {
+    const form = new FormData();
+    form.append('image', image);
+    return this.http.post<News>(`${this.NEWS}/${id}/image`, form);
+  }
   /** PUT /api/moderateur/news/{id}/valider (administration) */
   validateNews(id: number): Observable<News> {
     return this.http.put<News>(`${this.NEWS}/${id}/valider`, {});

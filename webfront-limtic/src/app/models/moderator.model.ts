@@ -28,6 +28,11 @@ export interface News {
   authorNom?: string;
   authorPrenom?: string;
   createdAt?: string;
+  /** Image de couverture (servie par /api/fichiers/…). */
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  imageLegende?: string | null;
+  imageCredit?: string | null;
 }
 
 // ── DTOs (request bodies) ─────────────────────────────────────────────────────
@@ -44,6 +49,11 @@ export interface NewsDto {
   content: string;
   type: NewsType;
   published: boolean;
+  /** Image déjà en place (null : retirée) ; un nouveau fichier est envoyé ensuite par POST …/{id}/image. */
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  imageLegende?: string | null;
+  imageCredit?: string | null;
 }
 
 export interface Chercheur {

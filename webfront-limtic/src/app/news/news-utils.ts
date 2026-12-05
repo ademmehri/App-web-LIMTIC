@@ -194,7 +194,7 @@ export function fromLegacy(n: News): NewsItem {
     categorie: TYPE_TO_CATEGORY.get(n.type) ?? null,
     axe: null,
     elementLie: null,
-    image: null,
+    image: n.imageUrl ? { url: n.imageUrl, alt: n.imageAlt ?? '', legende: n.imageLegende ?? null, credit: n.imageCredit ?? null } : null,
     auteur: n.author || n.authorNom || n.authorPrenom
       ? { slug: null, prenom: n.author?.prenom ?? n.authorPrenom ?? '', nom: n.author?.nom ?? n.authorNom ?? '', grade: null, photoUrl: null }
       : null,
@@ -214,6 +214,11 @@ export function toLegacyDto(d: NewsDraft): NewsDto {
     type: (TYPE_TO_CATEGORY.has(d.categorie) ? d.categorie : 'ACTUALITY') as NewsType,
     // « Publier » (administration) ou « Soumettre » (chercheur) : le back décide (PUBLIEE ou EN_ATTENTE).
     published: d.statut === 'PUBLIEE' || d.statut === 'EN_ATTENTE',
+    // Image déjà enregistrée : conservée (une adresse vide ou un aperçu local n'est pas envoyé).
+    imageUrl: d.image?.url && !d.image.url.startsWith('blob:') ? d.image.url : null,
+    imageAlt: d.image?.alt.trim() || null,
+    imageLegende: d.image?.legende?.trim() || null,
+    imageCredit: d.image?.credit?.trim() || null,
   };
 }
 

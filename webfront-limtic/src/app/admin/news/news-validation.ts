@@ -9,7 +9,7 @@ export const FIELD_ORDER: NewsField[] = ['titre', 'slug', 'categorie', 'chapeau'
 
 /**
  * Erreurs du formulaire. Un brouillon n'exige qu'un titre ; la publication exige tous les champs
- * obligatoires. `rich` : champs absents de l'ancien modèle (slug, chapeau, image) ignorés sinon.
+ * obligatoires. `rich` : champs absents de l'ancien modèle (slug, chapeau) ignorés sinon.
  */
 export function newsErrors(d: NewsDraft, opts: { rich: boolean; publish: boolean; now?: Date }): Partial<Record<NewsField, string>> {
   const e: Partial<Record<NewsField, string>> = {};
@@ -21,7 +21,7 @@ export function newsErrors(d: NewsDraft, opts: { rich: boolean; publish: boolean
     e.slug = 'Lettres minuscules sans accent, chiffres et tirets uniquement.';
   }
   if (opts.rich && d.chapeau.trim().length > LEAD_MAX) e.chapeau = `Le chapeau dépasse ${LEAD_MAX} caractères.`;
-  if (opts.rich && d.image && !d.image.alt.trim()) e.imageAlt = 'Décrivez l’image pour les personnes qui ne la voient pas.';
+  if (d.image && !d.image.alt.trim()) e.imageAlt = 'Décrivez l’image pour les personnes qui ne la voient pas.';
 
   if (!opts.publish) return e;
 

@@ -98,8 +98,7 @@
         </div>
       </fieldset>
 
-      @if (rich) {
-        <!-- ── Image de couverture ── -->
+        <!-- ── Image de couverture (acceptée par tous les modèles du back) ── -->
         <fieldset class="group">
           <legend class="group__title">Image de couverture</legend>
           @if (d.image) {
@@ -136,6 +135,7 @@
           }
         </fieldset>
 
+      @if (rich) {
         <!-- ── Liens ── -->
         <fieldset class="group">
           <legend class="group__title">Liens</legend>

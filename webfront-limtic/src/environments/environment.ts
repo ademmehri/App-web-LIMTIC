@@ -57,6 +57,8 @@ export const environment = {
    * Prioritaire sur `useMocks`.
    */
   moderatorProjectsApi: true,
+  /** Actualités : /api/moderateur/news (liste, image de couverture, validation). Prioritaire sur `useMocks`. */
+  moderatorNewsApi: true,
   useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
-import { Observable, catchError, delay, finalize, from, map, of, shareReplay } from 'rxjs';
+import { Observable, catchError, delay, finalize, from, map, of, shareReplay, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
@@ -43,8 +43,11 @@ export class NewsService {
   private readonly api = `${environment.apiUrl}/actualites`;
   private readonly adminApi = `${environment.apiUrl}/admin/actualites`;
 
-  /** Le back accepte-t-il les champs enrichis (slug, chapeau, image, statut, liens…) ? */
-  readonly richFields = environment.useMocks || environment.newsApi;
+  /** Données fictives : `useMocks`, sauf si les actualités passent par le vrai back (`moderatorNewsApi`). */
+  private readonly mocks = environment.useMocks && !environment.moderatorNewsApi;
+
+  /** Le back accepte-t-il les champs enrichis (slug, chapeau, statut, liens…) ? L'image est acceptée partout. */
+  readonly richFields = this.mocks || environment.newsApi;
 
   private legacy$: Observable<NewsItem[]> | null = null;
 
@@ -115,7 +118,7 @@ export class NewsService {
    */
   save(draft: NewsDraft, image: File | null): Observable<NewsItem> {
     const clean = { ...draft, contenu: sanitizeArticle(draft.contenu) };
-    if (environment.useMocks) {
+    if (this.mocks) {
       const url = image && typeof URL !== 'undefined' ? URL.createObjectURL(image) : null;
       return this.fromMock(m => m.mockNewsSave(clean, url))!;
     }
@@ -123,7 +126,11 @@ export class NewsService {
     if (!environment.newsApi) {
       const dto = toLegacyDto(clean);
       const req$ = clean.id ? this.moderator.updateNews(clean.id, dto) : this.moderator.createNews(dto);
-      return req$.pipe(map(fromLegacy));
+      // Nouvelle image : envoyée une fois l'actualité enregistrée (il faut son identifiant).
+      return req$.pipe(
+        switchMap(saved => (image ? this.moderator.uploadNewsImage(saved.id, image) : of(saved))),
+        map(fromLegacy),
+      );
     }
     const form = new FormData();
     form.append('donnees', new Blob([JSON.stringify(clean)], { type: 'application/json' }));
@@ -194,7 +201,7 @@ export class NewsService {
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (!this.mocks) return null;
     const done = this.pending.add();
     return from(import('../mocks/news.mock')).pipe(map(pick), delay(this.isServer ? 0 : 250), finalize(done));
   }

@@ -3,13 +3,15 @@ import { IMAGE_LOADER, ImageLoaderConfig, NgOptimizedImage } from '@angular/comm
 import { Icon } from '../../shared/icon/icon';
 
 const HAS_EXTENSION = /\.(webp|jpe?g|png|avif)(\?.*)?$/i;
+/** Adresse servie telle quelle : serveur (http/https), aperçu d'un fichier choisi (blob:) ou image intégrée (data:). */
+const DIRECT = /^(https?|blob|data):/;
 
 /**
  * Images d'axe en deux tailles : `assets/images/axes/{nom}` donne
- * `{nom}-800.webp` et `{nom}-1600.webp`. Une URL complète (administration) est servie telle quelle.
+ * `{nom}-800.webp` et `{nom}-1600.webp`. Une URL complète (administration, aperçu `blob:`) est servie telle quelle.
  */
 export function axisImageLoader({ src, width }: ImageLoaderConfig): string {
-  if (HAS_EXTENSION.test(src) || /^https?:/.test(src)) return src;
+  if (HAS_EXTENSION.test(src) || DIRECT.test(src)) return src;
   return `${src}-${width && width <= 800 ? 800 : 1600}.webp`;
 }
 
@@ -51,6 +53,6 @@ export class AxisImage {
   protected readonly showImage = computed(() => !!this.src() && !this.failed());
   protected readonly fixed = computed(() => {
     const s = this.src() ?? '';
-    return HAS_EXTENSION.test(s) || /^https?:/.test(s);
+    return HAS_EXTENSION.test(s) || DIRECT.test(s);
   });
 }
