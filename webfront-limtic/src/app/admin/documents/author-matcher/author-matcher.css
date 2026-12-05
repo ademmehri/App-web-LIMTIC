@@ -1,7 +1,10 @@
-:host { display: grid; gap: 6px; }
+/* Rien ne doit élargir le champ : un nom trop long est coupé par des points de suspension. */
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 
 .box {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 8px;
   padding: 8px;
   border: 1px solid transparent;
@@ -18,11 +21,12 @@
 .box.is-invalid { border-color: var(--limtic-danger); background: var(--limtic-white); }
 .box.is-readonly { background: var(--bo-bg); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chips { display: flex; min-width: 0; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   max-width: 100%;
   height: 32px;
   padding: 0 6px 0 12px;
@@ -33,7 +37,7 @@
   font-weight: 550;
 }
 .chip.is-known { padding-left: 4px; border: 1px solid #CFE3C7; background: var(--limtic-green-soft); }
-.chip__name { overflow: hidden; color: var(--limtic-text); white-space: nowrap; text-overflow: ellipsis; text-decoration: none; }
+.chip__name { min-width: 0; overflow: hidden; color: var(--limtic-text); white-space: nowrap; text-overflow: ellipsis; text-decoration: none; }
 a.chip__name:hover { color: var(--limtic-green-ink); text-decoration: underline; text-underline-offset: 2px; }
 .chip__remove {
   display: grid;
@@ -49,7 +53,7 @@ a.chip__name:hover { color: var(--limtic-green-ink); text-decoration: underline;
 }
 .chip__remove:hover { background: rgb(var(--limtic-dark-rgb) / 0.08); color: var(--limtic-text); }
 
-.combo { position: relative; }
+.combo { position: relative; min-width: 0; }
 .combo__input {
   width: 100%;
   height: 32px;

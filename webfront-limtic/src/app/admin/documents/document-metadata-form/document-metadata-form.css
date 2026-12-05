@@ -1,7 +1,10 @@
 /* Le formulaire s'adapte à la largeur de sa colonne (à côté de l'aperçu PDF), pas à celle de l'écran. */
-:host { display: grid; gap: 4px; min-width: 0; container-type: inline-size; }
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; container-type: inline-size; }
 
-.sec { display: grid; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--bo-line); scroll-margin-top: 96px; }
+.sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--bo-line); scroll-margin-top: 96px; }
+/* Une ligne de grille ne s'élargit jamais à la largeur de son contenu le plus long. */
+.sec > *, .bo-field > * { min-width: 0; }
+.bo-field { grid-template-columns: minmax(0, 1fr); }
 .sec:first-child { padding-top: 4px; }
 .sec:last-child { border-bottom: 0; }
 .sec:focus { outline: none; }
