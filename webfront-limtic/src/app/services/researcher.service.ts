@@ -32,6 +32,15 @@ export class ResearcherService {
   private readonly status = inject(ResponseStatus);
   private readonly real = environment.membersApi;
 
+  /**
+   * Chercheurs proposables dans l'espace membres (encadrants, auteurs, intervenants) : tous, fiche validée ou non
+   * (GET /api/membres/chercheurs). Hors API des membres, même liste que `list()`.
+   */
+  listForMembers(): Observable<ResearcherSummary[]> {
+    if (this.real) return this.api.chercheursDuLabo().pipe(map(list => list.map(toResearcherSummary)));
+    return this.list();
+  }
+
   /** GET /api/public/chercheurs — le filtrage se fait côté client (effectif réduit). */
   list(): Observable<ResearcherSummary[]> {
     if (this.real) return this.api.chercheurs().pipe(map(list => list.map(toResearcherSummary)));

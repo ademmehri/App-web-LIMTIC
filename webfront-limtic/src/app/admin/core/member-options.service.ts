@@ -30,7 +30,12 @@ export class MemberOptionsService {
 
   load(): Observable<MemberOptions> {
     this.cache$ ??= forkJoin({
-      researchers: this.researchers.list().pipe(catchError(() => of([] as ResearcherSummary[]))),
+      // Tous les chercheurs, même ceux dont la fiche n'est pas encore validée (sinon aucun encadrant à choisir
+      // tant que les fiches sont en brouillon) ; à défaut, la liste publique.
+      researchers: this.researchers.listForMembers().pipe(
+        catchError(() => this.researchers.list()),
+        catchError(() => of([] as ResearcherSummary[])),
+      ),
       domaines: this.admin.getDomaines().pipe(catchError(() => of([] as Domaine[]))),
     }).pipe(
       map(({ researchers, domaines }) => {

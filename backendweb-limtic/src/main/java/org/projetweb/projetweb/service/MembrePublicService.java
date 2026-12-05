@@ -56,6 +56,18 @@ public class MembrePublicService {
                 .toList();
     }
 
+    /**
+     * Tous les chercheurs, quel que soit le statut de leur fiche : listes de choix de l'espace membres (directeur de
+     * thèse, encadrant, auteur, intervenant). Une fiche encore en brouillon n'est pas publique, mais son chercheur
+     * peut déjà encadrer. Même format que la liste publique, triée de la même façon.
+     */
+    public List<ChercheurListeDto> listerChercheursDuLabo() {
+        return chercheurRepository.findAll().stream()
+                .sorted(Comparator.comparing((Chercheur c) -> nomTri(c), String.CASE_INSENSITIVE_ORDER))
+                .map(this::versListe)
+                .toList();
+    }
+
     public ChercheurDetailDto detailChercheur(Long id) {
         Chercheur c = chercheurRepository.findById(id).filter(MembrePublicService::publique)
                 .orElseThrow(() -> new ResourceNotFoundException("Chercheur", id));

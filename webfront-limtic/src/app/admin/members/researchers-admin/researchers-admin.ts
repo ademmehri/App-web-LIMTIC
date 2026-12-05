@@ -5,6 +5,7 @@ import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { Chercheur } from '../../../models/moderator.model';
 import { AdminService } from '../../../services/admin-service';
+import { MembersApi } from '../../../services/api/members-api.service';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { AdminStore } from '../../core/admin-store.service';
 import { MemberOptions, MemberOptionsService } from '../../core/member-options.service';
@@ -32,11 +33,13 @@ export class ResearchersAdmin {
   private readonly admin = inject(AdminService);
   private readonly store = inject(AdminStore);
   private readonly toast = inject(ToastService);
+  private readonly memberOptions = inject(MemberOptionsService);
+  private readonly membersApi = inject(MembersApi);
   private readonly form = viewChild(MemberForm);
 
   protected readonly rows = signal<Chercheur[] | null>(null);
   protected readonly error = signal(false);
-  protected readonly options = toSignal(inject(MemberOptionsService).load(), { initialValue: { people: [], researchers: [], axes: [], domaines: [] } as MemberOptions });
+  protected readonly options = toSignal(this.memberOptions.load(), { initialValue: { people: [], researchers: [], axes: [], domaines: [] } as MemberOptions });
 
   protected readonly panel = signal<{ item: Chercheur | null } | null>(null);
   protected readonly dirty = signal(false);
@@ -92,6 +95,12 @@ export class ResearchersAdmin {
     this.load();
   }
 
+  /** Les listes de choix (encadrants, auteurs…) et l'annuaire reprennent la liste à jour au prochain affichage. */
+  private refreshLists(): void {
+    this.memberOptions.invalidate();
+    this.membersApi.invalidate();
+  }
+
   protected load(): void {
     this.rows.set(null);
     this.error.set(false);
@@ -127,6 +136,7 @@ export class ResearchersAdmin {
         this.form()?.markSaved();
         this.panel.set(null);
         this.toast.success(item ? `Fiche de ${fullName(s.update)} enregistrée.` : `${fullName(s.update)} a été ajouté aux chercheurs.`);
+        this.refreshLists();
         this.load();
       },
       error: err => { this.busy.set(false); this.toast.error(httpErrorMessage(err, 'L’enregistrement du chercheur a échoué.')); },
@@ -142,6 +152,7 @@ export class ResearchersAdmin {
         this.busy.set(false);
         this.toDelete.set(null);
         this.rows.update(r => r?.filter(x => x.id !== c.id) ?? null);
+        this.refreshLists();
         this.toast.success(`Fiche de ${fullName(c.compte)} supprimée.`);
       },
       error: err => { this.busy.set(false); this.toast.error(httpErrorMessage(err, 'La suppression a échoué.')); },
@@ -154,6 +165,7 @@ export class ResearchersAdmin {
       const done = list.length - failed;
       if (done) this.toast.success(`${plural(done, 'chercheur supprimé', 'chercheurs supprimés')}.`);
       if (failed) this.toast.error(`${plural(failed, 'suppression a échoué', 'suppressions ont échoué')}.`);
+      if (done) this.refreshLists();
       this.load();
     });
   }

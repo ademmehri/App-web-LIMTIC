@@ -28,6 +28,14 @@ export class MembersApi {
     return this.cached('chercheurs', () => this.http.get<ChercheurListeDto[]>(`${this.base}/chercheurs`));
   }
 
+  /**
+   * GET /api/membres/chercheurs (espace membres, connecté) : tous les chercheurs, y compris ceux dont la fiche
+   * n'est pas encore validée. Sert aux listes de choix (directeur de thèse, encadrant, auteur…).
+   */
+  chercheursDuLabo(): Observable<ChercheurListeDto[]> {
+    return this.cached('chercheurs-labo', () => this.http.get<ChercheurListeDto[]>(`${environment.apiUrl}/membres/chercheurs`));
+  }
+
   chercheur(id: number): Observable<ChercheurDetailDto> {
     return this.http.get<ChercheurDetailDto>(`${this.base}/chercheurs/${id}`);
   }
