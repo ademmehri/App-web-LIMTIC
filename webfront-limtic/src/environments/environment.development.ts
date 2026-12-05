@@ -48,6 +48,8 @@ export const environment = {
   documentsMetadataApi: true,
   /** POST /api/documents/{id}/retraiter : nouveau traitement du document. */
   documentsReprocessApi: true,
+  /** Import de données : /api/import/{type}/verification, /api/import/{type}, /api/import/taches/{id}. Prioritaire sur `useMocks`. */
+  importApi: true,
   useMocks: true,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

@@ -7,7 +7,11 @@ import { ImportRequest, ImportTask, ImportType, ImportVerification } from '../mo
 
 type MockModule = typeof import('../mocks/import.mock');
 
-/** Import de données. En développement, `environment.useMocks` utilise `src/app/mocks/import.mock.ts`. */
+/**
+ * Import de données (POST /api/import/{type}/verification, POST /api/import/{type}, GET /api/import/taches/{id},
+ * DELETE /api/import/{id}). `environment.importApi` (prioritaire) : vrai back, vérification contre la base ;
+ * sinon, en développement, `environment.useMocks` utilise `src/app/mocks/import.mock.ts`.
+ */
 @Injectable({ providedIn: 'root' })
 export class ImportService {
   private readonly http = inject(HttpClient);
@@ -40,7 +44,7 @@ export class ImportService {
   }
 
   private fromMock<T>(pick: (m: MockModule) => T, ms = 300): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (environment.importApi || !environment.useMocks) return null;
     return from(import('../mocks/import.mock')).pipe(map(pick), delay(ms));
   }
 }

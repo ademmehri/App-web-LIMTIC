@@ -20,6 +20,7 @@ export const environment = {
   contactApi: true,
   documentsMetadataApi: true,
   documentsReprocessApi: true,
+  importApi: true,
   useMocks: false,
   captcha: {
     provider: 'altcha' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
