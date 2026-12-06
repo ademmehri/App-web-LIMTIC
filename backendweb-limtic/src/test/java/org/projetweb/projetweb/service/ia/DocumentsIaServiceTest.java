@@ -39,6 +39,17 @@ class DocumentsIaServiceTest {
     }
 
     @Test
+    void lesAuteursRendusEnUneChaineOuEnObjetsSontRetrouves() throws Exception {
+        var enUneChaine = DocumentsIaService.nettoyer(new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                {"auteurs": ["Sonia Belkadhi (LIMTIC), Karim Methlouthi (LIMTIC), Paul Durand (Université fictive de Lyon)"]}"""));
+        assertThat(enUneChaine.auteurs()).containsExactly("Sonia Belkadhi", "Karim Methlouthi", "Paul Durand");
+
+        var enObjets = DocumentsIaService.nettoyer(new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                {"auteurs": [{"prenom": "Sonia", "nom": "Belkadhi"}, {"name": "Paul Durand"}, "Methlouthi, Karim", "Ali Ben Ali and Lina Trabelsi"]}"""));
+        assertThat(enObjets.auteurs()).containsExactly("Sonia Belkadhi", "Paul Durand", "Karim Methlouthi", "Ali Ben Ali", "Lina Trabelsi");
+    }
+
+    @Test
     void aLaCreationSeulsLesChampsVidesSontCompletes() {
         DocumentRepository documents = mock(DocumentRepository.class);
         DocumentPageRepository pages = mock(DocumentPageRepository.class);

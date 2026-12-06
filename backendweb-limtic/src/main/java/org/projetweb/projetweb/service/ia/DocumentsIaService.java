@@ -144,8 +144,10 @@ public class DocumentsIaService {
         JsonNode a = r.get("auteurs");
         if (a != null && a.isArray()) {
             for (JsonNode x : a) {
-                String nom = nomAuteur(x.isObject() ? ModeleIa.texte(x, "nom") : x.asText(""));
-                if (nom != null && auteurs.size() < MAX_AUTEURS) auteurs.add(nom);
+                for (String brut : separerAuteurs(x.isObject() ? nomComplet(x) : x.asText(""))) {
+                    String nom = nomAuteur(brut);
+                    if (nom != null && auteurs.size() < MAX_AUTEURS) auteurs.add(nom);
+                }
             }
         }
 
@@ -186,6 +188,44 @@ public class DocumentsIaService {
         return new Proposition(titre, List.copyOf(auteurs), annee, doi, langue,
                 longueur(ModeleIa.texte(r, "resumeFr"), 40, 5000), longueur(ModeleIa.texte(r, "resumeEn"), 40, 5000),
                 motsCles);
+    }
+
+    /** Un auteur rendu en objet : {"prenom", "nom"}, ou un seul champ portant le nom complet. */
+    static String nomComplet(JsonNode x) {
+        String prenom = ModeleIa.texte(x, "prenom");
+        String nom = ModeleIa.texte(x, "nom");
+        if (prenom != null && nom != null) return prenom + " " + nom;
+        for (String champ : List.of("nomComplet", "name", "fullName", "auteur")) {
+            String v = ModeleIa.texte(x, champ);
+            if (v != null) return v;
+        }
+        return nom != null ? nom : prenom;
+    }
+
+    /**
+     * Le modèle rend parfois tous les auteurs dans une seule chaîne (« A (LIMTIC), B (LIMTIC) and C ») :
+     * découpage sur « ; », « and », « et », « & », puis sur les virgules hors parenthèses, sauf pour
+     * un nom inversé « Methlouthi, Karim », qui reste entier.
+     */
+    static List<String> separerAuteurs(String brut) {
+        if (brut == null || brut.isBlank()) return List.of();
+        List<String> out = new ArrayList<>();
+        for (String bloc : brut.split("\s*;\s*|\s+(?:and|et|&)\s+")) {
+            List<String> morceaux = new ArrayList<>();
+            StringBuilder cur = new StringBuilder();
+            int profondeur = 0;
+            for (char c : bloc.toCharArray()) {
+                if (c == '(' || c == '[') profondeur++;
+                if (c == ')' || c == ']') profondeur = Math.max(0, profondeur - 1);
+                if (c == ',' && profondeur == 0) { morceaux.add(cur.toString().trim()); cur.setLength(0); }
+                else cur.append(c);
+            }
+            morceaux.add(cur.toString().trim());
+            boolean nomInverse = morceaux.size() == 2 && !morceaux.get(0).contains(" ") && !morceaux.get(1).contains(" ");
+            if (nomInverse) out.add(morceaux.get(1) + " " + morceaux.get(0));
+            else morceaux.stream().filter(s -> !s.isEmpty()).forEach(out::add);
+        }
+        return out;
     }
 
     /** « Karim Methlouthi¹* (LIMTIC) » → « Karim Methlouthi » ; écarte ce qui ne ressemble pas à un nom. */
