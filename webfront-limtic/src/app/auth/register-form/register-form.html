@@ -43,6 +43,14 @@
 
   <div class="field">
     <label class="check">
+      <input type="checkbox" formControlName="membre" aria-describedby="reg-member-hint" />
+      <span>Je suis membre du LIMTIC (enseignant-chercheur)</span>
+    </label>
+    <p class="hint" id="reg-member-hint">Après la création du compte, vous pourrez demander l’accès à l’espace des chercheurs ; l’administration vérifie chaque demande.</p>
+  </div>
+
+  <div class="field">
+    <label class="check">
       <input type="checkbox" formControlName="confidentialite" [attr.aria-invalid]="invalid('confidentialite')" aria-describedby="reg-privacy-error" />
       <span>J’accepte la <a routerLink="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a> du laboratoire.</span>
     </label>

@@ -1,0 +1,124 @@
+<app-navbar />
+<main class="page" id="contenu">
+  <header class="head">
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <ol><li><a routerLink="/home">Accueil</a></li><li><span aria-current="page">Demande de rôle chercheur</span></li></ol>
+    </nav>
+    <h1 class="head__title">Vous êtes membre du LIMTIC ?</h1>
+    <p class="head__lead">Demandez l’accès à l’espace des chercheurs : publier vos travaux, déposer vos documents et saisir le rapport
+      d’activité. L’administration du laboratoire vérifie chaque demande avant de l’accepter.</p>
+  </header>
+
+  <section class="block rr" aria-live="polite">
+    @if (member()) {
+      <div class="rr-card rr-card--ok">
+        <h2 class="rr-card__title">Votre compte a déjà accès à l’espace des membres</h2>
+        <p>Retrouvez vos publications, vos documents et le rapport d’activité dans votre espace.</p>
+        <a class="btn" routerLink="/admin">Ouvrir mon espace</a>
+      </div>
+    } @else if (request() === undefined) {
+      <p class="status" role="status">Chargement de votre demande…</p>
+    } @else {
+      @if (loadError()) { <p class="rr-alert" role="alert">Votre demande n’a pas pu être chargée. <button type="button" class="rr-link" (click)="load()">Réessayer</button></p> }
+
+      @if (request(); as r) {
+        @if (!showForm()) {
+          @switch (r.statut) {
+            @case ('EN_ATTENTE') {
+              <div class="rr-card">
+                <p class="rr-state rr-state--wait">En cours d’examen</p>
+                <h2 class="rr-card__title">Demande envoyée le {{ when(r.dateDemande) }}</h2>
+                <p>L’administration vérifie votre appartenance au laboratoire. Vous aurez accès à l’espace des chercheurs dès son acceptation.</p>
+                <dl class="facts">
+                  <dt>Grade</dt><dd>{{ gradeLabel[r.grade] || r.grade }}</dd>
+                  <dt>Établissement</dt><dd>{{ r.institution }}</dd>
+                  <dt>Téléphone</dt><dd>{{ r.telephone }}</dd>
+                  <dt>Axes</dt><dd>{{ axesOf(r) }}</dd>
+                  @if (r.message) { <dt>Message</dt><dd class="rr-pre">{{ r.message }}</dd> }
+                </dl>
+                <button type="button" class="btn btn--ghost" [disabled]="busy()" (click)="cancel()">Annuler ma demande</button>
+              </div>
+            }
+            @case ('ACCEPTEE') {
+              <div class="rr-card rr-card--ok">
+                <p class="rr-state rr-state--ok">Acceptée</p>
+                <h2 class="rr-card__title">Bienvenue dans l’espace des chercheurs</h2>
+                <p>Votre demande a été acceptée le {{ when(r.dateTraitement) }}. Reconnectez-vous pour accéder à votre espace ;
+                  l’administration complète ensuite votre fiche publique.</p>
+                <button type="button" class="btn" (click)="relogin()">Me reconnecter</button>
+              </div>
+            }
+            @case ('REFUSEE') {
+              <div class="rr-card rr-card--ko">
+                <p class="rr-state rr-state--ko">Refusée</p>
+                <h2 class="rr-card__title">Votre demande n’a pas été acceptée</h2>
+                @if (r.motifRefus) { <p><strong>Motif :</strong> {{ r.motifRefus }}</p> }
+                <p>Vous pouvez corriger vos informations et envoyer une nouvelle demande, ou <a routerLink="/contact">écrire à l’administration</a>.</p>
+                <button type="button" class="btn btn--ghost" (click)="again.set(true)">Faire une nouvelle demande</button>
+              </div>
+            }
+          }
+        }
+      }
+
+      @if (showForm()) {
+        @let e = shown();
+        <form class="rr-form" novalidate (submit)="submit($event)" aria-labelledby="rr-form-title">
+          <h2 class="block__title" id="rr-form-title">Votre demande</h2>
+          <p class="muted">Compte : <strong>{{ user()?.prenom }} {{ user()?.nom }}</strong> ({{ user()?.email }})</p>
+
+          <div class="rr-grid">
+            <div class="rr-field">
+              <label for="rr-grade">Grade<span class="rr-req" aria-hidden="true">*</span></label>
+              <select id="rr-grade" [value]="form().grade" (change)="set('grade', $event)" [attr.aria-invalid]="!!e.grade" aria-describedby="rr-grade-e">
+                <option value="">Choisir…</option>
+                @for (g of grades; track g[0]) { <option [value]="g[0]">{{ g[1] }}</option> }
+              </select>
+              <p class="rr-error" id="rr-grade-e">{{ e.grade }}</p>
+            </div>
+            <div class="rr-field">
+              <label for="rr-tel">Téléphone professionnel<span class="rr-req" aria-hidden="true">*</span></label>
+              <input id="rr-tel" type="tel" autocomplete="tel" maxlength="20" [value]="form().telephone" (input)="set('telephone', $event)"
+                     [attr.aria-invalid]="!!e.telephone" aria-describedby="rr-tel-e" placeholder="+216 71 000 000" />
+              <p class="rr-error" id="rr-tel-e">{{ e.telephone }}</p>
+            </div>
+            <div class="rr-field rr-field--full">
+              <label for="rr-inst">Établissement de rattachement<span class="rr-req" aria-hidden="true">*</span></label>
+              <input id="rr-inst" maxlength="200" autocomplete="organization" [value]="form().institution" (input)="set('institution', $event)"
+                     [attr.aria-invalid]="!!e.institution" aria-describedby="rr-inst-e" placeholder="Faculté, école ou institut" />
+              <p class="rr-error" id="rr-inst-e">{{ e.institution }}</p>
+            </div>
+          </div>
+
+          <fieldset class="rr-field rr-field--full" [attr.aria-invalid]="!!e.axes" aria-describedby="rr-axes-e">
+            <legend>Équipe ou axe de recherche<span class="rr-req" aria-hidden="true">*</span> <span class="muted">({{ maxAxes }} au plus)</span></legend>
+            <div class="chips">
+              @for (a of axes(); track a.id) {
+                <button type="button" class="chip" [class.is-on]="picked().has(a.id)" [attr.aria-pressed]="picked().has(a.id)" (click)="toggle(a.id)">{{ a.nom }}</button>
+              } @empty {
+                <span class="muted">Les axes de recherche n’ont pas pu être chargés.</span>
+              }
+            </div>
+            <p class="rr-error" id="rr-axes-e">{{ e.axes }}</p>
+          </fieldset>
+
+          <div class="rr-field rr-field--full">
+            <label for="rr-msg">Message à l’administration <span class="muted">(facultatif)</span></label>
+            <textarea id="rr-msg" rows="4" maxlength="1000" [value]="form().message" (input)="set('message', $event)"
+                      [attr.aria-invalid]="!!e.message" aria-describedby="rr-msg-e"
+                      placeholder="Ex. : maître assistante dans l’équipe réseaux depuis 2024, encadrée par…"></textarea>
+            <p class="rr-error" id="rr-msg-e">{{ e.message }}</p>
+          </div>
+
+          @if (serverError(); as s) { <p class="rr-alert" role="alert">{{ s }}</p> }
+
+          <div class="actions">
+            <button type="submit" class="btn" [disabled]="busy()">@if (busy()) { Envoi… } @else { Envoyer ma demande }</button>
+            @if (again()) { <button type="button" class="btn btn--ghost" (click)="again.set(false)">Annuler</button> }
+          </div>
+        </form>
+      }
+    }
+  </section>
+</main>
+<app-site-footer />

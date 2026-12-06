@@ -15,6 +15,7 @@ import { DtCell } from '../../ui/data-table/dt-cell.directive';
 import { SidePanel } from '../../ui/side-panel/side-panel';
 import { StatusPill } from '../../ui/status-pill/status-pill';
 import { frDate, fullName, plural } from '../format';
+import { RoleRequestsPanel } from '../role-requests-panel/role-requests-panel';
 
 interface AccountForm {
   nom: string;
@@ -35,7 +36,7 @@ const blank = (): AccountForm => ({ nom: '', prenom: '', email: '', motDePasse: 
 @Component({
   selector: 'app-accounts-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DataTable, DtCell, Avatar, StatusPill, SidePanel, ConfirmDialog, Icon],
+  imports: [FormsModule, DataTable, DtCell, Avatar, StatusPill, SidePanel, ConfirmDialog, Icon, RoleRequestsPanel],
   templateUrl: './accounts-admin.html',
 })
 export class AccountsAdmin {

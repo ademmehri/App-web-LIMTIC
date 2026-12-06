@@ -10,6 +10,8 @@ export interface RegisterDraft {
   prenom: string;
   email: string;
   motDePasse: string;
+  /** « Je suis membre du LIMTIC » : la demande de rôle chercheur s'ouvre après la création du compte. */
+  membre: boolean;
 }
 
 const sameAs = (group: AbstractControl): ValidationErrors | null => {
@@ -56,6 +58,7 @@ export class RegisterForm {
     motDePasse: ['', [Validators.required, Validators.minLength(8)]],
     confirmation: ['', [Validators.required]],
     confidentialite: [false, [Validators.requiredTrue]],
+    membre: [false],
   }, { validators: sameAs });
 
   private readonly password = toSignal(this.form.controls.motDePasse.valueChanges, { initialValue: '' });
@@ -95,6 +98,6 @@ export class RegisterForm {
       return;
     }
     const v = this.form.getRawValue();
-    this.next.emit({ nom: v.nom.trim(), prenom: v.prenom.trim(), email: v.email.trim(), motDePasse: v.motDePasse });
+    this.next.emit({ nom: v.nom.trim(), prenom: v.prenom.trim(), email: v.email.trim(), motDePasse: v.motDePasse, membre: v.membre });
   }
 }

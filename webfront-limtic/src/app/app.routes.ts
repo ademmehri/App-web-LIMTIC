@@ -2,7 +2,7 @@ import { Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
 
 import { Homepage } from './homepage/homepage';
-import { guestGuard, passwordChangeGuard } from './guards/auth.guard';
+import { authGuard, guestGuard, passwordChangeGuard } from './guards/auth.guard';
 import { Publications } from './publications/publications';
 
 export const routes: Routes = [
@@ -34,6 +34,8 @@ export const routes: Routes = [
     loadComponent: () => import('./documents/documents-page/documents-page').then(m => m.DocumentsPage) },
   { path: 'documents/:id',
     loadComponent: () => import('./documents/document-page/document-page').then(m => m.DocumentPage) },
+  { path: 'demande-chercheur', canActivate: [authGuard],
+    loadComponent: () => import('./account/role-request-page/role-request-page').then(m => m.RoleRequestPage) },
   { path: 'assistant',
     loadComponent: () => import('./assistant/assistant-page').then(m => m.AssistantPage) },
   { path: 'thematiques',

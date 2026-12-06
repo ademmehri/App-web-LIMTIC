@@ -82,6 +82,7 @@
           <div id="user-menu-panel" class="user-menu__panel" [hidden]="!userMenuOpen">
             @if (isUtilisateur()) {
               <button type="button" class="user-menu__item" (click)="ouvrirProfil()">{{ t.editProfile }}</button>
+              <a routerLink="/demande-chercheur" class="user-menu__item">{{ t.becomeResearcher }}</a>
             } @else {
               <a routerLink="/admin"
                  class="user-menu__item">{{ t.mySpace }}</a>
@@ -144,6 +145,7 @@
       } @else {
         @if (isUtilisateur()) {
           <button type="button" class="nav-btn nav-btn--outline" (click)="closeMenu(); ouvrirProfil()">{{ t.editProfile }}</button>
+          <a routerLink="/demande-chercheur" class="nav-btn nav-btn--outline" (click)="closeMenu()">{{ t.becomeResearcher }}</a>
         } @else {
           <a routerLink="/admin" class="nav-btn nav-btn--outline">{{ t.mySpace }}</a>
         }

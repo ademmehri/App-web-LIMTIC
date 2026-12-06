@@ -1,0 +1,30 @@
+.rr { max-width: 760px; }
+.rr-card { display: grid; justify-items: start; gap: 10px; padding: 24px; border: 1px solid var(--limtic-border); border-radius: var(--radius-lg); }
+.rr-card p { margin: 0; line-height: 1.6; }
+.rr-card--ok { border-color: rgb(var(--limtic-green-rgb) / 0.35); background: var(--limtic-green-soft); }
+.rr-card--ko { border-color: #F2C9C5; background: #FDF3F2; }
+.rr-card__title { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.rr-card .facts { margin: 6px 0 4px; }
+.rr-state { padding: 2px 10px; border-radius: var(--radius-pill); background: var(--limtic-white); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.rr-state--wait { color: #8A5A00; }
+.rr-state--ok { color: var(--limtic-green-ink); }
+.rr-state--ko { color: #B42318; }
+.rr-pre { white-space: pre-line; }
+.rr-form { display: grid; gap: 14px; }
+.rr-form .muted { margin: 0; }
+.rr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rr-field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.rr-field--full { grid-column: 1 / -1; }
+.rr-field label, .rr-field legend { padding: 0; font-size: 0.875rem; font-weight: 600; }
+.rr-field input, .rr-field select, .rr-field textarea { width: 100%; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid var(--limtic-border); border-radius: 12px; background: var(--limtic-white); font: inherit; }
+.rr-field textarea { resize: vertical; }
+.rr-field [aria-invalid="true"] { border-color: #B42318; }
+.rr-field input:focus-visible, .rr-field select:focus-visible, .rr-field textarea:focus-visible, .chip:focus-visible { outline: 3px solid rgb(var(--limtic-green-rgb) / 0.4); outline-offset: 2px; }
+.rr-req { margin-left: 2px; color: #B42318; }
+.rr-error { min-height: 1em; margin: 0; color: #B42318; font-size: 0.8125rem; }
+.rr-error:empty { min-height: 0; }
+.rr-alert { margin: 0; padding: 10px 14px; border-radius: 10px; background: #FDF3F2; color: #B42318; }
+.rr-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.chip { cursor: pointer; font: inherit; font-size: 0.875rem; }
+.chip.is-on { border-color: var(--limtic-green-ink); background: var(--limtic-green-soft); color: var(--limtic-green-ink); }
+@media (max-width: 600px) { .rr-grid { grid-template-columns: minmax(0, 1fr); } }

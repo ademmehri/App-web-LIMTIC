@@ -101,8 +101,10 @@ export class AuthPage {
     }
     this.busy.set(true);
     this.stepError.set(null);
-    this.auth.inscrire({ ...d, domaineIds, captchaToken: this.captcha() }).subscribe({
-      next: user => this.loggedIn(user),
+    const { membre, ...compte } = d;
+    this.auth.inscrire({ ...compte, domaineIds, captchaToken: this.captcha() }).subscribe({
+      // « Je suis membre du LIMTIC » : la demande de rôle chercheur suit directement l'inscription.
+      next: user => (membre ? this.router.navigateByUrl('/demande-chercheur') : this.loggedIn(user)),
       error: err => { this.busy.set(false); this.stepError.set(authErrorMessage(err, 'inscription')); },
     });
   }

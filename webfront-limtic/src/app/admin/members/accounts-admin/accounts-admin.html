@@ -1,3 +1,5 @@
+<app-role-requests-panel (changed)="load()" />
+
 <app-data-table id="comptes" caption="Comptes" [rows]="rows()" [error]="error()" [columns]="columns"
                 [rowKey]="key" [rowLabel]="label" [stats]="stats()" [filters]="filters"
                 [primary]="primary" [actions]="actions" addLabel="Créer un compte" [canDelete]="true"
