@@ -313,6 +313,14 @@ public class DocumentService {
         documentRepository.save(document);
     }
 
+    /** Ajoute une étape à l'historique du document (traitements annexes : indexation, IA). */
+    @Transactional
+    public void noter(Long id, String etape, String details) {
+        Document document = trouverDocument(id);
+        ajouterHistorique(document, etape, details);
+        documentRepository.save(document);
+    }
+
     // =====================================================
     // 7. GESTION DES ECHECS
     // =====================================================

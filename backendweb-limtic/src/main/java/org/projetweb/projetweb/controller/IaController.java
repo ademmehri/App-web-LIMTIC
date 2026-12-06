@@ -27,18 +27,29 @@ import java.util.Map;
 public class IaController {
 
     private final IaService iaService;
+    private final org.projetweb.projetweb.service.ia.ModeleIa modele;
 
+    /** L'IA locale répond-elle ? (vérifié au plus toutes les 30 s) : l'interface grise les boutons sinon. */
+    @GetMapping("/statut")
+    public Map<String, Boolean> statut() {
+        return Map.of("disponible", modele.disponible());
+    }
+
+    // Outils de rédaction : espace membres seulement (le site public n'appelle que la recherche).
     @PostMapping("/analyser")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
     public ResponseEntity<AnalyseResponse> analyser(@RequestBody Map<String, String> body) {
         return ResponseEntity.ok(iaService.analyserTexte(body.get("texte")));
     }
 
     @PostMapping("/classifier")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
     public ResponseEntity<ClassificationResponse> classifier(@RequestBody Map<String, String> body) {
         return ResponseEntity.ok(iaService.classifierPublication(body.get("texte")));
     }
 
     @PostMapping("/mots-cles")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
     public ResponseEntity<List<String>> motsCles(@RequestBody Map<String, String> body) {
         return ResponseEntity.ok(iaService.extraireMotsCles(body.get("texte")));
     }
@@ -48,6 +59,7 @@ public class IaController {
         return ResponseEntity.ok(iaService.rechercheSemantique(q));
     }
     @PostMapping("/resumer")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
     public ResponseEntity<ResumerResponse> resumerRapport(
             @RequestParam Long publicationId) {
         return ResponseEntity.ok(iaService.resumerRapport(publicationId));
@@ -55,9 +67,9 @@ public class IaController {
 
     // Pour upload direct d'un PDF
     @PostMapping("/resumer-pdf")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
     public ResponseEntity<ResumerResponse> resumerPdf(
             @RequestParam("fichier") MultipartFile fichier) {
-        System.out.println("aricve");
         return ResponseEntity.ok(iaService.resumerPdf(fichier));
     }
     /**
@@ -78,6 +90,8 @@ public class IaController {
             RecommandationResponse response = iaService.recommanderPublications(compte);
             return ResponseEntity.ok(response);
 
+        } catch (org.projetweb.projetweb.exception.IaIndisponibleException e) {
+            throw e;
         } catch (Exception e) {
             // ✅ Logger l'exception complète
             log.error("❌ Erreur recommandation pour {} : {}",

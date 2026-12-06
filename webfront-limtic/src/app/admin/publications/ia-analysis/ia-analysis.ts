@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 
 import { PublicationResponse } from '../../../models/publication.model';
+import { IaAssistant } from '../../../services/ia-assistant.service';
 import { PublicationService } from '../../../services/publication-service';
 import { Icon } from '../../../shared/icon/icon';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
@@ -42,6 +43,11 @@ export class IaAnalysis {
   private readonly ia = inject(PublicationService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly status = inject(IaAssistant);
+
+  constructor() {
+    this.status.check();
+  }
 
   readonly publication = input.required<PublicationResponse>();
   readonly canDecide = input(false);

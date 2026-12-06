@@ -42,18 +42,19 @@ import static org.springframework.util.StringUtils.truncate;
 @Slf4j
 public class IaService {
 
-    private final ChatClient chatClient;
+    /** Modèle local avec délai maximal ; une panne devient « IA indisponible » (503). */
+    private final org.projetweb.projetweb.service.ia.ModeleIa modele;
     private final VectorStore vectorStore;
     private final ObjectMapper objectMapper;
     private final PublicationRepository publicationRepository;
     // Ajouter le champ
     private final CompteRepository compteRepository;
-    public IaService(ChatClient.Builder builder,
+    public IaService(org.projetweb.projetweb.service.ia.ModeleIa modele,
                      VectorStore vectorStore,
                      ObjectMapper objectMapper,
                      PublicationRepository publicationRepository,
                      CompteRepository compteRepository) {        // ← NOUVEAU
-        this.chatClient            = builder.build();
+        this.modele                = modele;
         this.vectorStore           = vectorStore;
         this.objectMapper          = objectMapper;
         this.publicationRepository = publicationRepository;
@@ -75,7 +76,7 @@ public class IaService {
             Texte : %s
             """.formatted(texte);
 
-        String json = chatClient.prompt().user(prompt).call().content();
+        String json = modele.demander(prompt);
         return parseJson(json, AnalyseResponse.class);
     }
 
@@ -91,7 +92,7 @@ public class IaService {
             Texte : %s
             """.formatted(texte);
 
-        String json = chatClient.prompt().user(prompt).call().content();
+        String json = modele.demander(prompt);
         return parseJson(json, ClassificationResponse.class);
     }
 
@@ -115,7 +116,7 @@ public class IaService {
         Text: %s
         """.formatted(truncate(texte));
 
-        String json = chatClient.prompt().user(prompt).call().content();
+        String json = modele.demander(prompt);
         try {
             String clean = json.replaceAll("```json|```", "").trim();
             int start = clean.indexOf('{');
@@ -173,12 +174,12 @@ public class IaService {
 
     public SemanticSearchResponse rechercheSemantique(String requete) {
 
-        List<Document> docs = vectorStore.similaritySearch(
-                SearchRequest.builder()
-                        .query(requete)
-                        .topK(5)
-                        .build()
-        );
+        List<Document> docs;
+        try {
+            docs = vectorStore.similaritySearch(SearchRequest.builder().query(requete).topK(5).build());
+        } catch (Exception e) {
+            throw new org.projetweb.projetweb.exception.IaIndisponibleException(e);
+        }
 
         List<SemanticSearchResult> resultats = docs.stream()
                 .map(doc -> {
@@ -210,7 +211,7 @@ public class IaService {
             {"recommandations": ["titre1", "titre2", "titre3"]}
             """.formatted(titre, String.join("\n", autresTitres));
 
-        String json = chatClient.prompt().user(prompt).call().content();
+        String json = modele.demander(prompt);
         try {
             JsonNode node = objectMapper.readTree(json);
             return objectMapper.convertValue(
@@ -231,7 +232,7 @@ public class IaService {
             return objectMapper.readValue(clean, clazz);
         } catch (Exception e) {
             log.error("Erreur parsing JSON : {}", json, e);
-            throw new RuntimeException("Réponse IA invalide");
+            throw new org.projetweb.projetweb.exception.IaIndisponibleException("La réponse de l'IA est inexploitable. Réessayez.");
         }
     }
     // ─── Résumé depuis une publication en DB ──────────────────────────
@@ -298,10 +299,7 @@ public class IaService {
     Texte : %s
     """.formatted(texte);
 
-        String json = chatClient.prompt()
-                .user(prompt)
-                .call()
-                .content();
+        String json = modele.demander(prompt);
 
         ResumerResponse response = parseJson(json, ResumerResponse.class);
         int nombreMots = texte.split("\\s+").length;
@@ -390,7 +388,7 @@ public class IaService {
 
         String jsonBrut;
         try {
-            jsonBrut = chatClient.prompt().user(prompt).call().content();
+            jsonBrut = modele.demander(prompt);
             log.info("✅ Réponse Gemini reçue ({} caractères)", jsonBrut.length());
             log.debug("Réponse brute : {}", jsonBrut);
         } catch (Exception e) {

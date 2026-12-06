@@ -41,7 +41,16 @@ public class DocumentProcessingService {
 
             // B-06 : extraction complète du PDF.
             extractionService.extraireEtEnregistrer(documentId);
-            rechercheDocumentService.indexerPassages(documentId);
+
+            // L'indexation par l'IA (recherche par le sens, documents similaires) est facultative :
+            // si Ollama ne répond pas, le document passe quand même « à vérifier » et sera indexé plus tard.
+            try {
+                rechercheDocumentService.indexerPassages(documentId);
+            } catch (Exception e) {
+                log.warn("Indexation du document {} reportée : {}", documentId, e.getMessage());
+                documentService.noter(documentId, "INDEXATION_REPORTEE",
+                        "L'IA n'a pas pu indexer le texte : nouvel essai automatique plus tard.");
+            }
 
             // Passage au statut A_VERIFIER.
             documentService.marquerAVerifier(documentId);

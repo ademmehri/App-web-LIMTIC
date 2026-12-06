@@ -161,6 +161,17 @@ public class GlobalExceptionHandler {
                         ex.getMessage(), request.getRequestURI()));
     }
 
+    // ─── IA locale indisponible ────────────────────────────────────────────
+    @ExceptionHandler(IaIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> handleIaIndisponible(
+            IaIndisponibleException ex,
+            HttpServletRequest request) {
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)  // 503
+                .body(buildError(503, "IA indisponible", ex.getMessage(), request.getRequestURI()));
+    }
+
     // ─── Domaines introuvables ─────────────────────────────────────────────
     @ExceptionHandler(DomaineIntrouvableException.class)
     public ResponseEntity<Map<String, Object>> handleDomaineIntrouvable(

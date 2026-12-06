@@ -2,18 +2,21 @@
   <header class="ia__head">
     <h3 id="ia-title">Analyse IA — aide à la décision</h3>
     <div class="ia__tools">
-      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy()" (click)="analyser()">
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy() || status.available() === false" (click)="analyser()">
         @if (busy() === 'analyser') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="search" [size]="15" /> } Analyser
       </button>
-      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy()" (click)="classifier()">
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy() || status.available() === false" (click)="classifier()">
         @if (busy() === 'classifier') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="layers" [size]="15" /> } Classifier
       </button>
-      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy()" (click)="resumer()">
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="!!busy() || status.available() === false" (click)="resumer()">
         @if (busy() === 'resumer') { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="file" [size]="15" /> } Résumer
       </button>
     </div>
   </header>
 
+  @if (status.available() === false) {
+    <p class="ia__empty" role="status">L’IA locale est indisponible pour le moment (serveur Ollama arrêté). Les autres fonctions restent utilisables.</p>
+  }
   <div aria-live="polite">
     @if (!result()) {
       <p class="ia__empty">Lancez une analyse pour obtenir mots-clés, axe suggéré, résumé et recommandation.</p>
