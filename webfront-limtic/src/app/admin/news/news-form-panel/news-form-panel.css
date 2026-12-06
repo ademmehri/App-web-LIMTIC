@@ -71,3 +71,12 @@
   .foot > .bo-btn { flex: 1 1 auto; }
   .foot__preview { flex-basis: 100%; }
 }
+
+.ia-draft { display: grid; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid #D9E7E3; border-radius: 12px; background: var(--limtic-teal-soft, #EEF6F4); }
+.ia-draft__title { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 650; }
+.ia-draft__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.ia-draft__row select { flex: 1 1 180px; min-width: 0; min-height: 36px; padding: 0 10px; border: 1px solid var(--bo-line, #D9E0DE); border-radius: 8px; background: var(--limtic-white); font: inherit; font-size: 13px; }
+.ia-draft__hint { margin: 0; color: var(--limtic-text-muted); font-size: 12.5px; }
+.ia-draft__result { display: grid; gap: 6px; padding: 12px; border-radius: 10px; background: var(--limtic-white); font-size: 13.5px; overflow-wrap: anywhere; }
+.ia-draft__lead { margin: 0; font-weight: 600; }
+.ia-draft__body :is(p) { margin: 0 0 6px; }

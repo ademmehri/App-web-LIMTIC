@@ -76,6 +76,17 @@
               }
             </fieldset>
             @if (err(0, 'type')) { <p class="bo-field__error" role="alert">{{ err(0, 'type') }}</p> }
+            <div class="ia-ref">
+              <label for="wz-ref" class="ia-ref__label"><app-icon name="sparkles" [size]="16" /> Vous avez la référence complète ?</label>
+              <textarea id="wz-ref" rows="3" maxlength="2000" [value]="refText()" (input)="refText.set(text($event))"
+                        placeholder="Collez la référence (APA, IEEE, BibTeX…) : l’IA remplit les champs vides, à vérifier ensuite."></textarea>
+              <div class="ia-ref__actions">
+                <button type="button" class="bo-btn" [disabled]="refBusy() || !refText().trim() || iaOn() === false" (click)="fillFromReference()">
+                  @if (refBusy()) { <span class="bo-spinner" aria-hidden="true"></span> Lecture… } @else { Remplir avec la référence }
+                </button>
+                @if (iaOn() === false) { <span class="ia-ref__hint">L’IA est indisponible pour le moment.</span> }
+              </div>
+            </div>
             @if (doiLookup) {
               <div class="doi">
                 <div class="bo-field">
@@ -290,6 +301,16 @@
                 }
               </div>
               @if (err(4, 'axes')) { <p class="bo-field__error" id="wz-axes-e">{{ err(4, 'axes') }}</p> }
+              @if (options().domaines.length) {
+                <div class="ia-ref__actions">
+                  <button type="button" class="bo-btn bo-btn--sm" [disabled]="axesBusy() || iaOn() === false || (!f.titre.trim() && !f.resume.trim())" (click)="suggestAxes()">
+                    @if (axesBusy()) { <span class="bo-spinner" aria-hidden="true"></span> } @else { <app-icon name="sparkles" [size]="14" /> } Suggérer les axes
+                  </button>
+                  @if (suggestedAxes(); as s) {
+                    <span class="ia-ref__hint" role="status">{{ s.length ? 'Proposé par l’IA : ' + names(s) + '. Vérifiez la sélection.' : 'Aucun axe ne correspond clairement.' }}</span>
+                  }
+                </div>
+              }
             </fieldset>
 
             <fieldset class="vis">
@@ -304,6 +325,16 @@
           }
 
           @case (5) {
+            @if (similar().length) {
+              <div class="dup" role="status">
+                <app-icon name="alert" [size]="18" />
+                <div>
+                  <strong>Publications proches déjà en ligne</strong>
+                  <p>Leur contenu ressemble beaucoup à celui-ci. Vérifiez qu’il ne s’agit pas de la même publication :</p>
+                  <ul>@for (p of similar(); track p.id) { <li><a [routerLink]="['/publications', p.id]" target="_blank">« {{ p.titre }} »</a>@if (p.annee) { ({{ p.annee }}) }</li> }</ul>
+                </div>
+              </div>
+            }
             <div class="review">
               <section class="review__block">
                 <header><h3>Type</h3><button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="go(0)">Modifier</button></header>

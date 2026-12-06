@@ -46,6 +46,39 @@
       <fieldset class="group">
         <legend class="group__title">Contenu principal</legend>
 
+        <div class="ia-draft">
+          <p class="ia-draft__title"><app-icon name="sparkles" [size]="16" /> Rédiger un premier jet avec l’IA</p>
+          <div class="ia-draft__row">
+            <select [attr.aria-label]="'Source du brouillon'" (change)="setIaSource(text($event))">
+              <option value="" [selected]="!iaSource()">À partir de…</option>
+              <option value="PUBLICATION" [selected]="iaSource() === 'PUBLICATION'">Une publication</option>
+              <option value="EVENEMENT" [selected]="iaSource() === 'EVENEMENT'">Un événement</option>
+            </select>
+            @if (iaSource()) {
+              <select [attr.aria-label]="iaSource() === 'PUBLICATION' ? 'Publication' : 'Événement'" (change)="iaRef.set(text($event))">
+                <option value="" [selected]="!iaRef()">Choisir…</option>
+                @for (o of iaChoices(); track o.ref) { <option [value]="o.ref" [selected]="iaRef() === o.ref">{{ o.titre }}@if (o.detail) { ({{ o.detail }}) }</option> }
+              </select>
+              <button type="button" class="bo-btn bo-btn--sm" [disabled]="!iaRef() || iaBusy() || iaOn() === false" (click)="draftWithIa()">
+                @if (iaBusy()) { <span class="bo-spinner" aria-hidden="true"></span> Rédaction… } @else { Rédiger }
+              </button>
+            }
+          </div>
+          @if (iaOn() === false && iaSource()) { <p class="ia-draft__hint">L’IA est indisponible pour le moment.</p> }
+          @if (iaDraft(); as g) {
+            <div class="ia-draft__result" aria-live="polite">
+              <strong>{{ g.titre }}</strong>
+              @if (g.resume) { <p class="ia-draft__lead">{{ g.resume }}</p> }
+              <div class="ia-draft__body" [innerHTML]="g.contenu"></div>
+              <div class="ia-draft__row">
+                <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="useIaDraft()">Utiliser ce brouillon</button>
+                <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="iaDraft.set(null)">Ignorer</button>
+                <span class="ia-draft__hint">Remplace le titre, le chapeau et le contenu. Rien n’est publié.</span>
+              </div>
+            </div>
+          }
+        </div>
+
         <div class="bo-field" [class.is-invalid]="err('titre')">
           <label [for]="id + '-titre'">Titre<span class="bo-req" aria-hidden="true">*</span></label>
           <input [id]="id + '-titre'" [value]="d.titre" (input)="setTitle(text($event))" [attr.maxlength]="titleMax + 20" required

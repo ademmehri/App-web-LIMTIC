@@ -68,3 +68,10 @@
   .help { padding: 12px 14px; border-radius: 12px; background: var(--bo-bg); }
   .foot { margin: 0 -16px; padding: 12px 16px; }
 }
+
+.ia-ref { display: grid; gap: 8px; margin-top: 18px; padding: 14px 16px; border: 1px solid #D9E7E3; border-radius: 12px; background: var(--limtic-teal-soft, #EEF6F4); }
+.ia-ref__label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+.ia-ref textarea { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--limtic-line, #D9E0DE); border-radius: 10px; background: var(--limtic-white); font: inherit; font-size: 13px; resize: vertical; }
+.ia-ref__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.ia-ref__hint { color: var(--limtic-text-muted); font-size: 12.5px; }
+.dup a { color: inherit; }

@@ -10,6 +10,8 @@ import { Icon } from '../../../shared/icon/icon';
 import { RichTextEditor } from '../../../shared/rich-text-editor/rich-text-editor';
 import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { NewsService } from '../../../services/news.service';
+import { IaAssistant, NewsDraft as IaNewsDraft } from '../../../services/ia-assistant.service';
+import { idFromSlug } from '../../../services/api/api-helpers';
 import {
   NewsAxis, NewsCategory, NewsDraft, NewsItem, NewsLinkOption, NewsLinkType, NewsStatus, NewsSummary,
 } from '../../../models/news.model';
@@ -83,6 +85,19 @@ export class NewsFormPanel {
   protected readonly preview = signal(false);
   protected readonly restore = signal<Autosaved | null>(null);
   protected readonly linkType = signal<NewsLinkType | ''>('');
+
+  // ── Brouillon rédigé par l'IA à partir d'une publication ou d'un événement (point 5) ──
+  private readonly ia = inject(IaAssistant);
+  protected readonly iaOn = this.ia.available;
+  protected readonly iaSource = signal<'PUBLICATION' | 'EVENEMENT' | ''>('');
+  protected readonly iaRef = signal('');
+  protected readonly iaBusy = signal(false);
+  protected readonly iaDraft = signal<IaNewsDraft | null>(null);
+  private readonly iaOptions = toSignal(
+    toObservable(this.iaSource).pipe(switchMap(t => (t ? this.service.linkOptions(t) : of([] as NewsLinkOption[])))),
+    { initialValue: [] as NewsLinkOption[] },
+  );
+  protected readonly iaChoices = computed(() => this.iaOptions());
 
   protected readonly isNew = computed(() => !this.item());
   protected readonly heading = computed(() => (this.isNew() ? 'Nouvelle actualité' : 'Modifier l’actualité'));
@@ -192,6 +207,34 @@ export class NewsFormPanel {
 
   protected setAuthor(keys: string[]): void {
     this.patch({ auteur: keys[0] ?? null });
+  }
+
+  protected setIaSource(t: string): void {
+    this.iaSource.set(t as 'PUBLICATION' | 'EVENEMENT' | '');
+    this.iaRef.set('');
+    this.iaDraft.set(null);
+    if (t && this.iaOn() === null) this.ia.check();
+  }
+
+  protected draftWithIa(): void {
+    const source = this.iaSource();
+    const id = idFromSlug(this.iaRef());
+    if (!source || id === null || this.iaBusy()) return;
+    this.iaBusy.set(true);
+    this.iaDraft.set(null);
+    this.ia.newsDraft(source, id).subscribe({
+      next: d => { this.iaBusy.set(false); this.iaDraft.set(d); },
+      error: err => { this.iaBusy.set(false); this.toast.error(httpErrorMessage(err, 'Le brouillon n’a pas pu être rédigé.')); },
+    });
+  }
+
+  protected useIaDraft(): void {
+    const d = this.iaDraft();
+    if (!d) return;
+    this.setTitle(d.titre);
+    this.patch(this.rich ? { contenu: d.contenu, chapeau: d.resume } : { contenu: d.contenu });
+    this.iaDraft.set(null);
+    this.toast.info('Brouillon repris dans le formulaire : relisez-le avant d’enregistrer.');
   }
 
   protected setLinkType(t: string): void {

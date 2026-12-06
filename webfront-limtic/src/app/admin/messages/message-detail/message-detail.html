@@ -28,6 +28,22 @@
 
     <p class="text">{{ m.message }}</p>
 
+    @if (analysis(); as a) {
+      <section class="ia" aria-label="Analyse proposée par l’IA" aria-live="polite">
+        <header class="ia__head">
+          <app-icon name="sparkles" [size]="15" />
+          <span class="ia__cat" [class.ia__cat--spam]="a.categorie === 'SPAM'">{{ categoryLabel[a.categorie] }}</span>
+          <span class="ia__note">Proposé par l’IA, à vérifier</span>
+        </header>
+        @if (a.resume) { <p class="ia__resume">{{ a.resume }}</p> }
+        @if (a.reponse) {
+          <p class="ia__label">Réponse type</p>
+          <p class="ia__reply">{{ a.reponse }}</p>
+          <button type="button" class="bo-btn bo-btn--sm" (click)="copyReply(a.reponse)"><app-icon name="copy" [size]="14" /> Copier la réponse</button>
+        }
+      </section>
+    }
+
     <dl class="infos">
       <div><dt>Objet</dt><dd>{{ subject() }}</dd></div>
       <div><dt>Téléphone</dt><dd>@if (m.telephone) { <a [href]="'tel:' + m.telephone">{{ m.telephone }}</a> } @else { <span class="none">Non communiqué</span> }</dd></div>
@@ -50,6 +66,10 @@
     </button>
     <button type="button" class="bo-btn bo-btn--sm" [disabled]="busy()" (click)="toggleArchive.emit()" aria-keyshortcuts="E">
       <app-icon name="archive" [size]="15" /> {{ m.archive ? 'Désarchiver' : 'Archiver' }}
+    </button>
+    <button type="button" class="bo-btn bo-btn--sm" [disabled]="analysing() || iaOn() === false" (click)="analyse()"
+            [attr.title]="iaOn() === false ? 'L’IA est indisponible pour le moment.' : null">
+      @if (analysing()) { <span class="bo-spinner" aria-hidden="true"></span> Analyse… } @else { <app-icon name="sparkles" [size]="15" /> Analyser avec l’IA }
     </button>
     <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" (click)="copy.emit()">
       <app-icon name="copy" [size]="15" /> Copier l’e-mail

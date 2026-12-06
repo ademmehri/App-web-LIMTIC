@@ -4,6 +4,8 @@ import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AccesDocumentService;
 import org.projetweb.projetweb.service.ia.BilanIaService;
 import org.projetweb.projetweb.service.ia.ConnaissancesIaService;
+import org.projetweb.projetweb.service.ia.ContenusIaService;
+import org.projetweb.projetweb.service.ia.PublicationsIaService;
 import org.projetweb.projetweb.service.ia.DocumentsIaService;
 import org.projetweb.projetweb.service.ia.RedactionIaService;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,10 +28,14 @@ public class AssistantIaController {
     private final RedactionIaService redaction;
     private final ConnaissancesIaService connaissances;
     private final BilanIaService bilan;
+    private final PublicationsIaService publicationsIa;
+    private final ContenusIaService contenus;
 
     public AssistantIaController(DocumentsIaService documentsIa, AccesDocumentService accesDocuments,
                                  RedactionIaService redaction, ConnaissancesIaService connaissances,
-                                 BilanIaService bilan) {
+                                 BilanIaService bilan, PublicationsIaService publicationsIa, ContenusIaService contenus) {
+        this.publicationsIa = publicationsIa;
+        this.contenus = contenus;
         this.documentsIa = documentsIa;
         this.accesDocuments = accesDocuments;
         this.redaction = redaction;
@@ -71,5 +77,43 @@ public class AssistantIaController {
     @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
     public BilanIaService.Bilan bilan(@PathVariable int annee) {
         return bilan.proposer(annee);
+    }
+
+    // ── 5. Formulaires : publication, actualité, messages ─────────────
+
+    public record DemandeReference(String texte) {}
+    public record DemandePublication(String titre, String resume, Long exclure) {}
+    public record DemandeActualite(String source, Long id) {}
+
+    @PostMapping("/publications/reference")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    public PublicationsIaService.Reference reference(@RequestBody DemandeReference d) {
+        return publicationsIa.decomposer(d.texte());
+    }
+
+    @PostMapping("/publications/axes")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    public Map<String, List<PublicationsIaService.AxePropose>> axes(@RequestBody DemandePublication d) {
+        return Map.of("axes", publicationsIa.axes(d.titre(), d.resume()));
+    }
+
+    @PostMapping("/publications/proches")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    public List<PublicationsIaService.PublicationProche> proches(@RequestBody DemandePublication d) {
+        return publicationsIa.proches(d.titre(), d.resume(), d.exclure());
+    }
+
+    @PostMapping("/actualites/brouillon")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    public ContenusIaService.BrouillonActualite brouillonActualite(@RequestBody DemandeActualite d) {
+        if (d.id() == null) throw new IllegalArgumentException("Choisissez la publication ou l'événement.");
+        return contenus.brouillonActualite(d.source(), d.id());
+    }
+
+    /** Messages de contact : administration et direction, comme la messagerie. */
+    @PostMapping("/contact/{id}/analyse")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ContenusIaService.AnalyseMessage analyseMessage(@PathVariable Long id) {
+        return contenus.analyserMessage(id);
     }
 }

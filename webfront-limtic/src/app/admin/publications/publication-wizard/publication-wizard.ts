@@ -13,6 +13,7 @@ import { PublicationResponse } from '../../../models/publication.model';
 import { Chercheur } from '../../../models/moderator.model';
 import { AdminService } from '../../../services/admin-service';
 import { AuthService } from '../../../services/auth-service';
+import { IaAssistant, ReferenceProposal, SimilarPublication } from '../../../services/ia-assistant.service';
 import { PublicationAdminService } from '../../../services/publication-admin.service';
 import { PublicationService } from '../../../services/publication-service';
 import { StudentService } from '../../../services/student.service';
@@ -118,6 +119,16 @@ export class PublicationWizard {
   protected readonly analysisDone = signal(false);
   protected readonly analysisSteps = ['Lecture du document PDF', 'Génération du résumé', 'Extraction des mots-clés'];
 
+  // ── Aides de l'IA (point 5) : elle propose, la personne vérifie ─────
+  private readonly ia = inject(IaAssistant);
+  protected readonly iaOn = this.ia.available;
+  protected readonly refText = signal('');
+  protected readonly refBusy = signal(false);
+  protected readonly axesBusy = signal(false);
+  protected readonly suggestedAxes = signal<{ id: number; nom: string }[] | null>(null);
+  protected readonly similar = signal<SimilarPublication[]>([]);
+  private similarFor = '';
+
   protected readonly options = toSignal(inject(MemberOptionsService).load(), { initialValue: { people: [], researchers: [], axes: [], domaines: [] } as MemberOptions });
   private readonly doctorants = toSignal(
     inject(StudentService).list('doctorants').pipe(
@@ -184,6 +195,18 @@ export class PublicationWizard {
   });
 
   constructor() {
+    this.ia.check();
+    // Étape « Vérification » : publications déjà en ligne qui ressemblent (une fois par titre et résumé).
+    effect(() => {
+      if (this.step() !== 5) return;
+      const { titre, resume, id } = untracked(this.d);
+      const key = `${titre}\n${resume}`;
+      if (key === this.similarFor || titre.trim().length < 10) return;
+      this.similarFor = key;
+      untracked(() => this.ia.similarPublications(titre, resume, id).pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: list => this.similar.set(list), error: () => this.similar.set([]) }));
+    });
+
     if (this.editId) {
       this.admin.getPublication(this.editId).pipe(takeUntilDestroyed()).subscribe({
         next: p => {
@@ -339,6 +362,76 @@ export class PublicationWizard {
     });
   }
 
+  // ── Référence collée et axes suggérés (IA) ───────────────────────
+  protected fillFromReference(): void {
+    const texte = this.refText().trim();
+    if (!texte || this.refBusy()) return;
+    this.refBusy.set(true);
+    this.ia.reference(texte).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => { this.refBusy.set(false); this.applyReference(r); },
+      error: err => { this.refBusy.set(false); this.toast.error(httpErrorMessage(err, 'La référence n’a pas pu être lue.')); },
+    });
+  }
+
+  private applyReference(r: ReferenceProposal): void {
+    const kind = r.type && r.type in KIND_LABEL ? r.type as PublicationKind : null;
+    const d = this.d();
+    const fill = (cur: string, v: string | null) => cur.trim() ? cur : (v ?? '');
+    const people = this.people();
+    const auteurs = d.auteurs.length ? d.auteurs : r.auteurs.map((a, i) => this.authorFrom(a.prenom, a.nom, i, people));
+    this.d.set({
+      ...d,
+      type: d.type ?? kind,
+      titre: fill(d.titre, r.titre),
+      annee: d.annee ?? r.annee,
+      doi: fill(d.doi, r.doi),
+      journal: fill(d.journal, r.revue),
+      conference: fill(d.conference, r.conference),
+      ouvrage: fill(d.ouvrage, r.ouvrage),
+      editeur: fill(d.editeur, r.editeur),
+      volume: fill(d.volume, r.volume),
+      numero: fill(d.numero, r.numero),
+      pages: fill(d.pages, r.pages),
+      isbn: fill(d.isbn, r.isbn),
+      auteurs,
+    });
+    const linked = auteurs.filter(a => a.interne).length;
+    this.toast.success(`Référence lue : vérifiez chaque champ.${r.auteurs.length && !d.auteurs.length ? ` ${linked} auteur(s) sur ${auteurs.length} relié(s) au LIMTIC.` : ''}`);
+    if (!this.d().type) this.toast.info('Choisissez le type de publication.');
+  }
+
+  /** Relie un auteur à une fiche du laboratoire : nom complet identique, ou initiale du prénom et nom (fiche unique). */
+  private authorFrom(prenom: string, nom: string, i: number, people: PickOption[]): PublicationAuthor {
+    const full = normalize(`${prenom} ${nom}`);
+    const n = normalize(nom);
+    const ini = normalize(prenom).charAt(0);
+    let match = people.find(p => normalize(p.name) === full || normalize(p.name).split(' ').sort().join(' ') === full.split(' ').sort().join(' '));
+    if (!match && n) {
+      const c = people.filter(p => { const w = normalize(p.name).split(' '); return w.slice(1).join(' ') === n && (!ini || w[0].startsWith(ini)); });
+      if (c.length === 1) match = c[0];
+    }
+    if (match) {
+      const [pr, ...rest] = match.name.split(' ');
+      return { key: `i-${match.key}-${i}`, interne: true, ref: match.key, kind: match.kind === 'doctorant' ? 'doctorant' : 'chercheur',
+        prenom: pr, nom: rest.join(' '), etablissement: 'LIMTIC', photoUrl: match.photo ?? null };
+    }
+    return { key: `e-${i}-${Date.now()}`, interne: false, ref: null, kind: null, prenom, nom, etablissement: null, photoUrl: null };
+  }
+
+  protected suggestAxes(): void {
+    const { titre, resume } = this.d();
+    if (this.axesBusy()) return;
+    this.axesBusy.set(true);
+    this.ia.suggestAxes(titre, resume).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.axesBusy.set(false);
+        this.suggestedAxes.set(list);
+        for (const a of list) if (!this.d().axes.includes(a.id)) this.toggleIn('axes', a.id, true);
+      },
+      error: err => { this.axesBusy.set(false); this.toast.error(httpErrorMessage(err, 'Aucune suggestion d’axe n’a pu être faite.')); },
+    });
+  }
+
   // ── Mots-clés ──────────────────────────────────────────────────────
   protected onKeyword(e: KeyboardEvent): void {
     if (e.key === 'Enter' || e.key === ',') {
@@ -448,6 +541,10 @@ export class PublicationWizard {
     if (!first) return null;
     const name = normalize(`${first.prenom} ${first.nom}`);
     return this.chercheurs().find(c => normalize(`${c.compte.prenom} ${c.compte.nom}`) === name)?.compte.id ?? null;
+  }
+
+  protected names(list: { nom: string }[]): string {
+    return list.map(a => a.nom).join(', ');
   }
 
   protected authorNames(): string {
