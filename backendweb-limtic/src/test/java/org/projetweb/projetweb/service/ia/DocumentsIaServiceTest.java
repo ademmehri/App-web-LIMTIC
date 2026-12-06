@@ -39,13 +39,26 @@ class DocumentsIaServiceTest {
     }
 
     @Test
+    void uneAnneeOuUnDoiAbsentsDuTexteSontEcartes() {
+        var p = new DocumentsIaService.Proposition("Note interne", java.util.List.of("Sonia Belkadhi"), 2024, "10.1234/xyz", "FR",
+                null, null, java.util.List.of());
+        var v = DocumentsIaService.verifierDansLeTexte(p, "Note interne - Projet ZEPHYRIN-42. Sonia Belkadhi (LIMTIC)");
+        assertThat(v.annee()).isNull();
+        assertThat(v.doi()).isNull();
+        var garde = DocumentsIaService.verifierDansLeTexte(p, "IEEE Access, 2024. DOI : 10.1234/XYZ");
+        assertThat(garde.annee()).isEqualTo(2024);
+        assertThat(garde.doi()).isEqualTo("10.1234/xyz");
+    }
+
+    @Test
     void lesAuteursRendusEnUneChaineOuEnObjetsSontRetrouves() throws Exception {
         var enUneChaine = DocumentsIaService.nettoyer(new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
                 {"auteurs": ["Sonia Belkadhi (LIMTIC), Karim Methlouthi (LIMTIC), Paul Durand (Université fictive de Lyon)"]}"""));
         assertThat(enUneChaine.auteurs()).containsExactly("Sonia Belkadhi", "Karim Methlouthi", "Paul Durand");
 
         var enObjets = DocumentsIaService.nettoyer(new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
-                {"auteurs": [{"prenom": "Sonia", "nom": "Belkadhi"}, {"name": "Paul Durand"}, "Methlouthi, Karim", "Ali Ben Ali and Lina Trabelsi"]}"""));
+                {"auteurs": [{"prenom": "Sonia", "nom": "Belkadhi"}, {"name": "Paul Durand"}, "Methlouthi, Karim", "Ali Ben Ali and Lina Trabelsi"], "motsCles": ["null", "null"]}"""));
+        assertThat(enObjets.motsCles()).isEmpty();
         assertThat(enObjets.auteurs()).containsExactly("Sonia Belkadhi", "Paul Durand", "Karim Methlouthi", "Ali Ben Ali", "Lina Trabelsi");
     }
 
@@ -62,7 +75,7 @@ class DocumentsIaServiceTest {
         d.getFichiers().add(f);
         DocumentPage page = new DocumentPage();
         page.setNumeroPage(1);
-        page.setContenu("Détection d'intrusions par apprentissage profond. Sonia Belkadhi, Karim Methlouthi…");
+        page.setContenu("Détection d'intrusions par apprentissage profond. Sonia Belkadhi, Karim Methlouthi… 2025. DOI : 10.1000/xyz123");
         when(documents.findById(1L)).thenReturn(Optional.of(d));
         when(pages.findByDocumentIdOrderByNumeroPageAsc(1L)).thenReturn(List.of(page));
         ModeleIa modele = spy(new ModeleIa(prompt -> REPONSE, 5, "http://x"));

@@ -66,8 +66,8 @@ public class DocumentsIaService {
                 {
                   "titre": "titre exact de l'article",
                   "auteurs": ["Prénom Nom", "Prénom Nom"],
-                  "annee": 2024,
-                  "doi": "10.xxxx/...",
+                  "annee": "année de publication écrite dans le texte, sinon null",
+                  "doi": "DOI écrit dans le texte, sinon null",
                   "langue": "FR ou EN",
                   "resumeFr": "résumé en français tel qu'écrit dans le texte, sinon null",
                   "resumeEn": "abstract en anglais tel qu'écrit dans le texte, sinon null",
@@ -79,7 +79,18 @@ public class DocumentsIaService {
                 Texte :
                 %s
                 """.formatted(texte));
-        return nettoyer(r);
+        return verifierDansLeTexte(nettoyer(r), texte);
+    }
+
+    /**
+     * Le modèle recopie parfois les valeurs d'exemple ou en invente : une année ou un DOI qui n'apparaissent
+     * pas dans le texte lu sont écartés.
+     */
+    static Proposition verifierDansLeTexte(Proposition p, String texte) {
+        String source = texte == null ? "" : texte.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+        Integer annee = p.annee() != null && source.contains(String.valueOf(p.annee())) ? p.annee() : null;
+        String doi = p.doi() != null && source.contains(p.doi().toLowerCase(Locale.ROOT).replaceAll("\\s+", "")) ? p.doi() : null;
+        return new Proposition(p.titre(), p.auteurs(), annee, doi, p.langue(), p.resumeFr(), p.resumeEn(), p.motsCles());
     }
 
     /**
@@ -181,7 +192,7 @@ public class DocumentsIaService {
             Set<String> vus = new LinkedHashSet<>();
             for (JsonNode x : m) {
                 String k = longueur(x.asText("").replaceAll("[.;]+$", "").trim(), 2, 60);
-                if (k != null && vus.add(k.toLowerCase(Locale.ROOT)) && motsCles.size() < 10) motsCles.add(k);
+                if (k != null && !k.equalsIgnoreCase("null") && vus.add(k.toLowerCase(Locale.ROOT)) && motsCles.size() < 10) motsCles.add(k);
             }
         }
 
