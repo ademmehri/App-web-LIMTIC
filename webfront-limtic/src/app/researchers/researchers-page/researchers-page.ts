@@ -21,6 +21,7 @@ import {
   DEFAULT_FILTERS, ResearcherFilterState, STATUS_OPTIONS, applyFilters, filterWithoutAxes, parseFilters,
   toQueryParams,
 } from '../researcher-filter-state';
+import { ExpertFinder } from '../expert-finder/expert-finder';
 
 interface ActiveTag {
   id: string;
@@ -31,7 +32,7 @@ interface ActiveTag {
 @Component({
   selector: 'app-researchers-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Navbar, SiteFooter, Icon, ResearcherCard, ResearcherFilters],
+  imports: [Navbar, SiteFooter, Icon, ResearcherCard, ResearcherFilters, ExpertFinder],
   templateUrl: './researchers-page.html',
   styleUrls: ['./researchers-page.css', './researchers-page-states.css'],
 })

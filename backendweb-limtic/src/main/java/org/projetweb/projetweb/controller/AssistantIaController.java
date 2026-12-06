@@ -2,12 +2,14 @@ package org.projetweb.projetweb.controller;
 
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AccesDocumentService;
+import org.projetweb.projetweb.service.ia.ConnaissancesIaService;
 import org.projetweb.projetweb.service.ia.DocumentsIaService;
 import org.projetweb.projetweb.service.ia.RedactionIaService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -21,12 +23,14 @@ public class AssistantIaController {
     private final DocumentsIaService documentsIa;
     private final AccesDocumentService accesDocuments;
     private final RedactionIaService redaction;
+    private final ConnaissancesIaService connaissances;
 
     public AssistantIaController(DocumentsIaService documentsIa, AccesDocumentService accesDocuments,
-                                 RedactionIaService redaction) {
+                                 RedactionIaService redaction, ConnaissancesIaService connaissances) {
         this.documentsIa = documentsIa;
         this.accesDocuments = accesDocuments;
         this.redaction = redaction;
+        this.connaissances = connaissances;
     }
 
     // ── 1. Métadonnées d'un document ─────────────────────────────────
@@ -47,5 +51,12 @@ public class AssistantIaController {
     @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
     public Map<String, String> traduire(@RequestBody DemandeTraduction d) {
         return Map.of("texte", redaction.traduire(d.texte(), d.langue()));
+    }
+
+    // ── 3. Trouver un expert (site public) ───────────────────────────
+
+    @GetMapping("/experts")
+    public List<ConnaissancesIaService.Expert> experts(@RequestParam String q) {
+        return connaissances.experts(q);
     }
 }

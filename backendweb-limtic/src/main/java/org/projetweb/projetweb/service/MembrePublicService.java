@@ -82,6 +82,11 @@ public class MembrePublicService {
         return versDetail(c);
     }
 
+    /** Fiche « liste » d'un chercheur dont la fiche est publique, sinon vide (recherche d'experts). */
+    public java.util.Optional<ChercheurListeDto> fichePublique(Chercheur c) {
+        return publique(c) ? java.util.Optional.of(versListe(c)) : java.util.Optional.empty();
+    }
+
     public ChercheurDetailDto directeur() {
         Chercheur c = chercheurRepository.findFirstByDirecteurTrue().filter(MembrePublicService::publique)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun directeur n'est défini."));
