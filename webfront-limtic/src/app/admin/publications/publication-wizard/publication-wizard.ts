@@ -484,13 +484,20 @@ export class PublicationWizard {
       this.analysisStep.set(1);
       this.pubs.resumerPdf(f).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: res => {
-          this.set('resume', res.resume);
+          this.set('resume', (res.resume ?? '').slice(0, 2000));
           this.analysisStep.set(2);
+          this.toast.info(res.resumeAuteur
+            ? 'Résumé et mots-clés repris de l’article : vérifiez-les.'
+            : 'L’article n’a pas de résumé : celui-ci est rédigé par l’IA, relisez-le.');
+          const addKeywords = (mots: string[]) =>
+            this.set('motsCles', [...new Set([...this.d().motsCles, ...mots])].slice(0, MAX_KEYWORDS));
+          if (res.motsCles?.length) {
+            addKeywords(res.motsCles);
+            this.finishAnalysis(true);
+            return;
+          }
           this.pubs.extraireMotsCles(res.resume).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            next: mots => {
-              this.set('motsCles', [...new Set([...this.d().motsCles, ...mots])].slice(0, MAX_KEYWORDS));
-              this.finishAnalysis(true);
-            },
+            next: mots => { addKeywords(mots); this.finishAnalysis(true); },
             error: () => this.finishAnalysis(true),
           });
         },

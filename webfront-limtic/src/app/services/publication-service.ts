@@ -115,10 +115,11 @@ private base = `${environment.apiUrl}/ia`;
     return this.http.delete<{ message: string }>(`${this.BASE_URL}/${id}`);
   }
 
-resumerPdf(fichier: File): Observable<{ resume: string }> {
+/** Résumé du PDF : celui de l'auteur quand l'article en a un (`resumeAuteur`), avec ses mots-clés. */
+resumerPdf(fichier: File): Observable<{ resume: string; motsCles?: string[] | null; resumeAuteur?: boolean }> {
   const fd = new FormData();
   fd.append('fichier', fichier);
-  return this.http.post<{ resume: string }>(`${environment.apiUrl}/ia/resumer-pdf`, fd);
+  return this.http.post<{ resume: string; motsCles?: string[] | null; resumeAuteur?: boolean }>(`${environment.apiUrl}/ia/resumer-pdf`, fd);
 }
 
 extraireMotsCles(texte: string): Observable<string[]> {

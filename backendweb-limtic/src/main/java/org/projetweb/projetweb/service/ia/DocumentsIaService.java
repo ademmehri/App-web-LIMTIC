@@ -58,7 +58,7 @@ public class DocumentsIaService {
         return proposerDepuisTexte(debut);
     }
 
-    Proposition proposerDepuisTexte(String texte) {
+    public Proposition proposerDepuisTexte(String texte) {
         JsonNode r = modele.demanderJson("""
                 Tu lis le début d'un article scientifique (texte extrait d'un PDF, mise en page perdue).
                 Extrais ses métadonnées. N'invente rien : si une information est absente, mets null.

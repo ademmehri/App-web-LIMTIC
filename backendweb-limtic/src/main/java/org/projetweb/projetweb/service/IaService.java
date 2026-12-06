@@ -49,11 +49,14 @@ public class IaService {
     private final PublicationRepository publicationRepository;
     // Ajouter le champ
     private final CompteRepository compteRepository;
+    private final org.projetweb.projetweb.service.ia.DocumentsIaService documentsIa;
     public IaService(org.projetweb.projetweb.service.ia.ModeleIa modele,
                      VectorStore vectorStore,
                      ObjectMapper objectMapper,
                      PublicationRepository publicationRepository,
-                     CompteRepository compteRepository) {        // ← NOUVEAU
+                     CompteRepository compteRepository,
+                     org.projetweb.projetweb.service.ia.DocumentsIaService documentsIa) {
+        this.documentsIa           = documentsIa;
         this.modele                = modele;
         this.vectorStore           = vectorStore;
         this.objectMapper          = objectMapper;
@@ -271,13 +274,28 @@ public class IaService {
 
             String texte = stripper.getText(document);
             document.close();
+            int nombreMots = texte.isBlank() ? 0 : texte.trim().split("\\s+").length;
 
-            // ✅ Réduire à 1500 caractères max
-            String texteCoupe = texte.length() > 1500
-                    ? texte.substring(0, 1500) + "..."
-                    : texte;
+            // 1. Résumé et mots-clés de l'auteur, lus dans l'article (sans IA).
+            org.projetweb.projetweb.service.ia.ResumeAuteur.Extrait auteur =
+                    org.projetweb.projetweb.service.ia.ResumeAuteur.extraire(texte);
+            if (auteur.resume() != null) {
+                return new ResumerResponse(auteur.resume(), null, List.of(), null, nombreMots, auteur.motsCles(), true);
+            }
 
-            return genererResume(texteCoupe);
+            // 2. Sans intitulé reconnu : l'IA cherche le résumé tel qu'il est écrit dans le texte.
+            String debut = org.projetweb.projetweb.service.ia.ModeleIa.limiter(texte, 6000);
+            var p = documentsIa.proposerDepuisTexte(debut);
+            List<String> mots = !auteur.motsCles().isEmpty() ? auteur.motsCles() : p.motsCles();
+            String resume = p.resumeFr() != null ? p.resumeFr() : p.resumeEn();
+            if (resume != null) {
+                return new ResumerResponse(org.projetweb.projetweb.service.ia.ResumeAuteur.couper(resume,
+                        org.projetweb.projetweb.service.ia.ResumeAuteur.MAX_RESUME), null, List.of(), null, nombreMots, mots, true);
+            }
+
+            // 3. L'article n'a pas de résumé : l'IA en rédige un, à relire.
+            ResumerResponse r = genererResume(org.projetweb.projetweb.service.ia.ModeleIa.limiter(texte, 4000));
+            return new ResumerResponse(r.resume(), r.resumeCourt(), r.pointsCles(), r.conclusion(), nombreMots, mots, false);
 
         } catch (IOException e) {
             log.error("Erreur lecture PDF", e);
@@ -309,7 +327,9 @@ public class IaService {
                 response.resumeCourt(),
                 response.pointsCles(),
                 response.conclusion(),
-                nombreMots
+                nombreMots,
+                List.of(),
+                false
         );
     }
     // ─── 7. Recommandation par domaines d'intérêt ─────────────────────────────
