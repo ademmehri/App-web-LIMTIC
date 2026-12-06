@@ -86,6 +86,22 @@
 .kw input { flex: 1; min-width: min(160px, 100%); height: 28px; border: 0; background: none; font: inherit; font-size: 14px; }
 .kw input:focus { outline: none; }
 
+/* Proposition de l'IA */
+.ia-box { display: grid; gap: 10px; margin-bottom: 4px; padding: 12px 14px; border: 1px solid #D9E7E3; border-radius: 12px; background: var(--limtic-teal-soft, #EEF6F4); }
+.ia-box__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ia-box__icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--limtic-white); color: var(--limtic-teal-ink, var(--limtic-green-ink)); }
+.ia-box__text { flex: 1; min-width: 200px; }
+.ia-box__text h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.ia-box__text p { margin: 2px 0 0; color: var(--limtic-text-muted); font-size: 12.5px; }
+.ia-box__rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ia-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--limtic-white); }
+.ia-row__text { display: grid; flex: 1; min-width: 0; }
+.ia-row__text strong { font-size: 12.5px; font-weight: 650; }
+.ia-row__text span { overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.ia-row .bo-btn { flex: none; }
+.ia-box__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ia-box__hint { color: var(--limtic-text-muted); font-size: 12px; }
+
 @container (max-width: 520px) {
   .grid-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .doi { grid-column: 1 / -1; }

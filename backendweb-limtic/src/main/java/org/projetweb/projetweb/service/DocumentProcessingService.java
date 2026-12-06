@@ -15,6 +15,7 @@ public class DocumentProcessingService {
     private final DocumentService documentService;
     private final DocumentExtractionService extractionService;
     private final RechercheDocumentService rechercheDocumentService;
+    private final org.projetweb.projetweb.service.ia.DocumentsIaService documentsIa;
 
     @Async
     public void traiterAsync(Long documentId) {
@@ -51,6 +52,9 @@ public class DocumentProcessingService {
                 documentService.noter(documentId, "INDEXATION_REPORTEE",
                         "L'IA n'a pas pu indexer le texte : nouvel essai automatique plus tard.");
             }
+
+            // Point 1 : l'IA complète les champs que l'extraction a laissés vides (à vérifier avant publication).
+            documentsIa.completerChampsVides(documentId);
 
             // Passage au statut A_VERIFIER.
             documentService.marquerAVerifier(documentId);

@@ -1,11 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { DocumentDto, DocumentMetadata } from '../../../models/document.model';
 import { PublicationResponse } from '../../../models/publication.model';
+import { DocumentProposal, IaAssistant } from '../../../services/ia-assistant.service';
 import { Icon } from '../../../shared/icon/icon';
+import { ToastService, httpErrorMessage } from '../../../shared/toast/toast.service';
 import { AuthorMatcher } from '../author-matcher/author-matcher';
 import { LabPerson } from '../author-matcher/lab-people.service';
 import { LANGUAGES } from '../document-format';
+
+type IaKey = keyof DocumentMetadata;
+const IA_LABELS: Record<IaKey, string> = {
+  titre: 'Titre', auteurs: 'Auteurs', annee: 'Année', doi: 'DOI', langue: 'Langue',
+  resumeFr: 'Résumé en français', resumeEn: 'Résumé en anglais', motsCles: 'Mots-clés',
+};
 
 const norm = (s: unknown) => String(s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -30,7 +39,35 @@ export class DocumentMetadataForm {
   readonly attach = output<number>();
   readonly detach = output<void>();
 
+  protected readonly ia = inject(IaAssistant);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly languages = LANGUAGES;
+  /** Point 1 : proposition de l'IA, appliquée champ par champ (rien n'est enregistré sans « Enregistrer »). */
+  protected readonly iaBusy = signal(false);
+  protected readonly proposal = signal<DocumentProposal | null>(null);
+  protected readonly iaRows = computed(() => {
+    const p = this.proposal();
+    if (!p) return [];
+    const v = this.value();
+    const rows: { key: IaKey; label: string; text: string; empty: boolean }[] = [];
+    const add = (key: IaKey, proposed: unknown, text: string, current: unknown) => {
+      const empty = current === null || current === '' || (Array.isArray(current) && !current.length) || (key === 'langue' && current === 'INCONNUE');
+      if (proposed === null || proposed === undefined || proposed === '' || (Array.isArray(proposed) && !proposed.length)) return;
+      if (JSON.stringify(proposed) === JSON.stringify(current)) return;
+      rows.push({ key, label: IA_LABELS[key], text, empty });
+    };
+    add('titre', p.titre, p.titre ?? '', v.titre.trim());
+    add('auteurs', p.auteurs, p.auteurs.join(', '), v.auteurs);
+    add('annee', p.annee, String(p.annee ?? ''), v.annee);
+    add('doi', p.doi, p.doi ?? '', v.doi.trim());
+    add('langue', p.langue, p.langue === 'FR' ? 'Français' : 'Anglais', v.langue);
+    add('resumeFr', p.resumeFr, p.resumeFr ?? '', v.resumeFr.trim());
+    add('resumeEn', p.resumeEn, p.resumeEn ?? '', v.resumeEn.trim());
+    add('motsCles', p.motsCles, p.motsCles.join(', '), v.motsCles);
+    return rows;
+  });
   protected readonly maxYear = new Date().getFullYear() + 1;
   protected readonly keyword = signal('');
   protected readonly pubQuery = signal('');
@@ -66,6 +103,43 @@ export class DocumentMetadataForm {
     }
     return list.filter(p => norm(`${p.titre} ${p.doi ?? ''} ${p.anneePublication ?? ''} ${p.auteurNomComplet ?? ''}`).includes(q)).slice(0, 6);
   });
+
+  constructor() {
+    this.ia.check();
+  }
+
+  protected proposeWithIa(): void {
+    this.iaBusy.set(true);
+    this.ia.documentMetadata(this.doc().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: p => {
+        this.iaBusy.set(false);
+        this.proposal.set(p);
+        if (!this.iaRows().length) this.toast.info('L’IA ne propose rien de plus que les valeurs actuelles.');
+      },
+      error: err => { this.iaBusy.set(false); this.toast.error(httpErrorMessage(err, 'L’IA n’a pas pu lire ce document.')); },
+    });
+  }
+
+  /** Applique une proposition ; plusieurs clés à la fois pour « Remplir les champs vides ». */
+  protected applyIa(keys: IaKey[]): void {
+    const p = this.proposal();
+    if (!p || !keys.length) return;
+    const next = { ...this.value() } as Record<IaKey, unknown>;
+    for (const k of keys) {
+      const val = p[k as keyof DocumentProposal];
+      next[k] = val ?? next[k];
+    }
+    this.valueChange.emit(next as unknown as DocumentMetadata);
+    if (!this.iaRows().length) this.proposal.set(null);
+  }
+
+  protected applyIaEmpty(): void {
+    this.applyIa(this.iaRows().filter(r => r.empty).map(r => r.key));
+  }
+
+  protected iaEmptyCount(): number {
+    return this.iaRows().filter(r => r.empty).length;
+  }
 
   protected line(...parts: (string | number | null | undefined)[]): string {
     return parts.filter(Boolean).join(' · ');

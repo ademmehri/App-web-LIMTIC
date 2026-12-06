@@ -63,7 +63,7 @@ class ModeleIaTest {
         when(documents.trouverDocument(7L)).thenReturn(d);
         doThrow(new RuntimeException("Ollama : connexion refusée")).when(recherche).indexerPassages(7L);
 
-        new DocumentProcessingService(documents, extraction, recherche).traiterAsync(7L);
+        new DocumentProcessingService(documents, extraction, recherche, mock(DocumentsIaService.class)).traiterAsync(7L);
 
         verify(extraction).extraireEtEnregistrer(7L);
         verify(documents).noter(eq(7L), eq("INDEXATION_REPORTEE"), startsWith("L'IA n'a pas pu indexer"));

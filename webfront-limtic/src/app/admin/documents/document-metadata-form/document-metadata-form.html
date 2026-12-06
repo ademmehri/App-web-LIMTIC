@@ -1,3 +1,36 @@
+@if (!readonly()) {
+  <section class="ia-box" aria-labelledby="mf-ia">
+    <div class="ia-box__head">
+      <span class="ia-box__icon" aria-hidden="true"><app-icon name="sparkles" [size]="16" /></span>
+      <div class="ia-box__text">
+        <h3 id="mf-ia">Proposition de l’IA</h3>
+        <p>L’IA relit les premières pages et propose titre, auteurs, résumés et mots-clés. Vous choisissez ce que vous gardez.</p>
+      </div>
+      <button type="button" class="bo-btn bo-btn--sm" [disabled]="iaBusy() || ia.available() === false" (click)="proposeWithIa()"
+              [attr.data-tip]="ia.available() === false ? 'IA indisponible pour le moment' : null">
+        @if (iaBusy()) { <span class="bo-spinner" aria-hidden="true"></span> Lecture… } @else { Proposer avec l’IA }
+      </button>
+    </div>
+    @if (iaRows().length) {
+      <ul class="ia-box__rows" role="list" aria-live="polite">
+        @for (r of iaRows(); track r.key) {
+          <li class="ia-row">
+            <div class="ia-row__text"><strong>{{ r.label }}</strong><span [title]="r.text">{{ r.text }}</span></div>
+            <button type="button" class="bo-btn bo-btn--sm" (click)="applyIa([r.key])">{{ r.empty ? 'Appliquer' : 'Remplacer' }}</button>
+          </li>
+        }
+      </ul>
+      <div class="ia-box__actions">
+        @if (iaEmptyCount()) {
+          <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="applyIaEmpty()">Remplir les {{ iaEmptyCount() }} champ{{ iaEmptyCount() > 1 ? 's' : '' }} vide{{ iaEmptyCount() > 1 ? 's' : '' }}</button>
+        }
+        <button type="button" class="bo-btn bo-btn--sm" (click)="proposal.set(null)">Ignorer</button>
+        <span class="ia-box__hint">Vérifiez chaque valeur : l’IA peut se tromper.</span>
+      </div>
+    }
+  </section>
+}
+
 <section class="sec" aria-labelledby="mf-main">
   <h3 class="sec__title" id="mf-main">Informations principales</h3>
 

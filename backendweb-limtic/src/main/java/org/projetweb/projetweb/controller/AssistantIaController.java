@@ -1,0 +1,35 @@
+package org.projetweb.projetweb.controller;
+
+import org.projetweb.projetweb.model.Compte;
+import org.projetweb.projetweb.service.AccesDocumentService;
+import org.projetweb.projetweb.service.ia.DocumentsIaService;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * Aides de l'IA locale (Ollama). Sous /api/ia : débit limité par LimiteDebitIaFilter ; IA arrêtée → 503.
+ * L'IA propose, une personne vérifie : aucune de ces routes ne publie quoi que ce soit.
+ */
+@RestController
+@RequestMapping("/api/ia")
+public class AssistantIaController {
+
+    private final DocumentsIaService documentsIa;
+    private final AccesDocumentService accesDocuments;
+
+    public AssistantIaController(DocumentsIaService documentsIa, AccesDocumentService accesDocuments) {
+        this.documentsIa = documentsIa;
+        this.accesDocuments = accesDocuments;
+    }
+
+    // ── 1. Métadonnées d'un document ─────────────────────────────────
+
+    /** Proposition pour le formulaire de vérification ; rien n'est enregistré. */
+    @PostMapping("/documents/{id}/metadonnees")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    public DocumentsIaService.Proposition metadonneesDocument(@PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
+        accesDocuments.verifier(id, acteur); // déposant ou administration, sinon 404
+        return documentsIa.proposer(id);
+    }
+}
