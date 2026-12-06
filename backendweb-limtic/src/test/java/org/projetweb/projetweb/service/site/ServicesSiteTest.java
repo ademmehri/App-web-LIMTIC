@@ -252,10 +252,16 @@ class ServicesSiteTest {
         ChercheurRepository chercheurs = mock(ChercheurRepository.class);
         when(chercheurs.findFirstByDirecteurTrue()).thenReturn(Optional.of(fiche));
         when(chercheurs.findByTelephone(anyString())).thenReturn(Optional.empty());
+        when(chercheurs.findById(12L)).thenReturn(Optional.of(fiche));
         MembrePublicService membres = mock(MembrePublicService.class);
         when(membres.directeur()).thenAnswer(i -> new ChercheurDetailDto(12L, "Haddad", "Leïla", "PR", null, null, null,
                 null, fiche.getTelephone(), null, null, null, null, null, null, null, null, fiche.getMotDuDirecteur(),
                 List.of(), List.of(), List.of()));
+        when(membres.ficheGestion(any())).thenAnswer(i -> {
+            Chercheur c = i.getArgument(0);
+            return new ChercheurDetailDto(c.getId(), "Nom", "Prénom", "PR", null, null, null, null, c.getTelephone(),
+                    null, null, null, null, null, null, null, null, c.getMotDuDirecteur(), List.of(), List.of(), List.of());
+        });
         DirectionService s = new DirectionService(chercheurs, membres, store, fichiers, journal);
 
         assertThat(s.lire().fonction()).isEqualTo("Directeur du laboratoire");
@@ -271,9 +277,27 @@ class ServicesSiteTest {
         assertThat(d.fonction()).isEqualTo("Directrice du laboratoire");
         assertThat(d.parcours()).singleElement().satisfies(e -> assertThat(e.id()).isEqualTo(1L));
 
-        assertThatThrownBy(() -> s.enregistrer(new DirectionDtos.MiseAJour("autre-personne-99", null, null, null,
+        assertThat(s.lireGestion()).get().satisfies(g -> assertThat(g.chercheur().id()).isEqualTo(12L));
+
+        // Choisir une autre fiche la désigne : l'ancien directeur perd ce statut, les compléments repartent de zéro
+        Chercheur autre = new Chercheur();
+        autre.setId(99L);
+        when(chercheurs.findById(99L)).thenReturn(Optional.of(autre));
+        when(chercheurs.findAll()).thenReturn(List.of(fiche, autre));
+        DirectionDtos.Directeur nouveau = s.enregistrer(new DirectionDtos.MiseAJour("autre-personne-99", null, null,
+                null, null, null, null, false, false, List.of()), null, null, directeur);
+        assertThat(autre.getDirecteur()).isTrue();
+        assertThat(fiche.getDirecteur()).isFalse();
+        assertThat(nouveau.chercheur().id()).isEqualTo(99L);
+        assertThat(nouveau.fonction()).isEqualTo("Directeur du laboratoire");
+
+        when(chercheurs.findById(7L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> s.enregistrer(new DirectionDtos.MiseAJour("inconnu-7", null, null, null,
                 null, null, null, false, false, List.of()), null, null, directeur))
-                .hasMessageContaining("n'est pas celle du directeur");
+                .isInstanceOf(org.projetweb.projetweb.exception.ResourceNotFoundException.class);
+
+        when(chercheurs.findFirstByDirecteurTrue()).thenReturn(Optional.empty());
+        assertThat(s.lireGestion()).isEmpty();
         assertThat(DirectionService.idDuSlug("12")).isEqualTo(12L);
         assertThat(Instant.now()).isNotNull();
     }

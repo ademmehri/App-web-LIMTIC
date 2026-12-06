@@ -58,9 +58,20 @@ public class LaboratoireController {
         return direction.lire();
     }
 
-    /** Multipart : « donnees » (JSON), « signature » et « portrait » facultatifs. Directeur seulement. */
+    /** Écran de gestion : le directeur même si sa fiche n'est pas validée ; 204 si aucun n'est désigné. */
+    @GetMapping("/api/admin/laboratoire/directeur")
+    @PreAuthorize("hasRole('ADMIN')")
+    public org.springframework.http.ResponseEntity<DirectionDtos.Directeur> directeurGestion() {
+        return direction.lireGestion().map(org.springframework.http.ResponseEntity::ok)
+                .orElseGet(() -> org.springframework.http.ResponseEntity.noContent().build());
+    }
+
+    /**
+     * Multipart : « donnees » (JSON), « signature » et « portrait » facultatifs. Administration et direction
+     * (ROLE_DIRECTEUR hérite d'ADMIN) ; la fiche choisie devient celle du directeur.
+     */
     @PutMapping(value = "/api/admin/laboratoire/directeur", consumes = "multipart/form-data")
-    @PreAuthorize("hasRole('DIRECTEUR')")
+    @PreAuthorize("hasRole('ADMIN')")
     public DirectionDtos.Directeur enregistrerDirecteur(
             @Valid @RequestPart("donnees") DirectionDtos.MiseAJour donnees,
             @RequestPart(value = "signature", required = false) MultipartFile signature,

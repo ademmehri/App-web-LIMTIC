@@ -199,8 +199,14 @@ class DroitsPhase2MockMvcTest {
 
     // ─── Direction et pages légales : directeur seulement ─────────────────────
 
+    @ParameterizedTest(name = "GET directeur (gestion) en {0} → {1}")
+    @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,403", "admin,204", "directeur,204"})
+    void directeurGestion(String profil, int attendu) throws Exception {
+        verifier(get("/api/admin/laboratoire/directeur"), profil, attendu);
+    }
+
     @ParameterizedTest(name = "PUT directeur en {0} → {1}")
-    @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,403", "admin,403", "directeur,200"})
+    @CsvSource({"visiteur,401", "utilisateur,403", "chercheur,403", "admin,200", "directeur,200"})
     void enregistrerDirecteur(String profil, int attendu) throws Exception {
         verifier(multipart(HttpMethod.PUT, "/api/admin/laboratoire/directeur")
                 .file(new MockMultipartFile("donnees", "blob", "application/json", """

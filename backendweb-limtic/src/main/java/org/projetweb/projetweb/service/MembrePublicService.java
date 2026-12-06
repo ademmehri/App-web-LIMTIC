@@ -74,6 +74,14 @@ public class MembrePublicService {
         return versDetail(c);
     }
 
+    /**
+     * Fiche d'un chercheur au format public, quel que soit le statut de validation : écrans de gestion
+     * seulement (par exemple la page Direction, avant la validation de la fiche du directeur).
+     */
+    public ChercheurDetailDto ficheGestion(Chercheur c) {
+        return versDetail(c);
+    }
+
     public ChercheurDetailDto directeur() {
         Chercheur c = chercheurRepository.findFirstByDirecteurTrue().filter(MembrePublicService::publique)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun directeur n'est défini."));

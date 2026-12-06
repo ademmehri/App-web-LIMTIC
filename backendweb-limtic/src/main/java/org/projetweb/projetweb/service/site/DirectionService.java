@@ -51,22 +51,42 @@ public class DirectionService {
     }
 
     public Directeur lire() {
-        ChercheurDetailDto fiche = membrePublicService.directeur(); // 404 si aucun directeur
+        return construire(membrePublicService.directeur()); // 404 si aucun directeur ou fiche non validée
+    }
+
+    /**
+     * Écran de gestion : le directeur désigné, même si sa fiche n'est pas encore validée ;
+     * vide si aucun directeur n'est désigné (la page propose alors d'en choisir un).
+     */
+    public java.util.Optional<Directeur> lireGestion() {
+        return chercheurRepository.findFirstByDirecteurTrue().map(c -> construire(membrePublicService.ficheGestion(c)));
+    }
+
+    private Directeur construire(ChercheurDetailDto fiche) {
         Complements c = complements(fiche.id());
         return new Directeur(fiche, c.fonction() == null ? FONCTION_DEFAUT : c.fonction(), c.titreMot(),
                 fiche.motDuDirecteur(), c.titreCitation(), c.citation(), c.signatureUrl(), c.portraitUrl(),
                 fiche.telephone(), c.parcours() == null ? List.of() : c.parcours());
     }
 
-    /** PUT /api/admin/laboratoire/directeur (directeur seulement). */
+    /**
+     * PUT /api/admin/laboratoire/directeur (administration et direction). La fiche choisie devient celle du
+     * directeur : un seul directeur à la fois, l'ancien perd ce statut. La fiche n'est pas renvoyée en
+     * validation : seul son statut de directeur, son mot et son téléphone changent.
+     */
     @Transactional
     public Directeur enregistrer(MiseAJour m, MultipartFile signature, MultipartFile portrait, Compte auteur) {
-        Chercheur directeur = chercheurRepository.findFirstByDirecteurTrue()
-                .orElseThrow(() -> new ResourceNotFoundException("Aucun directeur n'est défini."));
         Long id = idDuSlug(m.chercheurSlug());
-        if (!Objects.equals(id, directeur.getId())) {
-            throw new IllegalArgumentException("Cette fiche n'est pas celle du directeur. Le directeur se désigne "
-                    + "depuis sa fiche chercheur (case « directeur »).");
+        Chercheur directeur = chercheurRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Chercheur", id));
+        if (!Boolean.TRUE.equals(directeur.getDirecteur())) {
+            chercheurRepository.findAll().stream()
+                    .filter(x -> Boolean.TRUE.equals(x.getDirecteur()) && !Objects.equals(x.getId(), id))
+                    .forEach(x -> {
+                        x.setDirecteur(false);
+                        chercheurRepository.save(x);
+                    });
+            directeur.setDirecteur(true);
         }
 
         // Fiche chercheur (partie Iheb) : mot du directeur et téléphone
@@ -98,7 +118,7 @@ public class DirectionService {
                 signatureUrl, portraitUrl, parcours(m.parcours()));
         store.ecrire(ParametreStore.DIRECTEUR, apres, auteur);
         journal.enregistrer(Action.MODIFICATION, "directeur", auteur, null);
-        return lire();
+        return construire(membrePublicService.ficheGestion(directeur));
     }
 
     /** Nouveau fichier, suppression demandée, ou fichier actuel conservé. */
