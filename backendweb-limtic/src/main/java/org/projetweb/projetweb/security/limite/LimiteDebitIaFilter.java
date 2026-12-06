@@ -38,7 +38,10 @@ public class LimiteDebitIaFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
         String chemin = request.getServletPath();
         if (chemin == null || chemin.isEmpty()) chemin = request.getRequestURI();
+        // GET /api/ia/statut ne sollicite pas le modèle (réponse en cache 30 s) : le compter grisait les boutons
+        // d'IA dès que la limite était atteinte, alors que l'IA répondait.
         return "OPTIONS".equalsIgnoreCase(request.getMethod())
+                || ("GET".equalsIgnoreCase(request.getMethod()) && chemin.equals("/api/ia/statut"))
                 || !(chemin.startsWith("/api/ia/") || chemin.startsWith("/api/chat/"));
     }
 

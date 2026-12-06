@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
@@ -72,12 +73,27 @@ export class IaAssistant {
   /** `null` tant que l'état n'est pas connu ; les boutons d'IA restent actifs dans ce cas. */
   readonly available = signal<boolean | null>(null);
 
-  /** Vérifie si l'IA répond (le serveur met la réponse en cache 30 s). */
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private checking = false;
+  private retry: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Vérifie si l'IA répond (le serveur met la réponse en cache 30 s). Seul « disponible: false » grise les
+   * boutons ; une erreur de l'appel lui-même (réseau, 429) laisse l'état inconnu, donc les boutons actifs.
+   * Tant que l'IA est indisponible, l'état est revérifié toutes les 30 s : les boutons se réactivent seuls.
+   */
   check(): void {
+    if (this.checking) return;
+    this.checking = true;
     this.http.get<{ disponible: boolean }>(`${this.api}/statut`).pipe(
       map(r => r.disponible),
-      catchError(() => of(false)),
-    ).subscribe(ok => this.available.set(ok));
+      catchError(() => of(null)),
+    ).subscribe(ok => {
+      this.checking = false;
+      if (ok !== null || this.available() !== false) this.available.set(ok);
+      if (this.retry) { clearTimeout(this.retry); this.retry = null; }
+      if (this.available() === false && this.browser) this.retry = setTimeout(() => { this.retry = null; this.check(); }, 30_000);
+    });
   }
 
   private track<T>(call: Observable<T>): Observable<T> {

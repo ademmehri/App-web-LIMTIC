@@ -131,6 +131,20 @@ class LimitesTest {
         }
     }
 
+    @Test
+    void leStatutDeLIaNestPasCompte() throws Exception {
+        LimiteDebitIaFilter filtre = new LimiteDebitIaFilter(1, Duration.ofSeconds(60), horloge);
+        for (int i = 0; i < 5; i++) {
+            MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/ia/statut");
+            req.setServletPath("/api/ia/statut");
+            req.setRemoteAddr("1.1.1.1");
+            MockHttpServletResponse res = new MockHttpServletResponse();
+            filtre.doFilter(req, res, new MockFilterChain());
+            assertThat(res.getStatus()).isEqualTo(200);
+        }
+        assertThat(appel(filtre, "/api/ia/analyser", "1.1.1.1").getStatus()).isEqualTo(200);
+    }
+
     private MockHttpServletResponse appel(LimiteDebitIaFilter filtre, String chemin, String ip) throws Exception {
         MockHttpServletRequest req = new MockHttpServletRequest("POST", chemin);
         req.setServletPath(chemin);
