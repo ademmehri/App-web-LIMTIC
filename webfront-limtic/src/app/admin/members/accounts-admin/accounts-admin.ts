@@ -144,7 +144,7 @@ export class AccountsAdmin {
     this.busy.set(true);
     if (!item) {
       const { nom, prenom, email, motDePasse, role } = this.f;
-      this.admin.createCompte({ nom: nom.trim(), prenom: prenom.trim(), email: email.trim(), motDePasse, role }).subscribe({
+      this.admin.createCompte({ nom: nom.trim(), prenom: prenom.trim(), email: email.trim(), motDePasse, role, motDePasseProvisoire: true }).subscribe({
         next: () => this.done(`Compte de ${fullName(this.f)} créé.`),
         error: err => this.fail(err, 'La création du compte a échoué.'),
       });

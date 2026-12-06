@@ -306,7 +306,7 @@ export class MemberForm implements OnInit, OnDestroy {
         kind: 'chercheurs',
         photo: this.photo(),
         update,
-        creation: this.isNew() ? { ...update, email: trim(v.email), motDePasse: v.motDePasse } : null,
+        creation: this.isNew() ? { ...update, email: trim(v.email), motDePasse: v.motDePasse, motDePasseProvisoire: true } : null,
       });
     }
   }

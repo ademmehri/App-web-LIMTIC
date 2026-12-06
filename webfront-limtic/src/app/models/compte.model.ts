@@ -24,4 +24,6 @@ export interface CompteCreation {
   email: string;
   motDePasse: string;
   role: Role;
+  /** Mot de passe choisi par l'administration : à changer à la première connexion. */
+  motDePasseProvisoire?: boolean;
 }

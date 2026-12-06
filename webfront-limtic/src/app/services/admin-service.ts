@@ -36,6 +36,8 @@ export interface ChercheurCreation {
   prenom: string;
   email: string;
   motDePasse: string;
+  /** Mot de passe choisi par l'administration : à changer à la première connexion. */
+  motDePasseProvisoire?: boolean;
   telephone: string;
   institution: string;
   domaineIds: number[];
@@ -49,7 +51,7 @@ export interface ChercheurCreation {
 /** Référentiel grade → corps (GET /api/admin/grade-corps). */
 export interface GradeCorps { id: number; grade: string; corps: 'A' | 'B' | null }
 
-export type ChercheurUpdate = Omit<ChercheurCreation, 'email' | 'motDePasse'>;
+export type ChercheurUpdate = Omit<ChercheurCreation, 'email' | 'motDePasse' | 'motDePasseProvisoire'>;
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {
