@@ -39,7 +39,15 @@ export interface ChercheurCreation {
   telephone: string;
   institution: string;
   domaineIds: number[];
+  /** Colonnes du rapport F3 (facultatives à l'enregistrement, exigées à la validation). CIN null : inchangé. */
+  cin?: string | null;
+  grade?: string | null;
+  dateEntree?: string | null;
+  etablissementId?: number | null;
 }
+
+/** Référentiel grade → corps (GET /api/admin/grade-corps). */
+export interface GradeCorps { id: number; grade: string; corps: 'A' | 'B' | null }
 
 export type ChercheurUpdate = Omit<ChercheurCreation, 'email' | 'motDePasse'>;
 
@@ -53,6 +61,10 @@ export class AdminService {
   // ── Chercheurs ─────────────────────────────────────────────────────
   getChercheurs(): Observable<Chercheur[]> {
     return this.http.get<unknown[]>(`${this.apiUrl}/chercheurs`).pipe(map(list => (list ?? []).map(toChercheur)));
+  }
+
+  getGradesCorps(): Observable<GradeCorps[]> {
+    return this.http.get<GradeCorps[]>(`${this.apiUrl}/grade-corps`);
   }
 
   getChercheur(id: number): Observable<Chercheur> {

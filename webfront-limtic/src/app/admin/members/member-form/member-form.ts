@@ -5,8 +5,9 @@ import { Domaine } from '../../../models/domain.model';
 import { Chercheur } from '../../../models/moderator.model';
 import { ResearchAxis } from '../../../models/researcher.model';
 import { AdminStudent, StudentInput, ValidationStatus, isDoctorant } from '../../../models/student.model';
-import { ChercheurCreation, ChercheurUpdate } from '../../../services/admin-service';
-import { MemberCinService, isMaskedCin } from '../../../services/member-cin.service';
+import { AdminService, ChercheurCreation, ChercheurUpdate } from '../../../services/admin-service';
+import { Etablissement, EtablissementService } from '../../../services/etablissement.service';
+import { MemberCinService, cinToSend, isMaskedCin } from '../../../services/member-cin.service';
 import { Icon } from '../../../shared/icon/icon';
 import { Avatar } from '../../ui/avatar/avatar';
 import { PersonPicker, PickOption } from '../../ui/person-picker/person-picker';
@@ -24,6 +25,7 @@ interface Value {
   dateInscription: string; axe: string; promotion: string; validation: ValidationStatus;
   grade: string; dateRecrutement: string; statut: CadreStatut;
   telephone: string; institution: string; motDePasse: string; domaines: number[];
+  dateEntree: string; etablissementId: string;
 }
 
 type Key = keyof Value;
@@ -36,7 +38,7 @@ function blank(): Value {
   return {
     prenom: '', nom: '', email: '', cin: '', sujet: '', directeurs: [], coEncadrants: [], etablissement: SCHOOL,
     dateInscription: '', axe: '', promotion: '', validation: 'BROUILLON', grade: '', dateRecrutement: '', statut: 'ACTIF',
-    telephone: '', institution: SCHOOL, motDePasse: '', domaines: [],
+    telephone: '', institution: SCHOOL, motDePasse: '', domaines: [], dateEntree: '', etablissementId: '',
   };
 }
 
@@ -91,6 +93,24 @@ export class MemberForm implements OnInit, OnDestroy {
   protected readonly cinMasked = computed(() => isMaskedCin(this.v().cin));
   protected readonly cinClear = signal<string | null>(null);
   protected readonly cinError = signal<string | null>(null);
+
+  /** Chercheur : référentiels pour les colonnes du rapport F3 (établissement, grades connus). */
+  private readonly adminApi = inject(AdminService);
+  private readonly etabApi = inject(EtablissementService);
+  protected readonly etablissements = signal<Etablissement[]>([]);
+  protected readonly knownGrades = signal<string[]>([]);
+  protected readonly cinOnFile = computed(() => !!this.chercheur()?.cinRenseigne);
+  /** Champs que le back exige pour soumettre ou valider la fiche (WorkflowService.champsManquants). */
+  protected readonly missingForValidation = computed(() => {
+    if (this.kind() !== 'chercheurs') return [];
+    const v = this.v();
+    const m: string[] = [];
+    if (!v.cin && !this.cinOnFile()) m.push('CIN');
+    if (!v.grade.trim()) m.push('grade');
+    if (!v.etablissementId) m.push('établissement');
+    if (!v.dateEntree) m.push('date d’entrée');
+    return m;
+  });
 
   protected readonly isStudent = computed(() => this.kind() === 'doctorants' || this.kind() === 'masteriens');
   protected readonly isNew = computed(() => !this.student() && !this.cadre() && !this.chercheur());
@@ -195,11 +215,16 @@ export class MemberForm implements OnInit, OnDestroy {
       Object.assign(v, {
         prenom: r.compte.prenom, nom: r.compte.nom, email: r.compte.email, telephone: r.telephone ?? '',
         institution: r.institution ?? '', domaines: (r.domaines ?? []).map(d => d.id),
+        grade: r.grade ?? '', dateEntree: r.dateEntree ?? '', etablissementId: r.etablissement?.id ? String(r.etablissement.id) : '',
       });
       this.photoUrl.set(r.photoUrl ?? null);
     }
     this.v.set(v);
     this.initial = JSON.stringify(v);
+    if (this.kind() === 'chercheurs') {
+      this.etabApi.list().subscribe({ next: l => this.etablissements.set([...l].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))), error: () => {} });
+      this.adminApi.getGradesCorps().subscribe({ next: l => this.knownGrades.set(l.map(g => g.grade).sort((a, b) => a.localeCompare(b, 'fr'))), error: () => {} });
+    }
   }
 
   ngOnDestroy(): void {
@@ -274,6 +299,8 @@ export class MemberForm implements OnInit, OnDestroy {
     } else {
       const update: ChercheurUpdate = {
         nom: trim(v.nom), prenom: trim(v.prenom), telephone: trim(v.telephone), institution: trim(v.institution), domaineIds: v.domaines,
+        cin: cinToSend(v.cin), grade: trim(v.grade) || null, dateEntree: v.dateEntree || null,
+        etablissementId: v.etablissementId ? Number(v.etablissementId) : null,
       };
       this.save.emit({
         kind: 'chercheurs',

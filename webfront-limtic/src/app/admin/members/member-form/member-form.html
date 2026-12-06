@@ -217,5 +217,46 @@
         @if (err('domaines')) { <p class="bo-field__error" [id]="formId() + '-axes-e'">{{ err('domaines') }}</p> }
       </div>
     </fieldset>
+
+    <fieldset class="group">
+      <legend>Rapport d’activité (F3)</legend>
+      <p class="bo-field__hint" [id]="formId() + '-f3-h'">
+        Facultatifs pour enregistrer la fiche en brouillon, ces champs sont exigés pour la valider.
+        @if (missingForValidation().length) { Il manque : {{ missingForValidation().join(', ') }}. }
+      </p>
+      <div class="bo-form-grid">
+        <div class="bo-field" [class.is-invalid]="err('cin')">
+          <label [for]="formId() + '-rcin'">CIN</label>
+          <input [id]="formId() + '-rcin'" inputmode="numeric" maxlength="8" [value]="f.cin" (input)="set('cin', $any($event.target).value)" (blur)="touch('cin')"
+                 autocomplete="off" [attr.aria-invalid]="!!err('cin')" [attr.aria-describedby]="formId() + '-rcin-h'"
+                 [attr.placeholder]="cinOnFile() ? '•••• déjà enregistré' : null" />
+          <p [class]="err('cin') ? 'bo-field__error' : 'bo-field__hint'" [id]="formId() + '-rcin-h'">
+            {{ err('cin') ?? (cinOnFile() ? 'Un CIN est enregistré : laissez vide pour le conserver.' : '8 chiffres.') }}
+          </p>
+        </div>
+        <div class="bo-field">
+          <label [for]="formId() + '-rgrade'">Grade</label>
+          <input [id]="formId() + '-rgrade'" [attr.list]="formId() + '-rgrades'" [value]="f.grade" maxlength="100"
+                 (input)="set('grade', $any($event.target).value)" placeholder="Maître Assistant…" />
+          <datalist [id]="formId() + '-rgrades'">
+            @for (g of knownGrades(); track g) { <option [value]="g"></option> }
+          </datalist>
+        </div>
+        <div class="bo-field">
+          <label [for]="formId() + '-retab'">Établissement</label>
+          <select [id]="formId() + '-retab'" (change)="set('etablissementId', $any($event.target).value)">
+            <option value="" [selected]="!f.etablissementId">Choisir</option>
+            @for (e of etablissements(); track e.id) {
+              <option [value]="e.id" [selected]="'' + e.id === f.etablissementId">{{ e.nom }}{{ e.universite ? ', ' + e.universite : '' }}</option>
+            }
+          </select>
+          @if (!etablissements().length) { <p class="bo-field__hint">Ajoutez d’abord l’établissement dans Membres › Établissements.</p> }
+        </div>
+        <div class="bo-field">
+          <label [for]="formId() + '-rentree'">Date d’entrée au laboratoire</label>
+          <input [id]="formId() + '-rentree'" type="date" [max]="today" [value]="f.dateEntree" (input)="set('dateEntree', $any($event.target).value)" />
+        </div>
+      </div>
+    </fieldset>
   }
 </form>

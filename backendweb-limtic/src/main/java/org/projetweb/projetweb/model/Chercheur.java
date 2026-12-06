@@ -1,6 +1,7 @@
 package org.projetweb.projetweb.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -105,6 +106,12 @@ public class Chercheur extends FormulaireBase {
     @JsonIgnore
     @Column(name = "cin_hash", length = 64, unique = true)
     private String cinHash;
+
+    /** Le CIN n'est jamais renvoyé ; le formulaire d'administration sait seulement s'il est déjà saisi. */
+    @JsonProperty(value = "cinRenseigne", access = JsonProperty.Access.READ_ONLY)
+    public boolean isCinRenseigne() {
+        return cin != null && !cin.isBlank();
+    }
 
     @Column(updatable = false)
     private LocalDateTime dateCreation;

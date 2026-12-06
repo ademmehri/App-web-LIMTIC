@@ -63,6 +63,12 @@ export interface Chercheur {
   compte: Compte;
   domaines: Domaine[];
   photoUrl?: string | null;
+  /** Colonnes du rapport F3, exigées pour soumettre ou valider la fiche. */
+  grade?: string | null;
+  dateEntree?: string | null;
+  etablissement?: { id: number; nom: string } | null;
+  /** Le CIN n'est jamais renvoyé : seulement s'il est déjà enregistré. */
+  cinRenseigne?: boolean;
   /** Circuit de validation de la fiche : seules les fiches validées (ou verrouillées) sont publiques. */
   statutValidation?: 'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'VERROUILLE';
   motifRejet?: string | null;
