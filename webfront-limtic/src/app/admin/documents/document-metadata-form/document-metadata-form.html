@@ -86,6 +86,11 @@
       @if (fromAuthor().fr) { <span class="tag">Résumé de l’auteur</span> }
     </div>
     <textarea id="mf-rfr" rows="6" [readOnly]="readonly()" [value]="value().resumeFr" (input)="set('resumeFr', $any($event.target).value)"></textarea>
+    @if (!readonly() && !value().resumeFr.trim() && value().resumeEn.trim()) {
+      <button type="button" class="bo-btn bo-btn--sm translate" [disabled]="!!translating() || ia.available() === false" (click)="translate('resumeFr')">
+        @if (translating() === 'resumeFr') { <span class="bo-spinner" aria-hidden="true"></span> Traduction… } @else { <app-icon name="sparkles" [size]="14" /> Traduire le résumé anglais }
+      </button>
+    }
   </div>
   <div class="bo-field">
     <div class="lbl-row">
@@ -93,6 +98,11 @@
       @if (fromAuthor().en) { <span class="tag">Résumé de l’auteur</span> }
     </div>
     <textarea id="mf-ren" rows="6" lang="en" [readOnly]="readonly()" [value]="value().resumeEn" (input)="set('resumeEn', $any($event.target).value)"></textarea>
+    @if (!readonly() && !value().resumeEn.trim() && value().resumeFr.trim()) {
+      <button type="button" class="bo-btn bo-btn--sm translate" [disabled]="!!translating() || ia.available() === false" (click)="translate('resumeEn')">
+        @if (translating() === 'resumeEn') { <span class="bo-spinner" aria-hidden="true"></span> Traduction… } @else { <app-icon name="sparkles" [size]="14" /> Traduire le résumé français }
+      </button>
+    }
   </div>
 </section>
 

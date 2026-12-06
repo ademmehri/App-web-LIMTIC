@@ -46,6 +46,8 @@ export class DocumentMetadataForm {
   protected readonly languages = LANGUAGES;
   /** Point 1 : proposition de l'IA, appliquée champ par champ (rien n'est enregistré sans « Enregistrer »). */
   protected readonly iaBusy = signal(false);
+  /** Point 2 : traduction en cours vers ce résumé. */
+  protected readonly translating = signal<'resumeFr' | 'resumeEn' | null>(null);
   protected readonly proposal = signal<DocumentProposal | null>(null);
   protected readonly iaRows = computed(() => {
     const p = this.proposal();
@@ -117,6 +119,21 @@ export class DocumentMetadataForm {
         if (!this.iaRows().length) this.toast.info('L’IA ne propose rien de plus que les valeurs actuelles.');
       },
       error: err => { this.iaBusy.set(false); this.toast.error(httpErrorMessage(err, 'L’IA n’a pas pu lire ce document.')); },
+    });
+  }
+
+  /** Traduit l'autre résumé vers celui-ci ; le texte reste modifiable avant l'enregistrement. */
+  protected translate(target: 'resumeFr' | 'resumeEn'): void {
+    const source = target === 'resumeFr' ? this.value().resumeEn : this.value().resumeFr;
+    if (!source.trim()) return;
+    this.translating.set(target);
+    this.ia.translate(source, target === 'resumeFr' ? 'FR' : 'EN').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: texte => {
+        this.translating.set(null);
+        this.set(target, texte);
+        this.toast.info('Traduction proposée par l’IA : relisez-la avant d’enregistrer.');
+      },
+      error: err => { this.translating.set(null); this.toast.error(httpErrorMessage(err, 'La traduction a échoué.')); },
     });
   }
 

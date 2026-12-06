@@ -3,9 +3,12 @@ package org.projetweb.projetweb.controller;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AccesDocumentService;
 import org.projetweb.projetweb.service.ia.DocumentsIaService;
+import org.projetweb.projetweb.service.ia.RedactionIaService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 /**
  * Aides de l'IA locale (Ollama). Sous /api/ia : débit limité par LimiteDebitIaFilter ; IA arrêtée → 503.
@@ -17,10 +20,13 @@ public class AssistantIaController {
 
     private final DocumentsIaService documentsIa;
     private final AccesDocumentService accesDocuments;
+    private final RedactionIaService redaction;
 
-    public AssistantIaController(DocumentsIaService documentsIa, AccesDocumentService accesDocuments) {
+    public AssistantIaController(DocumentsIaService documentsIa, AccesDocumentService accesDocuments,
+                                 RedactionIaService redaction) {
         this.documentsIa = documentsIa;
         this.accesDocuments = accesDocuments;
+        this.redaction = redaction;
     }
 
     // ── 1. Métadonnées d'un document ─────────────────────────────────
@@ -31,5 +37,15 @@ public class AssistantIaController {
     public DocumentsIaService.Proposition metadonneesDocument(@PathVariable Long id, @AuthenticationPrincipal Compte acteur) {
         accesDocuments.verifier(id, acteur); // déposant ou administration, sinon 404
         return documentsIa.proposer(id);
+    }
+
+    // ── 2. Traduction des résumés ────────────────────────────────────
+
+    public record DemandeTraduction(String texte, String langue) {}
+
+    @PostMapping("/traduire")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    public Map<String, String> traduire(@RequestBody DemandeTraduction d) {
+        return Map.of("texte", redaction.traduire(d.texte(), d.langue()));
     }
 }
