@@ -26,6 +26,22 @@ class ModeleIaTest {
     }
 
     @Test
+    void unRetourALaLigneBrutOuUneVirguleFinaleNeFontPasEchouer() {
+        ModeleIa m = new ModeleIa(p -> "{\"resume\": \"ligne 1\nligne 2\", \"mots\": ['a', 'b',],}", 5, "http://x");
+        var r = m.demanderJson("?");
+        assertThat(r.get("resume").asText()).isEqualTo("ligne 1\nligne 2");
+        assertThat(r.get("mots")).hasSize(2);
+    }
+
+    @Test
+    void uneReponseIllisibleEstRedemandeeUneFois() {
+        java.util.concurrent.atomic.AtomicInteger appels = new java.util.concurrent.atomic.AtomicInteger();
+        ModeleIa m = new ModeleIa(p -> appels.incrementAndGet() == 1 ? "Je ne peux pas" : "{\"ok\": true}", 5, "http://x");
+        assertThat(m.demanderJson("?").get("ok").asBoolean()).isTrue();
+        assertThat(appels.get()).isEqualTo(2);
+    }
+
+    @Test
     void uneReponseIllisibleOuUnePanneDeviennentIaIndisponible() {
         assertThatThrownBy(() -> new ModeleIa(p -> "pas de json {", 5, "http://x").demanderJson("?"))
                 .isInstanceOf(IaIndisponibleException.class);

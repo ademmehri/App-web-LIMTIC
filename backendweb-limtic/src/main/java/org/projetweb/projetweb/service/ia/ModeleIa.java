@@ -1,7 +1,9 @@
 package org.projetweb.projetweb.service.ia;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.json.JsonReadFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.projetweb.projetweb.exception.IaIndisponibleException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +38,15 @@ public class ModeleIa {
 
     private final Function<String, String> modele;
     private final long delaiSecondes;
-    private final ObjectMapper json = new ObjectMapper();
+    /**
+     * Lecture tolérante : un petit modèle local laisse souvent un retour à la ligne brut dans une chaîne
+     * (résumé recopié), une virgule finale ou des guillemets simples ; ce n'est pas une raison d'échouer.
+     */
+    private final ObjectMapper json = JsonMapper.builder()
+            .enable(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS, JsonReadFeature.ALLOW_TRAILING_COMMA,
+                    JsonReadFeature.ALLOW_JAVA_COMMENTS, JsonReadFeature.ALLOW_SINGLE_QUOTES,
+                    JsonReadFeature.ALLOW_BACKSLASH_ESCAPING_ANY_CHARACTER)
+            .build();
     private final ExecutorService executeur = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "ia-modele");
         t.setDaemon(true);
@@ -86,14 +96,28 @@ public class ModeleIa {
         }
     }
 
-    /** Réponse JSON (objet ou tableau), débarrassée du texte et des balises markdown autour. */
+    /**
+     * Réponse JSON (objet ou tableau), débarrassée du texte et des balises markdown autour. Une réponse
+     * illisible est redemandée une fois (le modèle varie d'un appel à l'autre) avant d'abandonner.
+     */
     public JsonNode demanderJson(String prompt) {
         String brut = demander(prompt);
+        JsonNode r = lire(brut);
+        if (r != null) return r;
+        log.warn("IA : réponse JSON illisible, nouvel essai : {}", brut.length() > 300 ? brut.substring(0, 300) + "…" : brut);
+        brut = demander(prompt + "\n\nRéponds uniquement par un JSON valide, sans aucun texte autour.");
+        r = lire(brut);
+        if (r != null) return r;
+        log.warn("IA : réponse JSON illisible : {}", brut.length() > 300 ? brut.substring(0, 300) + "…" : brut);
+        throw new IaIndisponibleException("La réponse de l'IA est inexploitable. Réessayez.");
+    }
+
+    private JsonNode lire(String brut) {
         try {
-            return json.readTree(extraireJson(brut));
+            JsonNode n = json.readTree(extraireJson(brut));
+            return n != null && (n.isObject() || n.isArray()) ? n : null;
         } catch (Exception e) {
-            log.warn("IA : réponse JSON illisible : {}", brut.length() > 300 ? brut.substring(0, 300) + "…" : brut);
-            throw new IaIndisponibleException("La réponse de l'IA est inexploitable. Réessayez.");
+            return null;
         }
     }
 
