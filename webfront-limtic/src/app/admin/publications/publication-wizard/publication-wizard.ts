@@ -233,6 +233,7 @@ export class PublicationWizard {
         const me = u && people.find(p => p.kind !== 'doctorant' && normalize(p.name) === normalize(`${u.prenom} ${u.nom}`));
         if (!me || untracked(this.d).auteurs.length) return;
         const [prenom, ...rest] = me.name.split(' ');
+        this.autoAuthorKey = `i-${me.key}`;
         untracked(() => this.set('auteurs', [{
           key: `i-${me.key}`, interne: true, ref: me.key, kind: 'chercheur', prenom, nom: rest.join(' '),
           etablissement: 'LIMTIC', photoUrl: me.photo ?? null,
@@ -373,12 +374,17 @@ export class PublicationWizard {
     });
   }
 
+  /** Auteur ajouté d'office (le chercheur connecté) : la référence collée le remplace s'il est encore seul. */
+  private autoAuthorKey: string | null = null;
+
   private applyReference(r: ReferenceProposal): void {
     const kind = r.type && r.type in KIND_LABEL ? r.type as PublicationKind : null;
     const d = this.d();
     const fill = (cur: string, v: string | null) => cur.trim() ? cur : (v ?? '');
     const people = this.people();
-    const auteurs = d.auteurs.length ? d.auteurs : r.auteurs.map((a, i) => this.authorFrom(a.prenom, a.nom, i, people));
+    const onlyAuto = d.auteurs.length === 1 && d.auteurs[0].key === this.autoAuthorKey;
+    const replace = r.auteurs.length > 0 && (!d.auteurs.length || onlyAuto);
+    const auteurs = replace ? r.auteurs.map((a, i) => this.authorFrom(a.prenom, a.nom, i, people)) : d.auteurs;
     this.d.set({
       ...d,
       type: d.type ?? kind,
@@ -396,7 +402,7 @@ export class PublicationWizard {
       auteurs,
     });
     const linked = auteurs.filter(a => a.interne).length;
-    this.toast.success(`Référence lue : vérifiez chaque champ.${r.auteurs.length && !d.auteurs.length ? ` ${linked} auteur(s) sur ${auteurs.length} relié(s) au LIMTIC.` : ''}`);
+    this.toast.success(`Référence lue : vérifiez chaque champ.${replace ? ` ${linked} auteur(s) sur ${auteurs.length} relié(s) au LIMTIC.` : ''}`);
     if (!this.d().type) this.toast.info('Choisissez le type de publication.');
   }
 
