@@ -46,9 +46,12 @@ export class DirectorAdmin implements SettingsTab {
     { cmd: 'removeFormat', label: 'Effacer la mise en forme', text: 'Effacer' },
   ];
 
-  protected readonly researchers = toSignal(inject(ResearcherService).list().pipe(catchError(() => of([]))), { initialValue: [] });
+  // Tous les chercheurs du laboratoire, fiche validée ou non : le directeur peut être désigné avant la validation de sa fiche.
+  protected readonly researchers = toSignal(inject(ResearcherService).listForMembers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
+  /** Aucun directeur désigné : le formulaire part vide et l'enregistrement désigne le chercheur choisi. */
+  protected readonly noDirector = signal(false);
   /** Erreur d'image (format, taille), affichée sous les images. */
   protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -101,8 +104,8 @@ export class DirectorAdmin implements SettingsTab {
   readonly valid = computed(() => this.errors().length === 0);
 
   constructor() {
-    this.service.get().subscribe({
-      next: d => { this.fill(d); this.loading.set(false); },
+    this.service.getForAdmin().subscribe({
+      next: d => { if (d) this.fill(d); else this.fillEmpty(); this.loading.set(false); },
       error: () => { this.loading.set(false); this.loadError.set(true); },
     });
 
@@ -229,15 +232,37 @@ export class DirectorAdmin implements SettingsTab {
   }
 
   reset(): void {
-    if (!this.loaded) return;
-    this.fill(this.loaded);
+    if (this.loaded) this.fill(this.loaded);
+    else this.fillEmpty();
     const el = this.editor()?.nativeElement;
     if (el && this.isBrowser) el.innerHTML = this.initialHtml;
     this.message.set(null);
   }
 
+  private fillEmpty(): void {
+    this.loaded = null;
+    this.noDirector.set(true);
+    this.slug.set('');
+    this.fonction.set('Directeur du laboratoire');
+    this.titreMot.set('');
+    this.motHtml.set('');
+    this.initialHtml = '';
+    this.titreCitation.set('Notre vision');
+    this.citation.set('');
+    this.telephone.set('');
+    this.signatureUrl.set(null);
+    this.portraitUrl.set(null);
+    this.signatureFile.set(null);
+    this.portraitFile.set(null);
+    this.removeSignature.set(false);
+    this.removePortrait.set(false);
+    this.career.set([]);
+    this.savedSnapshot.set(this.snapshot());
+  }
+
   private fill(d: LabDirector): void {
     this.loaded = d;
+    this.noDirector.set(false);
     this.slug.set(d.chercheur.slug);
     this.fonction.set(d.fonction);
     this.titreMot.set(d.titreMot ?? '');

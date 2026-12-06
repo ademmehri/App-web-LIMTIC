@@ -5,13 +5,20 @@
   <div class="bo-empty">
     <span class="bo-empty__icon"><app-icon name="alert" [size]="22" /></span>
     <strong>Contenu indisponible</strong>
-    <p>Le contenu actuel de la page « Mot du directeur » n’a pas pu être chargé. Rechargez la page.</p>
+    <p>Le contenu actuel de la page « Mot du directeur » n’a pas pu être chargé. Vérifiez que le serveur est démarré, puis rechargez la page.</p>
   </div>
 } @else {
   <app-settings-section heading="Directeur" help="Chercheur affiché sur la page publique « Mot du directeur ». Les champs vides n’y apparaissent pas.">
     <a section-aside class="preview-link" href="/laboratoire/directeur" target="_blank" rel="noopener">
       <app-icon name="external" [size]="15" /> Voir la page publique <span class="visually-hidden">(nouvel onglet)</span>
     </a>
+    @if (noDirector()) {
+      <p class="bo-note" role="status">
+        <app-icon name="info" [size]="16" />
+        <span>Aucun directeur n’est encore désigné. Choisissez sa fiche ci-dessous, complétez la page puis enregistrez :
+          ce chercheur deviendra le directeur du laboratoire. La page publique s’affiche une fois sa fiche validée.</span>
+      </p>
+    }
     <div class="bo-field">
       <label for="d-chercheur">Chercheur<span class="bo-req" aria-hidden="true">*</span></label>
       <select id="d-chercheur" required [value]="slug()" (change)="slug.set($any($event.target).value)">

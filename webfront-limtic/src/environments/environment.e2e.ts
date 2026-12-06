@@ -28,6 +28,8 @@ export const environment = {
   moderatorProjectsApi: true,
   /** Actualités : /api/moderateur/news (liste, image de couverture, validation). Prioritaire sur `useMocks`. */
   moderatorNewsApi: true,
+  /** Page Direction : /api/laboratoire/directeur et /api/admin/laboratoire/directeur. Prioritaire sur `membersApi` et `useMocks`. */
+  directionApi: true,
   useMocks: false,
   captcha: {
     provider: 'altcha' as 'altcha' | 'recaptcha' | 'hcaptcha' | 'dev',
