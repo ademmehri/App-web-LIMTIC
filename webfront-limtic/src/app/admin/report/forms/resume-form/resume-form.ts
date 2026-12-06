@@ -4,6 +4,7 @@ import { Icon } from '../../../../shared/icon/icon';
 import { ToastService, httpErrorMessage } from '../../../../shared/toast/toast.service';
 import { ResumeForm as Resume } from '../../../../models/report.model';
 import { AxisService } from '../../../../services/axis.service';
+import { BilanDraft, IaAssistant } from '../../../../services/ia-assistant.service';
 import { ReportService } from '../../../../services/report.service';
 import { RECORD_STATE_LABEL } from '../../../../report/campaign-rules';
 import { UnsavedChangesBar } from '../../../settings/unsaved-changes-bar/unsaved-changes-bar';
@@ -37,6 +38,7 @@ export class ResumeForm implements OnInit {
   private readonly service = inject(ReportService);
   private readonly axes = inject(AxisService);
   private readonly toast = inject(ToastService);
+  protected readonly ia = inject(IaAssistant);
 
   readonly year = input.required<number>();
   readonly me = input('');
@@ -58,6 +60,9 @@ export class ResumeForm implements OnInit {
   private readonly initial = signal('');
   protected readonly busy = signal(false);
   protected readonly loadingAxes = signal(false);
+  /** Point 4 : premier jet du bilan proposé par l'IA, affiché avant d'être repris. */
+  protected readonly drafting = signal(false);
+  protected readonly draft = signal<BilanDraft | null>(null);
 
   protected readonly editable = computed(() => this.canEdit() && !this.readOnly() && this.data()?.etat !== 'VERROUILLE' && this.data()?.etat !== 'SOUMIS');
   protected readonly dirty = computed(() => JSON.stringify(this.v()) !== this.initial());
@@ -96,6 +101,21 @@ export class ResumeForm implements OnInit {
       },
       error: () => { this.loadingAxes.set(false); this.toast.error('Les axes de recherche n’ont pas pu être chargés.'); },
     });
+  }
+
+  protected draftBilan(): void {
+    this.drafting.set(true);
+    this.ia.bilan(this.year()).subscribe({
+      next: d => { this.drafting.set(false); this.draft.set(d); },
+      error: err => { this.drafting.set(false); this.toast.error(httpErrorMessage(err, 'Le premier jet n’a pas pu être rédigé.')); },
+    });
+  }
+
+  protected useDraft(): void {
+    const d = this.draft();
+    if (!d) return;
+    this.v.update(v => ({ ...v, bilan: d.texte }));
+    this.draft.set(null);
   }
 
   protected discard(): void {

@@ -21,6 +21,11 @@
           <textarea [id]="'resume-' + p.key" rows="5" [value]="v()[p.key]" (input)="set(p.key, $event)" [readOnly]="!editable()"
                     [attr.aria-invalid]="len > limit" [attr.aria-describedby]="'resume-' + p.key + '-count'"></textarea>
           <div class="field-foot">
+            @if (p.key === 'bilan' && editable()) {
+              <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [disabled]="drafting() || ia.available() === false" (click)="draftBilan()">
+                @if (drafting()) { <span class="bo-spinner" aria-hidden="true"></span> Rédaction… } @else { <app-icon name="sparkles" [size]="14" /> Proposer un premier jet }
+              </button>
+            }
             @if (p.key === 'thematiques' && editable()) {
               <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost" [disabled]="loadingAxes()" (click)="takeAxes()"><app-icon name="refresh" [size]="14" /> Reprendre les axes</button>
             }
@@ -29,6 +34,18 @@
             </span>
           </div>
         </div>
+        @if (p.key === 'bilan' && draft(); as d) {
+          <div class="draft" role="region" aria-label="Premier jet proposé par l’IA">
+            <p class="draft__title"><app-icon name="sparkles" [size]="15" /> Premier jet proposé par l’IA, à partir des chiffres du récapitulatif {{ year() }}</p>
+            <p class="draft__text">{{ d.texte }}</p>
+            @for (a of d.alertes; track a) { <p class="draft__alert"><app-icon name="alert" [size]="14" /> {{ a }}</p> }
+            <div class="draft__actions">
+              <button type="button" class="bo-btn bo-btn--sm bo-btn--primary" (click)="useDraft()">{{ v().bilan.trim() ? 'Remplacer le bilan actuel' : 'Utiliser ce texte' }}</button>
+              <button type="button" class="bo-btn bo-btn--sm" (click)="draft.set(null)">Ignorer</button>
+              <span class="draft__hint">Relisez et complétez : l’IA ne connaît que les chiffres, pas les faits marquants.</span>
+            </div>
+          </div>
+        }
       </app-form-section>
     }
 

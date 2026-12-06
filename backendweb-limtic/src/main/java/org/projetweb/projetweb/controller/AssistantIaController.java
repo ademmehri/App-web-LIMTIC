@@ -2,6 +2,7 @@ package org.projetweb.projetweb.controller;
 
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AccesDocumentService;
+import org.projetweb.projetweb.service.ia.BilanIaService;
 import org.projetweb.projetweb.service.ia.ConnaissancesIaService;
 import org.projetweb.projetweb.service.ia.DocumentsIaService;
 import org.projetweb.projetweb.service.ia.RedactionIaService;
@@ -24,13 +25,16 @@ public class AssistantIaController {
     private final AccesDocumentService accesDocuments;
     private final RedactionIaService redaction;
     private final ConnaissancesIaService connaissances;
+    private final BilanIaService bilan;
 
     public AssistantIaController(DocumentsIaService documentsIa, AccesDocumentService accesDocuments,
-                                 RedactionIaService redaction, ConnaissancesIaService connaissances) {
+                                 RedactionIaService redaction, ConnaissancesIaService connaissances,
+                                 BilanIaService bilan) {
         this.documentsIa = documentsIa;
         this.accesDocuments = accesDocuments;
         this.redaction = redaction;
         this.connaissances = connaissances;
+        this.bilan = bilan;
     }
 
     // ── 1. Métadonnées d'un document ─────────────────────────────────
@@ -58,5 +62,14 @@ public class AssistantIaController {
     @GetMapping("/experts")
     public List<ConnaissancesIaService.Expert> experts(@RequestParam String q) {
         return connaissances.experts(q);
+    }
+
+    // ── 4. Premier jet du bilan du rapport ───────────────────────────
+
+    /** Chiffres du récapitulatif uniquement ; le texte n'est pas enregistré. */
+    @PostMapping("/rapport/{annee}/bilan")
+    @PreAuthorize("hasAnyRole('MODERATEUR','ADMIN')")
+    public BilanIaService.Bilan bilan(@PathVariable int annee) {
+        return bilan.proposer(annee);
     }
 }

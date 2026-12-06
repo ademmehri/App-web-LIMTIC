@@ -9,6 +9,14 @@
 .rejected app-icon, .info app-icon { flex: none; margin-top: 1px; }
 
 .bo-field textarea { min-height: 128px; }
+
+/* Premier jet du bilan (IA) */
+.draft { display: grid; gap: 8px; margin-top: 10px; padding: 12px 14px; border: 1px solid #D9E7E3; border-radius: 12px; background: var(--limtic-teal-soft, #EEF6F4); }
+.draft__title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 650; }
+.draft__text { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--limtic-white); font-size: 14px; line-height: 1.55; }
+.draft__alert { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--limtic-amber-ink, #7A4B00); font-size: 12.5px; }
+.draft__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.draft__hint { color: var(--limtic-text-muted); font-size: 12px; }
 .bo-field textarea[readonly] { background: var(--bo-bg); color: var(--limtic-text); cursor: default; }
 .field-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .count { margin-left: auto; color: var(--limtic-text-muted); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
