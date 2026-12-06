@@ -34,6 +34,8 @@ export const routes: Routes = [
     loadComponent: () => import('./documents/documents-page/documents-page').then(m => m.DocumentsPage) },
   { path: 'documents/:id',
     loadComponent: () => import('./documents/document-page/document-page').then(m => m.DocumentPage) },
+  { path: 'assistant',
+    loadComponent: () => import('./assistant/assistant-page').then(m => m.AssistantPage) },
   { path: 'thematiques',
     loadComponent: () => import('./documents/themes-page/themes-page').then(m => m.ThemesPage) },
   { path: 'credits',

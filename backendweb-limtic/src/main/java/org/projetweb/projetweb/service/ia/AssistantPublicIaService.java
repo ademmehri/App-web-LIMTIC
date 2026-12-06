@@ -1,0 +1,130 @@
+package org.projetweb.projetweb.service.ia;
+
+import org.projetweb.projetweb.exception.IaIndisponibleException;
+import org.projetweb.projetweb.model.Publication;
+import org.projetweb.projetweb.service.RechercheDocumentService;
+import org.projetweb.projetweb.service.RechercheDocumentService.PassagePublic;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Point 6 : assistant public. Il répond seulement à partir du contenu public du laboratoire
+ * (publications publiées et visibles, passages des documents en accès libre) et cite ses sources
+ * numérotées. Si les sources ne contiennent pas la réponse, il le dit au lieu d'inventer.
+ */
+@Service
+public class AssistantPublicIaService {
+
+    /** Proximité minimale d'une publication (1 = identique) pour servir de source. */
+    static final double SEUIL_PUBLICATION = 0.55;
+    /** Distance cosinus maximale d'un passage de document (0 = identique). */
+    static final double SEUIL_PASSAGE = 0.45;
+    static final int MAX_SOURCES = 6;
+    static final String INTROUVABLE = "Je n'ai pas trouvé cette information dans les publications et documents publics du laboratoire. "
+            + "Essayez une autre formulation ou écrivez-nous depuis la page Contact.";
+    private static final Pattern CITATION = Pattern.compile("\\[(\\d{1,2})]");
+
+    public record Source(int numero, String type, Long id, String titre, Integer page) {}
+    public record Reponse(String reponse, boolean trouve, List<Source> sources) {}
+
+    /** Source envoyée à l'IA : sa référence publique et l'extrait qu'elle peut lire. */
+    record Extrait(Source source, String texte) {}
+
+    private final ModeleIa modele;
+    private final ConnaissancesIaService connaissances;
+    private final RechercheDocumentService documents;
+
+    public AssistantPublicIaService(ModeleIa modele, ConnaissancesIaService connaissances, RechercheDocumentService documents) {
+        this.modele = modele;
+        this.connaissances = connaissances;
+        this.documents = documents;
+    }
+
+    @Transactional(readOnly = true)
+    public Reponse repondre(String question) {
+        String q = ConnaissancesIaService.question(question);
+        List<Extrait> extraits = sources(q);
+        if (extraits.isEmpty()) return new Reponse(INTROUVABLE, false, List.of());
+
+        StringBuilder bloc = new StringBuilder();
+        for (Extrait e : extraits) {
+            bloc.append('[').append(e.source().numero()).append("] ").append(e.source().titre());
+            if (e.source().page() != null) bloc.append(" (page ").append(e.source().page()).append(')');
+            bloc.append('\n').append(e.texte()).append("\n\n");
+        }
+        String r = modele.demander("""
+                Tu es l'assistant du site web du laboratoire de recherche LIMTIC.
+                Réponds à la question UNIQUEMENT à partir des sources numérotées ci-dessous.
+                - Réponds dans la langue de la question, en 2 à 5 phrases, sans titre.
+                - Après chaque information, cite sa source entre crochets, par exemple [1] ou [2].
+                - N'utilise aucune connaissance extérieure aux sources ; n'invente ni nom, ni chiffre, ni date.
+                - Si les sources ne permettent pas de répondre, réponds exactement : INTROUVABLE
+
+                Sources :
+                %s
+                Question : %s""".formatted(bloc, q));
+        return verifier(r, extraits);
+    }
+
+    /** Publications puis passages de documents, numérotés de 1 à {@link #MAX_SOURCES}. */
+    private List<Extrait> sources(String q) {
+        List<ConnaissancesIaService.Proche> pubs = connaissances.proches(q, 6);
+        List<PassagePublic> passages;
+        try {
+            passages = documents.passagesPublics(q, 6);
+        } catch (RuntimeException e) {
+            throw new IaIndisponibleException(e);
+        }
+        List<Extrait> out = new ArrayList<>();
+        for (ConnaissancesIaService.Proche pr : pubs) {
+            if (pr.similarite() < SEUIL_PUBLICATION || out.size() >= 3) continue;
+            Publication p = pr.publication();
+            String texte = (p.getResume() == null || p.getResume().isBlank()) ? p.getTitre() : ModeleIa.limiter(p.getResume(), 900);
+            out.add(new Extrait(new Source(out.size() + 1, "PUBLICATION", p.getId(), p.getTitre(), null),
+                    (p.getAnneePublication() > 0 ? "Publication de " + p.getAnneePublication() + ". " : "") + texte));
+        }
+        Set<String> vus = new HashSet<>();
+        for (PassagePublic pa : passages) {
+            if (pa.distance() > SEUIL_PASSAGE || out.size() >= MAX_SOURCES) continue;
+            if (!vus.add(pa.documentId() + ":" + pa.page())) continue;
+            out.add(new Extrait(new Source(out.size() + 1, "DOCUMENT", pa.documentId(), pa.titre(), pa.page()),
+                    ModeleIa.limiter(pa.contenu(), 1200)));
+        }
+        return out;
+    }
+
+    /**
+     * Réponse « INTROUVABLE » → message fixe, sans source. Sinon, seules les sources réellement citées
+     * sont renvoyées, et une citation vers un numéro inexistant est retirée du texte.
+     */
+    static Reponse verifier(String brut, List<Extrait> extraits) {
+        String r = brut == null ? "" : brut.replaceAll("```[a-z]*", "").trim();
+        if (r.isEmpty() || r.toUpperCase(Locale.ROOT).contains("INTROUVABLE")) return new Reponse(INTROUVABLE, false, List.of());
+        Map<Integer, Source> parNumero = new LinkedHashMap<>();
+        extraits.forEach(e -> parNumero.put(e.source().numero(), e.source()));
+        Set<Integer> cites = new TreeSet<>();
+        StringBuilder texte = new StringBuilder();
+        Matcher m = CITATION.matcher(r);
+        while (m.find()) {
+            int n = Integer.parseInt(m.group(1));
+            if (parNumero.containsKey(n)) {
+                cites.add(n);
+                m.appendReplacement(texte, Matcher.quoteReplacement(m.group()));
+            } else {
+                m.appendReplacement(texte, "");
+            }
+        }
+        m.appendTail(texte);
+        String propre = texte.toString().replaceAll("[ \\t]+([.,;:])", "$1").replaceAll("[ \\t]{2,}", " ").trim();
+        if (cites.isEmpty()) {
+            // Réponse sans aucune citation : rien ne permet de la rattacher aux sources, elle n'est pas montrée.
+            return new Reponse(INTROUVABLE, false, List.of());
+        }
+        if (propre.length() > 2000) propre = propre.substring(0, 2000).trim() + "…";
+        return new Reponse(propre, true, cites.stream().map(parNumero::get).toList());
+    }
+}

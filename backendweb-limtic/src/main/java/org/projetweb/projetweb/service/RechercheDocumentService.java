@@ -372,7 +372,40 @@ public class RechercheDocumentService {
     }
 
     // =====================================================
-    // 7. CONVERSION DU VECTEUR
+    // 7. PASSAGES PUBLICS LES PLUS PROCHES (ASSISTANT PUBLIC)
+    // =====================================================
+
+    /** Passage d'un document en accès libre, avec sa distance cosinus à la question (0 = identique). */
+    public record PassagePublic(Long documentId, String titre, Integer page, String contenu, double distance) {}
+
+    /**
+     * Passages des seuls documents publiés, en accès PUBLIC (texte intégral) et sans embargo actif :
+     * un document « résumé seul », interne ou privé n'est jamais cité par l'assistant public.
+     */
+    @Transactional(readOnly = true)
+    public List<PassagePublic> passagesPublics(String q, int limite) {
+        String vec = vectorLiteral(embeddingModel.embed(q));
+        return jdbc.query(
+                "SELECT p.document_id,d.titre,p.numero_page,p.contenu,(p.embedding <=> ?::vector) distance " +
+                        "FROM document_passages p " +
+                        "JOIN documents d ON d.id=p.document_id " +
+                        "WHERE d.statut='PUBLIE' " +
+                        "AND d.visibilite='PUBLIC' " +
+                        "AND (d.date_fin_embargo IS NULL OR d.date_fin_embargo <= CURRENT_TIMESTAMP) " +
+                        "ORDER BY distance " +
+                        "LIMIT ?",
+                (rs, i) -> new PassagePublic(
+                        rs.getLong("document_id"),
+                        rs.getString("titre"),
+                        (Integer) rs.getObject("numero_page"),
+                        rs.getString("contenu"),
+                        rs.getDouble("distance")),
+                vec,
+                Math.min(10, Math.max(1, limite)));
+    }
+
+    // =====================================================
+    // 8. CONVERSION DU VECTEUR
     // =====================================================
 
     private String vectorLiteral(float[] v) {

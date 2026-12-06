@@ -4,6 +4,7 @@ import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.service.AccesDocumentService;
 import org.projetweb.projetweb.service.ia.BilanIaService;
 import org.projetweb.projetweb.service.ia.ConnaissancesIaService;
+import org.projetweb.projetweb.service.ia.AssistantPublicIaService;
 import org.projetweb.projetweb.service.ia.ContenusIaService;
 import org.projetweb.projetweb.service.ia.PublicationsIaService;
 import org.projetweb.projetweb.service.ia.DocumentsIaService;
@@ -30,10 +31,13 @@ public class AssistantIaController {
     private final BilanIaService bilan;
     private final PublicationsIaService publicationsIa;
     private final ContenusIaService contenus;
+    private final AssistantPublicIaService assistantPublic;
 
     public AssistantIaController(DocumentsIaService documentsIa, AccesDocumentService accesDocuments,
                                  RedactionIaService redaction, ConnaissancesIaService connaissances,
-                                 BilanIaService bilan, PublicationsIaService publicationsIa, ContenusIaService contenus) {
+                                 BilanIaService bilan, PublicationsIaService publicationsIa, ContenusIaService contenus,
+                                 AssistantPublicIaService assistantPublic) {
+        this.assistantPublic = assistantPublic;
         this.publicationsIa = publicationsIa;
         this.contenus = contenus;
         this.documentsIa = documentsIa;
@@ -115,5 +119,15 @@ public class AssistantIaController {
     @PreAuthorize("hasRole('ADMIN')")
     public ContenusIaService.AnalyseMessage analyseMessage(@PathVariable Long id) {
         return contenus.analyserMessage(id);
+    }
+
+    // ── 6. Assistant public, avec sources ─────────────────────────────
+
+    public record Question(String question) {}
+
+    /** Ouvert aux visiteurs : ne lit que le contenu public ; débit limité par LimiteDebitIaFilter. */
+    @PostMapping("/assistant")
+    public AssistantPublicIaService.Reponse assistant(@RequestBody Question q) {
+        return assistantPublic.repondre(q.question());
     }
 }
