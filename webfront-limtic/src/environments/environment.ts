@@ -61,6 +61,8 @@ export const environment = {
   moderatorNewsApi: true,
   /** Page Direction : /api/laboratoire/directeur et /api/admin/laboratoire/directeur. Prioritaire sur `membersApi` et `useMocks`. */
   directionApi: true,
+  /** Journal d'audit : /api/admin/audit. Prioritaire sur `useMocks`. */
+  auditApi: true,
   useMocks: false,
   /**
    * Captcha du formulaire de contact (vérifié côté serveur).

@@ -44,7 +44,7 @@ export class AuditService {
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (environment.auditApi || !environment.useMocks) return null;
     return from(import('../mocks/audit.mock')).pipe(map(pick), delay(300));
   }
 }
