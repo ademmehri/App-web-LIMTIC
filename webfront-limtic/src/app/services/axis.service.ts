@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
-import { Observable, delay, finalize, forkJoin, from, map } from 'rxjs';
+import { Observable, delay, finalize, forkJoin, from, map, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
@@ -12,7 +12,9 @@ import { Student } from '../models/student.model';
 import { Partner } from '../data/partners';
 import { ResponseStatus, endpointMissing, idFromSlug, notFound } from './api/api-helpers';
 import { MembersApi } from './api/members-api.service';
-import { toAxisSummary, toDoctorant, toMasterien, toResearcherSummary } from './api/members.api';
+import {
+  AxeDetailDto, axisSlug, toAxisSummary, toDoctorant, toMasterien, toResearcherSummary,
+} from './api/members.api';
 import { toResearcherPublication } from './api/publications.api';
 
 type MockModule = typeof import('../mocks/axes.mock');
@@ -66,10 +68,15 @@ export class AxisService {
       return forkJoin([this.membersApi.axe(id), this.context()]).pipe(
         map(([a, c]) => ({
           ...toAxisSummary(a, c.byId, c.doctorants, c.masteriens),
-          presentation: null,
-          phraseForte: null,
-          sousThemes: [],
-          galerie: [],
+          presentation: a.presentation ?? null,
+          phraseForte: a.phraseForte ? { texte: a.phraseForte.texte, motsEnValeur: a.phraseForte.motsEnValeur ?? [] } : null,
+          sousThemes: (a.sousThemes ?? []).map(t => ({
+            id: t.id, slug: t.slug, intitule: t.intitule, description: t.description ?? '',
+            motsCles: t.motsCles ?? [], ordre: t.ordre, nbPublications: 0,
+          })),
+          galerie: (a.galerie ?? []).map(g => ({
+            id: g.id, url: g.url, alt: g.alt, titre: g.titre ?? '', annee: g.annee, legende: g.legende, ordre: g.ordre,
+          })),
           apercuMembres: (a.membres ?? []).map(m => c.byId.get(m.id))
             .filter((r): r is ResearcherSummary => !!r)
             .map(r => ({ prenom: r.prenom, nom: r.nom, photoUrl: r.photoUrl })),
@@ -137,15 +144,18 @@ export class AxisService {
    * `imagePrincipale`, `imageSecondaire` et `galerie[]` (fichiers facultatifs).
    */
   save(axis: AxisDetail, update: AxisUpdate, files: { main: File | null; second: File | null; gallery: File[] }): Observable<AxisDetail> {
-    if (this.real) return endpointMissing('PUT /api/admin/axes/{id}');
-    const mock = this.fromMock(m => m.mockSaveAxis(axis.slug, update));
-    if (mock) return mock;
+    if (!this.real) {
+      const mock = this.fromMock(m => m.mockSaveAxis(axis.slug, update));
+      if (mock) return mock;
+    }
     const form = new FormData();
     form.append('donnees', new Blob([JSON.stringify(update)], { type: 'application/json' }));
     if (files.main) form.append('imagePrincipale', files.main);
     if (files.second) form.append('imageSecondaire', files.second);
     for (const f of files.gallery) form.append('galerie', f);
-    return this.http.put<AxisDetail>(`${this.api}/admin/axes/${axis.id}`, form);
+    const put = this.http.put<AxeDetailDto>(`${this.api}/admin/axes/${axis.id}`, form);
+    // La réponse est l'axe public ; on le relit comme la page publique (compteurs, avatars).
+    return this.real ? put.pipe(switchMap(a => this.get(axisSlug(a)))) : put as unknown as Observable<AxisDetail>;
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {

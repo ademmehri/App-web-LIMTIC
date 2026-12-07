@@ -42,6 +42,17 @@ public final class NettoyageHtml {
             .addProtocols("a", "href", "http", "https", "mailto")
             .preserveRelativeLinks(true);
 
+    /** Présentation d'un axe : texte mis en forme, titres et liens, sans image. */
+    private static final Safelist PRESENTATION_AXE = new Safelist()
+            .addTags("p", "br", "h2", "h3", "strong", "em", "ul", "ol", "li", "a", "blockquote")
+            .addAttributes("a", "href")
+            .addProtocols("a", "href", "http", "https", "mailto")
+            .preserveRelativeLinks(true);
+
+    public static String presentationAxe(String html) {
+        return nettoyer(html, PRESENTATION_AXE);
+    }
+
     public static String pageLegale(String html) {
         return nettoyer(html, PAGES_LEGALES);
     }

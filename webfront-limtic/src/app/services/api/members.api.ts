@@ -49,6 +49,14 @@ export interface MasterienAdminDto extends MasterienPublicDto {
 export interface AxeDetailDto {
   id: number; nom: string; description: string | null;
   responsables: MembreSimpleDto[] | null; membres: MembreSimpleDto[] | null;
+  /** Contenu de la page : acronyme et images aussi dans la liste ; le reste seulement dans le détail. */
+  acronyme?: string | null;
+  imagePrincipaleUrl?: string | null;
+  imageSecondaireUrl?: string | null;
+  presentation?: string | null;
+  phraseForte?: { texte: string; motsEnValeur: string[] | null } | null;
+  sousThemes?: { id: number; slug: string; intitule: string; description: string | null; motsCles: string[] | null; ordre: number }[] | null;
+  galerie?: { id: number; url: string; alt: string; titre: string | null; annee: number | null; legende: string | null; ordre: number }[] | null;
 }
 
 // ── Grades ───────────────────────────────────────────────────────────
@@ -261,9 +269,9 @@ export function toAxisSummary(
     nom: a.nom,
     description: a.description ?? '',
     slug: axisSlug(a),
-    acronyme: null,
-    imagePrincipale: null,
-    imageSecondaire: null,
+    acronyme: a.acronyme ?? null,
+    imagePrincipale: a.imagePrincipaleUrl ? { url: a.imagePrincipaleUrl, alt: a.nom } : null,
+    imageSecondaire: a.imageSecondaireUrl ? { url: a.imageSecondaireUrl, alt: a.nom } : null,
     responsables: (a.responsables ?? []).map(m => toAxisLead(m, researchers)),
     compteurs: counts,
   };

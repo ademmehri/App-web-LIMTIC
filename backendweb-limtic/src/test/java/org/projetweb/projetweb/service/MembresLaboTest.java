@@ -28,7 +28,9 @@ class MembresLaboTest {
                 chercheur(2L, "Ammar", StatutValidation.VALIDE),
                 chercheur(3L, "Mansour", StatutValidation.SOUMIS)));
         MembrePublicService s = new MembrePublicService(repo, mock(DoctorantRepository.class),
-                mock(MasterienRepository.class), mock(DomaineRepository.class), mock(GradeCorpsService.class));
+                mock(MasterienRepository.class), mock(DomaineRepository.class), mock(GradeCorpsService.class),
+                mock(org.projetweb.projetweb.repository.DomaineSousThemeRepository.class),
+                mock(org.projetweb.projetweb.repository.DomaineImageRepository.class));
 
         assertThat(s.listerChercheurs(null, null, null, null)).extracting(ChercheurListeDto::id).containsExactly(2L);
         assertThat(s.listerChercheursDuLabo()).extracting(ChercheurListeDto::nom)

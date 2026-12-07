@@ -11,7 +11,7 @@ import { Navbar } from '../../navbar/navbar';
 import { Icon } from '../../shared/icon/icon';
 import { RichTextEditor } from '../../shared/rich-text-editor/rich-text-editor';
 import { AxisAdminAdapter } from '../../services/axis-admin-adapter.service';
-import { ToastService } from '../../shared/toast/toast.service';
+import { ToastService, httpErrorMessage } from '../../shared/toast/toast.service';
 import { ResearcherService } from '../../services/researcher.service';
 import { AxisDetail, AxisUpdate } from '../../models/axis.model';
 import { ResearcherSummary } from '../../models/researcher.model';
@@ -278,13 +278,14 @@ export class AxisAdmin {
       main: this.mainFile(), second: this.secondFile(),
       gallery: this.gallery().flatMap(g => (g.file ? [g.file] : [])),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ detail }) => {
+      next: ({ detail, error }) => {
         this.saving.set(false);
         if (detail) {
           this.current.set(detail);
           this.toast.success(`Axe « ${update.nom} » enregistré.`);
         } else {
-          this.toast.error('Le nom et la description sont enregistrés, mais pas le contenu de la page (service indisponible).');
+          this.toast.error(`Le nom et la description sont enregistrés, mais pas le contenu de la page : ${
+            httpErrorMessage(error, 'service indisponible.')}`);
         }
       },
       error: () => {

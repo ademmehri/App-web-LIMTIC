@@ -47,6 +47,34 @@ public class Domaine {
     @Builder.Default
     private List<Chercheur> responsables = new ArrayList<>();
 
+    // ── Contenu de la page publique de l'axe (non sérialisé dans /api/domaines : listes légères) ──
+    @JsonIgnore
+    @Size(max = 30)
+    @Column(length = 30)
+    private String acronyme;
+
+    /** Présentation détaillée, HTML nettoyé par liste blanche à l'enregistrement. */
+    @JsonIgnore
+    @Column(columnDefinition = "TEXT")
+    private String presentation;
+
+    @JsonIgnore
+    @Column(length = 500)
+    private String phraseForte;
+
+    /** Extraits de la phrase forte mis en valeur, un par ligne. */
+    @JsonIgnore
+    @Column(length = 500)
+    private String motsEnValeur;
+
+    @JsonIgnore
+    @Column(length = 500)
+    private String imagePrincipaleUrl;
+
+    @JsonIgnore
+    @Column(length = 500)
+    private String imageSecondaireUrl;
+
     @Column(updatable = false)
     private LocalDateTime dateCreation;
 

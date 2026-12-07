@@ -11,7 +11,9 @@ import org.projetweb.projetweb.model.enums.StatutMasterien;
 import org.projetweb.projetweb.model.enums.StatutValidation;
 import org.projetweb.projetweb.repository.ChercheurRepository;
 import org.projetweb.projetweb.repository.DoctorantRepository;
+import org.projetweb.projetweb.repository.DomaineImageRepository;
 import org.projetweb.projetweb.repository.DomaineRepository;
+import org.projetweb.projetweb.repository.DomaineSousThemeRepository;
 import org.projetweb.projetweb.repository.MasterienRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,8 @@ public class MembrePublicService {
     private final MasterienRepository masterienRepository;
     private final DomaineRepository domaineRepository;
     private final GradeCorpsService gradeCorpsService;
+    private final DomaineSousThemeRepository sousThemeRepository;
+    private final DomaineImageRepository imageRepository;
 
     /**
      * Seules les fiches validées (ou verrouillées après clôture du rapport) sont publiques (BUG-18) : un brouillon
@@ -134,12 +138,12 @@ public class MembrePublicService {
     // ─── Axes de recherche ─────────────────────────────────────────────────
 
     public List<AxeDetailDto> listerAxes() {
-        return domaineRepository.findAll().stream().map(this::versAxe).toList();
+        return domaineRepository.findAll().stream().map(d -> versAxe(d, false)).toList();
     }
 
     public AxeDetailDto axe(Long id) {
         return domaineRepository.findById(id)
-                .map(this::versAxe)
+                .map(d -> versAxe(d, true))
                 .orElseThrow(() -> new ResourceNotFoundException("Axe", id));
     }
 
@@ -176,12 +180,33 @@ public class MembrePublicService {
                 c.getMotDuDirecteur(), axes(c.getDomaines()), doctorants, masteriens);
     }
 
-    private AxeDetailDto versAxe(Domaine d) {
+    private AxeDetailDto versAxe(Domaine d, boolean complet) {
         List<MembreSimpleDto> responsables = d.getResponsables().stream().filter(MembrePublicService::publique)
                 .map(this::simple).toList();
         List<MembreSimpleDto> membres = chercheurRepository.findByDomainesContaining(d).stream()
                 .filter(MembrePublicService::publique).map(this::simple).toList();
-        return new AxeDetailDto(d.getId(), d.getNom(), d.getDescription(), responsables, membres);
+        if (!complet) {
+            return new AxeDetailDto(d.getId(), d.getNom(), d.getDescription(), responsables, membres, d.getAcronyme(),
+                    d.getImagePrincipaleUrl(), d.getImageSecondaireUrl(), null, null, List.of(), List.of());
+        }
+        AxeDetailDto.PhraseForte phrase = d.getPhraseForte() == null || d.getPhraseForte().isBlank() ? null
+                : new AxeDetailDto.PhraseForte(d.getPhraseForte(), lignes(d.getMotsEnValeur()));
+        List<AxeDetailDto.SousTheme> themes = sousThemeRepository.findByDomaineIdOrderByOrdreAsc(d.getId()).stream()
+                .map(t -> new AxeDetailDto.SousTheme(t.getId(), t.getSlug(), t.getIntitule(), t.getDescription(),
+                        lignes(t.getMotsCles()), t.getOrdre()))
+                .toList();
+        List<AxeDetailDto.Image> galerie = imageRepository.findByDomaineIdOrderByOrdreAsc(d.getId()).stream()
+                .map(i -> new AxeDetailDto.Image(i.getId(), i.getUrl(), i.getAlt(), i.getTitre(), i.getAnnee(),
+                        i.getLegende(), i.getOrdre()))
+                .toList();
+        return new AxeDetailDto(d.getId(), d.getNom(), d.getDescription(), responsables, membres, d.getAcronyme(),
+                d.getImagePrincipaleUrl(), d.getImageSecondaireUrl(), d.getPresentation(), phrase, themes, galerie);
+    }
+
+    /** Valeurs enregistrées une par ligne. */
+    static List<String> lignes(String valeur) {
+        if (valeur == null || valeur.isBlank()) return List.of();
+        return valeur.lines().map(String::trim).filter(l -> !l.isEmpty()).toList();
     }
 
     private MembreSimpleDto simple(Chercheur c) {

@@ -55,11 +55,11 @@ export class AxisAdminAdapter {
 
   /** Enregistre d'abord le domaine (réel), puis le contenu éditorial ; signale si ce dernier n'a pas pu l'être. */
   save(domaineId: number, axis: AxisDetail, update: AxisUpdate, files: { main: File | null; second: File | null; gallery: File[] }):
-    Observable<{ domaine: Domaine; detail: AxisDetail | null }> {
+    Observable<{ domaine: Domaine; detail: AxisDetail | null; error?: unknown }> {
     return this.admin.updateDomaine(domaineId, { nom: update.nom, description: update.description }).pipe(
       switchMap(domaine => this.axes.save(axis, update, files).pipe(
         map(detail => ({ domaine, detail: detail as AxisDetail | null })),
-        catchError(() => of({ domaine, detail: null })),
+        catchError(error => of({ domaine, detail: null, error })),
       )),
     );
   }
