@@ -81,7 +81,7 @@
   <app-settings-section heading="Signature et portrait" help="Images à fond transparent, 2 Mo maximum. Sans portrait détouré, la photo du profil chercheur est utilisée.">
     <div class="images">
       <div class="upload">
-        <span class="bo-label">Signature <span class="opt">PNG ou SVG</span></span>
+        <span class="bo-label">Signature <span class="opt">PNG, JPG ou SVG</span></span>
         <div class="upload__preview upload__preview--sign">
           @if (signatureUrl(); as url) { <img [src]="url" alt="Aperçu de la signature" /> }
           @else { <span>Aucune signature : le nom et la fonction s’affichent en texte.</span> }
@@ -89,13 +89,13 @@
         <div class="upload__actions">
           <label class="bo-btn bo-btn--sm">
             <app-icon name="upload" [size]="15" /> {{ signatureUrl() ? 'Remplacer' : 'Choisir un fichier' }}
-            <input class="visually-hidden" type="file" accept="image/png,image/svg+xml" #signInput (change)="pick('signature', signInput)" />
+            <input class="visually-hidden" type="file" accept="image/png,image/jpeg,image/svg+xml" #signInput (change)="pick('signature', signInput)" />
           </label>
           @if (signatureUrl()) { <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost danger" (click)="clearImage('signature')">Supprimer</button> }
         </div>
       </div>
       <div class="upload">
-        <span class="bo-label">Portrait détouré <span class="opt">PNG ou WebP</span></span>
+        <span class="bo-label">Portrait détouré <span class="opt">PNG, JPG ou WebP</span></span>
         <div class="upload__preview">
           @if (portraitUrl(); as url) { <img [src]="url" alt="Aperçu du portrait détouré" /> }
           @else { <span>Aucun portrait détouré : la photo du profil chercheur est utilisée.</span> }
@@ -103,7 +103,7 @@
         <div class="upload__actions">
           <label class="bo-btn bo-btn--sm">
             <app-icon name="upload" [size]="15" /> {{ portraitUrl() ? 'Remplacer' : 'Choisir un fichier' }}
-            <input class="visually-hidden" type="file" accept="image/png,image/webp" #portraitInput (change)="pick('portrait', portraitInput)" />
+            <input class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" #portraitInput (change)="pick('portrait', portraitInput)" />
           </label>
           @if (portraitUrl()) { <button type="button" class="bo-btn bo-btn--sm bo-btn--ghost danger" (click)="clearImage('portrait')">Supprimer</button> }
         </div>

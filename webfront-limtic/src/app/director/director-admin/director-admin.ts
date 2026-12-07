@@ -155,11 +155,11 @@ export class DirectorAdmin implements SettingsTab {
     const file = input.files?.[0] ?? null;
     input.value = '';
     if (!file) return;
-    const allowed = kind === 'signature' ? ['image/png', 'image/svg+xml'] : ['image/png', 'image/webp'];
+    const allowed = kind === 'signature' ? ['image/png', 'image/jpeg', 'image/svg+xml'] : ['image/png', 'image/jpeg', 'image/webp'];
     if (!allowed.includes(file.type)) {
       this.message.set({ kind: 'error', text: kind === 'signature'
-        ? 'La signature doit être un fichier PNG ou SVG à fond transparent.'
-        : 'Le portrait détouré doit être un fichier PNG ou WebP à fond transparent.' });
+        ? 'La signature doit être un fichier PNG, JPG ou SVG.'
+        : 'Le portrait doit être un fichier PNG, JPG ou WebP.' });
       return;
     }
     if (file.size > IMAGE_MAX_BYTES) {

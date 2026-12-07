@@ -26,7 +26,7 @@ export interface LabDirector {
   titreCitation: string | null;
   /** 300 caractères au plus ; section masquée si vide. */
   citation: string | null;
-  /** Signature fournie par l'administration (PNG ou SVG à fond transparent). */
+  /** Signature fournie par l'administration (PNG ou SVG à fond transparent de préférence ; JPG accepté). */
   signatureUrl: string | null;
   /** Portrait détouré (fond transparent), facultatif. */
   portraitUrl: string | null;

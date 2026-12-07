@@ -106,9 +106,9 @@ public class DirectionService {
         // Compléments
         Complements avant = complements(directeur.getId());
         String signatureUrl = fichier(signature, avant.signatureUrl(), m.supprimerSignature(),
-                Set.of(TypeFichier.PNG, TypeFichier.SVG), FichierSiteService.MO, "Signature");
+                Set.of(TypeFichier.PNG, TypeFichier.JPEG, TypeFichier.SVG), 2 * FichierSiteService.MO, "Signature");
         String portraitUrl = fichier(portrait, avant.portraitUrl(), m.supprimerPortrait(),
-                Set.of(TypeFichier.PNG, TypeFichier.WEBP), 3 * FichierSiteService.MO, "Portrait");
+                Set.of(TypeFichier.PNG, TypeFichier.JPEG, TypeFichier.WEBP), 3 * FichierSiteService.MO, "Portrait");
 
         Complements apres = new Complements(directeur.getId(),
                 Textes.ouNull(m.fonction(), 100, "Fonction"),
