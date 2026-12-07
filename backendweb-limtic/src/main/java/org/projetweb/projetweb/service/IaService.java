@@ -175,16 +175,44 @@ public class IaService {
         log.info("Publication {} retirée du vector store", id);
     }
 
+    /**
+     * Similarité cosinus minimale (0–1) d'un résultat de recherche par le sens. Mesurée avec nomic-embed-text sur
+     * 15 publications : une requête hors sujet (« football », « cuisine italienne ») plafonne vers 0,51, une
+     * requête du domaine dépasse 0,6 pour ses meilleurs résultats.
+     */
+    static final double SEUIL_SIMILARITE = 0.55;
+    /** Seuls les résultats proches du meilleur sont gardés (écart de similarité au plus). */
+    static final double ECART_MAX = 0.08;
+    /** Recommandations : candidats plus larges, triés ensuite par le modèle. */
+    static final double SEUIL_CANDIDAT = 0.47;
+
+    /** Garde les résultats au-dessus du seuil et à moins de {@link #ECART_MAX} du meilleur. */
+    static <T> List<T> pertinents(List<T> liste, java.util.function.ToDoubleFunction<T> score, double seuil) {
+        double meilleur = liste.stream().mapToDouble(score).max().orElse(0);
+        return liste.stream()
+                .filter(x -> score.applyAsDouble(x) >= seuil && score.applyAsDouble(x) >= meilleur - ECART_MAX)
+                .sorted(Comparator.comparingDouble(score).reversed())
+                .toList();
+    }
+
+    /** Pertinence 0–1 (1 = identique) : le score du vector store, sinon 1 − distance cosinus. */
+    static double similarite(Document doc) {
+        if (doc.getScore() != null) return doc.getScore();
+        Object d = doc.getMetadata().get("distance");
+        return d instanceof Number n ? 1 - n.doubleValue() : 0;
+    }
+
     public SemanticSearchResponse rechercheSemantique(String requete) {
 
         List<Document> docs;
         try {
-            docs = vectorStore.similaritySearch(SearchRequest.builder().query(requete).topK(5).build());
+            docs = vectorStore.similaritySearch(SearchRequest.builder().query(requete).topK(10)
+                    .similarityThreshold(SEUIL_SIMILARITE).build());
         } catch (Exception e) {
             throw new org.projetweb.projetweb.exception.IaIndisponibleException(e);
         }
 
-        List<SemanticSearchResult> resultats = docs.stream()
+        List<SemanticSearchResult> tous = docs.stream()
                 .map(doc -> {
                     String texte = doc.getText() != null ? doc.getText() : "";
                     String extrait = texte.substring(0, Math.min(120, texte.length()));
@@ -194,11 +222,13 @@ public class IaService {
                                     .getOrDefault("publicationId", "0").toString()),
                             doc.getMetadata()
                                     .getOrDefault("titre", "").toString(),
-                            ((Number) doc.getMetadata().getOrDefault("distance", 0.0)).doubleValue(),
+                            similarite(doc),
                             extrait
                     );
                 })
-                .collect(Collectors.toList());
+                .toList();
+        // La plus pertinente d'abord (le score est une similarité, et non plus une distance)
+        List<SemanticSearchResult> resultats = pertinents(tous, SemanticSearchResult::score, SEUIL_SIMILARITE);
 
         return new SemanticSearchResponse(resultats);
     }
@@ -361,20 +391,23 @@ public class IaService {
 
         // ── 2. Recherche sémantique ───────────────────────────────────────
         Map<Long, Double> scoresVecteur = new LinkedHashMap<>();
+        Map<Long, String> domaineProche = new HashMap<>();
 
         for (String domaine : nomsDomaines) {
             try {
                 List<Document> docs = vectorStore.similaritySearch(
-                        SearchRequest.builder().query(domaine).topK(10).build());
+                        SearchRequest.builder().query(domaine).topK(10).similarityThreshold(SEUIL_CANDIDAT).build());
                 log.info("✅ VectorStore '{}' → {} résultats", domaine, docs.size());
 
                 docs.forEach(doc -> {
                     String idStr = doc.getMetadata()
                             .getOrDefault("publicationId", "0").toString();
                     Long id = Long.parseLong(idStr);
-                    double dist = ((Number) doc.getMetadata()
-                            .getOrDefault("distance", 0.0)).doubleValue();
-                    scoresVecteur.merge(id, dist, Double::sum);
+                    double sim = similarite(doc);
+                    if (sim > scoresVecteur.getOrDefault(id, -1.0)) {
+                        scoresVecteur.put(id, sim);
+                        domaineProche.put(id, domaine);
+                    }
                 });
             } catch (Exception e) {
                 log.error("❌ Erreur VectorStore pour '{}' : {}", domaine, e.getMessage(), e);
@@ -412,12 +445,27 @@ public class IaService {
             log.info("✅ Réponse Gemini reçue ({} caractères)", jsonBrut.length());
             log.debug("Réponse brute : {}", jsonBrut);
         } catch (Exception e) {
-            log.error("❌ Erreur Gemini : {}", e.getMessage(), e);
-            throw new RuntimeException("Erreur Gemini Flash : " + e.getMessage(), e);
+            // Modèle lent ou indisponible : classement par similarité plutôt qu'une erreur
+            log.warn("IA indisponible pour les recommandations ({}) : classement par similarité", e.getMessage());
+            return parSimilarite(candidats, scoresVecteur, domaineProche);
         }
 
         // ── 5. Parser ─────────────────────────────────────────────────────
-        return parseEtEnrichir(jsonBrut, candidats);
+        RecommandationResponse r = parseEtEnrichir(jsonBrut, candidats);
+        return r != null ? r : parSimilarite(candidats, scoresVecteur, domaineProche);
+    }
+
+    /** Repli sans le modèle : les publications les plus proches des domaines d'intérêt, score = similarité en %. */
+    static RecommandationResponse parSimilarite(List<Publication> candidats, Map<Long, Double> similarites,
+                                                Map<Long, String> domaines) {
+        List<Publication> proches = pertinents(candidats, p -> similarites.getOrDefault(p.getId(), 0.0), SEUIL_CANDIDAT);
+        return new RecommandationResponse(proches.stream().limit(10)
+                .map(pub -> new RecommandationResponse.PublicationRecommandee(
+                        pub.getId(), pub.getTitre(), pub.getAnneePublication(), pub.getMotsCles(),
+                        Math.round(similarites.getOrDefault(pub.getId(), 0.0) * 100.0),
+                        "Proche de votre domaine d'intérêt « " + domaines.getOrDefault(pub.getId(), "") + " »",
+                        pub.getResume()))
+                .toList());
     }
 
 // ── Prompt ────────────────────────────────────────────────────────────────
@@ -450,10 +498,11 @@ public class IaService {
         
         INSTRUCTIONS STRICTES :
         1. Attribue un score de 0 à 100 à chaque publication selon sa pertinence avec les domaines ci-dessus.
-        2. Rédige une courte raison en français (1 phrase).
+        2. Rédige une courte raison en français (1 phrase) qui cite le sujet réel de CETTE publication
+           (son titre ou ses mots-clés) et le domaine d'intérêt concerné. N'invente aucun sujet absent de la liste.
         3. Retourne UNIQUEMENT un tableau JSON. Aucun texte avant ou après.
-        4. Format OBLIGATOIRE — exemple :
-        [{"id": 12, "score": 87, "raison": "Directement lié au NLP et à l'arabe"},{"id": 19, "score": 45, "raison": "Lié à la cybersécurité mais pas au domaine principal"}]
+        4. Format OBLIGATOIRE (les valeurs entre chevrons sont à remplacer) :
+        [{"id": <ID>, "score": <0 à 100>, "raison": "<sujet de la publication> : <lien avec le domaine d'intérêt>"}]
         
         Commence directement par [ et termine par ].
         """.formatted(
@@ -514,45 +563,20 @@ public class IaService {
                     })
                     .filter(Objects::nonNull)
                     .filter(r -> r.score() >= 30)
+                    // une publication citée deux fois par le modèle n'apparaît qu'une fois
+                    .collect(Collectors.toMap(RecommandationResponse.PublicationRecommandee::id, r -> r,
+                            (a, b) -> a.score() >= b.score() ? a : b, LinkedHashMap::new))
+                    .values().stream()
+                    .sorted(Comparator.comparingDouble(RecommandationResponse.PublicationRecommandee::score).reversed())
                     .limit(10)
                     .toList();
 
-            // ── Fallback : si l'IA n'a rien scoré, on retourne les candidats avec score=50 ──
-            if (result.isEmpty() && !candidats.isEmpty()) {
-                log.warn("⚠️ Aucun résultat scoré — fallback sur les candidats bruts");
-                result = candidats.stream()
-                        .limit(10)
-                        .map(pub -> new RecommandationResponse.PublicationRecommandee(
-                                pub.getId(),
-                                pub.getTitre(),
-                                pub.getAnneePublication(),
-                                pub.getMotsCles(),
-                                50.0,
-                                "Correspondance par domaine d'intérêt",
-                                pub.getResume()
-                        ))
-                        .toList();
-            }
-
+            // Toutes jugées hors sujet (score < 30) : aucune recommandation plutôt que des publications sans rapport
             return new RecommandationResponse(result);
 
         } catch (Exception e) {
             log.error("Erreur parsing recommandations IA : {}", jsonBrut, e);
-            // Fallback propre plutôt que liste vide
-            return new RecommandationResponse(
-                    candidats.stream()
-                            .limit(5)
-                            .map(pub -> new RecommandationResponse.PublicationRecommandee(
-                                    pub.getId(),
-                                    pub.getTitre(),
-                                    pub.getAnneePublication(),
-                                    pub.getMotsCles(),
-                                    50.0,
-                                    "Recommandé par similarité sémantique",
-                                    pub.getResume()
-                            ))
-                            .toList()
-            );
+            return null; // classement par similarité
         }
     }
 }
