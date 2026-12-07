@@ -63,7 +63,7 @@ class AssistantPublicIaServiceTest {
     void uneReponseSansCitationDefilePuisEstRemplaceeParLaReponseVerifiee() {
         var morceaux = diffusion("Le laboratoire travaille ", "sur la segmentation d'images médicales ", "avec des transformeurs.")
                 .diffuser(preparation()).collectList().block();
-        assertThat(morceaux.get(0).texte()).startsWith("Le laboratoire");
+        assertThat(morceaux.get(0).texte()).startsWith("Le labo"); // les 12 derniers caractères restent retenus
         var fin = morceaux.get(morceaux.size() - 1).fin();
         assertThat(fin.trouve()).isFalse();
         assertThat(fin.reponse()).isEqualTo(AssistantPublicIaService.INTROUVABLE);
