@@ -72,9 +72,19 @@ public class AssistantPublicIaService {
         if (p.prompt() == null) return Flux.just(new Morceau(null, new Reponse(INTROUVABLE, false, List.of()), null));
         StringBuilder tout = new StringBuilder();
         int[] emis = {0};
+        Set<Integer> numeros = new HashSet<>();
+        p.extraits().forEach(e -> numeros.add(e.source().numero()));
+        boolean[] cite = {false};
         Flux<Morceau> texte = modele.demanderFlux(p.prompt()).concatMap(jeton -> {
             tout.append(jeton);
             if (tout.toString().toUpperCase(Locale.ROOT).contains("INTROUV")) return Flux.empty();
+            // Rien n'est montré avant la première citation valide : une réponse sans source serait remplacée
+            // à la fin par « je n'ai pas trouvé », après avoir défilé à l'écran.
+            if (!cite[0]) {
+                Matcher m = CITATION.matcher(tout);
+                while (m.find() && !cite[0]) cite[0] = numeros.contains(Integer.parseInt(m.group(1)));
+                if (!cite[0]) return Flux.empty();
+            }
             int jusque = Math.max(emis[0], tout.length() - RETENUE);
             if (jusque <= emis[0]) return Flux.empty();
             String bout = tout.substring(emis[0], jusque);

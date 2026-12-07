@@ -60,6 +60,14 @@ class AssistantPublicIaServiceTest {
     }
 
     @Test
+    void uneReponseSansCitationNeDefilePasAvantDEtreRemplacee() {
+        var morceaux = diffusion("Le laboratoire travaille ", "sur la segmentation d'images médicales ", "avec des transformeurs.")
+                .diffuser(preparation()).collectList().block();
+        assertThat(morceaux).allMatch(x -> x.texte() == null);
+        assertThat(morceaux.get(morceaux.size() - 1).fin().trouve()).isFalse();
+    }
+
+    @Test
     void introuvableNEstJamaisAfficheMotAMot() {
         var morceaux = diffusion("INTROU", "VABLE").diffuser(preparation()).collectList().block();
         assertThat(morceaux).allMatch(x -> x.texte() == null);

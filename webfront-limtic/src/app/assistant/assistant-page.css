@@ -5,6 +5,9 @@
 .turn { padding: 20px 24px; border: 1px solid var(--limtic-border); border-radius: var(--radius-lg); }
 .turn__q { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .turn__a { margin: 10px 0 0; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.turn__cursor { margin-left: 1px; animation: turn-blink 1s steps(2) infinite; }
+@keyframes turn-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .turn__cursor { animation: none; } }
 .turn__a--none { color: var(--limtic-text-muted); }
 .turn__a--error { color: var(--limtic-danger, #B42318); }
 .turn__label { margin: 16px 0 6px; color: var(--limtic-text-muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }

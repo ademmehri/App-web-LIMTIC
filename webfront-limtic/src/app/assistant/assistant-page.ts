@@ -9,7 +9,8 @@ import { AssistantAnswer, IaAssistant } from '../services/ia-assistant.service';
 import { Icon } from '../shared/icon/icon';
 import { httpErrorMessage } from '../shared/toast/toast.service';
 
-interface Turn { question: string; answer: AssistantAnswer | null; error: string | null }
+/** `partial` : texte déjà diffusé, remplacé par `answer` (vérifiée, avec ses sources) à la fin. */
+interface Turn { question: string; answer: AssistantAnswer | null; error: string | null; partial: string }
 
 const EXAMPLES = [
   'Quels travaux le laboratoire mène-t-il sur la détection d’intrusions ?',
@@ -73,6 +74,8 @@ const EXAMPLES = [
                     }
                   </ol>
                 }
+              } @else if (t.partial) {
+                <p class="turn__a">{{ t.partial }}<span class="turn__cursor" aria-hidden="true">▌</span></p>
               } @else {
                 <p class="turn__a muted" role="status">Recherche dans les travaux du laboratoire…</p>
               }
@@ -103,7 +106,7 @@ export class AssistantPage {
     if (!question || this.busy()) return;
     this.busy.set(true);
     const index = this.turns().length;
-    this.turns.update(t => [...t, { question, answer: null, error: null }]);
+    this.turns.update(t => [...t, { question, answer: null, error: null, partial: '' }]);
     const el = this.input()?.nativeElement;
     if (el) el.value = '';
     const done = (patch: Partial<Turn>) => {
@@ -111,8 +114,11 @@ export class AssistantPage {
       this.turns.update(t => t.map((x, i) => (i === index ? { ...x, ...patch } : x)));
       queueMicrotask(() => this.input()?.nativeElement.focus());
     };
-    this.ia.ask(question).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: answer => done({ answer }),
+    this.ia.askStream(question).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: e => {
+        if (e.answer) done({ answer: e.answer });
+        else this.turns.update(t => t.map((x, i) => (i === index ? { ...x, partial: x.partial + e.text } : x)));
+      },
       error: err => done({ error: httpErrorMessage(err, 'L’assistant n’a pas pu répondre. Réessayez dans un instant.') }),
     });
   }

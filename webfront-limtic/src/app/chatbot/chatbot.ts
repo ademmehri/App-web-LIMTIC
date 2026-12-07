@@ -5,7 +5,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { environment } from '../../environments/environment';
 import { AssistantAnswer, IaAssistant } from '../services/ia-assistant.service';
 import { httpErrorMessage } from '../shared/toast/toast.service';
 
@@ -18,8 +17,8 @@ interface ChatMessage {
 }
 
 /**
- * Bulle « LimticAI » de la page d'accueil. Elle s'appuie sur l'assistant public (POST /api/ia/assistant/flux,
- * réponse affichée au fil de l'eau ; repli sur POST /api/ia/assistant si la diffusion échoue) :
+ * Bulle « LimticAI » de la page d'accueil. Elle s'appuie sur l'assistant public (IaAssistant.askStream :
+ * réponse affichée au fil de l'eau, repli sur la réponse d'un bloc si la diffusion échoue) :
  * réponses tirées des seules publications et documents publics du laboratoire, sources numérotées,
  * « je n'ai pas trouvé » plutôt qu'une invention. Un modèle généraliste ne parle plus au nom du LIMTIC.
  */
@@ -86,66 +85,18 @@ export class Chatbot {
     this.scrollBottom();
     this.cdr.markForCheck();
 
-    void this.stream(text, botMsg);
-  }
-
-  /**
-   * Lecture du flux text/event-stream. Les morceaux reçus ne tombent pas sur les fins d'événement : le texte est
-   * mis en tampon jusqu'à la ligne vide qui clôt chaque événement (sinon des lettres se perdent en route).
-   * Événements : {"t"} texte à ajouter, {"fin"} réponse vérifiée qui remplace le texte, {"erreur"}.
-   */
-  private async stream(question: string, botMsg: ChatMessage): Promise<void> {
-    let received = false;
-    try {
-      const response = await fetch(`${environment.apiUrl}/ia/assistant/flux`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-        body: JSON.stringify({ question }),
-      });
-      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-      let ended = false;
-      const handle = (event: string) => {
-        const data = event.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(l.startsWith('data: ') ? 6 : 5)).join('\n');
-        if (!data) return;
-        const msg = JSON.parse(data) as { t?: string; fin?: AssistantAnswer; erreur?: string };
-        received = true;
-        if (msg.t) {
-          botMsg.text += msg.t;
-          this.scrollBottom();
-          this.cdr.markForCheck();
-        } else if (msg.fin) {
-          ended = true;
-          this.finish(botMsg, msg.fin.reponse, msg.fin.sources);
-        } else if (msg.erreur) {
-          ended = true;
-          this.finish(botMsg, msg.erreur, []);
+    this.ia.askStream(text).subscribe({
+      next: e => {
+        if (e.answer) {
+          this.finish(botMsg, e.answer.reponse, e.answer.sources);
+          return;
         }
-      };
-      while (true) {
-        const { value, done } = await reader.read();
-        buffer += decoder.decode(value, { stream: !done }).replace(/\r\n?/g, '\n');
-        let cut: number;
-        while ((cut = buffer.indexOf('\n\n')) !== -1) {
-          handle(buffer.slice(0, cut));
-          buffer = buffer.slice(cut + 2);
-        }
-        if (done) break;
-      }
-      if (buffer.trim()) handle(buffer);
-      if (!ended) this.finish(botMsg, botMsg.text || 'L’assistant n’a pas pu répondre. Réessayez dans un instant.', []);
-    } catch {
-      if (received) {
-        this.finish(botMsg, botMsg.text || 'L’assistant n’a pas pu répondre. Réessayez dans un instant.', []);
-        return;
-      }
-      this.ia.ask(question).subscribe({
-        next: a => this.finish(botMsg, a.reponse, a.sources),
-        error: err => this.finish(botMsg, httpErrorMessage(err, 'L’assistant n’a pas pu répondre. Réessayez dans un instant.'), []),
-      });
-    }
+        botMsg.text += e.text;
+        this.scrollBottom();
+        this.cdr.markForCheck();
+      },
+      error: err => this.finish(botMsg, httpErrorMessage(err, 'L’assistant n’a pas pu répondre. Réessayez dans un instant.'), []),
+    });
   }
 
   sendSuggestion(s: string): void { this.inputText = s; this.sendMessage(); }

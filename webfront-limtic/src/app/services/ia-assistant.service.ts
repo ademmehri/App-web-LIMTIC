@@ -145,4 +145,67 @@ export class IaAssistant {
   ask(question: string): Observable<AssistantAnswer> {
     return this.track(this.http.post<AssistantAnswer>(`${this.api}/assistant`, { question }));
   }
+
+  /**
+   * Même réponse, diffusée au fil de l'eau (POST /api/ia/assistant/flux, text/event-stream) : des morceaux
+   * `{ text }` puis `{ answer }`, la réponse vérifiée qui remplace le texte. Les morceaux reçus ne tombent pas
+   * sur les fins d'événement : le texte est mis en tampon jusqu'à la ligne vide qui clôt chaque événement.
+   * Si la diffusion échoue avant le premier événement, la réponse est demandée d'un bloc (POST /api/ia/assistant).
+   */
+  askStream(question: string): Observable<AssistantStreamEvent> {
+    return new Observable<AssistantStreamEvent>(sub => {
+      const abort = new AbortController();
+      let received = false;
+      let fallback: { unsubscribe(): void } | null = null;
+      const emit = (data: string) => {
+        if (!data) return;
+        const msg = JSON.parse(data) as { t?: string; fin?: AssistantAnswer; erreur?: string };
+        received = true;
+        if (msg.t) sub.next({ text: msg.t });
+        else if (msg.fin) { this.available.set(true); sub.next({ answer: msg.fin }); sub.complete(); }
+        else if (msg.erreur) sub.error({ error: { message: msg.erreur } });
+      };
+      const run = async () => {
+        const res = await fetch(`${this.api}/assistant/flux`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ question }),
+          signal: abort.signal,
+        });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        for (;;) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value, { stream: !done }).replace(/\r\n?/g, '\n');
+          let cut: number;
+          while ((cut = buffer.indexOf('\n\n')) !== -1) {
+            emit(sseData(buffer.slice(0, cut)));
+            buffer = buffer.slice(cut + 2);
+          }
+          if (done) break;
+        }
+        if (buffer.trim()) emit(sseData(buffer));
+        if (!sub.closed) sub.error({ error: { message: 'La réponse de l’assistant a été interrompue. Réessayez.' } });
+      };
+      run().catch(err => {
+        if (sub.closed || abort.signal.aborted) return;
+        if (received) { sub.error(err); return; }
+        fallback = this.ask(question).subscribe({
+          next: answer => { sub.next({ answer }); sub.complete(); },
+          error: e => sub.error(e),
+        });
+      });
+      return () => { abort.abort(); fallback?.unsubscribe(); };
+    });
+  }
+}
+
+/** Morceau de la réponse diffusée : du texte à ajouter, ou la réponse vérifiée (la dernière). */
+export type AssistantStreamEvent = { text: string; answer?: undefined } | { answer: AssistantAnswer; text?: undefined };
+
+/** Données d'un événement SSE : ses lignes `data:` réunies. */
+function sseData(event: string): string {
+  return event.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(l.startsWith('data: ') ? 6 : 5)).join('\n');
 }
