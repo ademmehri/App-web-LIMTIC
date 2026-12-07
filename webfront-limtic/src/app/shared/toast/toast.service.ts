@@ -61,7 +61,11 @@ export function httpErrorMessage(err: unknown, fallback: string): string {
   const e = err as { status?: number; error?: { message?: string } } | null;
   if (e?.status === 0) return 'Le serveur est injoignable. Vérifiez votre connexion puis réessayez.';
   if (e?.status === 401) return 'Votre session a expiré. Reconnectez-vous.';
-  if (e?.status === 403) return 'Vous n’avez pas les droits nécessaires pour cette action.';
+  // 403 : le motif précis du serveur (règle des quatre yeux, propriété…) vaut mieux que le message générique.
+  if (e?.status === 403) {
+    const m = e.error?.message;
+    return m && !/droits insuffisants/i.test(m) ? m : 'Vous n’avez pas les droits nécessaires pour cette action.';
+  }
   if (e?.status === 413) return 'Le fichier est trop volumineux.';
   return e?.error?.message || fallback;
 }
