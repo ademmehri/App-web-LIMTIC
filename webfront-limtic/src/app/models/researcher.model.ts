@@ -32,6 +32,8 @@ export interface ResearcherSummary {
   grade: GradeCode;
   statut: ResearcherStatus;
   etablissement: string;
+  /** Spécialité (texte libre de la fiche), facultative. */
+  specialite?: string | null;
   photoUrl: string | null;
   /** Le premier axe est l'axe principal. */
   axes: ResearchAxis[];

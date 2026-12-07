@@ -5,7 +5,7 @@
     <div class="compact__text">
       @if (badge()) { <span class="compact__badge">{{ badge() }}</span> }
       <h3 class="compact__name"><a class="compact__link" [routerLink]="['/chercheurs', r.slug]">{{ title() }}</a></h3>
-      <p class="compact__meta">{{ position() }} · {{ r.etablissement }}</p>
+      @if (compactMeta()) { <p class="compact__meta">{{ compactMeta() }}</p> }
     </div>
     <app-icon class="compact__arrow" name="arrow" [size]="16" />
   </article>
@@ -13,10 +13,14 @@
 <article class="card" [class.card--former]="r.statut !== 'ACTIF'">
   <div class="card__head">
     <div class="card__top">
-      <span class="grade-pill">
-        <app-icon name="user" [size]="14" />
-        {{ grade() }}
-      </span>
+      @if (grade()) {
+        <span class="grade-pill">
+          <app-icon name="user" [size]="14" />
+          {{ grade() }}
+        </span>
+      } @else {
+        <span></span>
+      }
       <span class="card__more" aria-hidden="true">
         Voir le profil
         <app-icon name="arrow" [size]="16" />
@@ -36,14 +40,19 @@
   </div>
 
   <div class="card__meta">
-    <p class="card__place">
-      <app-icon name="pin" [size]="16" />
-      <span>{{ r.etablissement }}</span>
-      @if (r.statut !== 'ACTIF') {
-        <span class="card__sep" aria-hidden="true">·</span>
-        <span>{{ position() }}</span>
-      }
-    </p>
+    @if (r.etablissement || r.specialite || r.statut !== 'ACTIF') {
+      <ul class="card__place">
+        @if (r.etablissement) {
+          <li><app-icon name="building" [size]="16" /><span>{{ r.etablissement }}</span></li>
+        }
+        @if (r.specialite) {
+          <li><app-icon name="flask" [size]="16" /><span>{{ r.specialite }}</span></li>
+        }
+        @if (r.statut !== 'ACTIF') {
+          <li><app-icon name="clock" [size]="16" /><span>{{ position() }}</span></li>
+        }
+      </ul>
+    }
 
     @if (mainAxis(); as axis) {
       <div class="card__axis">

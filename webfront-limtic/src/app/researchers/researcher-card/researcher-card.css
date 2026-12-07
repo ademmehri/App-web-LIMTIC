@@ -99,16 +99,18 @@
 .card__meta { grid-area: meta; align-self: end; padding-top: 16px; }
 .card__place {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
-  padding-bottom: 16px;
+  padding: 0 0 16px;
+  list-style: none;
   border-bottom: 1px solid var(--limtic-border);
   color: var(--limtic-text-muted);
   font-size: 0.875rem;
 }
-.card__place app-icon { color: var(--limtic-green-ink); }
+.card__place li { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.card__place li span { overflow-wrap: anywhere; }
+.card__place app-icon { flex: none; margin-top: 2px; color: var(--limtic-green-ink); }
 
 .card__axis { display: flex; align-items: center; gap: 16px; padding-top: 16px; }
 .card__axis-icon {

@@ -33,6 +33,9 @@ export class ResearcherCard {
     const r = this.researcher();
     return r.statut === 'ACTIF' ? this.grade() : STATUS_LABELS[r.statut];
   });
+  /** Ligne de la version compacte : seulement les informations renseignées. */
+  protected readonly compactMeta = computed(() =>
+    [this.position(), this.researcher().etablissement].filter(Boolean).join(' · '));
   protected readonly mainAxis = computed(() => this.researcher().axes[0] ?? null);
   protected readonly otherAxes = computed(() => Math.max(0, this.researcher().axes.length - 1));
   protected readonly links = computed(() => academicLinks(this.researcher().liens));

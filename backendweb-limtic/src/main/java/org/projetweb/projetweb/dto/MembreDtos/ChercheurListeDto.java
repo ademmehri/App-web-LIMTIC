@@ -16,4 +16,9 @@ public record ChercheurListeDto(
         String photoUrl,
         StatutChercheur statut,
         String etablissement,
-        List<DomaineSimpleDto> axes) {}
+        List<DomaineSimpleDto> axes,
+        // Profils académiques publics (carte de /chercheurs)
+        String orcid,
+        String googleScholarUrl,
+        String researchGateUrl,
+        String linkedinUrl) {}

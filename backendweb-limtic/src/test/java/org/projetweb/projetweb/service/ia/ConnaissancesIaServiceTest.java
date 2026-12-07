@@ -50,7 +50,7 @@ class ConnaissancesIaServiceTest {
     }
 
     static ChercheurListeDto fiche(long id) {
-        return new ChercheurListeDto(id, "Nom" + id, "Prénom", null, null, null, null, null, null, List.of());
+        return new ChercheurListeDto(id, "Nom" + id, "Prénom", null, null, null, null, null, null, List.of(), null, null, null, null);
     }
 
     @Test

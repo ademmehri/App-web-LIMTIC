@@ -22,10 +22,10 @@ export interface ChercheurListeDto {
   id: number; nom: string; prenom: string; grade: string | null; corps: 'A' | 'B' | null;
   specialite: string | null; photoUrl: string | null; statut: 'ACTIF' | 'RETRAITE' | null;
   etablissement: string | null; axes: DomaineSimpleDto[] | null;
+  orcid?: string | null; googleScholarUrl?: string | null; researchGateUrl?: string | null; linkedinUrl?: string | null;
 }
 export interface ChercheurDetailDto extends ChercheurListeDto {
   bureau: string | null; email: string | null; telephone: string | null; biographie: string | null;
-  orcid: string | null; googleScholarUrl: string | null; researchGateUrl: string | null; linkedinUrl: string | null;
   motDuDirecteur: string | null; doctorants: EncadrementDto[] | null; masteriens: EncadrementDto[] | null;
 }
 export interface DoctorantPublicDto {
@@ -98,7 +98,7 @@ function status(s: ChercheurListeDto['statut']): ResearcherStatus {
   return s === 'RETRAITE' ? 'RETRAITE' : 'ACTIF';
 }
 
-const orcidUrl = (v: string | null) => !v ? null : /^https?:/i.test(v) ? v : `https://orcid.org/${v.trim()}`;
+const orcidUrl = (v: string | null | undefined) => !v ? null : /^https?:/i.test(v) ? v : `https://orcid.org/${v.trim()}`;
 
 export function toResearcherSummary(d: ChercheurListeDto): ResearcherSummary {
   return {
@@ -108,9 +108,13 @@ export function toResearcherSummary(d: ChercheurListeDto): ResearcherSummary {
     grade: toGradeCode(d.grade),
     statut: status(d.statut),
     etablissement: d.etablissement ?? '',
+    specialite: d.specialite?.trim() || null,
     photoUrl: d.photoUrl,
     axes: (d.axes ?? []).map(toAxis),
-    liens: {},
+    liens: {
+      googleScholar: d.googleScholarUrl ?? null, orcid: orcidUrl(d.orcid),
+      researchGate: d.researchGateUrl ?? null, linkedin: d.linkedinUrl ?? null,
+    },
     nbPublications: null,
   };
 }

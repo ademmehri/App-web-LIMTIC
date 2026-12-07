@@ -154,7 +154,8 @@ public class MembrePublicService {
                 c.getId(), nom(c), prenom(c), c.getGrade(),
                 gradeCorpsService.corpsDe(c.getGrade()),
                 c.getSpecialite(), c.getPhotoUrl(), statutDe(c),
-                nomEtablissement(c.getEtablissement()), axes(c.getDomaines()));
+                nomEtablissement(c.getEtablissement()), axes(c.getDomaines()),
+                c.getOrcid(), c.getGoogleScholarUrl(), c.getResearchGateUrl(), c.getLinkedinUrl());
     }
 
     private ChercheurDetailDto versDetail(Chercheur c) {
