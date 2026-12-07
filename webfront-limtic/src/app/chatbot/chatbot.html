@@ -2,7 +2,7 @@
 <button type="button" class="chat-fab" (click)="toggleChat()"
         [class.chat-fab--open]="chatOpen"
         [attr.aria-expanded]="chatOpen" aria-controls="chat-panel"
-        [attr.aria-label]="chatOpen ? 'Fermer LimticAI' : 'Ouvrir LimticAI, assistant de recherche'">
+        [attr.aria-label]="chatOpen ? 'Fermer LimticAI' : 'Ouvrir LimticAI, assistant du laboratoire'">
   @if (!chatOpen) {
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -25,7 +25,7 @@
       <span class="chat-header__name">LimticAI</span>
       <span class="chat-header__status">
         <span class="chat-status-dot" aria-hidden="true"></span>
-        Assistant recherche scientifique
+        Répond à partir des publications du LIMTIC
       </span>
     </div>
     <button type="button" class="chat-icon-btn" (click)="resetChat()" aria-label="Nouvelle conversation">
@@ -47,7 +47,7 @@
       <div class="chat-welcome">
         <span class="chat-welcome__orb" aria-hidden="true"></span>
         <h3 class="chat-welcome__title">Comment puis-je vous aider ?</h3>
-        <p class="chat-welcome__sub">Assistant spécialisé en recherche scientifique IA</p>
+        <p class="chat-welcome__sub">Réponses tirées des publications et documents publics du laboratoire, avec leurs sources</p>
         <div class="chat-suggestions">
           @for (s of suggestions; track s) {
             <button type="button" class="chat-suggestion" (click)="sendSuggestion(s)">{{ s }}</button>
@@ -63,12 +63,15 @@
       <div class="chat-msg" [class.chat-msg--user]="msg.role === 'user'">
         <div class="chat-bubble" [class.chat-bubble--user]="msg.role === 'user'">
           <span [innerHTML]="formatBotMessage(msg.text)"></span>
+          @if (msg.sources?.length) {
+            <ol class="chat-sources" aria-label="Sources">
+              @for (s of msg.sources; track s.numero) {
+                <li>[{{ s.numero }}] <a [routerLink]="[s.type === 'PUBLICATION' ? '/publications' : '/documents', s.id]">{{ s.titre }}</a>@if (s.page) { <span> · p. {{ s.page }}</span> }</li>
+              }
+            </ol>
+          }
           @if (msg.streaming) {
-            @if (!msg.text) {
-              <span class="chat-typing" aria-label="LimticAI écrit…"><i></i><i></i><i></i></span>
-            } @else {
-              <span class="chat-cursor" aria-hidden="true">▌</span>
-            }
+            <span class="chat-typing" aria-label="LimticAI cherche dans les publications…"><i></i><i></i><i></i></span>
           } @else {
             <span class="chat-bubble__time">{{ msg.time }}</span>
           }
@@ -81,7 +84,7 @@
     <label for="chat-input" class="visually-hidden">Votre question</label>
     <input id="chat-input" class="chat-input" type="text" name="message"
            [(ngModel)]="inputText" [disabled]="isTyping"
-           placeholder="Posez votre question de recherche…" autocomplete="off" />
+           placeholder="Posez une question sur les travaux du LIMTIC…" autocomplete="off" />
     <button type="submit" class="chat-send" [disabled]="!inputText.trim() || isTyping"
             aria-label="Envoyer">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"

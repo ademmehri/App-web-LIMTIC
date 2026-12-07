@@ -203,3 +203,8 @@
   .chat-fab { right: 16px; bottom: 16px; }
   .chat-panel { right: 16px; bottom: 88px; }
 }
+
+/* Sources de la réponse (assistant public) */
+.chat-sources { margin: 8px 0 0; padding-left: 0; list-style: none; font-size: .8rem; line-height: 1.4; }
+.chat-sources li + li { margin-top: 2px; }
+.chat-sources a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

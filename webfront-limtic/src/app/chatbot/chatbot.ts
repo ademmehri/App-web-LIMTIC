@@ -3,35 +3,35 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 
-import { environment } from '../../environments/environment';
-import { AuthService } from '../services/auth-service';
+import { AssistantAnswer, IaAssistant } from '../services/ia-assistant.service';
+import { httpErrorMessage } from '../shared/toast/toast.service';
 
 interface ChatMessage {
   role: 'user' | 'bot';
   text: string;
   time: string;
   streaming?: boolean;
+  sources?: AssistantAnswer['sources'];
 }
 
 /**
- * Assistant LimticAI (extrait de la page d'accueil, logique inchangée) :
- * streaming SSE via fetch, repli non-streaming, réinitialisation de session.
+ * Bulle « LimticAI » de la page d'accueil. Elle s'appuie sur l'assistant public (POST /api/ia/assistant) :
+ * réponses tirées des seules publications et documents publics du laboratoire, sources numérotées,
+ * « je n'ai pas trouvé » plutôt qu'une invention. Un modèle généraliste ne parle plus au nom du LIMTIC.
  */
 @Component({
   selector: 'app-chatbot',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './chatbot.html',
   styleUrl: './chatbot.css',
 })
 export class Chatbot {
-  private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  private readonly ia = inject(IaAssistant);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly api = `${environment.apiUrl}/chat`;
 
   @ViewChild('messagesBox') private messagesBox?: ElementRef<HTMLElement>;
 
@@ -39,24 +39,23 @@ export class Chatbot {
   messages: ChatMessage[] = [];
   inputText = '';
   isTyping  = false;
-  sessionId = this.generateSessionId();
 
   suggestions = [
-    'Trouver des publications en NLP',
-    'Rechercher des chercheurs IA',
-    'Expliquer les métriques F1 et BLEU',
-    'Comment rédiger un état de l\'art ?',
+    'Quels travaux mène le laboratoire en apprentissage profond ?',
+    'Publications sur la détection d\'intrusions',
+    'Que fait le LIMTIC en traitement du langage ?',
+    'Travaux du laboratoire en vision par ordinateur',
   ];
 
   private readonly suggestionPool = [
-    'Trouver des publications en NLP',
-    'Expliquer la différence CNN vs Transformer',
-    'Comment évaluer un modèle de classification ?',
-    'Rédiger un abstract scientifique',
-    'Publications en cybersécurité IA',
-    'Métriques pour la génération de texte',
-    'Différence entre fine-tuning et RAG',
-    'Comment choisir un dataset d\'entraînement ?',
+    'Quels travaux mène le laboratoire en apprentissage profond ?',
+    'Publications sur la détection d\'intrusions',
+    'Que fait le LIMTIC en traitement du langage ?',
+    'Travaux du laboratoire en vision par ordinateur',
+    'Recherches du laboratoire en cybersécurité',
+    'Publications récentes sur les réseaux industriels',
+    'Travaux sur l\'apprentissage fédéré',
+    'Recherches en santé numérique',
   ];
 
   toggleChat(): void {
@@ -64,8 +63,8 @@ export class Chatbot {
     if (this.chatOpen && this.messages.length === 0) {
       setTimeout(() => {
         this.addBotMessage(
-          '👋 Bonjour ! Je suis <strong>LimticAI</strong>, votre assistant recherche scientifique.<br>' +
-          'Je peux vous aider avec vos publications, méthodologies ou questions IA.',
+          'Bonjour ! Je suis <strong>LimticAI</strong>. Je réponds à partir des publications et des documents publics ' +
+          'du LIMTIC, en citant mes sources. Si l’information n’y est pas, je vous le dis.',
         );
       }, 400);
     }
@@ -79,14 +78,16 @@ export class Chatbot {
     this.messages.push({ role: 'user', text, time: this.now() });
     this.inputText = '';
     this.isTyping  = true;
-    this.scrollBottom();
 
     const botMsg: ChatMessage = { role: 'bot', text: '', time: this.now(), streaming: true };
     this.messages.push(botMsg);
     this.scrollBottom();
     this.cdr.markForCheck();
 
-    this.streamChat(text, botMsg);
+    this.ia.ask(text).subscribe({
+      next: a => this.finish(botMsg, a.reponse, a.sources),
+      error: err => this.finish(botMsg, httpErrorMessage(err, 'L’assistant n’a pas pu répondre. Réessayez dans un instant.'), []),
+    });
   }
 
   sendSuggestion(s: string): void { this.inputText = s; this.sendMessage(); }
@@ -96,70 +97,19 @@ export class Chatbot {
     this.cdr.markForCheck();
   }
 
+  /** Les échanges ne sont pas conservés côté serveur : vider la conversation suffit. */
   resetChat(): void {
-    this.http.delete(`${this.api}/session/${this.sessionId}`).subscribe({ error: () => {} });
-    this.messages  = [];
-    this.sessionId = this.generateSessionId();
+    this.messages = [];
     this.cdr.markForCheck();
   }
 
-  private async streamChat(userMessage: string, botMsg: ChatMessage): Promise<void> {
-    try {
-      const response = await fetch(`${this.api}/stream`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.auth.getAccessToken() ?? ''}`,
-        },
-        body: JSON.stringify({ sessionId: this.sessionId, message: userMessage }),
-      });
-
-      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-
-      const reader  = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        for (const line of chunk.split('\n')) {
-          if (line.startsWith('data:')) {
-            const token = line.slice(5);
-            if (token === '[DONE]') break;
-            botMsg.text += token;
-            this.scrollBottom();
-            this.cdr.markForCheck();
-          }
-        }
-      }
-
-      botMsg.streaming = false;
-      this.isTyping    = false;
-      this.cdr.markForCheck();
-    } catch {
-      this.fallbackChat(userMessage, botMsg);
-    }
-  }
-
-  private fallbackChat(userMessage: string, botMsg: ChatMessage): void {
-    this.http.post<{ response: string }>(
-      `${this.api}/message`,
-      { sessionId: this.sessionId, message: userMessage },
-    ).subscribe({
-      next: res => {
-        botMsg.text      = res.response;
-        botMsg.streaming = false;
-        this.isTyping    = false;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        botMsg.text      = '❌ Le service IA est temporairement indisponible. Veuillez réessayer.';
-        botMsg.streaming = false;
-        this.isTyping    = false;
-        this.cdr.markForCheck();
-      },
-    });
+  private finish(botMsg: ChatMessage, text: string, sources: AssistantAnswer['sources']): void {
+    botMsg.text      = text;
+    botMsg.sources   = sources;
+    botMsg.streaming = false;
+    this.isTyping    = false;
+    this.scrollBottom();
+    this.cdr.markForCheck();
   }
 
   private addBotMessage(text: string): void {
@@ -178,10 +128,6 @@ export class Chatbot {
       const el = this.messagesBox?.nativeElement;
       if (el) el.scrollTop = el.scrollHeight;
     }, 30);
-  }
-
-  private generateSessionId(): string {
-    return 'sess_' + Math.random().toString(36).slice(2, 11) + '_' + Date.now();
   }
 
   /** Convertit le Markdown basique en HTML (le rendu passe par le sanitizer Angular). */
