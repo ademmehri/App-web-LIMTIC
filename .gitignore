@@ -1,38 +1,42 @@
-# Frontend
-frontend/node_modules/
-frontend/dist/
-frontend/.angular/
-
-# Backend (Java/Maven)
-backend/target/
-backend/.idea/
-*.class
-
-# Backend (Python)
-backend/venv/
-backend/__pycache__/
-
-# Secrets
-.env
-**/application-local.properties
-# Backend r�el
+# ===== Backend (Spring Boot) =====
 backendweb-limtic/target/
-backendweb-limtic/uploads/
 backendweb-limtic/*.log
+*.class
+hs_err_pid*.log
 
-# Frontend r�el
+# ===== Frontend (Angular) =====
 webfront-limtic/node_modules/
 webfront-limtic/dist/
-webfront-limtic/.angular/cache/
+webfront-limtic/.angular/
+webfront-limtic/coverage/
 
-# Fichiers sensibles
-**/application.properties
-**/application-local.properties
+# ===== Tests Playwright =====
+webfront-limtic/test-results/
+webfront-limtic/playwright-report/
+webfront-limtic/blob-report/
+webfront-limtic/e2e/.auth/
+webfront-limtic/e2e/fixtures/generated/
+
+# ===== Fichiers téléversés (jamais dans le dépôt) =====
+uploads/
+**/uploads/
+
+# ===== Secrets =====
 .env
 .env.*
 !.env.example
+**/application-local.properties
+**/application-e2e.properties
 
-# Documents du professeur et sauvegardes locales (jamais commites)
+# ===== Outils et éditeurs =====
+.claude/settings.local.json
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+
+# ===== Documents du professeur et sauvegardes locales =====
 publications-avant-refonte-backup/
 rapport_activite*.docx
 Cahier_des_charges*
