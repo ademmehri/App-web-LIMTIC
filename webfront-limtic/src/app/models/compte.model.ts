@@ -9,9 +9,10 @@ export interface Compte {
   dateCreation: string | null;
 }
 
-export type Role = 'ROLE_UTILISATEUR' | 'ROLE_MODERATEUR' | 'ROLE_ADMIN';
+export type Role = 'ROLE_UTILISATEUR' | 'ROLE_MODERATEUR' | 'ROLE_ADMIN' | 'ROLE_DIRECTEUR';
 
 export const ROLE_LABEL: Record<Role, string> = {
+  ROLE_DIRECTEUR: 'Directeur',
   ROLE_ADMIN: 'Administrateur',
   ROLE_MODERATEUR: 'Chercheur',
   ROLE_UTILISATEUR: 'Utilisateur',

@@ -26,7 +26,12 @@ interface AccountForm {
   actif: boolean;
 }
 
-const ROLES: Role[] = ['ROLE_ADMIN', 'ROLE_MODERATEUR', 'ROLE_UTILISATEUR'];
+/**
+ * « Directeur » ne s'attribue qu'à un compte existant : celui lié à la fiche marquée directeur (Paramètres → Direction).
+ * Le back vérifie la règle et explique un refus.
+ */
+const ROLES: Role[] = ['ROLE_DIRECTEUR', 'ROLE_ADMIN', 'ROLE_MODERATEUR', 'ROLE_UTILISATEUR'];
+const CREATION_ROLES: Role[] = ROLES.filter(r => r !== 'ROLE_DIRECTEUR');
 const blank = (): AccountForm => ({ nom: '', prenom: '', email: '', motDePasse: '', role: 'ROLE_MODERATEUR', actif: true });
 
 /**
@@ -45,6 +50,7 @@ export class AccountsAdmin {
   private readonly myEmail = inject(AuthService).user()?.email?.toLowerCase() ?? '';
 
   protected readonly roles = ROLES;
+  protected readonly creationRoles = CREATION_ROLES;
   protected readonly roleLabel = ROLE_LABEL;
   protected readonly rows = signal<Compte[] | null>(null);
   protected readonly error = signal(false);

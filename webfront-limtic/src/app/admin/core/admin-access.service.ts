@@ -51,6 +51,7 @@ export class AdminAccess {
     if (cached && cached.email === email) return of(cached.role);
 
     const raw = user.role?.toUpperCase() ?? '';
+    if (raw === 'ROLE_DIRECTEUR') return this.store(email, 'director');
     const base: AdminRole | null = raw === 'ADMIN' || raw === 'ROLE_ADMIN' ? 'admin'
       : raw === 'ROLE_MODERATEUR' ? 'researcher'
       : null;

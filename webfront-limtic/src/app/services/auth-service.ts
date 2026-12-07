@@ -24,7 +24,7 @@ export class AuthService {
 // auth.service.ts
 readonly isAdmin = computed(() => {
   const role = this._user()?.role?.toUpperCase() ?? '';
-  return role === 'ADMIN' || role === 'ROLE_ADMIN'; // ✅ les deux cas couverts
+  return role === 'ADMIN' || role === 'ROLE_ADMIN' || role === 'ROLE_DIRECTEUR'; // le directeur hérite de l'administration
 });
   /** Mot de passe provisoire : la session ne donne accès qu'à la page de changement (BUG-13). */
   readonly mustChangePassword = computed(() => !!this._user()?.motDePasseProvisoire);

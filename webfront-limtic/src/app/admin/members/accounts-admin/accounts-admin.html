@@ -59,7 +59,7 @@
       <div class="bo-field">
         <label for="acc-role">Rôle</label>
         <select id="acc-role" name="role" [(ngModel)]="f.role" (ngModelChange)="changed()" [disabled]="!!p.item && isMe(p.item)">
-          @for (r of roles; track r) { <option [value]="r">{{ roleLabel[r] }}</option> }
+          @for (r of (p.item ? roles : creationRoles); track r) { <option [value]="r">{{ roleLabel[r] }}</option> }
         </select>
         @if (p.item && isMe(p.item)) { <p class="bo-field__hint">Vous ne pouvez pas modifier votre propre rôle.</p> }
       </div>
