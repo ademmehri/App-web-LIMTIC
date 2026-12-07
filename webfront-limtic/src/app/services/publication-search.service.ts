@@ -151,6 +151,12 @@ export class PublicationSearchService {
             seen.add(r.id);
             hits.push(toHit(pub, terms, r.score, r.extrait));
           }
+          // Les publications qui contiennent tous les mots de la requête suivent, même écartées par le sens
+          // (score négatif : elles restent après les résultats sémantiques, classées entre elles par les mots).
+          for (const pub of list) {
+            const s = textScore(pub, terms);
+            if (s > 0 && !seen.has(pub.id)) hits.push(toHit(pub, terms, -1 + s / 1000, null));
+          }
           return hits;
         }))),
       );
