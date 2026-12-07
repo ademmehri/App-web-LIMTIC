@@ -20,15 +20,35 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
     // Recherche par compte (toutes les publications d'un utilisateur)
     List<Publication> findByCompteId(Long compteId);
 
+    /** Lettres accentuées et leur équivalent sans accent, caractère pour caractère (fonction SQL translate). */
+    String AVEC_ACCENTS = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿœæ";
+    String SANS_ACCENTS = "aaaaaaceeeeiiiinooooouuuuyyoa";
+
+    /** Minuscules sans accents, comme la recherche ci-dessous (« Réseaux » → « reseaux »). */
+    static String sansAccents(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+            int i = AVEC_ACCENTS.indexOf(ch);
+            b.append(i >= 0 ? SANS_ACCENTS.charAt(i) : ch);
+        }
+        return b.toString();
+    }
+
+    /** Titre, résumé, auteur ou mot-clé, sans tenir compte des majuscules ni des accents. */
+    default List<Publication> rechercherParMotCle(String motCle) {
+        return rechercherSansAccents(sansAccents(motCle.trim()), AVEC_ACCENTS, SANS_ACCENTS);
+    }
+
     @Query("SELECT DISTINCT p FROM Publication p JOIN p.compte c LEFT JOIN p.motsCles mc WHERE " +
-            "LOWER(p.titre)  LIKE LOWER(CONCAT('%', :motCle, '%')) OR " +
-            "LOWER(p.resume) LIKE LOWER(CONCAT('%', :motCle, '%')) OR " +
-            "LOWER(c.nom)    LIKE LOWER(CONCAT('%', :motCle, '%')) OR " +
-            "LOWER(c.prenom) LIKE LOWER(CONCAT('%', :motCle, '%')) OR " +
-            "LOWER(CONCAT(c.nom, ' ', c.prenom)) LIKE LOWER(CONCAT('%', :motCle, '%')) OR " +
-            "LOWER(CONCAT(c.prenom, ' ', c.nom)) LIKE LOWER(CONCAT('%', :motCle, '%')) OR " +
-            "LOWER(mc)       LIKE LOWER(CONCAT('%', :motCle, '%'))")
-    List<Publication> rechercherParMotCle(@Param("motCle") String motCle);
+            "cast(function('translate', LOWER(p.titre), :avec, :sans) as String) LIKE CONCAT('%', :motCle, '%') OR " +
+            "cast(function('translate', LOWER(p.resume), :avec, :sans) as String) LIKE CONCAT('%', :motCle, '%') OR " +
+            "cast(function('translate', LOWER(c.nom), :avec, :sans) as String) LIKE CONCAT('%', :motCle, '%') OR " +
+            "cast(function('translate', LOWER(c.prenom), :avec, :sans) as String) LIKE CONCAT('%', :motCle, '%') OR " +
+            "cast(function('translate', LOWER(CONCAT(c.nom, ' ', c.prenom)), :avec, :sans) as String) LIKE CONCAT('%', :motCle, '%') OR " +
+            "cast(function('translate', LOWER(CONCAT(c.prenom, ' ', c.nom)), :avec, :sans) as String) LIKE CONCAT('%', :motCle, '%') OR " +
+            "cast(function('translate', LOWER(mc), :avec, :sans) as String) LIKE CONCAT('%', :motCle, '%')")
+    List<Publication> rechercherSansAccents(@Param("motCle") String motCle, @Param("avec") String avec,
+                                            @Param("sans") String sans);
 
     // Recherche par année
     List<Publication> findByAnneePublication(int annee);
