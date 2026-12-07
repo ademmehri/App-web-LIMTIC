@@ -203,6 +203,7 @@ function merge(res: SettingsResponse): SiteSettings {
       etablissement: blank(i?.etablissement) ?? d.identite.etablissement,
       universite: blank(i?.universite) ?? d.identite.universite,
       presentation: i?.presentation ?? '',
+      code: blank(i?.code),
     },
     logos: { ...d.logos, ...res.logos },
     contact: c ? {

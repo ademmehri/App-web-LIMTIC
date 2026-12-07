@@ -12,6 +12,8 @@ export interface SiteIdentity {
   etablissement: string;
   universite: string;
   presentation: string;
+  /** Code de la structure (ex. « LR99ES01 »), page de garde du rapport d'activité (F1). */
+  code: string | null;
 }
 
 export interface SiteLogos {

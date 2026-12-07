@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     etablissement: 'Institut Supérieur d’Informatique (ISI)',
     universite: 'Université de Tunis El Manar',
     presentation: '',
+    code: null,
   },
   logos: { clair: null, sombre: null, favicon: null },
   contact: {

@@ -19,9 +19,17 @@
       <input id="g-eta" type="text" maxlength="150" [value]="i.etablissement" (input)="set('etablissement', $any($event.target).value)" />
     </div>
   </div>
-  <div class="bo-field">
-    <label for="g-univ">Université</label>
-    <input id="g-univ" type="text" maxlength="150" [value]="i.universite" (input)="set('universite', $any($event.target).value)" />
+  <div class="pair">
+    <div class="bo-field">
+      <label for="g-univ">Université</label>
+      <input id="g-univ" type="text" maxlength="150" [value]="i.universite" (input)="set('universite', $any($event.target).value)" />
+    </div>
+    <div class="bo-field">
+      <label for="g-code">Code de la structure</label>
+      <input id="g-code" type="text" maxlength="30" placeholder="ex. LR99ES01" [value]="i.code ?? ''"
+             (input)="set('code', $any($event.target).value)" aria-describedby="g-code-h" />
+      <p id="g-code-h" class="bo-field__hint">Repris sur la page de garde du rapport d’activité (F1).</p>
+    </div>
   </div>
   <div class="bo-field" [class.is-invalid]="e.presentation">
     <label for="g-pres">Courte présentation</label>
