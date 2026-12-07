@@ -36,12 +36,37 @@ public class ProjectService {
 
     private final DoctorantRepository doctorants;
 
+    /** Image du projet, enregistrée comme les images des actualités (servie par GET /api/fichiers/{nom}). */
+    private final org.projetweb.projetweb.service.site.FichierSiteService fichiers;
+
     public ProjectService(ProjectRepository projectRepository, AuditService audit,
                           ChercheurRepository chercheurs, DoctorantRepository doctorants) {
+        this(projectRepository, audit, chercheurs, doctorants, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ProjectService(ProjectRepository projectRepository, AuditService audit,
+                          ChercheurRepository chercheurs, DoctorantRepository doctorants,
+                          org.projetweb.projetweb.service.site.FichierSiteService fichiers) {
         this.projectRepository = projectRepository;
         this.audit = audit;
         this.chercheurs = chercheurs;
         this.doctorants = doctorants;
+        this.fichiers = fichiers;
+    }
+
+    /** Image du projet (JPEG, PNG ou WebP, 5 Mo au plus) ; l'ancienne est supprimée une fois la nouvelle en place. */
+    @Transactional
+    public Project enregistrerImage(Long id, org.springframework.web.multipart.MultipartFile image) {
+        Project p = trouver(id);
+        java.util.Map<String, Object> avant = etat(p);
+        String url = fichiers.enregistrer(image, NewsService.IMAGES, 5 * org.projetweb.projetweb.service.site.FichierSiteService.MO, "Image");
+        fichiers.supprimerSiAnnulation(url);
+        if (p.getImageUrl() != null && !p.getImageUrl().equals(url)) fichiers.supprimerApresValidation(p.getImageUrl());
+        p.setImageUrl(url);
+        Project modifie = projectRepository.save(p);
+        journal(ActionAudit.MODIFICATION, modifie, avant, etat(modifie));
+        return modifie;
     }
 
     /** État journalisé d'un projet (champs du formulaire). */
@@ -121,7 +146,8 @@ public class ProjectService {
         project.setStartDate(dto.getStartDate());
         project.setEndDate(dto.getEndDate());
         project.setFeatured(dto.isFeatured());
-        project.setImageUrl(dto.getImageUrl());
+        // null : image inchangée (une nouvelle image arrive par POST /{id}/image) ; chaîne vide : image retirée.
+        if (dto.getImageUrl() != null) project.setImageUrl(dto.getImageUrl().isBlank() ? null : dto.getImageUrl().trim());
         project.setTechnologies(dto.getTechnologies());
         project.setProjectUrl(dto.getProjectUrl());
 

@@ -123,6 +123,28 @@ class ValidationProjetTest {
         assertThat(propriete.projetsVisibles(tous, ADMIN)).hasSize(3).allMatch(Project::getModifiable);
     }
 
+    @Test
+    void lImageEnvoyeeEstEnregistreeEtConserveeAuxEnregistrementsSuivants() {
+        var fichiers = mock(org.projetweb.projetweb.service.site.FichierSiteService.class);
+        when(fichiers.enregistrer(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any()))
+                .thenReturn("http://localhost:8080/api/fichiers/abc.png");
+        ProjectService avecFichiers = new ProjectService(repo, mock(AuditService.class), chercheurs, mock(DoctorantRepository.class), fichiers);
+        Project p = projet(5L, StatutValidation.VALIDE, 1L);
+        p.setImageUrl("blob:http://localhost:4200/perdu");
+        when(repo.findById(5L)).thenReturn(Optional.of(p));
+
+        avecFichiers.enregistrerImage(5L, new org.springframework.mock.web.MockMultipartFile("image", "p.png", "image/png", new byte[]{1}));
+        assertThat(p.getImageUrl()).isEqualTo("http://localhost:8080/api/fichiers/abc.png");
+
+        avecFichiers.update(5L, dto(false), ADMIN); // imageUrl null : image inchangée
+        assertThat(p.getImageUrl()).isEqualTo("http://localhost:8080/api/fichiers/abc.png");
+
+        ProjectDto retiree = dto(false);
+        retiree.setImageUrl("");
+        avecFichiers.update(5L, retiree, ADMIN); // chaîne vide : image retirée
+        assertThat(p.getImageUrl()).isNull();
+    }
+
     private static ProjectDto dto(boolean featured) {
         ProjectDto d = new ProjectDto();
         d.setTitle("SAPHIRA");

@@ -45,6 +45,16 @@ public class ModeratorProjectController {
         return ResponseEntity.ok(projectService.update(id, dto, acteur));
     }
 
+    /** Image du projet (multipart, champ « image ») : l'auteur du projet ou l'administration. */
+    @PostMapping(value = "/{id}/image", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
+    public ResponseEntity<Project> image(@PathVariable Long id,
+            @RequestParam("image") org.springframework.web.multipart.MultipartFile image,
+            @AuthenticationPrincipal Compte acteur) {
+        propriete.verifierProjet(id, acteur);
+        return ResponseEntity.ok(projectService.enregistrerImage(id, image));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','MODERATEUR')")
     public ResponseEntity<Map<String, String>> delete(@PathVariable Long id,

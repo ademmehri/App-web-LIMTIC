@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, PendingTasks, inject } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
-import { Observable, catchError, delay, finalize, forkJoin, from, map, of, shareReplay } from 'rxjs';
+import { Observable, catchError, delay, finalize, forkJoin, from, map, of, shareReplay, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
@@ -152,9 +152,19 @@ export class ProjectService {
     const mock = this.fromMock(m => m.mockSave(p));
     if (mock) return mock;
     if (!environment.projectsApi) {
-      const dto: LegacyProjectDto = toLegacyDto(p, isPending(p.imageUrl) ? null : p.imageUrl);
+      // Image : aperçu local → null (inchangée, le fichier part ensuite sur POST /{id}/image) ; retirée → '' ;
+      // adresse déjà enregistrée → renvoyée telle quelle.
+      const image = pendingFile(p.imageUrl);
+      const dto: LegacyProjectDto = toLegacyDto(p, isPending(p.imageUrl) ? null : (p.imageUrl ?? ''));
       const req = p.id ? this.http.put<LegacyProject>(`${this.legacyApi}/${p.id}`, dto) : this.http.post<LegacyProject>(this.legacyApi, dto);
-      return forkJoin([req, this.axes()]).pipe(map(([r, axes]) => fromLegacy(r, axes)));
+      const saved = image
+        ? req.pipe(switchMap(r => {
+            const form = new FormData();
+            form.append('image', image);
+            return this.http.post<LegacyProject>(`${this.legacyApi}/${r.id}/image`, form);
+          }))
+        : req;
+      return forkJoin([saved, this.axes()]).pipe(map(([r, axes]) => fromLegacy(r, axes)));
     }
     const form = new FormData();
     const data: ResearchProject = {

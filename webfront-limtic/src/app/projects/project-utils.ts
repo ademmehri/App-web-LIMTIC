@@ -171,7 +171,8 @@ export function fromLegacy(p: LegacyProject, axes: readonly { id: number; nom: s
     dateDebut: p.startDate,
     dateFin: p.endDate || null,
     featured: !!p.featured,
-    imageUrl: p.imageUrl || null,
+    // Un aperçu local (« blob: ») enregistré par erreur avant l'envoi des images ne mène nulle part : ignoré.
+    imageUrl: p.imageUrl && !p.imageUrl.startsWith('blob:') ? p.imageUrl : null,
     projectUrl: p.projectUrl || null,
     type: p.type && PROJECT_TYPE_SET.has(p.type) ? (p.type as ProjectType) : null,
     programme: p.programme || null,
