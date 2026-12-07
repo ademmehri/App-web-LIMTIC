@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.projetweb.projetweb.dto.IADto.RecommandationResponse;
+import org.projetweb.projetweb.dto.IADto.RecommandationResponse.PublicationRecommandee;
 import org.projetweb.projetweb.dto.IADto.SemanticSearchResult;
 import org.projetweb.projetweb.model.Compte;
 import org.projetweb.projetweb.model.Domaine;
@@ -16,12 +17,10 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -44,91 +43,117 @@ class RechercheSemantiqueTest {
         service = new IaService(modele, store, new ObjectMapper(), publications, comptes, mock(DocumentsIaService.class));
     }
 
-    private static Document doc(long id, String titre, double distance) {
-        return Document.builder().id("d" + id).text(titre + " résumé")
-                .metadata(Map.of("publicationId", String.valueOf(id), "titre", titre, "distance", distance))
+    private static Document doc(long id, double distance) {
+        return Document.builder().id("d" + id).text("Publication " + id)
+                .metadata(Map.of("publicationId", String.valueOf(id), "titre", "Publication " + id, "distance", distance))
                 .build();
     }
 
+    // ── Recherche par le sens ───────────────────────────────────────────
+
     @Test
     void laPlusProcheArriveEnPremierAvecUnScoreDePertinence() {
-        // le vector store renvoie des distances : 0,35 est plus proche que 0,40
-        when(store.similaritySearch(any(SearchRequest.class)))
-                .thenReturn(List.of(doc(2, "Intrusions", 0.40), doc(1, "Imagerie médicale", 0.35)));
+        // le vector store renvoie des distances : 0,40 est plus proche que 0,45
+        when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(doc(2, 0.45), doc(1, 0.40)));
 
         List<SemanticSearchResult> r = service.rechercheSemantique("imagerie médicale").resultats();
 
         assertThat(r).extracting(SemanticSearchResult::id).containsExactly(1L, 2L);
-        assertThat(r.get(0).score()).isCloseTo(0.65, org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(r.get(0).score()).isCloseTo(0.60, within(1e-9));
     }
 
     @Test
     void unResultatTropLoinDuMeilleurEstEcarte() {
-        // meilleur 0,70 : 0,60 est à plus de 0,08 d'écart
-        when(store.similaritySearch(any(SearchRequest.class)))
-                .thenReturn(List.of(doc(1, "A", 0.30), doc(2, "B", 0.33), doc(3, "C", 0.40)));
+        // meilleur 0,70 : 0,55 est à plus de 0,10 d'écart
+        when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(doc(1, 0.30), doc(2, 0.36), doc(3, 0.45)));
         assertThat(service.rechercheSemantique("a").resultats()).extracting(SemanticSearchResult::id).containsExactly(1L, 2L);
     }
 
     @Test
-    void unResultatSousLeSeuilEstEcarte() {
-        when(store.similaritySearch(any(SearchRequest.class)))
-                .thenReturn(List.of(doc(1, "Imagerie médicale", 0.60)));
+    void uneRequeteHorsSujetNeRenvoieRien() {
+        // bge-m3 : « football » reste sous 0,40 de similarité
+        when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(doc(1, 0.62)));
         assertThat(service.rechercheSemantique("football").resultats()).isEmpty();
     }
 
-    private Publication publiee(long id, String titre) {
+    // ── Recommandations ─────────────────────────────────────────────────
+
+    private final Domaine imagerie = Domaine.builder().id(1L).nom("Imagerie").description("Traitement d'images").build();
+    private final Domaine securite = Domaine.builder().id(2L).nom("Sécurité").build();
+
+    private Publication publiee(long id, Domaine axe, Long auteur, String... mots) {
         Publication p = new Publication();
         p.setId(id);
-        p.setTitre(titre);
+        p.setTitre("Publication " + id);
+        p.setAnneePublication(2025);
         p.setStatut(Publication.StatutPublication.PUBLIEE);
-        p.setMotsCles(new ArrayList<>());
+        p.setMotsCles(new ArrayList<>(List.of(mots)));
+        if (axe != null) p.getAxes().add(axe);
+        Compte c = mock(Compte.class);
+        when(c.getId()).thenReturn(auteur);
+        p.setCompte(c);
         return p;
     }
 
-    private Compte compteAvecDomaine() {
+    private Compte compte(Domaine... interets) {
         Compte c = mock(Compte.class);
+        when(c.getId()).thenReturn(99L);
         when(c.getEmail()).thenReturn("a@b.tn");
-        Domaine d = Domaine.builder().id(1L).nom("Sécurité").build();
-        when(c.getDomainesInterets()).thenReturn(List.of(d));
+        when(c.getDomainesInterets()).thenReturn(List.of(interets));
         when(comptes.findByEmailAvecDomaines("a@b.tn")).thenReturn(Optional.of(c));
-        when(store.similaritySearch(any(SearchRequest.class)))
-                .thenReturn(List.of(doc(1, "A", 0.4), doc(2, "B", 0.45)));
-        when(publications.findAllById(any())).thenReturn(List.of(publiee(1, "A"), publiee(2, "B")));
         return c;
     }
 
     @Test
-    void lesRecommandationsSontTrieesParScore() {
-        Compte compte = compteAvecDomaine();
-        when(modele.demander(anyString())).thenReturn(
-                "[{\"id\":1,\"score\":55,\"raison\":\"x\"},{\"id\":2,\"score\":90,\"raison\":\"y\"},{\"id\":2,\"score\":80,\"raison\":\"z\"}]");
-
-        RecommandationResponse r = service.recommanderPublications(compte);
-
-        assertThat(r.recommandations()).extracting(RecommandationResponse.PublicationRecommandee::id).containsExactly(2L, 1L);
-        assertThat(r.recommandations().get(0).score()).isEqualTo(90);
+    void sansDomaineDInteretAucuneRecommandation() {
+        assertThat(service.recommanderPublications(compte()).recommandations()).isEmpty();
+        verifyNoInteractions(store, modele);
     }
 
     @Test
-    void desPublicationsJugeesHorsSujetNeSontPasRecommandees() {
-        Compte compte = compteAvecDomaine();
-        when(modele.demander(anyString())).thenReturn("[{\"id\":1,\"score\":10,\"raison\":\"x\"},{\"id\":2,\"score\":5,\"raison\":\"y\"}]");
+    void lesRecommandationsCombinentAxeEtProximiteSansModeleDeLangage() {
+        Compte moi = compte(imagerie);
+        Publication proche = publiee(1, null, 5L, "ECG", "réseaux convolutifs", "classification", "signaux");
+        Publication deLAxe = publiee(2, imagerie, 6L);
+        Publication lointaine = publiee(3, null, 7L);
+        Publication mienne = publiee(4, imagerie, 99L);
+        // similarités 0,66 (proche) et 0,40 (lointaine, sous le score minimal)
+        when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(doc(1, 0.34), doc(3, 0.60)));
+        when(publications.findAllById(any())).thenReturn(List.of(proche, lointaine));
+        when(publications.findByStatut(Publication.StatutPublication.PUBLIEE)).thenReturn(List.of(proche, deLAxe, lointaine, mienne));
 
-        RecommandationResponse r = service.recommanderPublications(compte);
+        List<PublicationRecommandee> r = service.recommanderPublications(moi).recommandations();
 
-        assertThat(r.recommandations()).isEmpty();
+        assertThat(r).extracting(PublicationRecommandee::id).containsExactly(1L, 2L);
+        assertThat(r.get(0).score()).isEqualTo(89); // (0,66 − 0,35) / 0,35
+        assertThat(r.get(0).raison()).contains("« Imagerie »").contains("mots-clés : ECG, réseaux convolutifs, classification");
+        assertThat(r.get(1).score()).isEqualTo(IaService.SCORE_AXE);
+        assertThat(r.get(1).raison()).contains("axe « Imagerie »");
+        verifyNoInteractions(modele);
     }
 
     @Test
-    void sansReponseDuModeleLesPlusProchesSontRecommandees() {
-        Compte compte = compteAvecDomaine();
-        when(modele.demander(anyString())).thenThrow(new org.projetweb.projetweb.exception.IaIndisponibleException(new RuntimeException("délai")));
+    void laRequeteDUnDomaineReprendSaDescription() {
+        assertThat(IaService.requeteDomaine(imagerie)).isEqualTo("Imagerie. Traitement d'images");
+        assertThat(IaService.requeteDomaine(securite)).isEqualTo("Sécurité");
+    }
 
-        RecommandationResponse r = service.recommanderPublications(compte);
+    @Test
+    void sansIndexLesPublicationsDesAxesRestentRecommandees() {
+        Compte moi = compte(securite);
+        when(store.similaritySearch(any(SearchRequest.class))).thenThrow(new RuntimeException("Ollama arrêté"));
+        Publication deLAxe = publiee(8, securite, 3L);
+        when(publications.findAllById(any())).thenReturn(List.of());
+        when(publications.findByStatut(Publication.StatutPublication.PUBLIEE)).thenReturn(List.of(deLAxe));
 
-        assertThat(r.recommandations()).extracting(RecommandationResponse.PublicationRecommandee::id).containsExactly(1L, 2L);
-        assertThat(r.recommandations().get(0).score()).isEqualTo(60);
-        assertThat(r.recommandations().get(0).raison()).contains("Sécurité");
+        assertThat(service.recommanderPublications(moi).recommandations()).extracting(PublicationRecommandee::id).containsExactly(8L);
+    }
+
+    // ── Mots-clés ───────────────────────────────────────────────────────
+
+    @Test
+    void laRechercheParMotCleIgnoreAccentsEtMajuscules() {
+        assertThat(PublicationRepository.AVEC_ACCENTS).hasSameSizeAs(PublicationRepository.SANS_ACCENTS);
+        assertThat(PublicationRepository.sansAccents("Réseaux ÉLECTRIQUES à Sfax")).isEqualTo("reseaux electriques a sfax");
     }
 }

@@ -176,15 +176,13 @@ public class IaService {
     }
 
     /**
-     * Similarité cosinus minimale (0–1) d'un résultat de recherche par le sens. Mesurée avec nomic-embed-text sur
-     * 15 publications : une requête hors sujet (« football », « cuisine italienne ») plafonne vers 0,51, une
-     * requête du domaine dépasse 0,6 pour ses meilleurs résultats.
+     * Similarité cosinus minimale (0–1) d'un résultat de recherche par le sens. Mesurée avec bge-m3 sur
+     * 15 publications : une requête hors sujet (« football », « cuisine italienne », « météo ») reste sous 0,40,
+     * le meilleur résultat d'une requête du domaine dépasse 0,50, en français comme en anglais.
      */
-    static final double SEUIL_SIMILARITE = 0.55;
+    static final double SEUIL_SIMILARITE = 0.45;
     /** Seuls les résultats proches du meilleur sont gardés (écart de similarité au plus). */
-    static final double ECART_MAX = 0.08;
-    /** Recommandations : candidats plus larges, triés ensuite par le modèle. */
-    static final double SEUIL_CANDIDAT = 0.47;
+    static final double ECART_MAX = 0.10;
 
     /** Garde les résultats au-dessus du seuil et à moins de {@link #ECART_MAX} du meilleur. */
     static <T> List<T> pertinents(List<T> liste, java.util.function.ToDoubleFunction<T> score, double seuil) {
@@ -363,220 +361,98 @@ public class IaService {
         );
     }
     // ─── 7. Recommandation par domaines d'intérêt ─────────────────────────────
+
+    /** Similarité minimale d'une publication avec un domaine d'intérêt (nom et description de l'axe). */
+    static final double SEUIL_RECOMMANDATION = 0.45;
+    /** Score (0–100) minimal d'une recommandation. */
+    static final int SCORE_MIN = 40;
+    /** Score plancher d'une publication rattachée à l'un des axes d'intérêt. */
+    static final int SCORE_AXE = 75;
+
+    /**
+     * Recommandations sans modèle de langage (réponse immédiate) : publications validées rattachées à l'un des
+     * domaines d'intérêt du compte, ou proches de leur nom et de leur description dans l'index des vecteurs.
+     * Les publications du compte lui-même ne lui sont pas recommandées.
+     */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public RecommandationResponse recommanderPublications(Compte compte) {
-
-        log.info("▶ recommanderPublications pour : {}", compte.getEmail());
-
-        // ── 1. Charger le compte avec ses domaines ────────────────────────
-        Compte fresh;
-        try {
-            fresh = compteRepository.findByEmailAvecDomaines(compte.getEmail())
-                    .orElseThrow(() -> new RuntimeException(
-                            "Compte introuvable : " + compte.getEmail()));
-        } catch (Exception e) {
-            log.error("❌ Erreur chargement compte : {}", e.getMessage());
-            throw e;
-        }
-
+        Compte fresh = compteRepository.findByEmailAvecDomaines(compte.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("Compte introuvable."));
         List<Domaine> domaines = fresh.getDomainesInterets();
-        log.info("✅ Domaines trouvés : {}",
-                domaines.stream().map(Domaine::getNom).toList());
+        if (domaines == null || domaines.isEmpty()) return new RecommandationResponse(List.of());
 
-        if (domaines == null || domaines.isEmpty()) {
-            log.warn("⚠️ Aucun domaine d'intérêt — retour liste vide");
-            return new RecommandationResponse(List.of());
-        }
-
-        List<String> nomsDomaines = domaines.stream().map(Domaine::getNom).toList();
-
-        // ── 2. Recherche sémantique ───────────────────────────────────────
-        Map<Long, Double> scoresVecteur = new LinkedHashMap<>();
-        Map<Long, String> domaineProche = new HashMap<>();
-
-        for (String domaine : nomsDomaines) {
+        // Similarité de chaque publication avec son domaine d'intérêt le plus proche
+        Map<Long, Double> similarites = new HashMap<>();
+        Map<Long, Domaine> domaineProche = new HashMap<>();
+        for (Domaine d : domaines) {
+            List<Document> docs;
             try {
-                List<Document> docs = vectorStore.similaritySearch(
-                        SearchRequest.builder().query(domaine).topK(10).similarityThreshold(SEUIL_CANDIDAT).build());
-                log.info("✅ VectorStore '{}' → {} résultats", domaine, docs.size());
-
-                docs.forEach(doc -> {
-                    String idStr = doc.getMetadata()
-                            .getOrDefault("publicationId", "0").toString();
-                    Long id = Long.parseLong(idStr);
-                    double sim = similarite(doc);
-                    if (sim > scoresVecteur.getOrDefault(id, -1.0)) {
-                        scoresVecteur.put(id, sim);
-                        domaineProche.put(id, domaine);
-                    }
-                });
+                docs = vectorStore.similaritySearch(SearchRequest.builder().query(requeteDomaine(d)).topK(15)
+                        .similarityThreshold(SEUIL_RECOMMANDATION).build());
             } catch (Exception e) {
-                log.error("❌ Erreur VectorStore pour '{}' : {}", domaine, e.getMessage(), e);
-                throw new RuntimeException("Erreur VectorStore : " + e.getMessage(), e);
+                // Index indisponible : seules les publications des axes d'intérêt sont recommandées
+                log.warn("Index des publications indisponible pour les recommandations : {}", e.getMessage());
+                docs = List.of();
+            }
+            for (Document doc : docs) {
+                Long id = Long.valueOf(doc.getMetadata().getOrDefault("publicationId", "0").toString());
+                double sim = similarite(doc);
+                if (sim > similarites.getOrDefault(id, -1.0)) {
+                    similarites.put(id, sim);
+                    domaineProche.put(id, d);
+                }
             }
         }
 
-        log.info("✅ Candidats trouvés : {} publications", scoresVecteur.size());
+        Set<Long> ids = domaines.stream().map(Domaine::getId).collect(Collectors.toSet());
+        Map<Long, Publication> candidats = new LinkedHashMap<>();
+        publicationRepository.findAllById(similarites.keySet()).forEach(p -> candidats.put(p.getId(), p));
+        publicationRepository.findByStatut(Publication.StatutPublication.PUBLIEE).stream()
+                .filter(p -> p.getAxes().stream().anyMatch(a -> ids.contains(a.getId())))
+                .forEach(p -> candidats.putIfAbsent(p.getId(), p));
 
-        if (scoresVecteur.isEmpty()) {
-            log.warn("⚠️ VectorStore vide — publications non indexées ?");
-            return new RecommandationResponse(List.of());
-        }
-
-        // ── 3. Charger les publications candidates ────────────────────────
-        List<Long> candidatsIds = new ArrayList<>(scoresVecteur.keySet());
-        List<Publication> candidats = publicationRepository.findAllById(candidatsIds)
-                .stream()
+        List<RecommandationResponse.PublicationRecommandee> liste = candidats.values().stream()
                 .filter(p -> p.getStatut() == Publication.StatutPublication.PUBLIEE)
+                .filter(p -> p.getCompte() == null || !Objects.equals(p.getCompte().getId(), fresh.getId()))
+                .map(p -> recommandation(p, ids, domaines, similarites.get(p.getId()), domaineProche.get(p.getId())))
+                .filter(r -> r.score() >= SCORE_MIN)
+                .sorted(Comparator.comparingDouble(RecommandationResponse.PublicationRecommandee::score).reversed()
+                        .thenComparing(Comparator.comparingInt(RecommandationResponse.PublicationRecommandee::annee).reversed()))
+                .limit(10)
                 .toList();
-
-        log.info("✅ Publications publiées candidates : {}", candidats.size());
-
-        if (candidats.isEmpty()) {
-            return new RecommandationResponse(List.of());
-        }
-
-        // ── 4. Appel Gemini ───────────────────────────────────────────────
-        String prompt = buildPromptRecommandation(nomsDomaines, candidats);
-        log.info("▶ Envoi prompt Gemini ({} caractères)...", prompt.length());
-
-        String jsonBrut;
-        try {
-            jsonBrut = modele.demander(prompt);
-            log.info("✅ Réponse Gemini reçue ({} caractères)", jsonBrut.length());
-            log.debug("Réponse brute : {}", jsonBrut);
-        } catch (Exception e) {
-            // Modèle lent ou indisponible : classement par similarité plutôt qu'une erreur
-            log.warn("IA indisponible pour les recommandations ({}) : classement par similarité", e.getMessage());
-            return parSimilarite(candidats, scoresVecteur, domaineProche);
-        }
-
-        // ── 5. Parser ─────────────────────────────────────────────────────
-        RecommandationResponse r = parseEtEnrichir(jsonBrut, candidats);
-        return r != null ? r : parSimilarite(candidats, scoresVecteur, domaineProche);
+        return new RecommandationResponse(liste);
     }
 
-    /** Repli sans le modèle : les publications les plus proches des domaines d'intérêt, score = similarité en %. */
-    static RecommandationResponse parSimilarite(List<Publication> candidats, Map<Long, Double> similarites,
-                                                Map<Long, String> domaines) {
-        List<Publication> proches = pertinents(candidats, p -> similarites.getOrDefault(p.getId(), 0.0), SEUIL_CANDIDAT);
-        return new RecommandationResponse(proches.stream().limit(10)
-                .map(pub -> new RecommandationResponse.PublicationRecommandee(
-                        pub.getId(), pub.getTitre(), pub.getAnneePublication(), pub.getMotsCles(),
-                        Math.round(similarites.getOrDefault(pub.getId(), 0.0) * 100.0),
-                        "Proche de votre domaine d'intérêt « " + domaines.getOrDefault(pub.getId(), "") + " »",
-                        pub.getResume()))
-                .toList());
+    /** Texte cherché pour un domaine : son nom, sa description et sa description pour le classement. */
+    static String requeteDomaine(Domaine d) {
+        StringBuilder q = new StringBuilder(d.getNom());
+        if (d.getDescription() != null && !d.getDescription().isBlank()) q.append(". ").append(d.getDescription().trim());
+        if (d.getDescriptionPourClassement() != null && !d.getDescriptionPourClassement().isBlank()) {
+            q.append(". ").append(d.getDescriptionPourClassement().trim());
+        }
+        return q.length() > 1500 ? q.substring(0, 1500) : q.toString();
     }
 
-// ── Prompt ────────────────────────────────────────────────────────────────
-
-    private String buildPromptRecommandation(List<String> domaines,
-                                             List<Publication> candidats) {
-
-        // ── Construire une liste lisible (pas du JSON brut) ──
-        StringBuilder pubsStr = new StringBuilder();
-        for (Publication p : candidats) {
-            String resume = p.getResume() != null
-                    ? p.getResume().substring(0, Math.min(150, p.getResume().length()))
-                    : "";
-            pubsStr.append(String.format(
-                    "- ID:%d | Titre: %s | Mots-clés: %s | Résumé: %s%n",
-                    p.getId(),
-                    p.getTitre(),
-                    String.join(", ", p.getMotsCles()),
-                    resume
-            ));
-        }
-
-        // ── Exemple concret dans le prompt (few-shot) ──
-        return """
-        Tu es un moteur de recommandation académique.
-        Domaines d'intérêt de l'utilisateur : %s.
-        
-        Publications à évaluer :
-        %s
-        
-        INSTRUCTIONS STRICTES :
-        1. Attribue un score de 0 à 100 à chaque publication selon sa pertinence avec les domaines ci-dessus.
-        2. Rédige une courte raison en français (1 phrase) qui cite le sujet réel de CETTE publication
-           (son titre ou ses mots-clés) et le domaine d'intérêt concerné. N'invente aucun sujet absent de la liste.
-        3. Retourne UNIQUEMENT un tableau JSON. Aucun texte avant ou après.
-        4. Format OBLIGATOIRE (les valeurs entre chevrons sont à remplacer) :
-        [{"id": <ID>, "score": <0 à 100>, "raison": "<sujet de la publication> : <lien avec le domaine d'intérêt>"}]
-        
-        Commence directement par [ et termine par ].
-        """.formatted(
-                String.join(", ", domaines),
-                pubsStr.toString()
-        );
+    /** Score 0–100 tiré de la similarité : 0,35 (sans rapport) → 0, 0,70 et plus → 100. */
+    static int scoreSimilarite(Double sim) {
+        if (sim == null) return 0;
+        return (int) Math.max(0, Math.min(99, Math.round((sim - 0.35) / 0.35 * 100)));
     }
 
-// ── Parser + enrichir depuis la BDD ─────────────────────────────────────
-
-    private RecommandationResponse parseEtEnrichir(String jsonBrut,
-                                                   List<Publication> candidats) {
-
-        Map<Long, Publication> pubMap = candidats.stream()
-                .collect(Collectors.toMap(Publication::getId, p -> p));
-
-        try {
-            String clean = jsonBrut.replaceAll("```json|```", "").trim();
-            int debut = clean.indexOf('[');
-            int fin   = clean.lastIndexOf(']');
-            if (debut != -1 && fin != -1) {
-                clean = clean.substring(debut, fin + 1);
-            }
-
-            List<Map<String, Object>> scores = objectMapper.readValue(
-                    clean, new TypeReference<List<Map<String, Object>>>() {});
-
-            List<RecommandationResponse.PublicationRecommandee> result = scores.stream()
-                    .map(s -> {
-                        // ── Null-safe : ignorer les entrées sans id ou score ──
-                        Object idObj    = s.get("id");
-                        Object scoreObj = s.get("score");
-
-                        if (idObj == null || scoreObj == null) {
-                            log.warn("⚠️ Entrée IA ignorée (id ou score manquant) : {}", s);
-                            return null;
-                        }
-
-                        Long   id     = ((Number) idObj).longValue();
-                        double score  = ((Number) scoreObj).doubleValue();
-                        String raison = (String) s.getOrDefault("raison", "");
-
-                        Publication pub = pubMap.get(id);
-                        if (pub == null) {
-                            log.warn("⚠️ Publication id={} absente en BDD", id);
-                            return null;
-                        }
-
-                        return new RecommandationResponse.PublicationRecommandee(
-                                pub.getId(),
-                                pub.getTitre(),
-                                pub.getAnneePublication(),
-                                pub.getMotsCles(),
-                                score,
-                                raison,
-                                pub.getResume()
-                        );
-                    })
-                    .filter(Objects::nonNull)
-                    .filter(r -> r.score() >= 30)
-                    // une publication citée deux fois par le modèle n'apparaît qu'une fois
-                    .collect(Collectors.toMap(RecommandationResponse.PublicationRecommandee::id, r -> r,
-                            (a, b) -> a.score() >= b.score() ? a : b, LinkedHashMap::new))
-                    .values().stream()
-                    .sorted(Comparator.comparingDouble(RecommandationResponse.PublicationRecommandee::score).reversed())
-                    .limit(10)
-                    .toList();
-
-            // Toutes jugées hors sujet (score < 30) : aucune recommandation plutôt que des publications sans rapport
-            return new RecommandationResponse(result);
-
-        } catch (Exception e) {
-            log.error("Erreur parsing recommandations IA : {}", jsonBrut, e);
-            return null; // classement par similarité
+    static RecommandationResponse.PublicationRecommandee recommandation(Publication p, Set<Long> idsInteret,
+            List<Domaine> domaines, Double sim, Domaine proche) {
+        Domaine axe = p.getAxes().stream().filter(a -> idsInteret.contains(a.getId())).findFirst().orElse(null);
+        int score = scoreSimilarite(sim);
+        String raison;
+        if (axe != null) {
+            score = Math.max(score, SCORE_AXE);
+            raison = "Publication de l'axe « " + axe.getNom() + " », l'un de vos domaines d'intérêt";
+        } else {
+            raison = "Proche de votre domaine d'intérêt « " + (proche != null ? proche.getNom() : domaines.get(0).getNom()) + " »";
         }
+        List<String> mots = p.getMotsCles() == null ? List.of() : p.getMotsCles().stream().limit(3).toList();
+        if (!mots.isEmpty()) raison += " — mots-clés : " + String.join(", ", mots);
+        return new RecommandationResponse.PublicationRecommandee(p.getId(), p.getTitre(), p.getAnneePublication(),
+                p.getMotsCles(), score, raison, p.getResume());
     }
 }
