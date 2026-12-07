@@ -29,14 +29,17 @@ type FilesMock = typeof import('../mocks/report-files.mock');
 export type UploadEvent<T> = { kind: 'progress'; value: number } | { kind: 'done'; body: T };
 
 /** Erreur des écrans du rapport tant que le back n'expose pas /api/report. */
+/** Données fictives seulement si le vrai back du rapport n'est pas branché : `reportApi` est prioritaire sur `useMocks`. */
+const MOCKS = environment.useMocks && !environment.reportApi;
+
 export class ReportUnavailableError extends Error {
   constructor() { super('report-api-unavailable'); }
 }
 
 /**
  * Rapport d'activité annuel.
- * - `environment.useMocks` : données fictives de `src/app/mocks/report.mock.ts` ;
- * - `environment.reportApi` : endpoints /api/report/… ;
+ * - `environment.useMocks` (si `reportApi` est faux) : données fictives de `src/app/mocks/report.mock.ts` ;
+ * - `environment.reportApi` : endpoints /api/report/… (prioritaire sur `useMocks`) ;
  * - sinon : seul le récapitulatif est disponible, calculé dans le navigateur à partir des données
  *   existantes (membres, étudiants, cadres, événements, projets, publications) ; le reste est indisponible.
  */
@@ -313,7 +316,7 @@ export class ReportService {
 
   /** POST /api/report/versions/{id}/signed (multipart, champ `fichier`) — PDF signé par le directeur. */
   uploadSigned(versionId: number, file: File): Observable<UploadEvent<ReportVersionDetail>> {
-    if (environment.useMocks) {
+    if (MOCKS) {
       const steps = interval(120).pipe(take(10), map(i => ({ kind: 'progress' as const, value: (i + 1) * 10 })));
       const done = from(import('../mocks/report-files.mock')).pipe(map(m => ({ kind: 'done' as const, body: m.mockUploadSigned(versionId, file.name, file.size) })));
       return concat(steps, done);
@@ -370,27 +373,27 @@ export class ReportService {
   }
 
   private fromChecksMock<T>(pick: (m: ChecksMock) => T, wait = 250): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (!MOCKS) return null;
     return from(import('../mocks/report-checks.mock')).pipe(delay(wait), map(pick));
   }
 
   private fromFilesMock<T>(pick: (m: FilesMock) => T, wait = 250): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (!MOCKS) return null;
     return from(import('../mocks/report-files.mock')).pipe(delay(wait), map(pick));
   }
 
   private fromFormsMock<T>(pick: (m: FormsMock) => T): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (!MOCKS) return null;
     return from(import('../mocks/report-forms.mock')).pipe(map(pick), delay(250));
   }
 
   private fromCampaignMock<T>(pick: (m: CampaignMock) => T): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (!MOCKS) return null;
     return from(import('../mocks/report-campaign.mock')).pipe(map(pick), delay(250));
   }
 
   private fromMock<T>(pick: (m: MockModule) => T): Observable<T> | null {
-    if (!environment.useMocks) return null;
+    if (!MOCKS) return null;
     return from(import('../mocks/report.mock')).pipe(map(pick), delay(300));
   }
 }
