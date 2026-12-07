@@ -164,6 +164,13 @@ public class WorkflowService {
         return chercheurRepository.findByCompteId(acteur.getId()).map(c -> estProprietaire(f, c)).orElse(false);
     }
 
+    /** Fiche chercheur liée au compte, s'il en a une. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Long> chercheurDe(Compte compte) {
+        if (compte == null || compte.getId() == null) return java.util.Optional.empty();
+        return chercheurRepository.findByCompteId(compte.getId()).map(Chercheur::getId);
+    }
+
     /** Validation et rejet : administrateur ou directeur, jamais sur sa propre saisie sauf le directeur. */
     private void verifierJuge(FormulaireBase f, Compte acteur, String action) {
         if (acteur == null || !acteur.getRole().estStaff()) {

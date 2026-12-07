@@ -81,10 +81,24 @@ public class RapportService {
 
     @Transactional
     public List<Ligne> lignesRubrique(int annee, String code, boolean mine, Compte moi) {
-        lignes.campagne(annee);
+        CampagneRapport campagne = lignes.campagne(annee);
+        String rubrique = Rubriques.exiger(code).code();
         Contexte ctx = lignes.contexte(annee, moi);
-        return lignes.sources(annee, Rubriques.exiger(code).code()).stream()
-                .filter(visible(ctx, mine)).map(s -> lignes.ligne(s, ctx)).toList();
+        // Le responsable d'une rubrique en voit toutes les lignes (lecture) ; les actions restent à leur auteur.
+        boolean responsable = !staff(moi) && estResponsable(campagne, rubrique, moi);
+        return lignes.sources(annee, rubrique).stream()
+                .filter(responsable ? s -> true : visible(ctx, mine)).map(s -> lignes.ligne(s, ctx)).toList();
+    }
+
+    /** Responsable désigné dans les paramètres de la campagne (slug « nom-prenom-12 », 12 = fiche chercheur). */
+    boolean estResponsable(CampagneRapport campagne, String code, Compte moi) {
+        if (campagne == null) return false;
+        String slug = campagne.rubrique(code).map(r -> r.getResponsableSlug()).orElse(null);
+        if (slug == null) return false;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)$").matcher(slug.trim());
+        if (!m.find()) return false;
+        long id = Long.parseLong(m.group(1));
+        return workflow.chercheurDe(moi).map(x -> x == id).orElse(false);
     }
 
     // ─── Lignes ────────────────────────────────────────────────────────────
