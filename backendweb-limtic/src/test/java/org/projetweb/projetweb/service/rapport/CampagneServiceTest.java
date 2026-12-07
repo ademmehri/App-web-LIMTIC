@@ -42,6 +42,7 @@ class CampagneServiceTest {
     void preparer() {
         CampagneRapportRepository repo = mock(CampagneRapportRepository.class);
         when(repo.findByAnnee(anyInt())).thenAnswer(i -> Optional.ofNullable(base.get(i.<Integer>getArgument(0))));
+        when(repo.findAll()).thenAnswer(i -> new ArrayList<>(base.values()));
         when(repo.existsByAnnee(anyInt())).thenAnswer(i -> base.containsKey(i.<Integer>getArgument(0)));
         when(repo.save(any())).thenAnswer(i -> {
             CampagneRapport c = i.getArgument(0);
@@ -157,5 +158,49 @@ class CampagneServiceTest {
                 .hasFieldOrPropertyWithValue("code", "NEANT_REFUSE");
         service.marquerNeant(2026, "F11", true, "Aucune obtention", ADMIN);
         assertThat(base.get(2026).estNeant("F11")).isTrue();
+    }
+
+    // ── Reprise des données ──
+
+    @SuppressWarnings("unchecked")
+    private void fichesEnBase(List<org.projetweb.projetweb.model.Chercheur> chercheurs) throws Exception {
+        jakarta.persistence.EntityManager em = mock(jakarta.persistence.EntityManager.class);
+        when(em.createQuery(anyString(), any(Class.class))).thenAnswer(inv -> {
+            jakarta.persistence.TypedQuery<Object> q = mock(jakarta.persistence.TypedQuery.class);
+            when(q.setParameter(anyString(), any())).thenReturn(q);
+            String jpql = inv.getArgument(0);
+            when(q.getResultList()).thenReturn(jpql.contains("Chercheur") ? new ArrayList<>(chercheurs) : new ArrayList<>());
+            return q;
+        });
+        var champ = CampagneService.class.getDeclaredField("em");
+        champ.setAccessible(true);
+        champ.set(service, em);
+    }
+
+    @Test
+    void premiere_campagne_la_reprise_rattache_les_fiches_actives_creees_avant() throws Exception {
+        existante(EtapeCampagne.PREPARATION);
+        var sonia = org.projetweb.projetweb.model.Chercheur.builder().id(7L).build();
+        sonia.setAnneeReference(2025);
+        sonia.setStatutValidation(org.projetweb.projetweb.model.enums.StatutValidation.VALIDE);
+        fichesEnBase(List.of(sonia));
+
+        Reprise apercu = service.reprendre(2026, true, ADMIN);
+        assertThat(apercu.elements().get(0).nombre()).isEqualTo(1);
+        assertThat(sonia.getAnneeReference()).isEqualTo(2025);
+
+        service.reprendre(2026, false, ADMIN);
+        assertThat(sonia.getAnneeReference()).isEqualTo(2026);
+        assertThat(sonia.getStatutValidation()).isEqualTo(org.projetweb.projetweb.model.enums.StatutValidation.BROUILLON);
+    }
+
+    @Test
+    void sans_campagne_precedente_mais_avec_une_plus_ancienne_la_reprise_est_refusee() throws Exception {
+        existante(EtapeCampagne.PREPARATION);
+        CampagneRapport ancienne = RegleCampagneTest.campagne(EtapeCampagne.CLOTUREE, true);
+        ancienne.setAnnee(2024);
+        base.put(2024, ancienne);
+        fichesEnBase(List.of());
+        assertThatThrownBy(() -> service.reprendre(2026, true, ADMIN)).hasMessageContaining("Aucune campagne 2025");
     }
 }

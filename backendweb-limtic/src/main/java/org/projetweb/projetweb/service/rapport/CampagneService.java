@@ -222,15 +222,20 @@ public class CampagneService {
                     "La reprise n'est possible qu'en préparation ou pendant la saisie.");
         }
         int source = annee - 1;
-        CampagneRapport precedente = campagnes.findByAnnee(source)
-                .orElseThrow(() -> new ResourceNotFoundException("Aucune campagne " + source + " à reprendre."));
+        // Première campagne : aucune campagne précédente. Les fiches encore actives créées avant cette année
+        // (année de référence antérieure ou absente) sont alors reprises, sans responsables à recopier.
+        CampagneRapport precedente = campagnes.findByAnnee(source).orElse(null);
+        boolean premiere = precedente == null && campagnes.findAll().stream().noneMatch(x -> x.getAnnee() < annee);
+        if (precedente == null && !premiere) {
+            throw new ResourceNotFoundException("Aucune campagne " + source + " à reprendre.");
+        }
 
-        List<Chercheur> chercheurs = parAnnee(Chercheur.class, source,
+        List<Chercheur> chercheurs = aReprendre(Chercheur.class, annee, premiere,
                 x -> x.getStatut() == null || x.getStatut() == StatutChercheur.ACTIF);
-        List<Doctorant> doctorants = parAnnee(Doctorant.class, source, x -> x.getStatut() == StatutDoctorant.EN_COURS);
-        List<Masterien> masteriens = parAnnee(Masterien.class, source, x -> x.getStatut() == StatutMasterien.EN_COURS);
-        List<CadreEquivalent> cadres = parAnnee(CadreEquivalent.class, source, x -> x.getDateSortie() == null);
-        List<RubriqueCampagne> responsables = precedente.getRubriques().stream()
+        List<Doctorant> doctorants = aReprendre(Doctorant.class, annee, premiere, x -> x.getStatut() == StatutDoctorant.EN_COURS);
+        List<Masterien> masteriens = aReprendre(Masterien.class, annee, premiere, x -> x.getStatut() == StatutMasterien.EN_COURS);
+        List<CadreEquivalent> cadres = aReprendre(CadreEquivalent.class, annee, premiere, x -> x.getDateSortie() == null);
+        List<RubriqueCampagne> responsables = precedente == null ? List.of() : precedente.getRubriques().stream()
                 .filter(r -> r.getResponsableNom() != null)
                 .filter(r -> c.rubrique(r.getCode()).map(x -> x.getResponsableNom() == null).orElse(true))
                 .toList();
@@ -273,6 +278,14 @@ public class CampagneService {
     public CampagneRapport exiger(int annee) {
         return campagnes.findByAnnee(annee)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucune campagne pour l'année " + annee + "."));
+    }
+
+    /** Fiches de l'année précédente ; pour la première campagne, toutes celles d'avant {@code annee} ou sans année. */
+    private <T extends FormulaireBase> List<T> aReprendre(Class<T> cls, int annee, boolean premiere, Predicate<T> filtre) {
+        if (!premiere) return parAnnee(cls, annee - 1, filtre);
+        return em.createQuery("select f from " + cls.getSimpleName()
+                        + " f where f.anneeReference is null or f.anneeReference < :a", cls)
+                .setParameter("a", annee).getResultList().stream().filter(filtre).toList();
     }
 
     private <T extends FormulaireBase> List<T> parAnnee(Class<T> cls, int annee, Predicate<T> filtre) {
