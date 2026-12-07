@@ -310,7 +310,10 @@ public class WorkflowService {
             return (h.getTitulaire() != null && id.equals(h.getTitulaire().getId()))
                     || (h.getEncadreur() != null && id.equals(h.getEncadreur().getId()));
         }
-        return false; // chercheurs (F3) et cadres (F5) : administrateur seulement
+        if (f instanceof Chercheur ch) {
+            return id.equals(ch.getId()); // F3 : chacun voit et soumet sa propre fiche ; l'administration valide
+        }
+        return false; // cadres (F5) : administrateur seulement
     }
 
     private String libelle(FormulaireBase f) {
