@@ -10,7 +10,7 @@ import { ReportService, ReportUnavailableError } from '../../../../services/repo
 import { SectionCode, SectionRow } from '../../../../models/report.model';
 import { LOADING, Loadable, toLoadable } from '../../../../researchers/loadable';
 import { RECORD_STATE_LABEL, rightsFor, roleOf } from '../../../../report/campaign-rules';
-import { rowPermissions } from '../../../../report/form-rules';
+import { identityInPreparation, rowPermissions } from '../../../../report/form-rules';
 import { ReferenceList, SECTION_CONFIG, SECTION_ORDER } from '../../../../report/report-sections.config';
 import { SECTION_COUNT, stateOf } from '../../../../report/report-sections';
 import { AdminAccess } from '../../../core/admin-access.service';
@@ -132,11 +132,15 @@ export class ReportFormsPage {
   protected readonly unavailable = computed(() => !this.service.available || this.campaignState().status === 'error');
   protected readonly campaign = computed(() => dataOf(this.campaignState()));
   protected readonly status = computed(() => this.campaign()?.statut ?? 'PREPARATION');
-  protected readonly readOnly = computed(() => this.year() < this.currentYear || this.status() === 'CLOTUREE' || this.status() === 'PREPARATION');
+  /** En préparation, seule la fiche d'identité (F1) reste ouverte, au directeur, qui la soumet et la valide. */
+  protected readonly identityOpen = computed(() => identityInPreparation(this.code(), this.role(), this.status()));
+  protected readonly readOnly = computed(() => this.year() < this.currentYear || this.status() === 'CLOTUREE'
+    || (this.status() === 'PREPARATION' && !this.identityOpen()));
   protected readonly lockNotice = computed(() => {
     const c = this.campaign();
     if (!c) return null;
     if (c.statut === 'CLOTUREE') return `Campagne ${c.annee} clôturée : les rubriques sont verrouillées et consultables en lecture seule.`;
+    if (c.statut === 'PREPARATION' && this.identityOpen()) return `Campagne ${c.annee} en préparation : vérifiez la fiche d’identité, soumettez-la puis validez-la.`;
     if (c.statut === 'PREPARATION') return `La saisie de la campagne ${c.annee} n’est pas encore ouverte${c.ouverture ? ` (ouverture prévue le ${shortDay(c.ouverture)})` : ''} : lecture seule.`;
     if (this.year() < this.currentYear) return `Rapport ${c.annee} : année passée, lecture seule.`;
     if (c.statut === 'REVUE') return 'Campagne en revue : seules les lignes rejetées peuvent encore être corrigées et soumises.';
