@@ -29,6 +29,9 @@ export class DirectorHeader {
     return `${h ? h + ' ' : ''}${fullName(this.r())}`;
   });
   protected readonly grade = computed(() => gradeLabel(this.r().grade));
+  /** Photo du profil chercheur, sinon le portrait de la page Direction (cadré sur le visage). */
+  protected readonly photo = computed(() => this.r().photoUrl ?? this.director().portraitUrl ?? null);
+  protected readonly meta = computed(() => [this.grade(), this.r().etablissement].filter(Boolean).join(' · '));
   protected readonly links = computed(() =>
     academicLinks(this.r().liens, ['googleScholar', 'orcid', 'researchGate']));
   protected readonly mail = computed(() => this.r().liens.email ?? null);

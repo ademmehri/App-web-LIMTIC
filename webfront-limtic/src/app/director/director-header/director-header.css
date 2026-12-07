@@ -117,3 +117,6 @@
   .identity { flex-direction: column; gap: 0; }
   .identity__photo { align-self: flex-start; margin-top: -72px; }
 }
+
+/* Portrait vertical dans le cercle : cadré sur le haut (visage) */
+.identity__photo ::ng-deep img { object-fit: cover; object-position: center top; }

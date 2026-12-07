@@ -11,15 +11,15 @@
 
   <div class="identity">
     <div class="identity__photo">
-      <app-researcher-avatar [prenom]="r().prenom" [nom]="r().nom" [photoUrl]="r().photoUrl" [size]="160"
-                             [alt]="r().photoUrl ? 'Portrait de ' + name() : ''" />
+      <app-researcher-avatar [prenom]="r().prenom" [nom]="r().nom" [photoUrl]="photo()" [size]="160"
+                             [alt]="photo() ? 'Portrait de ' + name() : ''" />
     </div>
 
     <div class="identity__body">
       <div class="identity__text">
         <h1 class="identity__name">{{ name() }}</h1>
         <p class="identity__role"><span class="pill">{{ d.fonction }}</span></p>
-        <p class="identity__meta">{{ grade() }} · {{ r().etablissement }}</p>
+        @if (meta()) { <p class="identity__meta">{{ meta() }}</p> }
       </div>
 
       <div class="actions">

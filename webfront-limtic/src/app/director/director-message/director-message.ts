@@ -24,10 +24,16 @@ export class DirectorMessage {
   protected readonly name = computed(() => fullName(this.r()));
   protected readonly html = computed(() => sanitizeRichText(this.director().motHtml));
   protected readonly links = computed(() => academicLinks(this.r().liens).filter(l => l.key !== 'email'));
-  /** Portrait détouré, sinon photo encadrée, sinon initiales. */
+  /**
+   * Portrait détouré (PNG ou WebP, fond transparent), sinon photo encadrée, sinon initiales.
+   * Un JPG n'a pas de transparence : il est affiché comme une photo encadrée.
+   */
   protected readonly portrait = computed(() => {
     const d = this.director();
-    if (d.portraitUrl) return { kind: 'cutout' as const, src: d.portraitUrl };
+    if (d.portraitUrl) {
+      const opaque = /\.jpe?g(\?|$)/i.test(d.portraitUrl);
+      return { kind: opaque ? 'photo' as const : 'cutout' as const, src: d.portraitUrl };
+    }
     if (d.chercheur.photoUrl) return { kind: 'photo' as const, src: d.chercheur.photoUrl };
     return { kind: 'initials' as const, src: null };
   });
