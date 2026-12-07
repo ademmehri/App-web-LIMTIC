@@ -130,4 +130,17 @@ public class AssistantIaController {
     public AssistantPublicIaService.Reponse assistant(@RequestBody Question q) {
         return assistantPublic.repondre(q.question());
     }
+
+    /**
+     * Même réponse, diffusée au fil de l'eau (text/event-stream) : des événements {"t": "..."} puis un dernier
+     * {"fin": {reponse, trouve, sources}} qui fait foi, ou {"erreur": "..."}.
+     */
+    @PostMapping(value = "/assistant/flux", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
+    public reactor.core.publisher.Flux<org.springframework.http.codec.ServerSentEvent<Map<String, Object>>> assistantFlux(
+            @RequestBody Question q) {
+        var preparation = assistantPublic.preparer(q.question());
+        return assistantPublic.diffuser(preparation).map(m -> org.springframework.http.codec.ServerSentEvent.<Map<String, Object>>builder(
+                m.texte() != null ? Map.of("t", m.texte()) : m.fin() != null ? Map.of("fin", m.fin()) : Map.of("erreur", m.erreur()))
+                .build());
+    }
 }

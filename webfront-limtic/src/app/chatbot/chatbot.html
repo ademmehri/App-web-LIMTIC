@@ -71,7 +71,11 @@
             </ol>
           }
           @if (msg.streaming) {
-            <span class="chat-typing" aria-label="LimticAI cherche dans les publications…"><i></i><i></i><i></i></span>
+            @if (!msg.text) {
+              <span class="chat-typing" aria-label="LimticAI cherche dans les publications…"><i></i><i></i><i></i></span>
+            } @else {
+              <span class="chat-cursor" aria-hidden="true">▌</span>
+            }
           } @else {
             <span class="chat-bubble__time">{{ msg.time }}</span>
           }

@@ -12,6 +12,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -37,6 +40,8 @@ public class ModeleIa {
     private static final Logger log = LoggerFactory.getLogger(ModeleIa.class);
 
     private final Function<String, String> modele;
+    /** Réponse du modèle jeton par jeton (assistant public diffusé au fil de l'eau). */
+    private final Function<String, Flux<String>> flux;
     private final long delaiSecondes;
     /**
      * Lecture tolérante : un petit modèle local laisse souvent un retour à la ligne brut dans une chaîne
@@ -64,12 +69,22 @@ public class ModeleIa {
             ChatClient.Builder b = builder.getIfAvailable();
             if (b == null) throw new IllegalStateException("Ollama non configuré");
             return b.build().prompt().user(prompt).call().content();
+        }, prompt -> {
+            ChatClient.Builder b = builder.getIfAvailable();
+            if (b == null) return Flux.error(new IllegalStateException("Ollama non configuré"));
+            return b.build().prompt().user(prompt).stream().content();
         }, delaiSecondes, urlOllama);
     }
 
-    /** Pour les tests : modèle simulé. */
+    /** Pour les tests : modèle simulé (la diffusion renvoie la réponse entière en un seul morceau). */
     public ModeleIa(Function<String, String> modele, long delaiSecondes, String urlOllama) {
+        this(modele, null, delaiSecondes, urlOllama);
+    }
+
+    public ModeleIa(Function<String, String> modele, Function<String, Flux<String>> flux, long delaiSecondes, String urlOllama) {
         this.modele = modele;
+        this.flux = flux != null ? flux
+                : prompt -> Mono.fromCallable(() -> modele.apply(prompt)).subscribeOn(Schedulers.boundedElastic()).flux();
         this.delaiSecondes = delaiSecondes;
         this.urlOllama = urlOllama;
     }
@@ -94,6 +109,22 @@ public class ModeleIa {
             log.warn("IA indisponible : {}", e.getMessage());
             throw new IaIndisponibleException(e);
         }
+    }
+
+    /**
+     * Réponse diffusée jeton par jeton. Même délai maximal que {@link #demander}, compté entre deux jetons ;
+     * toute panne devient {@link IaIndisponibleException}.
+     */
+    public Flux<String> demanderFlux(String prompt) {
+        return Flux.defer(() -> flux.apply(prompt))
+                .filter(j -> j != null && !j.isEmpty())
+                .timeout(Duration.ofSeconds(delaiSecondes))
+                .onErrorMap(e -> !(e instanceof IaIndisponibleException), e -> {
+                    log.warn("IA indisponible (diffusion) : {}", e.toString());
+                    return e instanceof java.util.concurrent.TimeoutException
+                            ? new IaIndisponibleException("L'IA a mis trop de temps à répondre. Réessayez dans quelques instants.")
+                            : new IaIndisponibleException(e);
+                });
     }
 
     /**

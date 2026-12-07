@@ -6,6 +6,7 @@ import org.projetweb.projetweb.service.RechercheDocumentService;
 import org.projetweb.projetweb.service.RechercheDocumentService.PassagePublic;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Flux;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -34,6 +35,18 @@ public class AssistantPublicIaService {
     /** Source envoyée à l'IA : sa référence publique et l'extrait qu'elle peut lire. */
     record Extrait(Source source, String texte) {}
 
+    /** Sources retrouvées et consigne prête ; {@code prompt} null quand aucune source ne convient. */
+    public record Preparation(List<Extrait> extraits, String prompt) {}
+
+    /**
+     * Un morceau de la réponse diffusée : du texte au fil de l'eau ({@code texte}), puis une dernière fois
+     * la réponse vérifiée ({@code fin}), qui fait foi : citations invalides retirées, sources citées.
+     */
+    public record Morceau(String texte, Reponse fin, String erreur) {}
+
+    /** Nombre de caractères retenus en fin de flux : de quoi repérer « INTROUVABLE » avant de l'afficher. */
+    static final int RETENUE = 12;
+
     private final ModeleIa modele;
     private final ConnaissancesIaService connaissances;
     private final RechercheDocumentService documents;
@@ -46,9 +59,40 @@ public class AssistantPublicIaService {
 
     @Transactional(readOnly = true)
     public Reponse repondre(String question) {
+        Preparation p = preparer(question);
+        if (p.prompt() == null) return new Reponse(INTROUVABLE, false, List.of());
+        return verifier(modele.demander(p.prompt()), p.extraits());
+    }
+
+    /**
+     * Même réponse, diffusée au fil de l'eau. Le texte retenu en fin de flux évite d'afficher « INTROUVABLE » ;
+     * le dernier morceau porte la réponse vérifiée, qui remplace le texte diffusé.
+     */
+    public Flux<Morceau> diffuser(Preparation p) {
+        if (p.prompt() == null) return Flux.just(new Morceau(null, new Reponse(INTROUVABLE, false, List.of()), null));
+        StringBuilder tout = new StringBuilder();
+        int[] emis = {0};
+        Flux<Morceau> texte = modele.demanderFlux(p.prompt()).concatMap(jeton -> {
+            tout.append(jeton);
+            if (tout.toString().toUpperCase(Locale.ROOT).contains("INTROUV")) return Flux.empty();
+            int jusque = Math.max(emis[0], tout.length() - RETENUE);
+            if (jusque <= emis[0]) return Flux.empty();
+            String bout = tout.substring(emis[0], jusque);
+            emis[0] = jusque;
+            return Flux.just(new Morceau(bout, null, null));
+        });
+        return texte
+                .concatWith(Flux.defer(() -> Flux.just(new Morceau(null, verifier(tout.toString(), p.extraits()), null))))
+                .onErrorResume(e -> Flux.just(new Morceau(null, null, e instanceof IaIndisponibleException && e.getMessage() != null
+                        ? e.getMessage() : "L'assistant n'a pas pu répondre. Réessayez dans un instant.")));
+    }
+
+    /** Recherche des sources et consigne (lecture en base, avant la diffusion). */
+    @Transactional(readOnly = true)
+    public Preparation preparer(String question) {
         String q = ConnaissancesIaService.question(question);
         List<Extrait> extraits = sources(q);
-        if (extraits.isEmpty()) return new Reponse(INTROUVABLE, false, List.of());
+        if (extraits.isEmpty()) return new Preparation(extraits, null);
 
         StringBuilder bloc = new StringBuilder();
         for (Extrait e : extraits) {
@@ -56,7 +100,7 @@ public class AssistantPublicIaService {
             if (e.source().page() != null) bloc.append(" (page ").append(e.source().page()).append(')');
             bloc.append('\n').append(e.texte()).append("\n\n");
         }
-        String r = modele.demander("""
+        String prompt = ("""
                 Tu es l'assistant du site web du laboratoire de recherche LIMTIC.
                 Réponds à la question UNIQUEMENT à partir des sources numérotées ci-dessous.
                 - Réponds dans la langue de la question, en 2 à 5 phrases, sans titre.
@@ -67,7 +111,7 @@ public class AssistantPublicIaService {
                 Sources :
                 %s
                 Question : %s""".formatted(bloc, q));
-        return verifier(r, extraits);
+        return new Preparation(extraits, prompt);
     }
 
     /** Publications puis passages de documents, numérotés de 1 à {@link #MAX_SOURCES}. */

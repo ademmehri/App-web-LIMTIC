@@ -36,6 +36,50 @@ class AssistantPublicIaServiceTest {
         return new AssistantPublicIaService(new ModeleIa(p -> { if (prompt != null) prompt.set(p); return reponse; }, 5, "http://x"), c, r);
     }
 
+    private static AssistantPublicIaService.Preparation preparation() {
+        var src = new AssistantPublicIaService.Source(1, "PUBLICATION", 7L, "Détection d'intrusions", null);
+        return new AssistantPublicIaService.Preparation(List.of(new AssistantPublicIaService.Extrait(src, "Résumé")), "consigne");
+    }
+
+    private static AssistantPublicIaService diffusion(String... jetons) {
+        ModeleIa m = new ModeleIa(p -> String.join("", jetons), p -> reactor.core.publisher.Flux.just(jetons), 5, "http://x");
+        return new AssistantPublicIaService(m, mock(ConnaissancesIaService.class), mock(RechercheDocumentService.class));
+    }
+
+    @Test
+    void laDiffusionEnvoieLeTexteAuFilDeLEauPuisLaReponseVerifiee() {
+        var morceaux = diffusion("Le laboratoire étudie ", "la détection d'intrusions ", "par apprentissage profond [1]", " et [9].")
+                .diffuser(preparation()).collectList().block();
+        String diffuse = morceaux.stream().filter(x -> x.texte() != null).map(AssistantPublicIaService.Morceau::texte)
+                .reduce("", String::concat);
+        assertThat(diffuse).startsWith("Le laboratoire étudie la détection");
+        var fin = morceaux.get(morceaux.size() - 1).fin();
+        assertThat(fin.trouve()).isTrue();
+        assertThat(fin.reponse()).contains("[1]").doesNotContain("[9]");
+        assertThat(fin.sources()).extracting(AssistantPublicIaService.Source::id).containsExactly(7L);
+    }
+
+    @Test
+    void introuvableNEstJamaisAfficheMotAMot() {
+        var morceaux = diffusion("INTROU", "VABLE").diffuser(preparation()).collectList().block();
+        assertThat(morceaux).allMatch(x -> x.texte() == null);
+        assertThat(morceaux.get(morceaux.size() - 1).fin().trouve()).isFalse();
+    }
+
+    @Test
+    void uneRechercheSansSourceRepondDirectementIntrouvable() {
+        var morceaux = diffusion("x").diffuser(new AssistantPublicIaService.Preparation(List.of(), null)).collectList().block();
+        assertThat(morceaux).singleElement().satisfies(x -> assertThat(x.fin().reponse()).isEqualTo(AssistantPublicIaService.INTROUVABLE));
+    }
+
+    @Test
+    void unePanneDuModeleDevientUnMessageDErreur() {
+        ModeleIa m = new ModeleIa(p -> "x", p -> reactor.core.publisher.Flux.error(new RuntimeException("Connection refused")), 5, "http://x");
+        var morceaux = new AssistantPublicIaService(m, mock(ConnaissancesIaService.class), mock(RechercheDocumentService.class))
+                .diffuser(preparation()).collectList().block();
+        assertThat(morceaux).singleElement().satisfies(x -> assertThat(x.erreur()).isNotBlank());
+    }
+
     @Test
     void laReponseCiteSesSourcesEtSeulesLesSourcesCiteesSontRenvoyees() {
         AtomicReference<String> prompt = new AtomicReference<>();
