@@ -136,6 +136,8 @@ public class GalleryService {
         Files.deleteIfExists(chemin);
 
         galleryRepository.delete(photo);
+        // La photo servait peut-être de couverture à un événement
+        eventRepository.retirerCouverture("/api/moderateur/gallery/image/" + id);
     }
 
     private GalleryPhotoDto convertirEnDto(GalleryPhoto photo) {

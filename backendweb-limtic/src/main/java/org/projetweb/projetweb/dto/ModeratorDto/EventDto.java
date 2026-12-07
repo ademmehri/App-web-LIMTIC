@@ -30,6 +30,13 @@ public class EventDto {
     private String description;
     private String speakers;
 
+    /** Couverture : adresse d'une photo de la galerie de l'événement ; null retire la couverture. */
+    @Size(max = 500, message = "L'adresse de l'image ne doit pas dépasser 500 caractères.")
+    private String imageUrl;
+
+    @Size(max = 200, message = "Le texte alternatif ne doit pas dépasser 200 caractères.")
+    private String imageAlt;
+
     public EventDto() {
     }
 
@@ -87,5 +94,21 @@ public class EventDto {
 
     public void setSpeakers(String speakers) {
         this.speakers = speakers;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    public String getImageAlt() {
+        return imageAlt;
+    }
+
+    public void setImageAlt(String imageAlt) {
+        this.imageAlt = imageAlt;
     }
 }

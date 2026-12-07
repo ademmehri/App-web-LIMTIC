@@ -70,6 +70,7 @@ public class EventService {
         event.setLocation(dto.getLocation());
         event.setDescription(dto.getDescription());
         event.setSpeakers(dto.getSpeakers());
+        appliquerCouverture(event, dto);
         event.setAuthor(author);
 
         event.updateStatus();
@@ -95,12 +96,35 @@ public class EventService {
         event.setLocation(dto.getLocation());
         event.setDescription(dto.getDescription());
         event.setSpeakers(dto.getSpeakers());
+        appliquerCouverture(event, dto);
 
         event.updateStatus();
 
         Event modifie = eventRepository.save(event);
         journal(ActionAudit.MODIFICATION, modifie, avant, etat(modifie));
         return modifie;
+    }
+
+    /** Photo de la galerie, avec ou sans l'adresse du serveur devant. */
+    private static final java.util.regex.Pattern PHOTO =
+            java.util.regex.Pattern.compile("^(?:https?://[^/\\s]+)?(/api/moderateur/gallery/image/\\d+)$");
+
+    /**
+     * Couverture : une photo de la galerie (enregistrée sans l'adresse du serveur) ; null ou vide la retire.
+     * Toute autre adresse est refusée.
+     */
+    static void appliquerCouverture(Event event, EventDto dto) {
+        String url = dto.getImageUrl() == null ? "" : dto.getImageUrl().trim();
+        if (url.isEmpty()) {
+            event.setImageUrl(null);
+            event.setImageAlt(null);
+            return;
+        }
+        java.util.regex.Matcher m = PHOTO.matcher(url);
+        if (!m.matches()) throw new IllegalArgumentException("Image de couverture : choisissez une photo de la galerie de l'événement.");
+        event.setImageUrl(m.group(1));
+        String alt = dto.getImageAlt() == null ? "" : dto.getImageAlt().trim();
+        event.setImageAlt(alt.isEmpty() ? null : alt);
     }
 
     // Suppression d'un événement et de son PDF

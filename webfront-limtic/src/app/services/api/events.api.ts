@@ -1,8 +1,9 @@
 /**
  * Événements (partie Brahim) : DTO de `/api/moderateur/events` et adaptateurs vers les modèles du front.
- * Le back ne gère ni image, ni axe, ni galerie par événement, ni programme horaire : ces champs
- * restent vides (sections masquées), jamais inventés.
+ * Le back ne gère ni axe ni programme horaire : ces champs restent vides (sections masquées), jamais inventés.
+ * La couverture est une photo de la galerie de l'événement (`/api/moderateur/gallery/image/{id}`).
  */
+import { environment } from '../../../environments/environment';
 import {
   CalendarMonth, EventPage, EventQuery, EventSpeaker, EventType, LabEvent, LabEventSummary,
 } from '../../models/event.model';
@@ -13,7 +14,8 @@ export type BackEventType = 'CONFERENCE' | 'JOURNEE_SCIENTIFIQUE' | 'SEMINAIRE' 
 export interface EventResponseDto {
   id: number; title: string; type: BackEventType;
   startDate: string; endDate: string; location: string | null; description: string | null; speakers: string | null;
-  programPdfPath: string | null; programPdfName: string | null; status: 'A_VENIR' | 'EN_COURS' | 'TERMINE';
+  programPdfPath: string | null; programPdfName: string | null;
+  imageUrl?: string | null; imageAlt?: string | null; status: 'A_VENIR' | 'EN_COURS' | 'TERMINE';
   createdAt: string | null; updatedAt: string | null;
   authorId: number | null; authorNom: string | null; authorPrenom: string | null; authorEmail: string | null;
 }
@@ -22,6 +24,17 @@ export interface EventResponseDto {
 export interface EventDto {
   title: string; type: BackEventType; startDate: string; endDate: string;
   location: string; description: string | null; speakers: string | null;
+  /** Photo de la galerie choisie en couverture ; null la retire. */
+  imageUrl: string | null; imageAlt: string | null;
+}
+
+/** Adresse du back : les photos sont servies sous /api/… (chemin relatif côté serveur). */
+const ORIGIN = environment.apiUrl.replace(/\/api\/?$/, '');
+
+/** Adresse affichable d'une image renvoyée par le back. */
+export function backImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  return url.startsWith('/') ? `${ORIGIN}${url}` : url;
 }
 
 const FROM_BACK: Record<BackEventType, EventType> = {
@@ -64,8 +77,8 @@ export function toEventSummary(e: EventResponseDto): LabEventSummary {
     debut: withTunisOffset(e.startDate),
     fin: withTunisOffset(e.endDate),
     lieu: e.location,
-    imageUrl: null,
-    imageAlt: '',
+    imageUrl: backImageUrl(e.imageUrl),
+    imageAlt: e.imageAlt || e.title,
     axe: null,
     organiseParLabo: false,
   };
@@ -111,6 +124,8 @@ export function toEventDto(e: LabEvent): EventDto {
     location: e.lieu ?? '',
     description: e.description,
     speakers: speakers || null,
+    imageUrl: e.imageUrl || null,
+    imageAlt: e.imageUrl ? e.imageAlt || null : null,
   };
 }
 

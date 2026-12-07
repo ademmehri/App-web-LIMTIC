@@ -53,6 +53,13 @@ public class Event {
 
     private String programPdfName;
 
+    /** Image de couverture : une photo de la galerie de l'événement (/api/moderateur/gallery/image/{id}). */
+    @Column(length = 500)
+    private String imageUrl;
+
+    @Column(length = 200)
+    private String imageAlt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EventStatus status;
@@ -174,6 +181,22 @@ public class Event {
 
     public void setProgramPdfName(String programPdfName) {
         this.programPdfName = programPdfName;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    public String getImageAlt() {
+        return imageAlt;
+    }
+
+    public void setImageAlt(String imageAlt) {
+        this.imageAlt = imageAlt;
     }
 
     public EventStatus getStatus() {

@@ -17,6 +17,8 @@ public class EventResponseDto {
     private String speakers;
     private String programPdfPath;
     private String programPdfName;
+    private String imageUrl;
+    private String imageAlt;
     private Event.EventStatus status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -38,6 +40,8 @@ public class EventResponseDto {
         this.speakers = event.getSpeakers();
         this.programPdfPath = event.getProgramPdfPath();
         this.programPdfName = event.getProgramPdfName();
+        this.imageUrl = event.getImageUrl();
+        this.imageAlt = event.getImageAlt();
         this.status = event.getStatus();
         this.createdAt = event.getCreatedAt();
         this.updatedAt = event.getUpdatedAt();
@@ -52,6 +56,14 @@ public class EventResponseDto {
 
     public Long getId() {
         return id;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public String getImageAlt() {
+        return imageAlt;
     }
 
     public String getTitle() {

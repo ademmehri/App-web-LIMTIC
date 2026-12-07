@@ -138,7 +138,7 @@ export class EventService {
    * `image`, `programmePdf` et `galerie[]` (fichiers facultatifs).
    */
   save(event: LabEvent, files: { image: File | null; pdf: File | null; gallery: File[] }): Observable<LabEvent> {
-    if (this.real) return this.saveReal(event, files.pdf, files.gallery);
+    if (this.real) return this.saveReal(event, files.pdf, files.gallery, files.image);
     const mock = this.fromMock(m => m.mockSaveEvent(event));
     if (mock) return mock;
     const form = new FormData();
@@ -156,8 +156,8 @@ export class EventService {
    */
   saveWithProgress(event: LabEvent, files: { image: File | null; pdf: File | null; gallery: File[]; attachments: File[] }): Observable<HttpEvent<LabEvent>> {
     if (this.real) {
-      // JSON, programme PDF puis galerie : pas de progression d'envoi par fichier (image et pièces jointes non gérées)
-      return this.saveReal(event, files.pdf, files.gallery).pipe(map(body => new HttpResponse({ body, status: 200 }) as HttpEvent<LabEvent>));
+      // JSON, programme PDF, galerie puis couverture : pas de progression d'envoi par fichier (pièces jointes non gérées)
+      return this.saveReal(event, files.pdf, files.gallery, files.image).pipe(map(body => new HttpResponse({ body, status: 200 }) as HttpEvent<LabEvent>));
     }
     if (environment.useMocks) {
       const total = [files.image, files.pdf, ...files.gallery, ...files.attachments].reduce((n, f) => n + (f?.size ?? 0), 0);
@@ -202,8 +202,10 @@ export class EventService {
   /**
    * POST/PUT /api/moderateur/events (JSON), POST /{id}/program s'il y a un fichier, puis la galerie de l'événement
    * (BUG-22) : photos retirées supprimées, légende et ordre des autres enregistrés, nouvelles photos envoyées.
+   * La couverture est une photo de la galerie : si c'est une nouvelle photo (`cover`, l'un des fichiers de `gallery`),
+   * son adresse n'est connue qu'après l'envoi, et l'événement est enregistré une seconde fois avec elle.
    */
-  private saveReal(event: LabEvent, pdf: File | null, gallery: File[] = []): Observable<LabEvent> {
+  private saveReal(event: LabEvent, pdf: File | null, gallery: File[] = [], cover: File | null = null): Observable<LabEvent> {
     return defer(() => {
       const body = toEventDto(event);
       const save$ = event.id
@@ -216,13 +218,18 @@ export class EventService {
           form.append('file', pdf);
           return this.http.post<EventResponseDto>(`${this.back}/${saved.id}/program`, form);
         }),
-        switchMap(saved => this.syncGallery(saved.id, event, gallery).pipe(map(() => saved))),
+        switchMap(saved => this.syncGallery(saved.id, event, gallery).pipe(switchMap(uploaded => {
+          const photo = cover ? uploaded[gallery.indexOf(cover)] : undefined;
+          if (!photo) return of(saved);
+          return this.http.put<EventResponseDto>(`${this.back}/${saved.id}`, { ...body, imageUrl: photo.imageUrl, imageAlt: event.imageAlt || null });
+        }))),
         switchMap(saved => { this.invalidate(); return this.withGallery(toLabEvent(saved, environment.apiUrl)); }),
       );
     });
   }
 
-  private syncGallery(eventId: number, event: LabEvent, files: File[]): Observable<unknown> {
+  /** Synchronise la galerie et renvoie les photos ajoutées, dans l'ordre des fichiers. */
+  private syncGallery(eventId: number, event: LabEvent, files: File[]): Observable<GalleryPhotoDto[]> {
     const kept = event.galerie.filter(g => g.id > 0);
     const added = event.galerie.filter(g => !g.id);
     const existing$ = event.id
@@ -234,17 +241,16 @@ export class EventService {
         ...existing.filter(p => !keptIds.has(p.id)).map(p => this.http.delete(`${this.galleryApi}/${p.id}`)),
         ...kept.map(g => this.http.put(`${this.galleryApi}/${g.id}`, null, { params: { legende: g.legende ?? g.titre ?? '', ordre: g.ordre } })),
       ];
-      if (files.length) {
-        const form = new FormData();
-        files.forEach((f, i) => {
-          form.append('fichiers', f);
-          form.append('legendes', added[i]?.legende ?? added[i]?.titre ?? '');
-          form.append('ordres', String(added[i]?.ordre ?? kept.length + i + 1));
-        });
-        form.append('evenementId', String(eventId));
-        calls.push(this.http.post(`${this.galleryApi}/upload`, form));
-      }
-      return calls.length ? forkJoin(calls) : of(null);
+      const form = new FormData();
+      files.forEach((f, i) => {
+        form.append('fichiers', f);
+        form.append('legendes', added[i]?.legende ?? added[i]?.titre ?? '');
+        form.append('ordres', String(added[i]?.ordre ?? kept.length + i + 1));
+      });
+      form.append('evenementId', String(eventId));
+      const upload$ = files.length ? this.http.post<GalleryPhotoDto[]>(`${this.galleryApi}/upload`, form) : of([] as GalleryPhotoDto[]);
+      const before$: Observable<unknown> = calls.length ? forkJoin(calls) : of(null);
+      return before$.pipe(switchMap(() => upload$));
     }));
   }
 
